@@ -1,0 +1,44 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+test('Play and Back navigate between accessible screens', async ({ page }) => {
+  await page.goto('./');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('CodeForge');
+  await expect(page.getByRole('contentinfo')).toContainText('Engine');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Play' }).click();
+  await expect(heading).toHaveText('Choose a level');
+  await expect(heading).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(heading).toHaveText('CodeForge');
+  await expect(heading).toBeFocused();
+});
+test('the shell reloads and accepts keyboard input offline', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise<void>((resolve) => {
+        navigator.serviceWorker.addEventListener(
+          'controllerchange',
+          () => resolve(),
+          { once: true },
+        );
+      });
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'CodeForge' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(
+    page.getByRole('heading', { name: 'Choose a level' }),
+  ).toBeVisible();
+});
