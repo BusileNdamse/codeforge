@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "vitest.config.ts",
+    "packages/*/vitest.config.ts",
+    "packages/*/test/**/*.ts",
+    "packages/*/test/**/*.tsx",
+    "tooling/**/*.ts"
+  ]
+}

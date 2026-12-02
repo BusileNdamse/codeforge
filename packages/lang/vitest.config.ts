@@ -1,0 +1,3 @@
+import { packageTests } from '../../tooling/package-tests';
+
+export default packageTests('lang', import.meta.url);
