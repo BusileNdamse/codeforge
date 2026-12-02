@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light;
+  --ink: #192e34;
+  --paper: #fff8e9;
+  --accent: #ffba4a;
+  --teal: #085b59;
+  --muted: #485e60;
+  --focus: #1749a1;
+  --font-body: 'Trebuchet MS', system-ui, sans-serif;
+  --font-display: ui-rounded, 'Arial Rounded MT Bold', var(--font-body);
+  --type-small: 0.875rem;
+  --type-body: 1rem;
+  --type-lead: clamp(1.125rem, 2vw, 1.5rem);
+  --type-title: clamp(2.75rem, 8vw, 6rem);
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --motion: 120ms;
+}
+.forge-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-6);
+  min-width: var(--space-6);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  font: 700 var(--type-lead)/1 var(--font-body);
+  cursor: pointer;
+  transition:
+    transform var(--motion),
+    box-shadow var(--motion);
+}
+.forge-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+  .forge-button:active {
+    transform: none;
+  }
+}
