@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 test('the Vite dev server never registers a worker', async ({ page }) => {
   await page.addInitScript(() => {
-    const register = ServiceWorkerContainer.prototype.register;
-    ServiceWorkerContainer.prototype.register = function (...args) {
+    const workers = navigator.serviceWorker;
+    const register = workers.register.bind(workers);
+    workers.register = function (...args) {
       document.documentElement.setAttribute(
         'data-worker-registration',
         'attempted',
       );
-      return register.apply(this, args);
+      return register(...args);
     };
   });
   await page.goto('http://127.0.0.1:5173/');
