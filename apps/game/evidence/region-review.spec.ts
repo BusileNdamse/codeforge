@@ -70,6 +70,7 @@ for (const [device, width, height] of [
           page.getByRole('img', { name: 'Bolt waves hello' }),
         ).toBeVisible();
         await shot('power-restored');
+        await button(page, 'See your module').click();
         await button(page, 'Map').click();
         await expect(page.getByText('13 of 13 missions solved')).toBeVisible();
       } else await button(page, 'Next level').click();

@@ -2,9 +2,21 @@ import { expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 export const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
-export async function openMap(page: Page) {
-  await page.goto('./');
+export async function createPlayer(page: Page, nickname = 'Bright Fox') {
+  await button(page, 'New player').click();
+  await button(page, nickname).click();
+  await button(page, 'Create player').click();
+}
+export async function enterProfile(page: Page) {
+  const picker = page.getByRole('heading', { name: "Who's playing?" }),
+    map = page.getByRole('heading', { name: 'Awakening Lab' });
+  await expect(picker.or(map)).toBeVisible();
+  if (await picker.isVisible()) await createPlayer(page);
+}
+export async function openMap(page: Page, url = './') {
+  await page.goto(url);
   await button(page, 'Play').click();
+  await enterProfile(page);
   await expect(
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();
