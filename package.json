@@ -22,7 +22,8 @@
     "perf:step05": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts performance.spec.ts",
     "screenshots:step05": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts blocks-review.spec.ts",
     "screenshots:step06": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts region-review.spec.ts",
-    "screenshots:step07": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts companion-review.spec.ts"
+    "screenshots:step07": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts companion-review.spec.ts",
+    "screenshots:step08a": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts hook-review.spec.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
