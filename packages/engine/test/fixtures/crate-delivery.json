@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "map": ["######", "#.c.P#", "######"],
+  "robot": {
+    "x": 1,
+    "y": 1,
+    "facing": "E"
+  },
+  "goals": [
+    {
+      "type": "deliver_all_crates"
+    }
+  ]
+}
