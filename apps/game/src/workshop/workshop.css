@@ -458,3 +458,37 @@
     margin: 0;
   }
 }
+
+.mission-bar {
+  display: none;
+}
+@media (max-width: 740px) {
+  .mission-player .work-bar,
+  .mission-player .board > .card-head,
+  .mission-player .board > .board-foot,
+  .mission-player .hint-panel > button:last-child {
+    display: none;
+  }
+  .mission-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 0 8px;
+    background: var(--teal);
+    color: var(--paper);
+  }
+  .mission-bar strong {
+    text-align: center;
+  }
+  .mission-player .board {
+    max-height: none;
+  }
+  .mission-player .board canvas {
+    height: min(39dvh, 360px);
+  }
+  .mission-player .board .feedback {
+    max-height: 9dvh;
+    overflow: auto;
+  }
+}

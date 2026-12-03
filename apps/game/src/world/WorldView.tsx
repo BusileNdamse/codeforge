@@ -149,6 +149,15 @@ export function WorldView({
   return (
     <div
       className="world-view"
+      data-tile={
+        layoutWorld(
+          size.w,
+          size.h,
+          state.tiles[0]!.length,
+          state.tiles.length,
+          size.dpr,
+        ).tile
+      }
       data-frame-index={index}
       data-frame-kind={frame?.kind}
       data-bolt={[x, y, facing].join(',')}

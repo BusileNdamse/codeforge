@@ -256,8 +256,31 @@ export function LevelPlayer({
           : `Line ${frame?.span?.line ?? 1}. ${position}`
         : '';
   return (
-    <main className={blocks ? 'workshop blocks-mode' : 'workshop'}>
+    <main
+      className={
+        'workshop' +
+        (blocks ? ' blocks-mode' : '') +
+        (mission ? ' mission-player' : '')
+      }
+    >
       {finished && <RunFinished onFinish={finishRun} />}
+      {mission && (
+        <header className="mission-bar">
+          <button onClick={onBack}>Map</button>
+          <strong>{level.name}</strong>
+          <button
+            className={failures === 2 && !hints ? 'hint-pulse' : undefined}
+            onClick={() => {
+              if (hints < 4) nextHint();
+              document
+                .querySelector('.hint-panel')
+                ?.scrollIntoView({ block: 'nearest' });
+            }}
+          >
+            {!hints ? 'Need a hint?' : hints < 4 ? 'Next hint' : 'Hints'}
+          </button>
+        </header>
+      )}
       <div className="work-bar">
         <div className="bar-inner">
           <strong>
