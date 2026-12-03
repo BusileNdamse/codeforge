@@ -79,6 +79,7 @@ footer {
     margin: auto;
   }
   .intro p {
-    margin-inline: auto;
+    margin-left: auto;
+    margin-right: auto;
   }
 }

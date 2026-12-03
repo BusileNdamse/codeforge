@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
 import {
   useEffect,
@@ -146,7 +147,7 @@ export function Bay({
       notify(actionError(e));
     } finally {
       pending(false);
-      dialog.current?.close();
+      dialog.current?.close?.();
     }
   }
   const owned = companion.owned.includes(item.id),
@@ -164,7 +165,7 @@ export function Bay({
           {shopping ? 'Back to bay' : 'Map'}
         </button>
       </header>
-      <div className="bay-grid">
+      <div className={shopping ? 'bay-grid' : 'bay-grid with-skills'}>
         <section
           className="bay-card bolt-dock"
           aria-label={shopping ? 'Item preview' : 'Companion'}
@@ -189,7 +190,13 @@ export function Bay({
                 <button
                   className="go"
                   disabled={busy || wallet[item.currency] < item.price}
-                  onClick={() => dialog.current?.showModal()}
+                  onClick={() =>
+                    confirmAction(
+                      dialog.current,
+                      'Buy ' + item.name + ' for ' + price(item) + '?',
+                      () => void change('buy'),
+                    )
+                  }
                 >
                   Buy {item.name}
                 </button>
@@ -237,7 +244,7 @@ export function Bay({
                 </div>
               ))}
             </section>
-            <div className="bay-card">
+            <div className="bay-card skills-card">
               <Skills values={skills(awakeningLab, best)} />
             </div>
           </>
