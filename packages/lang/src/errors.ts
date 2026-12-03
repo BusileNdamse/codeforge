@@ -17,12 +17,12 @@ export function problem(
 }
 export function message(error: LangError): string {
   try {
-    return en[error.messageKey].replace(
+    return en[error.messageKey].text.replace(
       /\{(\w+)\}/gu,
       (_, key: string) => error.params[key] ?? '',
     );
   } catch {
-    return en.bad_input;
+    return en.bad_input.text;
   }
 }
 export class Fault extends Error {
