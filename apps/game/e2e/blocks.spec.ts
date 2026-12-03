@@ -1,3 +1,4 @@
+import { openMap, brief, start, solve } from './region-support';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openWorkshop } from './workshop-support';
@@ -102,18 +103,19 @@ test.describe('touch handles', () => {
       target: ReturnType<Page['locator']>,
       fraction: number,
     ) {
-      await target.scrollIntoViewIfNeeded();
-      const start = await button(page, 'Drag ' + name).boundingBox(),
-        end = await target.boundingBox();
-      if (!start || !end) throw new Error('Drag endpoints missing');
+      await button(page, 'Drag ' + name).scrollIntoViewIfNeeded();
+      const start = await button(page, 'Drag ' + name).boundingBox();
+      if (!start) throw new Error('Drag endpoints missing');
       const x = start.x + start.width / 2,
-        y = start.y + start.height / 2,
-        tx = end.x + end.width / 2,
-        ty = end.y + end.height * fraction;
+        y = start.y + start.height / 2;
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [{ x, y }],
       });
+      const end = await target.boundingBox();
+      if (!end) throw new Error('Missing drop target');
+      const tx = end.x + end.width / 2,
+        ty = end.y + end.height * fraction;
       for (let i = 1; i <= 8; i++)
         await cdp.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
@@ -130,7 +132,7 @@ test.describe('touch handles', () => {
     await expect(page.getByRole('treeitem').first()).toHaveAccessibleName(
       /^wave,/,
     );
-    await drag('wave', page.locator('[data-trash]'), 0.5);
+    await drag('wave', page.locator('.transport [data-trash]'), 0.5);
     await expect(page.getByRole('treeitem')).toHaveCount(1);
     await expect(page.getByRole('treeitem')).toHaveAccessibleName(/^move,/);
   });
@@ -144,13 +146,17 @@ test('running block has an execution marker and a failure keeps its bubble', asy
   await button(page, 'Add pick up').click();
   await button(page, 'Run').click();
   await expect(
-    page.locator('[role=treeitem][aria-current=step]').first(),
-  ).toContainText('▶');
+    page
+      .locator('[role=treeitem][aria-current=step] [data-icon=executing]')
+      .first(),
+  ).toBeVisible();
   await expect(page.locator('.world-view')).toHaveAttribute(
     'data-outcome',
     'world_failure',
   );
-  await expect(page.locator('.failed>.block-note')).toContainText('Line 2:');
+  await expect(page.locator('.failed>.block-note')).toHaveText(
+    'There’s nothing here for Bolt to pick up.',
+  );
   await button(page, 'Add wave').click();
   await expect(page.locator('.world-view')).toHaveAttribute(
     'data-frame-index',
@@ -175,6 +181,7 @@ test('Python matches the built program and Text imports supported changes', asyn
   await button(page, 'Add repeat').click();
   await button(page, 'Add move').click();
   await button(page, 'Show Python').click();
+  await expect(page.locator('.python-panel [data-line]')).toHaveCount(2);
   await expect(page.getByLabel('Generated Python')).toHaveValue(
     'for i in range(3):\n    move()\n',
   );
@@ -209,8 +216,11 @@ test('axe finds no violations in Blocks idle or after failure', async ({
   await failure(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
-test('Blocks works offline after a reload', async ({ page, context }) => {
-  await openWorkshop(page, 'blocks');
+test('Blocks solves a public mission offline after reload', async ({
+  page,
+  context,
+}) => {
+  await openMap(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller)
@@ -223,10 +233,10 @@ test('Blocks works offline after a reload', async ({ page, context }) => {
       );
   });
   await context.setOffline(true);
-  await fresh(page);
-  await button(page, 'Add move').click();
-  await button(page, 'Add move').click();
-  await success(page);
+  await openMap(page);
+  await brief(page, 0);
+  await start(page);
+  await solve(page, 0);
 });
 
 test('keyboard handle lifts, chooses a gap and drops a block', async ({

@@ -1,3 +1,4 @@
+import { openMap, brief, start, solve, button } from './region-support';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openWorkshop, hole, seek } from './workshop-support';
@@ -107,13 +108,13 @@ test('reduced motion finishes and stops scheduling animation frames', async ({
 test('keyboard alone opens the Workshop, runs, pauses, steps and resets', async ({
   page,
 }) => {
-  await page.goto('./');
+  await page.goto('http://127.0.0.1:5173/');
   await expect(page.getByRole('heading', { name: 'CodeForge' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Choose a level' }),
+    page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
@@ -151,11 +152,11 @@ test('axe finds no violations idle or after a failure', async ({ page }) => {
   await hole(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
-test('offline shell opens the Workshop and runs a fixture after reload', async ({
+test('offline shell loads the player and advances to a second mission', async ({
   page,
   context,
 }) => {
-  await openWorkshop(page);
+  await openMap(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller)
@@ -168,10 +169,11 @@ test('offline shell opens the Workshop and runs a fixture after reload', async (
       );
   });
   await context.setOffline(true);
-  await openWorkshop(page);
-  await page.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(page.locator('.world-view')).toHaveAttribute(
-    'data-outcome',
-    'success',
-  );
+  await openMap(page);
+  await brief(page, 0);
+  await start(page);
+  await solve(page, 0);
+  await button(page, 'Next level').click();
+  await start(page);
+  await solve(page, 1);
 });

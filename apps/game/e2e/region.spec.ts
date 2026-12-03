@@ -1,0 +1,164 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {
+  openMap,
+  brief,
+  start,
+  solve,
+  button,
+  reachBriefing,
+} from './region-support';
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+test('three missions earn stars and unlock the next tile; locked stops cannot open', async ({
+  page,
+}) => {
+  await openMap(page);
+  const rectangles = await page.locator('.tile').evaluateAll((tiles) =>
+    tiles.map((tile) => {
+      const rect = tile.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+      };
+    }),
+  );
+  for (const [i, tile] of rectangles.entries()) {
+    expect(tile.left).toBeGreaterThanOrEqual(0);
+    expect(tile.right).toBeLessThanOrEqual(390);
+    if (i) expect(tile.top).toBeGreaterThan(rectangles[i - 1]!.bottom);
+  }
+  const locked = page.locator('[data-level=lab-02]');
+  await expect(locked).toContainText('Locked');
+  await expect(locked.getByRole('button')).toHaveCount(0);
+  await locked.tap();
+  await expect(
+    page.getByRole('heading', { name: 'Awakening Lab' }),
+  ).toBeVisible();
+  await expect(button(page, 'Workshop (preview)')).toHaveCount(0);
+  for (let i = 0; i < 3; i++) {
+    await brief(page, i);
+    await start(page);
+    const seq = [['wave'], ['move', 'move'], ['move', 'move', 'move', 'wave']][
+      i
+    ]!;
+    for (const cmd of seq) await button(page, 'Add ' + cmd).tap();
+    await button(page, 'Run').tap();
+    await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+    await button(page, 'Map').tap();
+    await expect(
+      page.locator('.lab-path li').nth(i).getByRole('img'),
+    ).toHaveAccessibleName('3 of 3 stars');
+    await expect(
+      page
+        .locator('.lab-path li')
+        .nth(i + 1)
+        .getByRole('button'),
+    ).toBeEnabled();
+  }
+  await openMap(page);
+  await expect(locked).toContainText('Locked');
+});
+test('extra blocks earn two stars and an efficient replay improves the best score', async ({
+  page,
+}) => {
+  await reachBriefing(page, 3);
+  await start(page);
+  await solve(page, 3, 'wave()\n');
+  await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+  await button(page, 'Try again for more stars').click();
+  await solve(page, 3);
+  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await button(page, 'Map').click();
+  await expect(page.locator('[data-level=lab-04]')).toContainText('Replay');
+});
+test('hints highlight an incomplete run, copy ghost blocks and cost the independent star', async ({
+  page,
+}) => {
+  await reachBriefing(page, 1);
+  await start(page);
+  await button(page, 'Add wave').click();
+  await button(page, 'Run').click();
+  await expect(page.locator('.world-view')).toHaveAttribute(
+    'data-outcome',
+    'incomplete',
+  );
+  await button(page, 'Replay').click();
+  await expect(button(page, 'Need a hint?')).toHaveClass(/hint-pulse/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(button(page, 'Need a hint?')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
+  await button(page, 'Need a hint?').click();
+  await button(page, 'Next hint').click();
+  await expect(page.locator('.failed .block-note')).toHaveText(
+    'Bolt needs to reach the glowing tile.',
+  );
+  await button(page, 'Next hint').click();
+  await button(page, 'Next hint').click();
+  await button(page, 'Clear').click();
+  await button(page, 'Copy move').click();
+  await button(page, 'Add move').click();
+  await button(page, 'Run').click();
+  await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+  await expect(page.getByText('Not earned — No hints')).toBeVisible();
+});
+test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
+  test.setTimeout(60000);
+  await reachBriefing(page, 5);
+  await expect(
+    page.getByText('This program has a bug. Can you fix it?'),
+  ).toBeVisible();
+  await start(page);
+  await expect(page.locator('[data-row]')).toHaveCount(4);
+  await button(page, 'Run').click();
+  await expect(page.locator('.failed')).toContainText('wall');
+  await button(page, 'Select turn right').click();
+  await page.keyboard.press('Delete');
+  await button(page, 'Select move').first().click();
+  await button(page, 'Add turn left').click();
+  await button(page, 'Run').click();
+  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+});
+test('map, briefing, player, hints and results pass axe', async ({ page }) => {
+  const audit = async () =>
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await openMap(page);
+  await audit();
+  await brief(page, 0);
+  await audit();
+  await start(page);
+  await audit();
+  await button(page, 'Need a hint?').click();
+  await audit();
+  await solve(page, 0);
+  await audit();
+});
+test('the level palette and hard limit constrain every insertion', async ({
+  page,
+}) => {
+  await reachBriefing(page, 0);
+  await start(page);
+  await expect(page.locator('.palette button')).toHaveCount(1);
+  for (let i = 0; i < 6; i++) await button(page, 'Add wave').click();
+  await expect(page.locator('[data-row]')).toHaveCount(5);
+  await expect(page.locator('.block-notice')).toContainText('full');
+});
+
+test('the second hint can show a stopping block before the first run', async ({
+  page,
+}) => {
+  await reachBriefing(page, 1);
+  await start(page);
+  await button(page, 'Add move').click();
+  await button(page, 'Need a hint?').click();
+  await button(page, 'Next hint').click();
+  await expect(
+    page.locator('.failed [aria-current=step]'),
+  ).toHaveAccessibleName(/^move,/);
+  await expect(page.locator('.failed .block-note')).toHaveText(
+    'Bolt needs to reach the glowing tile.',
+  );
+});

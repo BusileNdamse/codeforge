@@ -1,40 +1,36 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { ENGINE_VERSION } from '@codeforge/engine';
 import { Button } from '@codeforge/ui';
-import { activateWaitingUpdate } from './offline-update';
-const Workshop = lazy(() => import('./workshop/Workshop'));
+import { memoryProgress } from './region/progress';
+const Region = lazy(() => import('./region/Region'));
+const Workshop = import.meta.env.DEV
+  ? lazy(() => import('./workshop/Workshop'))
+  : null;
 export function App({ resumeLevels }: { resumeLevels: boolean }) {
-  const [screen, setScreen] = useState<'title' | 'levels' | 'workshop'>(
-    resumeLevels ? 'levels' : 'title',
+  const [screen, show] = useState<'title' | 'region' | 'practice'>(
+    resumeLevels ? 'region' : 'title',
   );
-  const heading = useRef<HTMLHeadingElement>(null);
-  const previous = useRef(screen);
-  const title = screen === 'title';
-  useEffect(() => {
-    if (screen === 'levels') return activateWaitingUpdate();
-  }, [screen]);
+  const [store] = useState(memoryProgress),
+    heading = useRef<HTMLHeadingElement>(null),
+    visited = useRef(false);
   useLayoutEffect(() => {
-    if (previous.current !== screen) {
-      heading.current?.focus();
-      previous.current = screen;
-    }
-    document.title = title
-      ? 'CodeForge'
-      : screen === 'workshop'
-        ? 'Workshop · CodeForge'
-        : 'Choose a level · CodeForge';
-  }, [screen, title]);
-  if (screen === 'workshop')
+    if (screen === 'title') {
+      document.title = 'CodeForge';
+      if (visited.current) heading.current?.focus();
+    } else visited.current = true;
+  }, [screen]);
+  if (screen !== 'title')
     return (
-      <Suspense fallback={<main>Opening Workshop…</main>}>
-        <Workshop onBack={() => setScreen('levels')} />
+      <Suspense fallback={<main>Opening the lab…</main>}>
+        {screen === 'practice' && Workshop ? (
+          <Workshop onBack={() => show('region')} />
+        ) : (
+          <Region
+            store={store}
+            onBack={() => show('title')}
+            {...(Workshop ? { onWorkshop: () => show('practice') } : {})}
+          />
+        )}
       </Suspense>
     );
   return (
@@ -50,22 +46,12 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
         </div>
         <div className="intro">
           <h1 ref={heading} tabIndex={-1}>
-            {title ? 'CodeForge' : 'Choose a level'}
+            CodeForge
           </h1>
-          <p>
-            {title
-              ? 'Teach Bolt new tricks, one line of code at a time.'
-              : 'Try a practice world with Bolt.'}
-          </p>
-          <Button onClick={() => setScreen(title ? 'levels' : 'title')}>
-            {title ? 'Play' : 'Back'}
-            <span aria-hidden="true">{title ? '→' : '←'}</span>
+          <p>Teach Bolt new tricks, one line of code at a time.</p>
+          <Button onClick={() => show('region')}>
+            Play <span aria-hidden="true">→</span>
           </Button>
-          {!title && (
-            <Button onClick={() => setScreen('workshop')}>
-              Workshop (preview) <span aria-hidden="true">→</span>
-            </Button>
-          )}
         </div>
       </main>
       <footer>Engine {ENGINE_VERSION}</footer>

@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { COMMANDS } from '@codeforge/runner';
 import {
   command,
@@ -34,22 +35,18 @@ import {
   type Path,
   type Problem,
 } from '@codeforge/blocks';
+import { BlockIcon } from './BlockIcon';
 import './blocks.css';
 const actions = COMMANDS.filter((c) => c.kind === 'action');
-const icons: Record<ActionName, string> = {
-  move: '↑',
-  turn_left: '↶',
-  turn_right: '↷',
-  pick_up: '⇧',
-  drop: '⇩',
-  wave: '✋',
-};
 const label = (b: Block) =>
   b.type === 'repeat'
     ? 'repeat ' + b.times + ' times'
     : b.name.replaceAll('_', ' ');
 type Destination = Path | 'trash';
 interface Props {
+  allowRepeat: boolean;
+  ghost: readonly ActionName[];
+  hintPanel?: React.ReactNode;
   h: History;
   commit: (h: History) => void;
   nextId: IdGenerator;
@@ -59,6 +56,9 @@ interface Props {
   failure: string | undefined;
 }
 export const BlockEditor = memo(function BlockEditor({
+  allowRepeat,
+  ghost,
+  hintPanel,
   h,
   commit,
   nextId,
@@ -82,8 +82,15 @@ export const BlockEditor = memo(function BlockEditor({
     [over, setOver] = useState<Destination | null>(null);
   const [dragOrigin, setDragOrigin] = useState<Path>(cursor);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const tree = useRef<HTMLDivElement>(null),
     pendingFocus = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (active && matchMedia('(max-width: 740px)').matches)
+      tree.current
+        ?.querySelector('[aria-current="step"]')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [active]);
   function focus(id: string) {
     const node = Array.from(
       tree.current?.querySelectorAll<HTMLElement>('[role=treeitem]') ?? [],
@@ -120,7 +127,11 @@ export const BlockEditor = memo(function BlockEditor({
   }, [h, update]);
   function apply(edit: Edit, id?: string, focusAfter = false) {
     if (edit.reason) {
-      setNotice(messages[edit.reason]);
+      setNotice(
+        edit.reason === 'limit' && !allowRepeat
+          ? 'Your program is full. Remove a block to add another.'
+          : messages[edit.reason],
+      );
       return;
     }
     if (id !== undefined) {
@@ -160,23 +171,63 @@ export const BlockEditor = memo(function BlockEditor({
     setDrag(null);
     setOver(null);
   }
-  function hit(x: number, y: number): Destination | null {
-    const target = document.elementFromPoint(x, y);
-    if (target?.closest('[data-trash]')) return 'trash';
-    const node = target?.closest<HTMLElement>('[data-drop-index], [data-row]');
-    if (!node) return null;
-    if (node.dataset.dropIndex !== undefined)
-      return {
-        parent: node.dataset.parent || null,
-        index: Number(node.dataset.dropIndex),
-      };
-    const e = byId.get(node.dataset.row!)!;
-    const rect = node.getBoundingClientRect(),
-      part = (y - rect.top) / rect.height;
-    if (e.block.type === 'repeat' && part >= 0.3 && part <= 0.7)
-      return { parent: e.block.id, index: e.block.body.length };
-    return { parent: e.parent, index: e.index + Number(part >= 0.5) };
-  }
+  const hit = useCallback(
+    (x: number, y: number): Destination | null => {
+      const target = document.elementFromPoint(x, y);
+      if (target?.closest('[data-trash]')) return 'trash';
+      const node = target?.closest<HTMLElement>(
+        '[data-drop-index], [data-row]',
+      );
+      if (!node) return null;
+      if (node.dataset.dropIndex !== undefined)
+        return {
+          parent: node.dataset.parent || null,
+          index: Number(node.dataset.dropIndex),
+        };
+      const e = byId.get(node.dataset.row!)!;
+      const rect = node.getBoundingClientRect(),
+        part = (y - rect.top) / rect.height;
+      if (e.block.type === 'repeat' && part >= 0.3 && part <= 0.7)
+        return { parent: e.block.id, index: e.block.body.length };
+      return { parent: e.parent, index: e.index + Number(part >= 0.5) };
+    },
+    [byId],
+  );
+  useEffect(() => {
+    if (!drag) return;
+    const phone = matchMedia('(max-width: 740px)').matches;
+    const scroller = phone
+      ? tree.current?.closest<HTMLElement>('.program-scroll')
+      : document.scrollingElement;
+    if (!scroller) return;
+    let raf = 0,
+      previous = performance.now();
+    function scroll(now: number) {
+      const point = pointer.current;
+      if (point && scroller) {
+        const box = phone
+          ? scroller.getBoundingClientRect()
+          : { top: 0, bottom: innerHeight };
+        const distance =
+          point.y < box.top + 48
+            ? point.y - box.top - 48
+            : Math.max(0, point.y - box.bottom + 48);
+        const old = scroller.scrollTop;
+        scroller.scrollTop +=
+          (Math.max(-48, Math.min(48, distance)) *
+            Math.min(now - previous, 32)) /
+          80;
+        if (scroller.scrollTop !== old) setOver(hit(point.x, point.y));
+      }
+      previous = now;
+      raf = requestAnimationFrame(scroll);
+    }
+    raf = requestAnimationFrame(scroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      pointer.current = null;
+    };
+  }, [drag, hit]);
   function pointerDown(e: PointerEvent<HTMLButtonElement>, id: string) {
     if (e.button !== 0) return;
     pointerStart.current = { x: e.clientX, y: e.clientY };
@@ -366,11 +417,15 @@ export const BlockEditor = memo(function BlockEditor({
                     }}
                   >
                     <span aria-hidden="true">
-                      {current
-                        ? '▶'
-                        : b.type === 'repeat'
-                          ? '⟳'
-                          : icons[b.name]}
+                      <BlockIcon
+                        name={
+                          current
+                            ? 'executing'
+                            : b.type === 'repeat'
+                              ? 'repeat'
+                              : b.name
+                        }
+                      />
                     </span>{' '}
                     {b.type === 'repeat' ? 'repeat' : label(b)}
                   </button>
@@ -412,8 +467,10 @@ export const BlockEditor = memo(function BlockEditor({
                       if (
                         drag === b.id &&
                         ev.currentTarget.hasPointerCapture(ev.pointerId)
-                      )
+                      ) {
+                        pointer.current = { x: ev.clientX, y: ev.clientY };
                         setOver(hit(ev.clientX, ev.clientY));
+                      }
                     }}
                     onPointerUp={(ev) => {
                       if (ev.currentTarget.hasPointerCapture(ev.pointerId)) {
@@ -448,7 +505,7 @@ export const BlockEditor = memo(function BlockEditor({
                       }
                     }}
                   >
-                    ⠿
+                    <BlockIcon name="handle" />
                   </button>
                 </div>
                 {b.type === 'repeat' && (
@@ -491,6 +548,21 @@ export const BlockEditor = memo(function BlockEditor({
           blocks
         </span>
       </div>
+      {hintPanel}
+      {ghost.length > 0 && (
+        <div className="ghosts">
+          {ghost.map((name, i) => (
+            <button
+              className="ghost-block"
+              key={i}
+              aria-label={'Copy ' + name.replaceAll('_', ' ')}
+              onClick={() => add(command(name, nextId))}
+            >
+              <BlockIcon name={name} /> {name.replaceAll('_', ' ')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="palette" aria-label="Block palette">
         {actions
           .filter(
@@ -504,17 +576,21 @@ export const BlockEditor = memo(function BlockEditor({
               aria-label={'Add ' + c.name.replaceAll('_', ' ')}
               onClick={() => add(command(c.name, nextId))}
             >
-              <span aria-hidden="true">{icons[c.name]}</span>{' '}
+              <span aria-hidden="true">
+                <BlockIcon name={c.name} />
+              </span>{' '}
               {c.name.replaceAll('_', ' ')}
             </button>
           ))}
-        <button
-          className="loop-button"
-          onClick={() => add(repeat(3, nextId))}
-          aria-label="Add repeat"
-        >
-          ⟳ repeat
-        </button>
+        {allowRepeat && (
+          <button
+            className="loop-button"
+            onClick={() => add(repeat(3, nextId))}
+            aria-label="Add repeat"
+          >
+            <BlockIcon name="repeat" /> repeat
+          </button>
+        )}
       </div>
       <div className="edit-bar">
         <h3>Program</h3>
@@ -535,7 +611,7 @@ export const BlockEditor = memo(function BlockEditor({
         </button>
       </div>
       <div
-        className="block-tree"
+        className={'block-tree' + (drag ? ' dragging' : '')}
         role="tree"
         aria-label="Program blocks"
         ref={tree}
@@ -580,6 +656,19 @@ export const BlockEditor = memo(function BlockEditor({
           ⌫ Trash
         </button>
       </div>
+      {drag &&
+        matchMedia('(max-width:740px)').matches &&
+        document.querySelector('.transport') &&
+        createPortal(
+          <button
+            className={'drag-trash' + (over === 'trash' ? ' over' : '')}
+            data-trash=""
+            onClick={() => dropAt(drag, 'trash')}
+          >
+            Drop in trash
+          </button>,
+          document.querySelector('.transport')!,
+        )}
       <div aria-live="polite" className="block-notice">
         {notice}
       </div>

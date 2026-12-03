@@ -34,7 +34,8 @@ function offlineShell(): Plugin {
     },
   };
 }
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  ...(mode === 'benchmark' && { define: { 'import.meta.env.DEV': 'true' } }),
   base: './',
   plugins: [react(), offlineShell()],
   build: {
@@ -46,4 +47,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

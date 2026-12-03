@@ -1,0 +1,525 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  fromSource,
+  history,
+  sourceToBlock,
+  toSource,
+  validate,
+  type History,
+  type Options,
+} from '@codeforge/blocks';
+import { BlockEditor } from '../blocks/BlockEditor';
+import { message, type LangError } from '@codeforge/lang';
+import {
+  prepare,
+  simulate,
+  explain,
+  feedbackText,
+  type PrepareOptions,
+  type Timeline,
+} from '@codeforge/runner';
+import { speeds, type Control, type Speed } from '../play/playback';
+import { usePlayback } from '../play/usePlayback';
+import { WorldView } from '../world/WorldView';
+import { CodePanel, type Note } from '../workshop/CodePanel';
+import type { WorldDefinition, WorldState } from '@codeforge/engine';
+import { en, type LevelDefinition } from '@codeforge/content';
+import type { ReactNode } from 'react';
+import '../workshop/workshop.css';
+
+const noNotes: Note[] = [];
+const direction = { N: 'north', E: 'east', S: 'south', W: 'west' };
+let serial = 0;
+const nextId = () => 'b' + ++serial;
+function initialEditor(source: string) {
+  const result = fromSource(source, nextId);
+  return {
+    mode: 'doc' in result ? ('blocks' as const) : ('text' as const),
+    h: history('doc' in result ? result.doc : { blocks: [] }),
+    text: source,
+  };
+}
+interface PlayerProps {
+  level: {
+    name: string;
+    goal: string;
+    source: string;
+    definition: WorldDefinition;
+    initial: WorldState;
+  };
+  options: Options;
+  unlocks: PrepareOptions;
+  onBack: () => void;
+  picker?: ReactNode;
+  mission?: LevelDefinition;
+  onSolved?: (size: number, usedHints: boolean) => void;
+}
+function RunFinished({ onFinish }: { onFinish: () => void }) {
+  useEffect(onFinish, [onFinish]);
+  return null;
+}
+export function LevelPlayer({
+  level,
+  options,
+  unlocks,
+  onBack,
+  picker,
+  mission,
+  onSolved,
+}: PlayerProps) {
+  const [hints, reveal] = useState(0),
+    [failures, countFailure] = useState(0);
+  const counted = useRef(false);
+  const [editor, setEditor] = useState(() => initialEditor(level.source));
+  const [modeNote, setModeNote] = useState(''),
+    [showPython, setShowPython] = useState(false);
+  const blocks = editor.mode === 'blocks';
+  const compiled = useMemo(() => toSource(editor.h.doc), [editor.h.doc]);
+  const problems = useMemo(
+    () => validate(editor.h.doc, options),
+    [editor.h.doc, options],
+  );
+  const source = blocks ? compiled.source : editor.text;
+  const invalid =
+    blocks && (problems.length > 0 || !editor.h.doc.blocks.length);
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [errors, setErrors] = useState<LangError[]>([]);
+  const { state, progress, send } = usePlayback(timeline);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  const finished = state.status === 'finished',
+    playing = state.status === 'playing';
+  const frame = timeline?.frames[state.frameIndex],
+    world = frame?.state ?? level.initial;
+  const feedback = useMemo(
+    () => (timeline ? explain(timeline.outcome, level.definition) : []),
+    [timeline, level],
+  );
+  const notes = useMemo(() => {
+    if (errors.length)
+      return errors.map((e) => ({ span: e.span, text: message(e) }));
+    if (finished || world.failure)
+      return feedback.flatMap((f) =>
+        f.span
+          ? [
+              {
+                span: f.span,
+                text: feedbackText(f, blocks ? 'blocks' : 'text'),
+              },
+            ]
+          : [],
+      );
+    return noNotes;
+  }, [errors, finished, world.failure, feedback, blocks]);
+  const reset = useCallback(() => {
+    counted.current = false;
+    setTimeline(null);
+    setErrors([]);
+    send({ type: 'RESET' });
+    setModeNote('');
+  }, [send]);
+  const edit = useCallback(
+    (text: string) => {
+      reset();
+      setEditor((e) => ({ ...e, text }));
+    },
+    [reset],
+  );
+  const commit = useCallback(
+    (h: History) => {
+      reset();
+      setEditor((e) => ({ ...e, h }));
+    },
+    [reset],
+  );
+  function switchMode(mode: 'blocks' | 'text') {
+    if (mode === editor.mode) return;
+    if (mode === 'text') {
+      reset();
+      setEditor({ ...editor, mode, text: compiled.source });
+      return;
+    }
+    if (picker && initialEditor(level.source).mode === 'text') {
+      setModeNote('This world needs blocks from a later region');
+      return;
+    }
+    const read = fromSource(editor.text, nextId);
+    if ('unsupported' in read) {
+      setModeNote(read.unsupported);
+      return;
+    }
+    reset();
+    setEditor({
+      ...editor,
+      mode,
+      h: editor.text === compiled.source ? editor.h : history(read.doc),
+    });
+  }
+  const control = useCallback(
+    (action: Control) => {
+      if (invalid && (action.type === 'PLAY' || action.type === 'STEP_FORWARD'))
+        return;
+      if (action.type === 'RESET' || (finished && action.type === 'PLAY'))
+        counted.current = false;
+      let run = timeline;
+      if (!run && (action.type === 'PLAY' || action.type === 'STEP_FORWARD')) {
+        const result = prepare(source, unlocks);
+        if (!result.ok) {
+          setErrors(result.errors.slice(0, 1));
+          return;
+        }
+        run = simulate(result, level.definition);
+        setTimeline(run);
+      }
+      send(action, run);
+    },
+    [timeline, source, level, send, invalid, unlocks, finished],
+  );
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      const target = e.target;
+      if (
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        !(target instanceof HTMLElement) ||
+        e.defaultPrevented ||
+        target.closest(
+          'textarea,input,select,[role=tree],[contenteditable=true]',
+        )
+      )
+        return;
+      const commands: Record<
+        string,
+        'PLAY' | 'PAUSE' | 'STEP_FORWARD' | 'STEP_BACK' | 'RESET'
+      > = {
+        ' ': playing ? 'PAUSE' : 'PLAY',
+        ArrowRight: 'STEP_FORWARD',
+        ArrowLeft: 'STEP_BACK',
+        Home: 'RESET',
+      };
+      const command = commands[e.key];
+      if (!command) return;
+      if (
+        e.key === ' ' &&
+        target.closest('button') &&
+        !target.closest('[data-transport]')
+      )
+        return;
+      e.preventDefault();
+      if (e.repeat && e.key === ' ') return;
+      control({ type: command });
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [control, playing]);
+  const finishRun = useCallback(() => {
+    if (!mission || !timeline || counted.current) return;
+    counted.current = true;
+    if (timeline.outcome.kind === 'success')
+      onSolved?.(timeline.outcome.size, hints > 0);
+    else countFailure((n) => n + 1);
+  }, [mission, timeline, hints, onSolved]);
+  const last = (timeline?.frames.length ?? 1) - 1;
+  function nextHint() {
+    if (hints === 1 && !invalid) {
+      let run = timeline;
+      if (!run) {
+        const prepared = prepare(source, unlocks);
+        if (prepared.ok) run = simulate(prepared, level.definition);
+      }
+      if (run && run.outcome.kind !== 'success') {
+        setTimeline(run);
+        send({ type: 'SEEK', index: run.frames.length - 1 }, run);
+      }
+    }
+    reveal(hints + 1);
+  }
+  const partial = useMemo(() => {
+    if (!mission || hints < 4) return [];
+    const read = fromSource(mission.referenceSolution, nextId);
+    return 'doc' in read
+      ? read.doc.blocks
+          .slice(0, mission.hints[3].lines)
+          .flatMap((b) => (b.type === 'command' ? [b.name] : []))
+      : [];
+  }, [mission, hints]);
+  const { x, y, facing } = world.robot;
+  const position = `Column ${x}, row ${y}, facing ${direction[facing]}.`;
+  const announcement = finished
+    ? feedback.map((f) => feedbackText(f, blocks ? 'blocks' : 'text')).join(' ')
+    : errors.length
+      ? notes.map((n) => 'Line ' + n.span.line + '. ' + n.text).join(' ')
+      : state.status === 'paused'
+        ? blocks
+          ? position
+          : `Line ${frame?.span?.line ?? 1}. ${position}`
+        : '';
+  return (
+    <main className={blocks ? 'workshop blocks-mode' : 'workshop'}>
+      {finished && <RunFinished onFinish={finishRun} />}
+      <div className="work-bar">
+        <div className="bar-inner">
+          <strong>
+            <span aria-hidden="true" className="brand-icon">
+              ϟ
+            </span>{' '}
+            CodeForge
+          </strong>
+          <button onClick={onBack}>
+            <span aria-hidden="true">←</span> Levels
+          </button>
+        </div>
+      </div>
+      <div className="work-body">
+        <section className="work-card board" aria-labelledby="world-name">
+          <div className="card-head">
+            <h2 id="world-name">
+              <span aria-hidden="true">▦</span> {level.name}
+            </h2>
+            <span className="meta">
+              {world.tiles[0]?.length} × {world.tiles.length}
+            </span>
+          </div>
+          <WorldView
+            initial={level.initial}
+            timeline={timeline}
+            index={state.frameIndex}
+            progress={progress}
+            playing={playing}
+            finished={finished}
+            announcement={announcement}
+          />
+          {finished && (
+            <section className="feedback" aria-label="Run feedback">
+              <span aria-hidden="true">
+                {timeline?.outcome.kind === 'success' ? '✓' : '!'}
+              </span>
+              <div>
+                {feedback.map((f, i) => (
+                  <p key={i}>{feedbackText(f, blocks ? 'blocks' : 'text')}</p>
+                ))}
+              </div>
+            </section>
+          )}
+          <div className="board-foot">
+            <span>
+              <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
+            </span>
+            <span>
+              {world.actionsUsed}{' '}
+              {world.actionsUsed === 1 ? 'action' : 'actions'}
+            </span>
+          </div>
+        </section>
+        <div className="program-scroll">
+          <header className="work-heading">
+            <div>
+              <h1 ref={heading} tabIndex={-1}>
+                {mission ? level.name : 'Workshop'}
+              </h1>
+              <p>{level.goal}</p>
+            </div>
+            {picker}
+          </header>
+          {!mission && (
+            <div className="mode-strip" role="group" aria-label="Editor mode">
+              <button
+                aria-pressed={blocks}
+                onClick={() => switchMode('blocks')}
+              >
+                Blocks
+              </button>
+              <button aria-pressed={!blocks} onClick={() => switchMode('text')}>
+                Text
+              </button>
+              {blocks && (
+                <button
+                  className="python-toggle"
+                  aria-expanded={showPython}
+                  onClick={() => setShowPython(!showPython)}
+                >
+                  {showPython ? 'Hide Python' : 'Show Python'}
+                </button>
+              )}
+            </div>
+          )}
+          {modeNote && (
+            <p role="status" className="mode-note">
+              {modeNote}
+            </p>
+          )}
+          {blocks && (
+            <BlockEditor
+              allowRepeat={!mission}
+              ghost={partial}
+              hintPanel={
+                mission && (
+                  <section className="hint-panel" aria-label="Hints">
+                    <strong>
+                      Solve it in {mission.starTarget}{' '}
+                      {mission.starTarget === 1 ? 'block' : 'blocks'} for a
+                      star.
+                    </strong>
+                    {hints === 0 && (
+                      <p>
+                        Hints are free! The third star is for solving without
+                        them.
+                      </p>
+                    )}
+                    {hints > 0 && <p>{en[mission.hints[0].textKey]}</p>}
+                    {hints > 1 && (
+                      <p>
+                        {finished
+                          ? feedback
+                              .map((f) => feedbackText(f, 'blocks'))
+                              .join(' ')
+                          : 'Run your blocks to see where Bolt stops.'}
+                      </p>
+                    )}
+                    {hints > 2 && (
+                      <>
+                        <p>{en[mission.hints[2].textKey]}</p>
+                        <pre>{mission.hints[2].source}</pre>
+                      </>
+                    )}
+                    {hints === 4 && (
+                      <p>
+                        {partial.length
+                          ? 'Tap a faded block to copy it.'
+                          : 'Try choosing the first block yourself.'}
+                      </p>
+                    )}
+                    {hints < 4 && (
+                      <button
+                        className={
+                          failures === 2 && hints === 0
+                            ? 'hint-pulse'
+                            : undefined
+                        }
+                        onClick={nextHint}
+                      >
+                        {hints === 0 ? 'Need a hint?' : 'Next hint'}
+                      </button>
+                    )}
+                  </section>
+                )
+              }
+              h={editor.h}
+              commit={commit}
+              nextId={nextId}
+              options={options}
+              problems={problems}
+              active={
+                frame?.span
+                  ? sourceToBlock(compiled.map, frame.span)
+                  : undefined
+              }
+              failure={
+                notes[0]?.text ??
+                (mission &&
+                hints >= 2 &&
+                finished &&
+                timeline?.outcome.kind === 'incomplete'
+                  ? feedback.map((f) => feedbackText(f, 'blocks')).join(' ')
+                  : undefined)
+              }
+            />
+          )}
+          {!mission && (
+            <div
+              className={
+                blocks
+                  ? 'python-panel ' + (showPython ? 'open' : 'closed')
+                  : 'text-panel'
+              }
+            >
+              <CodePanel
+                source={source}
+                change={edit}
+                playing={playing}
+                readOnly={blocks}
+                span={frame?.span}
+                notes={notes}
+              />
+            </div>
+          )}
+        </div>
+        <section className="work-card transport" aria-label="Playback controls">
+          <div className="transport-row">
+            <button
+              className="primary"
+              data-transport
+              onClick={() => control({ type: 'PLAY' })}
+              disabled={playing || invalid}
+            >
+              <span aria-hidden="true">▶</span>{' '}
+              {finished ? 'Replay' : timeline ? 'Play' : 'Run'}
+            </button>
+            <button
+              data-transport
+              onClick={() => control({ type: 'PAUSE' })}
+              disabled={!playing}
+            >
+              <span aria-hidden="true">Ⅱ</span> Pause
+            </button>
+            <button
+              onClick={() => control({ type: 'STEP_BACK' })}
+              disabled={!state.frameIndex}
+            >
+              <span aria-hidden="true">◂</span> Step back
+            </button>
+            <button
+              onClick={() => control({ type: 'STEP_FORWARD' })}
+              disabled={finished || invalid}
+            >
+              <span aria-hidden="true">▸</span> Step forward
+            </button>
+            <button
+              onClick={() => control({ type: 'RESET' })}
+              disabled={!timeline}
+            >
+              <span aria-hidden="true">↺</span> Reset
+            </button>
+            <label className="speed">
+              <span>ϟ Speed</span>
+              <select
+                aria-label="Playback speed"
+                value={state.speed}
+                onChange={(e) =>
+                  send({
+                    type: 'SET_SPEED',
+                    speed: Number(e.target.value) as Speed,
+                  })
+                }
+              >
+                {speeds.map((v) => (
+                  <option key={v} value={v}>
+                    {v === 0.5 ? '½' : v}×
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="scrub">
+            <span>↔ Timeline</span>
+            <input
+              type="range"
+              aria-label="Timeline"
+              min={0}
+              max={last}
+              value={state.frameIndex}
+              disabled={!timeline}
+              onChange={(e) =>
+                control({ type: 'SEEK', index: Number(e.target.value) })
+              }
+            />
+            <span className="meta">
+              {state.frameIndex} / {last}
+            </span>
+          </label>
+        </section>
+      </div>
+    </main>
+  );
+}

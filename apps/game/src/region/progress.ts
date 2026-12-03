@@ -1,0 +1,26 @@
+export type Progress = Readonly<Partial<Record<string, number>>>;
+export interface ProgressStore {
+  get(this: void): Progress;
+  setResult(id: string, stars: number): void;
+  subscribe(this: void, listener: () => void): () => void;
+}
+export function memoryProgress(): ProgressStore {
+  let best: Progress = Object.freeze({});
+  const listeners = new Set<() => void>();
+  return {
+    get: () => best,
+    setResult(id, stars) {
+      if (!Number.isInteger(stars) || stars < 1 || stars > 3)
+        throw RangeError('A solved level earns one to three stars.');
+      if (stars <= (best[id] ?? 0)) return;
+      best = Object.freeze({ ...best, [id]: stars });
+      listeners.forEach((listener) => listener());
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
