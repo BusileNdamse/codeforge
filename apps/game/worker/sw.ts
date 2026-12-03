@@ -5,6 +5,10 @@ const files = '__BUILD_FILES__'.split('|');
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(current).then((cache) => cache.addAll(files)));
 });
+self.addEventListener('message', (event) => {
+  if (event.data === 'activate-at-level-select')
+    event.waitUntil(self.skipWaiting());
+});
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
@@ -25,13 +29,23 @@ self.addEventListener('fetch', (event) => {
     return;
   event.respondWith(
     (async () => {
+      if (request.mode === 'navigate') {
+        try {
+          const response = await fetch(request, { cache: 'no-store' });
+          if (response.status < 500) return response;
+        } catch {
+          // Network unavailable. Use the HTML paired with this worker's assets.
+        }
+        const cache = await caches.open(current);
+        return (
+          (await cache.match('index.html', { ignoreVary: true })) ??
+          Response.error()
+        );
+      }
       const cache = await caches.open(current);
-      const cached = await cache.match(
-        request.mode === 'navigate' ? 'index.html' : request,
-        // The precache contains only same-origin, static build files.
-        { ignoreVary: true },
+      return (
+        (await cache.match(request, { ignoreVary: true })) ?? fetch(request)
       );
-      return cached ?? fetch(request);
     })(),
   );
 });

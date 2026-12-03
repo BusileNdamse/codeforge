@@ -1,11 +1,15 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ENGINE_VERSION } from '@codeforge/engine';
 import { Button } from '@codeforge/ui';
+import { activateWaitingUpdate } from './offline-update';
 export function App() {
   const [screen, setScreen] = useState<'title' | 'levels'>('title');
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(screen);
   const title = screen === 'title';
+  useEffect(() => {
+    if (screen === 'levels') return activateWaitingUpdate();
+  }, [screen]);
   useLayoutEffect(() => {
     if (previous.current !== screen) {
       heading.current?.focus();
