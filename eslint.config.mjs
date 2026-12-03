@@ -14,6 +14,8 @@ const blocked = [
   '@codeforge/ui',
   '@codeforge/game',
 ];
+// esquery uses slashes to delimit regex literals, including scoped package names.
+const forbiddenModule = `^(${blocked.join('|').replaceAll('/', '\\u002f')})(\\u002f|$)`;
 const reason = 'Pure packages must stay independent of the browser and UI.';
 
 export default defineConfig(
@@ -59,6 +61,13 @@ export default defineConfig(
           patterns: [
             { group: blocked.map((name) => name + '/*'), message: reason },
           ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `ImportExpression[source.value=/${forbiddenModule}/]`,
+          message: reason,
         },
       ],
       'no-restricted-globals': [
