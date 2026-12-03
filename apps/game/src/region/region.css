@@ -315,3 +315,14 @@
   padding: 4px 8px;
   color: var(--teal);
 }
+
+.hint-chips {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+.workshop .hint-chips button {
+  border-radius: 24px;
+  font-size: 13px;
+  padding: 4px 10px;
+}

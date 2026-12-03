@@ -76,6 +76,7 @@ export function LevelPlayer({
 }: PlayerProps) {
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
+  const [expanded, expand] = useState(0);
   const counted = useRef(false);
   const [editor, setEditor] = useState(() => initialEditor(level.source));
   const [modeNote, setModeNote] = useState(''),
@@ -240,6 +241,7 @@ export function LevelPlayer({
         send({ type: 'SEEK', index: run.frames.length - 1 }, run);
       }
     }
+    expand(hints + 1);
     reveal(hints + 1);
   }
   const partial = useMemo(() => {
@@ -386,7 +388,7 @@ export function LevelPlayer({
           {blocks && (
             <BlockEditor
               allowRepeat={!mission}
-              ghost={partial}
+              ghost={expanded === 4 ? partial : []}
               hintPanel={
                 mission && (
                   <section className="hint-panel" aria-label="Hints">
@@ -401,8 +403,19 @@ export function LevelPlayer({
                         them.
                       </p>
                     )}
-                    {hints > 0 && <p>{en[mission.hints[0].textKey]}</p>}
                     {hints > 1 && (
+                      <div className="hint-chips">
+                        {Array.from({ length: hints }, (_, i) => i + 1)
+                          .filter((n) => n !== expanded)
+                          .map((n) => (
+                            <button key={n} onClick={() => expand(n)}>
+                              Hint {n}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                    {expanded === 1 && <p>{en[mission.hints[0].textKey]}</p>}
+                    {expanded === 2 && (
                       <p>
                         {finished
                           ? feedback
@@ -411,7 +424,7 @@ export function LevelPlayer({
                           : 'Run your blocks to see where Bolt stops.'}
                       </p>
                     )}
-                    {hints > 2 && (
+                    {expanded === 3 && (
                       <>
                         <p>{en[mission.hints[2].textKey]}</p>
                         <ol className="mini-blocks" aria-label="Example blocks">
@@ -423,7 +436,7 @@ export function LevelPlayer({
                         </ol>
                       </>
                     )}
-                    {hints === 4 && (
+                    {expanded === 4 && (
                       <p>
                         {partial.length
                           ? 'Tap a faded block to copy it.'
