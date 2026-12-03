@@ -252,7 +252,9 @@ export function LevelPlayer({
       ? notes.map((n) => 'Line ' + n.span.line + '. ' + n.text).join(' ')
       : state.status === 'paused'
         ? blocks
-          ? position
+          ? mission
+            ? 'Paused on this block.'
+            : position
           : `Line ${frame?.span?.line ?? 1}. ${position}`
         : '';
   return (
@@ -325,15 +327,17 @@ export function LevelPlayer({
               </div>
             </section>
           )}
-          <div className="board-foot">
-            <span>
-              <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
-            </span>
-            <span>
-              {world.actionsUsed}{' '}
-              {world.actionsUsed === 1 ? 'action' : 'actions'}
-            </span>
-          </div>
+          {!mission && (
+            <div className="board-foot">
+              <span>
+                <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
+              </span>
+              <span>
+                {world.actionsUsed}{' '}
+                {world.actionsUsed === 1 ? 'action' : 'actions'}
+              </span>
+            </div>
+          )}
         </section>
         <div className="program-scroll">
           <header className="work-heading">
