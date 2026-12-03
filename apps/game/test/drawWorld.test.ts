@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest';
 import { createWorld, worldSchema } from '@codeforge/engine';
-import { drawWorld, layoutWorld } from '../src/world/drawWorld';
+import { drawTerrain, drawWorld, layoutWorld } from '../src/world/drawWorld';
 import { interpolate } from '../src/play/interpolate';
 it('centres square tiles and records terrain, symbols, goal, trail and robot at 2× density', () => {
   const state = createWorld(
@@ -12,6 +12,7 @@ it('centres square tiles and records terrain, symbols, goal, trail and robot at 
     }),
   );
   const names = [
+    'drawImage',
     'save',
     'restore',
     'setTransform',
@@ -30,7 +31,7 @@ it('centres square tiles and records terrain, symbols, goal, trail and robot at 
   const calls = Object.fromEntries(names.map((n) => [n, vi.fn()]));
   const l = layoutWorld(600, 250, 6, 1, 2);
   expect([l.tile, l.ox, l.oy]).toEqual([94, 18, 78]);
-  drawWorld(calls as unknown as CanvasRenderingContext2D, l, {
+  const scene = {
     state,
     ...interpolate(state, state, 1),
     trail: [
@@ -48,7 +49,12 @@ it('centres square tiles and records terrain, symbols, goal, trail and robot at 
       muted: 'gray',
       focus: 'blue',
     },
-  });
+  };
+  const c = calls as unknown as CanvasRenderingContext2D;
+  const layer = {} as HTMLCanvasElement;
+  drawTerrain(c, l, state, scene.colors);
+  drawWorld(c, l, scene, layer);
+  expect(calls.drawImage).toHaveBeenCalledWith(layer, 0, 0);
   expect(calls.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
   expect(calls.translate).toHaveBeenCalledWith(18, 78);
   expect(calls.roundRect).toHaveBeenCalledWith(1.055, 0.065, 0.89, 0.78, 0.065);

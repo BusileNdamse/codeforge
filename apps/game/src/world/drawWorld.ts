@@ -37,12 +37,8 @@ export interface Scene {
   motion: boolean;
   colors: Palette;
 }
-export function drawWorld(
-  c: CanvasRenderingContext2D,
-  l: ReturnType<typeof layoutWorld>,
-  s: Scene,
-) {
-  const { state, colors: p } = s;
+type Layout = ReturnType<typeof layoutWorld>;
+function startLayer(c: CanvasRenderingContext2D, l: Layout) {
   c.save();
   c.setTransform(l.dpr, 0, 0, l.dpr, 0, 0);
   c.clearRect(0, 0, l.width, l.height);
@@ -50,6 +46,8 @@ export function drawWorld(
   c.scale(l.tile, l.tile);
   c.lineCap = 'round';
   c.lineJoin = 'round';
+}
+function shapes(c: CanvasRenderingContext2D) {
   function box(
     x: number,
     y: number,
@@ -85,27 +83,16 @@ export function drawWorld(
     c.lineWidth = width;
     c.stroke();
   }
-  function item(kind: ItemKind, x: number, y: number, size = 1) {
-    c.save();
-    c.translate(x + 0.5, y + 0.5);
-    c.scale(size, size);
-    if (kind === 'crate') {
-      box(-0.29, -0.29, 0.58, 0.58, 0.06, p.ink);
-      box(-0.24, -0.24, 0.48, 0.48, 0.03, p.accent);
-      stroke([-0.17, -0.17, 0.17, 0.17], p.ink, 0.055);
-      stroke([0.17, -0.17, -0.17, 0.17], p.ink, 0.055);
-    } else {
-      box(-0.085, -0.29, 0.17, 0.09, 0.02, p.ink);
-      box(-0.19, -0.22, 0.38, 0.5, 0.07, p.ink);
-      box(-0.15, -0.18, 0.3, 0.42, 0.04, p.accent);
-      stroke(
-        [0.04, -0.12, -0.055, 0.02, 0.06, 0.02, -0.035, 0.15],
-        p.ink,
-        0.044,
-      );
-    }
-    c.restore();
-  }
+  return { box, circle, stroke, ring };
+}
+export function drawTerrain(
+  c: CanvasRenderingContext2D,
+  l: Layout,
+  state: WorldState,
+  p: Palette,
+) {
+  startLayer(c, l);
+  const { box, circle, stroke } = shapes(c);
   for (const [y, row] of state.tiles.entries())
     for (let x = 0; x < row.length; x++) {
       const tile = row[x];
@@ -134,6 +121,42 @@ export function drawWorld(
         circle(x + 0.86, y + 0.85, 0.019, p.muted);
       }
     }
+  c.restore();
+}
+export function drawWorld(
+  c: CanvasRenderingContext2D,
+  l: Layout,
+  s: Scene,
+  terrain: CanvasImageSource,
+) {
+  const { state, colors: p } = s;
+  startLayer(c, l);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(terrain, 0, 0);
+  c.restore();
+  const { box, circle, stroke, ring } = shapes(c);
+  function item(kind: ItemKind, x: number, y: number, size = 1) {
+    c.save();
+    c.translate(x + 0.5, y + 0.5);
+    c.scale(size, size);
+    if (kind === 'crate') {
+      box(-0.29, -0.29, 0.58, 0.58, 0.06, p.ink);
+      box(-0.24, -0.24, 0.48, 0.48, 0.03, p.accent);
+      stroke([-0.17, -0.17, 0.17, 0.17], p.ink, 0.055);
+      stroke([0.17, -0.17, -0.17, 0.17], p.ink, 0.055);
+    } else {
+      box(-0.085, -0.29, 0.17, 0.09, 0.02, p.ink);
+      box(-0.19, -0.22, 0.38, 0.5, 0.07, p.ink);
+      box(-0.15, -0.18, 0.3, 0.42, 0.04, p.accent);
+      stroke(
+        [0.04, -0.12, -0.055, 0.02, 0.06, 0.02, -0.035, 0.15],
+        p.ink,
+        0.044,
+      );
+    }
+    c.restore();
+  }
   function tick(x: number, y: number) {
     stroke(
       [x + 0.65, y + 0.16, x + 0.75, y + 0.25, x + 0.94, y + 0.06],
