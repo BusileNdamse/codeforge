@@ -2,6 +2,24 @@
 
 Give a level a table of commands and a set of unlocked features. For example, define `move` as an action with zero parameters and `path_clear` as a query with zero parameters. A host supplies these names. The following examples also assume an action `emit(value)` that records its argument.
 
+## Bolt’s command modules
+
+Motor Core actions move Bolt or change the world. Eye Sensor questions read the current tile, the tile ahead or Bolt’s cargo. Each command takes empty brackets. Levels unlock individual names from the runner catalogue. An unavailable name tells the player which module Bolt needs.
+
+| Command            | Module     | Player description                              |
+| ------------------ | ---------- | ----------------------------------------------- |
+| `move()`           | Motor Core | Move one tile forward.                          |
+| `turn_left()`      | Motor Core | Turn left without moving.                       |
+| `turn_right()`     | Motor Core | Turn right without moving.                      |
+| `pick_up()`        | Motor Core | Collect a battery or lift a crate on this tile. |
+| `drop()`           | Motor Core | Put the crate down on this tile.                |
+| `wave()`           | Motor Core | Wave from this tile.                            |
+| `path_clear()`     | Eye Sensor | Is the tile ahead safe to enter?                |
+| `on_battery()`     | Eye Sensor | Is there a battery on this tile?                |
+| `on_crate()`       | Eye Sensor | Is there a crate on this tile?                  |
+| `carrying_crate()` | Eye Sensor | Is Bolt holding a crate?                        |
+| `at_goal()`        | Eye Sensor | Is Bolt on a marked reach or wave tile?         |
+
 ## Writing programs
 
 Write one statement per physical line. Use spaces for indentation, consistently within each block. The formatter uses four spaces. A `#` starts a comment. Identifiers use ASCII letters, digits and underscores and cannot start with a digit. Names are case-sensitive. Python keywords, built-ins and host commands have reserved roles.
