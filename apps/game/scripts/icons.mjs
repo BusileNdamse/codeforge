@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { Buffer } from 'node:buffer';
+import { URL } from 'node:url';
 import ts from 'typescript';
 import { chromium } from '@playwright/test';
 const source = await readFile(
@@ -21,7 +22,7 @@ try {
         const { drawPortrait } = await import(
           'data:text/javascript,' + encodeURIComponent(js)
         );
-        const canvas = document.createElement('canvas');
+        const canvas = globalThis.document.createElement('canvas');
         canvas.width = canvas.height = size;
         drawPortrait(canvas, true);
         return canvas.toDataURL().split(',')[1];

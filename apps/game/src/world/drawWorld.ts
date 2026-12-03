@@ -28,6 +28,7 @@ export function layoutWorld(
   };
 }
 export interface Scene {
+  look?: import('@codeforge/content').Look | undefined;
   state: WorldState;
   bolt: Pose;
   item: MovingItem | null;
@@ -159,7 +160,7 @@ export function drawWorld(
   }
   for (const at of s.trail) {
     if (at.frameIndex > s.index) break;
-    circle(at.x + 0.5, at.y + 0.74, 0.055, p.teal);
+    circle(at.x + 0.5, at.y + 0.74, 0.055, s.look?.trail ?? p.teal);
   }
   for (const i of state.items) {
     if (
@@ -193,6 +194,7 @@ export function drawWorld(
     s.frame?.kind === 'action' && s.frame.action === 'wave',
     phase,
     s.frame?.kind === 'query',
+    s.look,
   );
   c.restore();
   c.restore();

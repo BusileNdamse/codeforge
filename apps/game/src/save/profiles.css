@@ -1,0 +1,78 @@
+.profile-list {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+}
+.profile-row {
+  display: flex;
+  gap: 8px;
+}
+.region .profile-tile {
+  flex: 1;
+  text-align: left;
+  border-left-width: 14px;
+  min-height: 70px;
+  font-size: 22px;
+}
+.region .holding {
+  box-shadow: inset 0 -5px var(--accent);
+}
+.region dialog {
+  max-width: min(90vw, 460px);
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid;
+  border-radius: 14px;
+  padding: 24px;
+}
+.region dialog::backdrop {
+  background: #192e34a6;
+}
+.nickname {
+  display: grid;
+  gap: 6px;
+  margin-top: 22px;
+  font-weight: 700;
+}
+.nickname input {
+  min-height: 48px;
+  border: 2px solid var(--teal);
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+}
+.region fieldset {
+  margin: 18px 0;
+  padding: 8px;
+  border: 1px solid var(--muted);
+}
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 4px;
+  margin-right: 8px;
+}
+.swatch i,
+.profile-dot {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+.save-notice {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--accent);
+  color: var(--ink);
+  margin: 0;
+  padding: 5px;
+}
+.save-notice button {
+  min-height: 48px;
+}

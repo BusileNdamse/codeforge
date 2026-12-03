@@ -326,3 +326,62 @@
   font-size: 13px;
   padding: 4px 10px;
 }
+
+.bay {
+  padding: clamp(16px, 4vw, 48px) max(16px, calc((100vw - 1040px) / 2));
+}
+.bay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.bay-card {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 3px var(--teal);
+}
+.bay-card h2 {
+  margin: 0 0 10px;
+}
+.bolt-dock {
+  text-align: center;
+}
+.wallet,
+.reward-summary output {
+  display: block;
+  font-weight: 800;
+  color: var(--teal);
+}
+.wares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+}
+.wares button {
+  display: grid;
+  text-align: left;
+}
+.wares button[aria-pressed='true'] {
+  background: var(--accent);
+}
+.bay-card table {
+  width: 100%;
+  text-align: left;
+}
+.bay-card td,
+.bay-card th {
+  padding: 4px;
+}
+.reward-summary {
+  border-top: 1px solid var(--muted);
+  padding: 12px 0;
+}
+.reward-summary p {
+  margin: 3px 0;
+}
+.next-region {
+  font-weight: 700;
+}

@@ -1,3 +1,4 @@
+import type { Look } from '@codeforge/content';
 import type { Palette } from './drawWorld';
 export function shapes(c: CanvasRenderingContext2D) {
   function box(
@@ -43,13 +44,42 @@ export function drawBolt(
   waving = false,
   phase = 0,
   query = false,
+  look?: Look,
 ) {
   const { box, stroke, circle, ring } = shapes(c);
   box(-0.22, -0.31, 0.42, 0.14, 0.06, p.ink);
   box(-0.22, 0.17, 0.42, 0.14, 0.06, p.ink);
-  box(-0.3, -0.24, 0.6, 0.48, 0.12, p.teal);
+  box(-0.3, -0.24, 0.6, 0.48, 0.12, look?.body ?? p.teal);
+  // The two dark treads above are the Motor Core. The spinner mounts behind the visor.
+  if (look?.gyro) ring(-0.2, 0, 0.16, p.accent, 0.052);
+  if (look?.eye) circle(-0.03, -0.18, 0.055, p.focus);
+  switch (look?.topper) {
+    case 'antenna':
+      stroke([-0.12, -0.18, -0.16, -0.36], p.ink, 0.035);
+      circle(-0.16, -0.38, 0.055, p.accent);
+      break;
+    case 'leaf':
+      stroke(
+        [-0.09, -0.2, -0.16, -0.32, -0.08, -0.4, -0.05, -0.3, -0.09, -0.2],
+        p.teal,
+        0.055,
+      );
+      break;
+    case 'cap':
+      box(-0.16, -0.33, 0.28, 0.15, 0.06, p.focus);
+      stroke([-0.18, -0.23, 0.2, -0.23], p.ink, 0.045);
+      break;
+    case 'propeller':
+      stroke([-0.08, -0.2, -0.08, -0.36], p.ink, 0.03);
+      stroke([-0.26, -0.4, 0.12, -0.32], p.accent, 0.065);
+      circle(-0.08, -0.36, 0.04, p.ink);
+      break;
+  }
   box(0.03, -0.16, 0.18, 0.32, 0.085, p.ink);
-  circle(0.125, -0.05, 0.055, p.paper);
+  if (look?.eyes === 'wink')
+    stroke([0.085, -0.05, 0.17, -0.05], p.paper, 0.032);
+  else if (look?.eyes === 'square') box(0.07, -0.1, 0.1, 0.1, 0.01, p.paper);
+  else circle(0.125, -0.05, 0.055, p.paper);
   stroke([0.34, -0.075, 0.42, 0, 0.34, 0.075], p.ink, 0.045);
   if (query) ring(0.12, -0.05, 0.085 + 0.07 * phase, p.accent, 0.035);
   if (waving)
@@ -59,7 +89,11 @@ export function drawBolt(
       0.07,
     );
 }
-export function drawPortrait(canvas: HTMLCanvasElement, celebrate: boolean) {
+export function drawPortrait(
+  canvas: HTMLCanvasElement,
+  celebrate: boolean,
+  look?: Look,
+) {
   const c = canvas.getContext('2d');
   if (!c) return;
   const size = canvas.width;
@@ -70,6 +104,11 @@ export function drawPortrait(canvas: HTMLCanvasElement, celebrate: boolean) {
   c.rotate(celebrate ? -0.2 : 0);
   c.lineCap = 'round';
   c.lineJoin = 'round';
+  if (look?.trail) {
+    const { circle } = shapes(c);
+    circle(-0.4, 0.12, 0.035, look.trail);
+    circle(-0.46, 0.18, 0.025, look.trail);
+  }
   drawBolt(
     c,
     {
@@ -82,5 +121,7 @@ export function drawPortrait(canvas: HTMLCanvasElement, celebrate: boolean) {
     },
     celebrate,
     1,
+    false,
+    look,
   );
 }

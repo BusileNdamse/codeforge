@@ -59,7 +59,15 @@ interface PlayerProps {
   onBack: () => void;
   picker?: ReactNode;
   mission?: LevelDefinition;
-  onSolved?: (size: number, usedHints: boolean) => void;
+  look?: import('@codeforge/content').Look;
+  onAttempt?: (
+    run: import('../save/saves').Submission,
+  ) => Promise<import('@codeforge/content').Rewards>;
+  onSolved?: (
+    size: number,
+    usedHints: boolean,
+    paid: import('@codeforge/content').Rewards,
+  ) => void;
 }
 function RunFinished({ onFinish }: { onFinish: () => void }) {
   useEffect(onFinish, [onFinish]);
@@ -73,10 +81,22 @@ export function LevelPlayer({
   picker,
   mission,
   onSolved,
+  onAttempt,
+  look,
 }: PlayerProps) {
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
   const [expanded, expand] = useState(0);
+  const receipt = useRef<{
+    paid: Promise<import('@codeforge/content').Rewards | null>;
+    hints: number;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      receipt.current = null;
+    },
+    [],
+  );
   const counted = useRef(false);
   const [editor, setEditor] = useState(() => initialEditor(level.source));
   const [modeNote, setModeNote] = useState(''),
@@ -121,6 +141,7 @@ export function LevelPlayer({
   }, [errors, finished, world.failure, feedback, blocks]);
   const reset = useCallback(() => {
     counted.current = false;
+    receipt.current = null;
     setTimeline(null);
     setErrors([]);
     send({ type: 'RESET' });
@@ -179,9 +200,42 @@ export function LevelPlayer({
         run = simulate(result, level.definition);
         setTimeline(run);
       }
+      if (action.type === 'RESET') receipt.current = null;
+      if (
+        action.type === 'PLAY' &&
+        run &&
+        mission &&
+        onAttempt &&
+        (finished || !receipt.current)
+      ) {
+        receipt.current = {
+          hints,
+          paid: onAttempt({
+            levelId: mission.id,
+            outcome: run.outcome.kind,
+            size: editor.h.doc.blocks.length,
+            hintsUsed: hints,
+          }).catch(() => {
+            setModeNote('Your progress could not be saved. Try running again.');
+            return null;
+          }),
+        };
+      }
       send(action, run);
     },
-    [timeline, source, level, send, invalid, unlocks, finished],
+    [
+      timeline,
+      source,
+      level,
+      send,
+      invalid,
+      unlocks,
+      finished,
+      mission,
+      onAttempt,
+      hints,
+      editor.h.doc.blocks.length,
+    ],
   );
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -224,10 +278,16 @@ export function LevelPlayer({
   const finishRun = useCallback(() => {
     if (!mission || !timeline || counted.current) return;
     counted.current = true;
-    if (timeline.outcome.kind === 'success')
-      onSolved?.(timeline.outcome.size, hints > 0);
-    else countFailure((n) => n + 1);
-  }, [mission, timeline, hints, onSolved]);
+    const attempt = receipt.current;
+    if (!attempt) return;
+    if (timeline.outcome.kind === 'success') {
+      const size = timeline.outcome.size;
+      void attempt.paid.then((paid) => {
+        if (paid && receipt.current === attempt)
+          onSolved?.(size, attempt.hints > 0, paid);
+      });
+    } else countFailure((n) => n + 1);
+  }, [mission, timeline, onSolved]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
     if (hints === 1 && !invalid) {
@@ -316,6 +376,7 @@ export function LevelPlayer({
             </span>
           </div>
           <WorldView
+            look={look}
             initial={level.initial}
             timeline={timeline}
             index={state.frameIndex}

@@ -7,13 +7,21 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { awakeningLab as levels, en } from '@codeforge/content';
+import { Bay } from './Bay';
+import { RewardSummary } from './RewardSummary';
+import {
+  awakeningLab as levels,
+  en,
+  appearance,
+  rewards,
+  type Rewards,
+} from '@codeforge/content';
 import { createWorld } from '@codeforge/engine';
 import { LevelPlayer } from '../play/LevelPlayer';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { WorldView } from '../world/WorldView';
 import { activateWaitingUpdate } from '../offline-update';
-import type { ProgressStore } from './progress';
+import type { IndexedDbProgressStore, Submission } from '../save/saves';
 import './region.css';
 
 function Stars({ count }: { count: number }) {
@@ -26,13 +34,16 @@ function Stars({ count }: { count: number }) {
     </span>
   );
 }
-type Screen = 'map' | 'briefing' | 'player' | 'results' | 'restored';
+type Screen =
+  'map' | 'briefing' | 'player' | 'results' | 'restored' | 'ceremony' | 'bay';
 export default function Region({
   store,
   onBack,
   onWorkshop,
+  onSwitch,
 }: {
-  store: ProgressStore;
+  store: IndexedDbProgressStore;
+  onSwitch: () => void;
   onBack: () => void;
   onWorkshop?: () => void;
 }) {
@@ -42,8 +53,14 @@ export default function Region({
     efficient: false,
     independent: false,
     stars: 1,
+    paid: rewards(0, 0, false),
   });
   const progress = useSyncExternalStore(store.subscribe, store.get);
+  const look = useMemo(
+    () => appearance(store.data.companion),
+    [store.data.companion],
+  );
+  const submit = useCallback((run: Submission) => store.submit(run), [store]);
   const level = levels[index]!,
     title = en[level.titleKey]!,
     goal = en[level.missionKey]!;
@@ -79,16 +96,16 @@ export default function Region({
     show('briefing');
   }
   const solved = useCallback(
-    (size: number, usedHints: boolean) => {
+    (size: number, usedHints: boolean, paid: Rewards) => {
       const efficient = size <= level.starTarget,
         independent = !usedHints,
         stars = 1 + Number(efficient) + Number(independent);
-      store.setResult(level.id, stars);
-      setAward({ efficient, independent, stars });
+      setAward({ efficient, independent, stars, paid });
       show('results');
     },
-    [level, store],
+    [level],
   );
+  if (screen === 'bay') return <Bay store={store} onBack={() => show('map')} />;
   if (screen === 'player')
     return (
       <LevelPlayer
@@ -99,6 +116,8 @@ export default function Region({
         }}
         unlocks={{ unlockedCommands: level.commands, features: level.features }}
         mission={level}
+        look={look}
+        onAttempt={submit}
         onSolved={solved}
         onBack={() => show('map')}
       />
@@ -112,7 +131,13 @@ export default function Region({
       <main className="region map-page">
         <header className="map-head">
           <div>
-            <p className="station">Region 1</p>
+            <p className="station">
+              <i
+                className="profile-dot"
+                style={{ background: store.data.profile.colour }}
+              />{' '}
+              {store.data.profile.nickname} · Region 1
+            </p>
             <h1 tabIndex={-1} ref={heading}>
               Awakening Lab
             </h1>
@@ -130,6 +155,8 @@ export default function Region({
             {onWorkshop && (
               <button onClick={onWorkshop}>Workshop (preview)</button>
             )}
+            <button onClick={() => show('bay')}>Bolt’s bay</button>
+            <button onClick={onSwitch}>Switch player</button>
           </div>
         </header>
         <ol className="lab-path">
@@ -168,6 +195,9 @@ export default function Region({
             );
           })}
         </ol>
+        {progress['lab-boss'] && (
+          <p className="next-region">Region 2 · Coming soon</p>
+        )}
       </main>
     );
   return (
@@ -186,15 +216,18 @@ export default function Region({
         <h1 ref={heading} tabIndex={-1}>
           {screen === 'restored'
             ? 'Power restored!'
-            : screen === 'results'
-              ? 'Mission complete!'
-              : title}
+            : screen === 'ceremony'
+              ? 'Gyro Spinner installed!'
+              : screen === 'results'
+                ? 'Mission complete!'
+                : title}
         </h1>
         {screen === 'briefing' && (
           <>
             <p className="mission-copy">{goal}</p>
             <div className="preview">
               <WorldView
+                look={look}
                 initial={config.initial}
                 timeline={null}
                 index={0}
@@ -248,6 +281,7 @@ export default function Region({
                 </li>
               ))}
             </ul>
+            <RewardSummary paid={award.paid} />
             <div className="region-actions">
               <button
                 className="go"
@@ -266,10 +300,19 @@ export default function Region({
         )}
         {screen === 'restored' && (
           <>
-            <BoltPortrait celebrate />
+            <BoltPortrait celebrate look={look} />
             <p className="mission-copy">
               The generator is humming. Every light in the lab is on!
             </p>
+            <button className="go" onClick={() => show('ceremony')}>
+              See your module
+            </button>
+          </>
+        )}
+        {screen === 'ceremony' && (
+          <>
+            <BoltPortrait celebrate look={look} />
+            <p className="mission-copy">New block: repeat</p>
             <button className="go" onClick={() => show('map')}>
               Map
             </button>

@@ -1,17 +1,12 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { ENGINE_VERSION } from '@codeforge/engine';
 import { Button } from '@codeforge/ui';
-import { memoryProgress } from './region/progress';
-const Region = lazy(() => import('./region/Region'));
-const Workshop = import.meta.env.DEV
-  ? lazy(() => import('./workshop/Workshop'))
-  : null;
+const LocalGame = lazy(() => import('./save/LocalGame'));
 export function App({ resumeLevels }: { resumeLevels: boolean }) {
-  const [screen, show] = useState<'title' | 'region' | 'practice'>(
+  const [screen, show] = useState<'title' | 'region'>(
     resumeLevels ? 'region' : 'title',
   );
-  const [store] = useState(memoryProgress),
-    heading = useRef<HTMLHeadingElement>(null),
+  const heading = useRef<HTMLHeadingElement>(null),
     visited = useRef(false);
   useLayoutEffect(() => {
     if (screen === 'title') {
@@ -22,15 +17,7 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
   if (screen !== 'title')
     return (
       <Suspense fallback={<main>Opening the lab…</main>}>
-        {screen === 'practice' && Workshop ? (
-          <Workshop onBack={() => show('region')} />
-        ) : (
-          <Region
-            store={store}
-            onBack={() => show('title')}
-            {...(Workshop ? { onWorkshop: () => show('practice') } : {})}
-          />
-        )}
+        <LocalGame onBack={() => show('title')} />
       </Suspense>
     );
   return (
@@ -41,7 +28,7 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
             src="./bolt-192.png"
             width="192"
             height="192"
-            alt="Bolt, a little mint-green robot waving hello"
+            alt="Bolt waving hello"
           />
         </div>
         <div className="intro">

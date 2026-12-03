@@ -10,6 +10,7 @@ function subscribeMotion(callback: () => void) {
   return () => m.removeEventListener('change', callback);
 }
 export function WorldView({
+  look,
   initial,
   timeline,
   index,
@@ -18,6 +19,7 @@ export function WorldView({
   finished,
   announcement,
 }: {
+  look?: import('@codeforge/content').Look | undefined;
   initial: WorldState;
   timeline: Timeline | null;
   index: number;
@@ -121,6 +123,7 @@ export function WorldView({
       ),
       {
         state,
+        look,
         ...interpolate(previous, state, t),
         index,
         frame,
@@ -135,6 +138,7 @@ export function WorldView({
       performance.measure('world-draw', { start, end: performance.now() });
   }, [
     size,
+    look,
     frame,
     timeline,
     index,
