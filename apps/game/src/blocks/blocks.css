@@ -115,7 +115,12 @@
   cursor: grab;
   font-size: 23px;
 }
+.stepper button {
+  flex: 0 0 48px;
+  min-height: 48px;
+}
 .stepper {
+  gap: 8px;
   display: flex;
   align-items: center;
   font: 700 16px monospace;
