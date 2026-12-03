@@ -1,0 +1,140 @@
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { WorldState } from '@codeforge/engine';
+import type { Timeline } from '@codeforge/runner';
+import { interpolate } from '../play/interpolate';
+import { drawWorld, layoutWorld, type Palette } from './drawWorld';
+const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
+function subscribeMotion(callback: () => void) {
+  const m = motionQuery();
+  m.addEventListener('change', callback);
+  return () => m.removeEventListener('change', callback);
+}
+export function WorldView({
+  initial,
+  timeline,
+  index,
+  progress,
+  playing,
+  finished,
+  announcement,
+}: {
+  initial: WorldState;
+  timeline: Timeline | null;
+  index: number;
+  progress: number;
+  playing: boolean;
+  finished: boolean;
+  announcement: string;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0, dpr: 1 });
+  const palette = useRef<Palette | null>(null);
+  const reduced = useSyncExternalStore(
+    subscribeMotion,
+    () => motionQuery().matches,
+  );
+  useLayoutEffect(() => {
+    const element = canvas.current!;
+    const style = getComputedStyle(element);
+    const token = (name: string) => style.getPropertyValue('--' + name).trim();
+    palette.current = {
+      ink: token('ink'),
+      paper: token('paper'),
+      teal: token('teal'),
+      accent: token('accent'),
+      muted: token('muted'),
+      focus: token('focus'),
+    };
+    function resize() {
+      const rect = element.getBoundingClientRect();
+      setSize({
+        w: rect.width,
+        h: rect.height,
+        dpr: window.devicePixelRatio || 1,
+      });
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    resize();
+    let density = matchMedia(
+      '(resolution: ' + window.devicePixelRatio + 'dppx)',
+    );
+    function changeDensity() {
+      density.removeEventListener('change', changeDensity);
+      resize();
+      density = matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+      density.addEventListener('change', changeDensity);
+    }
+    density.addEventListener('change', changeDensity);
+    return () => {
+      observer.disconnect();
+      density.removeEventListener('change', changeDensity);
+    };
+  }, []);
+  const frame = timeline?.frames[index],
+    state = frame?.state ?? initial;
+  useLayoutEffect(() => {
+    const c = canvas.current?.getContext('2d');
+    if (!c || !size.w || !palette.current) return;
+    const previous =
+      frame?.kind === 'action'
+        ? (timeline?.frames[index - 1]?.state ?? initial)
+        : state;
+    const t = reduced ? 1 : progress;
+    drawWorld(
+      c,
+      layoutWorld(
+        size.w,
+        size.h,
+        state.tiles[0]!.length,
+        state.tiles.length,
+        size.dpr,
+      ),
+      {
+        state,
+        ...interpolate(previous, state, t),
+        index,
+        frame,
+        progress: t,
+        motion: playing && !reduced,
+        trail: timeline?.trail ?? [],
+        colors: palette.current,
+      },
+    );
+  }, [
+    size,
+    frame,
+    timeline,
+    index,
+    initial,
+    state,
+    progress,
+    playing,
+    reduced,
+  ]);
+  const { x, y, facing } = state.robot;
+  return (
+    <div
+      className="world-view"
+      data-frame-index={index}
+      data-bolt={[x, y, facing].join(',')}
+      data-outcome={finished ? timeline?.outcome.kind : 'pending'}
+    >
+      <canvas
+        ref={canvas}
+        width={Math.round(size.w * size.dpr)}
+        height={Math.round(size.h * size.dpr)}
+        role="img"
+        aria-label={`Bolt at column ${x}, row ${y}, facing ${facing}`}
+      />
+      <div
+        className="sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {announcement}
+      </div>
+    </div>
+  );
+}
