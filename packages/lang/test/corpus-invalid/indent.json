@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "unexpected_indent",
-  "message": "This line is too far in. Line it up with its block.",
+  "message": "Line this up with the other lines in its block.",
   "span": {
     "line": 2,
     "column": 3,

@@ -1,0 +1,24 @@
+{
+  "name": "@codeforge/runner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit false --declaration --outDir dist --rootDir src",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@codeforge/engine": "workspace:*",
+    "@codeforge/lang": "workspace:*"
+  }
+}

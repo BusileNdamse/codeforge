@@ -1,7 +1,7 @@
 {
   "stage": "check",
   "code": "command_use",
-  "message": "Put this action on its own line.",
+  "message": "move() is an action. Use a question like path_clear() here.",
   "span": {
     "line": 1,
     "column": 4,

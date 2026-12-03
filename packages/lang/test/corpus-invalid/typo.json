@@ -1,7 +1,7 @@
 {
   "stage": "check",
   "code": "unknown_command",
-  "message": "I do not know turn_lef(). Did you mean turn_left()?",
+  "message": "I don't know turn_lef(). Did you mean turn_left()?",
   "span": {
     "line": 1,
     "column": 1,

@@ -41,16 +41,18 @@ class Cursor {
     return true;
   }
   expect(text: string) {
-    if (!this.eat(text)) fail('syntax', this.here, { thing: text });
+    if (this.eat(text)) return;
+    if (!this.token) fail('syntax', this.here, {}, 'end_of_line');
+    fail('syntax', this.here, { snippet: this.token.text });
   }
   end() {
-    if (this.token) fail('syntax', this.here, { thing: this.token.text });
+    if (this.token) fail('syntax', this.here, { snippet: this.token.text });
   }
   name() {
     const pos = this.here;
     const id = this.take().text;
     if (!/^[a-zA-Z_]/u.test(id) || keywords.has(id))
-      fail('syntax', pos, { thing: id });
+      fail('syntax', pos, { snippet: id });
     return id;
   }
   arguments(): Expr[] {
@@ -80,7 +82,7 @@ class Cursor {
     if (/^\d/u.test(this.text ?? '')) {
       const raw = this.take().text;
       if (/^0\d/u.test(raw) && /[1-9]/u.test(raw))
-        fail('syntax', start, { thing: raw });
+        fail('syntax', start, { snippet: raw });
       const value = Number(raw);
       if (!Number.isSafeInteger(value)) fail('number_limit', start);
       return { kind: 'int', value, span: start };

@@ -87,7 +87,7 @@ export function check(program: Program, options: CheckOptions): LangError[] {
       if (builtins.has(name) || commands.has(name))
         errors.push(problem('reserved', span, { name }));
     };
-    function expr(e: Expr, statement = false) {
+    function expr(e: Expr, use: 'statement' | 'condition' | 'value' = 'value') {
       const { span } = e;
       if (e.kind === 'call') {
         const cmd = commands.get(e.name);
@@ -96,7 +96,15 @@ export function check(program: Program, options: CheckOptions): LangError[] {
           .find((scope) => scope.has(e.name))
           ?.get(e.name);
         const count = cmd?.params ?? target;
-        if (count == null) {
+        const moduleName = cmd && options.lockedCommands?.get(e.name);
+        if (moduleName !== undefined)
+          errors.push(
+            problem('command_locked', span, {
+              name: e.name,
+              module: moduleName,
+            }),
+          );
+        else if (count == null) {
           const lower = e.name.toLowerCase();
           if (lower !== e.name && commands.has(lower))
             errors.push(problem('capital', span, { name: lower }));
@@ -125,13 +133,17 @@ export function check(program: Program, options: CheckOptions): LangError[] {
           errors.push(
             problem('arity', span, { name: e.name, count: String(count) }),
           );
-        else if (cmd && (cmd.kind === 'query') === statement)
+        else if (cmd && (cmd.kind === 'query') === (use === 'statement'))
           errors.push(
             problem(
               'command_use',
               span,
-              {},
-              statement ? 'query_statement' : 'command_use',
+              { name: e.name },
+              use === 'statement'
+                ? 'query_statement'
+                : use === 'condition'
+                  ? 'action_condition'
+                  : 'command_use',
             ),
           );
         e.args.forEach((a) => expr(a));
@@ -141,10 +153,10 @@ export function check(program: Program, options: CheckOptions): LangError[] {
           ['+', '-', '*', '//', '%'].includes(e.op) ? 'arithmetic' : 'boolean',
           span,
         );
-        if (e.kind === 'unary') expr(e.arg);
+        if (e.kind === 'unary') expr(e.arg, use);
         else {
-          expr(e.left);
-          expr(e.right);
+          expr(e.left, use);
+          expr(e.right, use);
         }
       } else if (e.kind === 'bool') need('boolean', span);
       else if (e.kind !== 'int') throw new TypeError();
@@ -174,13 +186,13 @@ export function check(program: Program, options: CheckOptions): LangError[] {
             break;
           case 'while':
             need('while', span);
-            expr(s.test);
+            expr(s.test, 'condition');
             block(s.body, true, fn);
             break;
           case 'if':
             need('if', span);
             for (const a of s.arms) {
-              if (a.test) expr(a.test);
+              if (a.test) expr(a.test, 'condition');
               block(a.body, loop, fn);
             }
             break;
@@ -210,7 +222,7 @@ export function check(program: Program, options: CheckOptions): LangError[] {
               errors.push(problem('misplaced', span, { word: s.kind }));
             break;
           case 'callStmt':
-            expr(s.call, true);
+            expr(s.call, 'statement');
             break;
           case 'pass':
             break;

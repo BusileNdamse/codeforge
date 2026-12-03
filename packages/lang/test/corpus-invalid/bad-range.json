@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "range_only",
-  "message": "Use range(...) after in.",
+  "message": "After in, use range, like range(3).",
   "span": {
     "line": 1,
     "column": 10,

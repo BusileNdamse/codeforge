@@ -2,6 +2,24 @@
 
 Give a level a table of commands and a set of unlocked features. For example, define `move` as an action with zero parameters and `path_clear` as a query with zero parameters. A host supplies these names. The following examples also assume an action `emit(value)` that records its argument.
 
+## Bolt’s command modules
+
+Motor Core actions move Bolt or change the world. Eye Sensor questions read the current tile, the tile ahead or Bolt’s cargo. Each command takes empty brackets. Levels unlock individual names from the runner catalogue. An unavailable name tells the player which module Bolt needs.
+
+| Command            | Module     | Player description                              |
+| ------------------ | ---------- | ----------------------------------------------- |
+| `move()`           | Motor Core | Move one tile forward.                          |
+| `turn_left()`      | Motor Core | Turn left without moving.                       |
+| `turn_right()`     | Motor Core | Turn right without moving.                      |
+| `pick_up()`        | Motor Core | Collect a battery or lift a crate on this tile. |
+| `drop()`           | Motor Core | Put the crate down on this tile.                |
+| `wave()`           | Motor Core | Wave from this tile.                            |
+| `path_clear()`     | Eye Sensor | Is the tile ahead safe to enter?                |
+| `on_battery()`     | Eye Sensor | Is there a battery on this tile?                |
+| `on_crate()`       | Eye Sensor | Is there a crate on this tile?                  |
+| `carrying_crate()` | Eye Sensor | Is Bolt holding a crate?                        |
+| `at_goal()`        | Eye Sensor | Is Bolt on a marked reach or wave tile?         |
+
 ## Writing programs
 
 Write one statement per physical line. Use spaces for indentation, consistently within each block. The formatter uses four spaces. A `#` starts a comment. Identifiers use ASCII letters, digits and underscores and cannot start with a digit. Names are case-sensitive. Python keywords, built-ins and host commands have reserved roles.
@@ -83,52 +101,61 @@ Call `run.next()` until it yields a terminal step. A `statement` step highlights
 
 The default limits are 10,000 highlighted statements and 50 active function calls. A loop header uses a step each time it checks for another iteration, including the final check. Host command steps do not spend an extra statement step. `programSize` is a static count: each simple statement and each `for`, `while`, `if`, `elif`, `else` or `def` header counts once.
 
+## Writing player feedback
+
+Aim for 12 words or fewer. Name the command or word and give one thing to try. Use contractions and speak without blame. Keep developer vocabulary (input, argument, expression, token and operand) out of player messages, including quoted source. Only player-audience entries belong on a child's screen. Developer entries describe host or configuration problems.
+
 ## English diagnostics
 
 The table lists every English catalogue entry. Braces mark values supplied with the diagnostic.
 
-| Error code          | Message key         | English text                                                   |
-| ------------------- | ------------------- | -------------------------------------------------------------- |
-| `bad_input`         | `bad_input`         | Give Bolt a ForgeScript program and valid settings.            |
-| `unsupported`       | `unsupported`       | {thing} is not in ForgeScript yet. Try a simpler line.         |
-| `syntax`            | `syntax`            | Check this part of the line: {thing}.                          |
-| `comparison`        | `comparison`        | Compare two things at a time                                   |
-| `tabs`              | `tabs`              | Use spaces to indent                                           |
-| `unexpected_indent` | `unexpected_indent` | This line is too far in. Line it up with its block.            |
-| `missing_indent`    | `missing_indent`    | Move this line to the right, under the line ending in :        |
-| `missing_colon`     | `missing_colon`     | Add a : at the end of this line                                |
-| `brackets`          | `brackets`          | Commands need brackets. Try {name}()                           |
-| `capital`           | `capital`           | Commands use small letters. Try {name}()                       |
-| `repeat`            | `repeat`            | In Python we write: for i in range({count}):                   |
-| `unclosed`          | `unclosed`          | This ( needs a ) to close it                                   |
-| `reserved`          | `reserved`          | Choose another name. {name} already has a job.                 |
-| `range_only`        | `range_only`        | Use range(...) after in.                                       |
-| `unknown_command`   | `unknown_command`   | I do not know {name}().                                        |
-| `arity`             | `arity`             | Give {name}() {count} inputs.                                  |
-| `command_use`       | `command_use`       | Put this action on its own line.                               |
-| `locked`            | `locked`            | Loops aren't unlocked yet                                      |
-| `misplaced`         | `misplaced`         | Use {word} inside a loop.                                      |
-| `undefined_name`    | `undefined_name`    | Give {name} a value before using it.                           |
-| `number_limit`      | `number_limit`      | That number is too big for Bolt                                |
-| `zero_step`         | `zero_step`         | A loop can't step by 0                                         |
-| `zero_division`     | `zero_division`     | Use a number other than 0 on the right.                        |
-| `value_type`        | `value_type`        | Use a number or True or False here.                            |
-| `call_depth`        | `call_depth`        | Too many calls inside calls. Give your function a way to stop. |
-| `too_many_steps`    | `too_many_steps`    | Bolt is stuck in a loop that never ends                        |
-| `query_reply`       | `query_reply`       | This question needs a True or False answer.                    |
-| `unknown_command`   | `unknown_hint`      | I do not know {name}(). Did you mean {suggestion}()?           |
-| `command_use`       | `query_statement`   | Use this question in a value or a condition.                   |
-| `misplaced`         | `misplaced_return`  | Use return inside a function.                                  |
-| `locked`            | `locked_if`         | Choices aren't unlocked yet                                    |
-| `locked`            | `locked_def`        | Functions aren't unlocked yet                                  |
-| `locked`            | `locked_variables`  | Variables aren't unlocked yet                                  |
-| `locked`            | `locked_arithmetic` | Number tools aren't unlocked yet                               |
-| `locked`            | `locked_boolean`    | Logic tools aren't unlocked yet                                |
-| `arity`             | `range_arity`       | Give range() 1 to 3 inputs.                                    |
-| `syntax`            | `end_of_line`       | This line needs another part.                                  |
-| `syntax`            | `call_statement`    | Put a command or function call on this line.                   |
-| `syntax`            | `nesting`           | Try using fewer layers here.                                   |
-| `unsupported`       | `string_literal`    | Use a number or a command here. Text in quotes comes later.    |
-| `unsupported`       | `float_literal`     | Use a whole number here, like 3.                               |
-| `unsupported`       | `list_literal`      | Use one value at a time. Lists come later.                     |
-| `unsupported`       | `dict_literal`      | Give each value its own name. Dictionaries come later.         |
+| Error code          | Message key         | Audience  | English text                                                  |
+| ------------------- | ------------------- | --------- | ------------------------------------------------------------- |
+| `bad_input`         | `bad_input`         | developer | Give Bolt a ForgeScript program and valid settings.           |
+| `unsupported`       | `unsupported`       | player    | {thing} is not in ForgeScript yet. Try a simpler line.        |
+| `syntax`            | `syntax`            | player    | Something on this line doesn't look right near {snippet}.     |
+| `comparison`        | `comparison`        | player    | Compare two things at a time                                  |
+| `tabs`              | `tabs`              | player    | Use spaces to indent                                          |
+| `unexpected_indent` | `unexpected_indent` | player    | Line this up with the other lines in its block.               |
+| `missing_indent`    | `missing_indent`    | player    | Move this line to the right, under the line ending in :       |
+| `missing_colon`     | `missing_colon`     | player    | Add a : at the end of this line                               |
+| `brackets`          | `brackets`          | player    | Commands need brackets. Try {name}()                          |
+| `capital`           | `capital`           | player    | Commands use small letters. Try {name}()                      |
+| `repeat`            | `repeat`            | player    | In Python we write: for i in range({count}):                  |
+| `unclosed`          | `unclosed`          | player    | This ( needs a ) to close it                                  |
+| `reserved`          | `reserved`          | player    | Choose another name. {name} already has a job.                |
+| `range_only`        | `range_only`        | player    | After in, use range, like range(3).                           |
+| `unknown_command`   | `unknown_command`   | player    | I don't know {name}().                                        |
+| `arity`             | `arity`             | player    | Put {count} numbers in the brackets of {name}().              |
+| `command_use`       | `command_use`       | player    | {name}() is an action. Give it its own line.                  |
+| `command_locked`    | `command_locked`    | player    | Bolt needs the {module} to use {name}().                      |
+| `locked`            | `locked`            | player    | Loops aren't unlocked yet                                     |
+| `misplaced`         | `misplaced`         | player    | Use {word} inside a loop.                                     |
+| `undefined_name`    | `undefined_name`    | player    | Give {name} a value before using it.                          |
+| `number_limit`      | `number_limit`      | player    | That number is too big for Bolt                               |
+| `zero_step`         | `zero_step`         | player    | A loop can't step by 0                                        |
+| `zero_division`     | `zero_division`     | player    | You can't divide by 0. Try another number.                    |
+| `value_type`        | `value_type`        | player    | Use a number or True or False here.                           |
+| `call_depth`        | `call_depth`        | player    | Give your function a way to stop calling itself.              |
+| `too_many_steps`    | `too_many_steps`    | player    | Bolt is stuck in a loop that never ends                       |
+| `query_reply`       | `query_reply`       | developer | This question needs a True or False answer.                   |
+| `arity`             | `arity_zero`        | player    | {name}() doesn't need anything in its brackets.               |
+| `arity`             | `arity_one`         | player    | Put 1 number in the brackets of {name}().                     |
+| `command_use`       | `action_condition`  | player    | {name}() is an action. Use a question like path_clear() here. |
+| `various`           | `alternate_word`    | player    | Try a different word on this line.                            |
+| `unsupported`       | `string_literal`    | player    | Use a number or a command here. Text in quotes comes later.   |
+| `unsupported`       | `float_literal`     | player    | Use a whole number here, like 3.                              |
+| `unsupported`       | `list_literal`      | player    | Use one value at a time. Lists come later.                    |
+| `unsupported`       | `dict_literal`      | player    | Give each value its own name. Dictionaries come later.        |
+| `unknown_command`   | `unknown_hint`      | player    | I don't know {name}(). Did you mean {suggestion}()?           |
+| `command_use`       | `query_statement`   | player    | {name}() is a question. Use it after if or while.             |
+| `misplaced`         | `misplaced_return`  | player    | Use return inside a function.                                 |
+| `locked`            | `locked_if`         | player    | Choices aren't unlocked yet                                   |
+| `locked`            | `locked_def`        | player    | Functions aren't unlocked yet                                 |
+| `locked`            | `locked_variables`  | player    | Variables aren't unlocked yet                                 |
+| `locked`            | `locked_arithmetic` | player    | Number tools aren't unlocked yet                              |
+| `locked`            | `locked_boolean`    | player    | Logic tools aren't unlocked yet                               |
+| `arity`             | `range_arity`       | player    | Put one to three numbers in the brackets of range().          |
+| `syntax`            | `end_of_line`       | player    | This line needs another part.                                 |
+| `syntax`            | `call_statement`    | player    | Put a command or function call on this line.                  |
+| `syntax`            | `nesting`           | player    | Try using fewer layers here.                                  |
