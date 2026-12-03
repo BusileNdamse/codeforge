@@ -133,24 +133,44 @@ export function drawWorld(
         circle(x + 0.14, y + 0.15, 0.019, p.muted);
         circle(x + 0.86, y + 0.85, 0.019, p.muted);
       }
-      const marked = state.definition.goals.some((g) =>
-        g.type === 'reach' || g.type === 'wave'
-          ? g.x === x && g.y === y
-          : g.type === 'deliver_all_crates'
-            ? tile === 'P'
-            : state.definition.map[y]?.[x] === 'b',
-      );
-      if (marked) {
-        const pulse = s.motion ? 0.035 * Math.sin(s.progress * Math.PI) : 0;
-        if (state.status === 'success')
-          stroke(
-            [x + 0.65, y + 0.16, x + 0.75, y + 0.25, x + 0.94, y + 0.06],
-            p.teal,
-            0.07,
-          );
-        else ring(x + 0.5, y + 0.5, 0.32 + pulse, p.teal, 0.034);
-      }
     }
+  function tick(x: number, y: number) {
+    stroke(
+      [x + 0.65, y + 0.16, x + 0.75, y + 0.25, x + 0.94, y + 0.06],
+      p.teal,
+      0.07,
+    );
+  }
+  for (const goal of state.definition.goals) {
+    if (
+      (goal.type !== 'reach' && goal.type !== 'wave') ||
+      goal.x === undefined ||
+      goal.y === undefined
+    )
+      continue;
+    const { x, y } = goal;
+    if (state.status === 'success') {
+      tick(x, y);
+      continue;
+    }
+    const pulse = s.motion ? 0.035 * Math.sin(s.progress * Math.PI) : 0;
+    ring(x + 0.5, y + 0.5, 0.32 + pulse, p.teal, 0.034);
+    if (goal.type === 'wave') {
+      box(x + 0.42, y + 0.48, 0.19, 0.16, 0.07, p.teal);
+      for (let finger = 0; finger < 3; finger++)
+        stroke(
+          [
+            x + 0.445 + finger * 0.066,
+            y + 0.52,
+            x + 0.445 + finger * 0.066,
+            y + 0.37,
+          ],
+          p.teal,
+          0.043,
+        );
+      stroke([x + 0.43, y + 0.55, x + 0.36, y + 0.47], p.teal, 0.045);
+    }
+  }
   for (const at of s.trail) {
     if (at.frameIndex > s.index) break;
     circle(at.x + 0.5, at.y + 0.74, 0.055, p.teal);
@@ -164,6 +184,12 @@ export function drawWorld(
     )
       continue;
     item(i.kind, i.x, i.y);
+    if (
+      state.status === 'success' &&
+      i.kind === 'crate' &&
+      state.tiles[i.y]?.[i.x] === 'P'
+    )
+      tick(i.x, i.y);
   }
   const b = s.bolt,
     phase = s.motion ? Math.sin(Math.PI * s.progress) : 0;
