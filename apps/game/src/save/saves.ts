@@ -37,6 +37,26 @@ function fresh(profile: Profile): PlayerData {
     companion: newCompanion(),
   };
 }
+// A memory transaction needs its own mutable snapshot, just like an IndexedDB read.
+function copyPlayer(data: PlayerData): PlayerData {
+  return {
+    profile: { ...data.profile },
+    levels: data.levels.map((level) => ({ ...level })),
+    wallet: { ...data.wallet },
+    companion: {
+      modules: [...data.companion.modules],
+      owned: [...data.companion.owned],
+      equipped: { ...data.companion.equipped },
+    },
+  };
+}
+async function requestPersistence() {
+  try {
+    await globalThis.navigator?.storage?.persist?.();
+  } catch {
+    // Storage policy can deny this optional request even after a successful save.
+  }
+}
 function record(
   data: PlayerData,
   run: AttemptData,
@@ -169,7 +189,7 @@ export class Saves {
     if (!this.db) {
       const d = this.memory.get(id);
       if (!d) throw Error('This player was removed.');
-      return structuredClone(d);
+      return copyPlayer(d);
     }
     const tx = this.db.transaction([
       'profiles',
@@ -237,7 +257,7 @@ export class Saves {
     if (!this.db) {
       const saved = this.memory.get(id);
       if (!saved) throw Error('This player was removed.');
-      const data = structuredClone(saved),
+      const data = copyPlayer(saved),
         paid = apply(data);
       if ('run' in operation) {
         const own = this.attempts.filter((a) => a.profileId === id);
@@ -292,8 +312,7 @@ export class Saves {
         tx.objectStore('companion').put(companion),
         tx.done,
       ]);
-      if (persist)
-        void globalThis.navigator?.storage?.persist?.().catch(() => false);
+      if (persist) void requestPersistence();
       return { data, paid };
     } catch (error) {
       try {
