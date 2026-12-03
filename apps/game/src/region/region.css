@@ -385,3 +385,26 @@
 .next-region {
   font-weight: 700;
 }
+
+@media (max-width: 740px) {
+  .bay-grid:has(table) .bolt-dock {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: center;
+  }
+  .bay-grid:has(table) .bolt-portrait {
+    grid-row: span 2;
+  }
+  .bay-grid:has(table) .bay-card:has(table) {
+    grid-row: 2;
+  }
+  .bay-grid:has(table) svg {
+    max-height: 170px;
+    width: 100%;
+  }
+}
+
+.unavailable-skill {
+  color: var(--muted);
+}

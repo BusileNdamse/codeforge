@@ -47,8 +47,10 @@ export function drawBolt(
   look?: Look,
 ) {
   const { box, stroke, circle, ring } = shapes(c);
-  box(-0.22, -0.31, 0.42, 0.14, 0.06, p.ink);
-  box(-0.22, 0.17, 0.42, 0.14, 0.06, p.ink);
+  if (look?.motor !== false) {
+    box(-0.22, -0.31, 0.42, 0.14, 0.06, p.ink);
+    box(-0.22, 0.17, 0.42, 0.14, 0.06, p.ink);
+  }
   box(-0.3, -0.24, 0.6, 0.48, 0.12, look?.body ?? p.teal);
   // The two dark treads above are the Motor Core. The spinner mounts behind the visor.
   if (look?.gyro) ring(-0.2, 0, 0.16, p.accent, 0.052);
@@ -109,19 +111,18 @@ export function drawPortrait(
     circle(-0.4, 0.12, 0.035, look.trail);
     circle(-0.46, 0.18, 0.025, look.trail);
   }
-  drawBolt(
-    c,
-    {
-      ink: '#192e34',
-      paper: '#fff8e9',
-      teal: '#087676',
-      accent: '#ffbb4a',
-      muted: '#45595d',
-      focus: '#1859ae',
-    },
-    celebrate,
-    1,
-    false,
-    look,
-  );
+  drawBolt(c, canvasPalette(canvas), celebrate, 1, false, look);
+}
+
+export function canvasPalette(element: HTMLCanvasElement): Palette {
+  const style = getComputedStyle(element);
+  const token = (name: string) => style.getPropertyValue('--' + name).trim();
+  return {
+    ink: token('ink'),
+    paper: token('paper'),
+    teal: token('teal'),
+    accent: token('accent'),
+    muted: token('muted'),
+    focus: token('focus'),
+  };
 }

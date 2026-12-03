@@ -304,8 +304,11 @@ export default function Region({
             <p className="mission-copy">
               The generator is humming. Every light in the lab is on!
             </p>
-            <button className="go" onClick={() => show('ceremony')}>
-              See your module
+            <button
+              className="go"
+              onClick={() => show(award.paid.bossCrystals ? 'ceremony' : 'map')}
+            >
+              {award.paid.bossCrystals ? 'See your module' : 'Map'}
             </button>
           </>
         )}

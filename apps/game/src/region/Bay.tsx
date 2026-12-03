@@ -15,6 +15,8 @@ import {
 } from '@codeforge/content';
 import type { IndexedDbProgressStore, ShopAction } from '../save/saves';
 import { BoltPortrait } from '../world/BoltPortrait';
+const price = (item: Item) =>
+  item.price + ' ' + (item.price === 1 ? 'crystal' : item.currency);
 function Skills({ values }: { values: ReturnType<typeof skills> }) {
   const point = (i: number, v: number) => {
     const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
@@ -86,7 +88,10 @@ function Skills({ values }: { values: ReturnType<typeof skills> }) {
         </thead>
         <tbody>
           {values.map((v) => (
-            <tr key={v.name}>
+            <tr
+              key={v.name}
+              className={v.value === null ? 'unavailable-skill' : undefined}
+            >
               <th scope="row">{v.name}</th>
               <td>
                 {v.value === null
@@ -165,18 +170,13 @@ export function Bay({
         >
           <BoltPortrait look={look} />
           <p className="wallet">
-            {wallet.credits} credits · {wallet.crystals} crystals
+            {wallet.credits} credits · {wallet.crystals}{' '}
+            {wallet.crystals === 1 ? 'crystal' : 'crystals'}
           </p>
           {shopping ? (
             <>
               <h2>{item.name}</h2>
-              <p>
-                {equipped
-                  ? 'Equipped'
-                  : owned
-                    ? 'Owned'
-                    : item.price + ' ' + item.currency}
-              </p>
+              <p>{equipped ? 'Equipped' : owned ? 'Owned' : price(item)}</p>
               {owned ? (
                 <button
                   disabled={busy}
@@ -219,7 +219,7 @@ export function Bay({
                       ? 'Equipped'
                       : companion.owned.includes(i.id)
                         ? 'Owned'
-                        : i.price + ' ' + i.currency}
+                        : price(i)}
                   </small>
                 </button>
               ))}
@@ -245,10 +245,10 @@ export function Bay({
       {error && <p role="alert">{error}</p>}
       <dialog ref={dialog} aria-labelledby="buy-title">
         <h2 id="buy-title">Buy {item.name}?</h2>
-        <p>
-          Spend {item.price} {item.currency}?
-        </p>
-        <button onClick={() => dialog.current?.close()}>Keep browsing</button>{' '}
+        <p>Spend {price(item)}?</p>
+        <button onClick={() => dialog.current?.close()}>
+          Keep browsing
+        </button>{' '}
         <button disabled={busy} onClick={() => void change('buy')}>
           Confirm purchase
         </button>

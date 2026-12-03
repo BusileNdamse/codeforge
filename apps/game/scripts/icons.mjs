@@ -16,6 +16,12 @@ const js = ts.transpileModule(source, {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
+  await page.addStyleTag({
+    content: await readFile(
+      new URL('../../../packages/ui/src/tokens.css', import.meta.url),
+      'utf8',
+    ),
+  });
   for (const size of [192, 512]) {
     const png = await page.evaluate(
       async ({ js, size }) => {
@@ -23,6 +29,7 @@ try {
           'data:text/javascript,' + encodeURIComponent(js)
         );
         const canvas = globalThis.document.createElement('canvas');
+        globalThis.document.body.append(canvas);
         canvas.width = canvas.height = size;
         drawPortrait(canvas, true);
         return canvas.toDataURL().split(',')[1];

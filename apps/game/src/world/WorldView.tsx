@@ -1,3 +1,4 @@
+import { canvasPalette } from './bolt';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WorldState } from '@codeforge/engine';
 import type { Timeline } from '@codeforge/runner';
@@ -38,16 +39,7 @@ export function WorldView({
   );
   useLayoutEffect(() => {
     const element = canvas.current!;
-    const style = getComputedStyle(element);
-    const token = (name: string) => style.getPropertyValue('--' + name).trim();
-    palette.current = {
-      ink: token('ink'),
-      paper: token('paper'),
-      teal: token('teal'),
-      accent: token('accent'),
-      muted: token('muted'),
-      focus: token('focus'),
-    };
+    palette.current = canvasPalette(element);
     function resize() {
       const rect = element.getBoundingClientRect();
       setSize((old) =>
@@ -172,7 +164,19 @@ export function WorldView({
         width={Math.round(size.w * size.dpr)}
         height={Math.round(size.h * size.dpr)}
         role="img"
-        aria-label={`Bolt at column ${x}, row ${y}, facing ${facing}`}
+        aria-label={
+          look
+            ? state.carrying
+              ? 'Bolt is carrying a crate.'
+              : state.items.some((i) => i.x === x && i.y === y)
+                ? 'Bolt is standing on an item.'
+                : state.definition.goals.some(
+                      (g) => 'x' in g && g.x === x && g.y === y,
+                    )
+                  ? 'Bolt is on the ring.'
+                  : 'Bolt on the lab floor.'
+            : `Bolt at column ${x}, row ${y}, facing ${facing}`
+        }
       />
       <div
         className="sr-only"
