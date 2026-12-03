@@ -240,3 +240,21 @@
     max-height: 240px;
   }
 }
+
+.gap-spacer {
+  visibility: hidden;
+}
+.gap-preview {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+}
+.gap-preview > .drop-gap {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+.gap-preview span {
+  background: var(--paper);
+}

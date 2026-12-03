@@ -80,6 +80,7 @@ export const BlockEditor = memo(function BlockEditor({
   const [notice, setNotice] = useState('');
   const [drag, setDrag] = useState<string | null>(null),
     [over, setOver] = useState<Destination | null>(null);
+  const [dragOrigin, setDragOrigin] = useState<Path>(cursor);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const tree = useRef<HTMLDivElement>(null),
     pendingFocus = useRef<string | null>(null);
@@ -180,6 +181,7 @@ export const BlockEditor = memo(function BlockEditor({
     if (e.button !== 0) return;
     pointerStart.current = { x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
+    setDragOrigin(cursor);
     select(id);
     setDrag(id);
     setOver(null);
@@ -284,17 +286,30 @@ export const BlockEditor = memo(function BlockEditor({
     }
   }
   const renderGap = (parent: string | null, index: number) => {
-    const path = drag && over && over !== 'trash' ? over : cursor;
-    return path.parent === parent && path.index === index ? (
-      <div
-        className="drop-gap"
-        role="presentation"
-        data-parent={parent ?? ''}
-        data-drop-index={index}
-      >
-        <span>Drop here</span>
+    // Keep the list geometry fixed while a pointer is choosing a destination.
+    const origin = drag ? dragOrigin : cursor;
+    const path = drag && over && over !== 'trash' ? over : origin;
+    const original = origin.parent === parent && origin.index === index;
+    const visible = path.parent === parent && path.index === index;
+    if (!visible && !original) return null;
+    return (
+      <div className={!original ? 'gap-preview' : undefined}>
+        <div
+          className={'drop-gap' + (visible ? '' : ' gap-spacer')}
+          role={list.length ? 'presentation' : 'treeitem'}
+          aria-disabled={list.length ? undefined : true}
+          aria-label={
+            list.length
+              ? undefined
+              : 'Drop here. Empty program. Choose a palette block to start.'
+          }
+          data-parent={parent ?? ''}
+          data-drop-index={index}
+        >
+          <span>Drop here</span>
+        </div>
       </div>
-    ) : null;
+    );
   };
   function children(
     blocks: readonly Block[],
@@ -424,6 +439,7 @@ export const BlockEditor = memo(function BlockEditor({
                     onClick={(ev) => {
                       if (ev.detail === 0) {
                         select(b.id);
+                        setDragOrigin(cursor);
                         setDrag(b.id);
                         setOver({ parent, index: i });
                         setNotice(
