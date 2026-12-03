@@ -10,6 +10,7 @@ import {
 import { awakeningLab as levels, en } from '@codeforge/content';
 import { createWorld } from '@codeforge/engine';
 import { LevelPlayer } from '../play/LevelPlayer';
+import { BoltPortrait } from '../world/BoltPortrait';
 import { WorldView } from '../world/WorldView';
 import { activateWaitingUpdate } from '../offline-update';
 import type { ProgressStore } from './progress';
@@ -265,12 +266,7 @@ export default function Region({
         )}
         {screen === 'restored' && (
           <>
-            <img
-              src="./bolt-192.png"
-              width="144"
-              height="144"
-              alt="Bolt waves hello"
-            />
+            <BoltPortrait celebrate />
             <p className="mission-copy">
               The generator is humming. Every light in the lab is on!
             </p>
