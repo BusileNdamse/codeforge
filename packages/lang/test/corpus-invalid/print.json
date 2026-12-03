@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "unsupported",
-  "message": "print is not in ForgeScript yet. Try a simpler line.",
+  "message": "Bolt doesn't know print() yet. Try one of Bolt's commands.",
   "span": {
     "line": 1,
     "column": 1,

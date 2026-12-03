@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "unsupported",
-  "message": "Try a different word on this line.",
+  "message": "Bolt doesn't know input() yet. Try one of Bolt's commands.",
   "span": {
     "line": 1,
     "column": 1,

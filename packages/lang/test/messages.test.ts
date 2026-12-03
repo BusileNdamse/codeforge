@@ -29,7 +29,7 @@ it.each([
   ['pair()', 'Put 2 numbers in the brackets of pair().'],
   ['x = move()', 'move() is an action. Give it its own line.'],
   ['zzzzzz()', "I don't know zzzzzz()."],
-  ['token()', 'Try a different word on this line.'],
+  ['token()', "I don't know token()."],
 ])('offers a usable correction for %s', (source, expected) => {
   const [error] = check(program(source), { commands });
   expect(message(error!)).toBe(expected);
