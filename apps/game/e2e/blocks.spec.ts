@@ -178,6 +178,7 @@ test('Python matches the built program and Text imports supported changes', asyn
   await button(page, 'Add repeat').click();
   await button(page, 'Add move').click();
   await button(page, 'Show Python').click();
+  await expect(page.locator('.python-panel [data-line]')).toHaveCount(2);
   await expect(page.getByLabel('Generated Python')).toHaveValue(
     'for i in range(3):\n    move()\n',
   );
