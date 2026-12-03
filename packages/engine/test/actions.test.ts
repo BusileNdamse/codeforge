@@ -223,3 +223,11 @@ it('empty and unfinished programs remain running', () => {
     expect(r.states[0]).toEqual(s);
   }
 });
+it('names just the layers hidden by Bolt', () => {
+  expect(renderAscii(start({ map: ['P'] }))).toBe('>\nBolt is on: pad');
+  const before = start({ map: ['.b'] });
+  expect(renderAscii(before)).toBe('>b');
+  expect(renderAscii(step(before, 'move_forward').state)).toBe(
+    '.>\nBolt is on: battery',
+  );
+});

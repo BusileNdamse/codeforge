@@ -74,4 +74,4 @@ Use `move_forward`, `move_forward`, `wave`. After two steps Bolt is at (3, 1). T
 }
 ```
 
-Use `move_forward`, `pick_up`, `move_forward`, `move_forward`, `drop`. Bolt picks up the crate at (2, 1), carries it to (4, 1), then drops it on the pad. The final ASCII view shows Bolt’s arrow over the delivered crate. The snapshot retains the pad, crate and robot separately.
+Use `move_forward`, `pick_up`, `move_forward`, `move_forward`, `drop`. Bolt picks up the crate at (2, 1), carries it to (4, 1), then drops it on the pad. The final ASCII view shows Bolt’s arrow over the delivered crate. The line below the map reads `Bolt is on: crate, pad`. The snapshot retains the pad, crate and robot separately.
