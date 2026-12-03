@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { entries, fromSource } from '@codeforge/blocks';
+import { prepare, simulate } from '@codeforge/runner';
+import { programSize } from '@codeforge/lang';
+import { awakeningLab, en, levelSchema, type LevelDefinition } from '../src';
+import console from 'node:console';
+
+function blocks(source: string) {
+  let id = 0;
+  const read = fromSource(source, () => String(++id));
+  if (!('doc' in read)) throw Error(read.unsupported);
+  return entries(read.doc).map(({ block, depth }) => ({
+    command: block.type === 'command' ? block.name : 'repeat',
+    token:
+      depth +
+      ':' +
+      (block.type === 'command' ? block.name : 'repeat ' + block.times),
+  }));
+}
+function editDistance(a: string[], b: string[]) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (const [i, left] of a.entries()) {
+    const next = [i + 1];
+    for (const [j, right] of b.entries())
+      next.push(
+        Math.min(
+          next[j]! + 1,
+          row[j + 1]! + 1,
+          row[j]! + Number(left !== right),
+        ),
+      );
+    row = next;
+  }
+  return row[b.length]!;
+}
+function run(source: string, level: LevelDefinition) {
+  const prepared = prepare(source, {
+    unlockedCommands: level.commands,
+    features: level.features,
+  });
+  if (!prepared.ok) throw Error(JSON.stringify(prepared.errors));
+  return {
+    size: programSize(prepared.program),
+    outcome: simulate(prepared, level.world).outcome,
+  };
+}
+const regions = [awakeningLab];
+it('has unique level IDs across regions', () => {
+  const ids = regions.flat().map((l) => l.id);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+for (const levels of regions)
+  describe(levels[0]!.region, () => {
+    it('has contiguous orders, one final boss, and at most one new command per stop', () => {
+      const seen = new Set<string>();
+      expect(levels.filter((l) => l.boss)).toEqual([levels.at(-1)]);
+      for (const [i, l] of levels.entries()) {
+        expect(l.order).toBe(i + 1);
+        expect(l.region).toBe(levels[0]!.region);
+        expect(
+          l.commands.filter((c) => !seen.has(c)).length,
+        ).toBeLessThanOrEqual(1);
+        l.commands.forEach((c) => seen.add(c));
+      }
+      console.table(
+        levels.map((l) => ({
+          id: l.id,
+          size: run(l.referenceSolution, l).size,
+          starTarget: l.starTarget,
+          blockLimit: l.blockLimit,
+        })),
+      );
+    });
+    it.each(levels)('$id meets the authoring rules', (level) => {
+      expect(levelSchema.parse(level)).toEqual(level);
+      const { size, outcome } = run(level.referenceSolution, level);
+      expect(outcome.kind).toBe('success');
+      expect(size).toBe(level.starTarget);
+      expect(size).toBeLessThanOrEqual(level.blockLimit);
+      const ref = blocks(level.referenceSolution);
+      expect(ref.length).toBe(size);
+      for (const b of ref)
+        if (b.command !== 'repeat') expect(level.commands).toContain(b.command);
+      if (level.region === 'awakening-lab') {
+        expect(level.world.map.length).toBeLessThanOrEqual(7);
+        expect(level.world.map[0]!.length).toBeLessThanOrEqual(7);
+        expect(level.features).toEqual([]);
+        expect(ref.map((b) => b.command)).not.toContain('repeat');
+        expect(level.blockLimit).toBe(size + (level.boss ? 6 : 4));
+      }
+      if (level.starterSource !== undefined) {
+        const buggy = run(level.starterSource, level);
+        expect(buggy.outcome.kind).not.toBe('success');
+        expect(buggy.size).toBeLessThanOrEqual(level.blockLimit);
+        expect(
+          editDistance(
+            blocks(level.starterSource).map((b) => b.token),
+            ref.map((b) => b.token),
+          ),
+        ).toBeLessThanOrEqual(2);
+        if (level.id === 'lab-09')
+          expect(buggy.outcome).toMatchObject({ reason: 'nothing_to_pick_up' });
+      }
+      const [nudge, , example, partial] = level.hints;
+      for (const key of [
+        level.titleKey,
+        level.missionKey,
+        nudge.textKey,
+        example.textKey,
+      ]) {
+        expect(en[key]).toBeTruthy();
+        expect(en[key]).not.toMatch(
+          /\b(inputs?|arguments?|expressions?|tokens?|operands?)\b/iu,
+        );
+      }
+      expect(en[level.missionKey]!.split(/\s+/u).length).toBeLessThanOrEqual(
+        15,
+      );
+      expect(partial.lines).toBeLessThan(size);
+    });
+  });
