@@ -1,3 +1,4 @@
+import type { MessageKey } from './messages/en';
 import { type Span } from './ast';
 import { type LangError, problem } from './errors';
 export interface Token {
@@ -34,8 +35,12 @@ export function lex(source: string) {
     });
     const indent = /^[ \t]*/u.exec(row)![0];
     const tokens: Token[] = [];
-    const reject = (at: number, end: number, thing: string) =>
-      errors.push(problem('unsupported', span(at, end), { thing }));
+    const reject = (
+      at: number,
+      end: number,
+      thing: string,
+      key: MessageKey = 'unsupported',
+    ) => errors.push(problem('unsupported', span(at, end), { thing }, key));
     // A NUL is invalid even in a Python comment.
     const nul = row.indexOf('\0');
     if (nul >= 0) {
@@ -62,7 +67,21 @@ export function lex(source: string) {
           (keywords.has(word) && !supported.has(word)) ||
           forbidden.has(word)
         ) {
-          reject(at, at + (word?.length ?? 1), word ?? ch);
+          const punctuation: Record<string, MessageKey> = {
+            "'": 'string_literal',
+            '"': 'string_literal',
+            '[': 'list_literal',
+            '{': 'dict_literal',
+          };
+          const decimal =
+            ch === '.' &&
+            /[0-9]/u.test((row[at - 1] ?? '') + (row[at + 1] ?? ''));
+          reject(
+            at,
+            at + (word?.length ?? 1),
+            word ?? ch,
+            decimal ? 'float_literal' : punctuation[ch],
+          );
           break;
         }
         if (

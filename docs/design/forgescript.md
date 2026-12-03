@@ -128,3 +128,7 @@ The table lists every English catalogue entry. Braces mark values supplied with 
 | `syntax`            | `end_of_line`       | This line needs another part.                                  |
 | `syntax`            | `call_statement`    | Put a command or function call on this line.                   |
 | `syntax`            | `nesting`           | Try using fewer layers here.                                   |
+| `unsupported`       | `string_literal`    | Use a number or a command here. Text in quotes comes later.    |
+| `unsupported`       | `float_literal`     | Use a whole number here, like 3.                               |
+| `unsupported`       | `list_literal`      | Use one value at a time. Lists come later.                     |
+| `unsupported`       | `dict_literal`      | Give each value its own name. Dictionaries come later.         |

@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "unsupported",
-  "message": "' is not in ForgeScript yet. Try a simpler line.",
+  "message": "Use a number or a command here. Text in quotes comes later.",
   "span": {
     "line": 1,
     "column": 5,

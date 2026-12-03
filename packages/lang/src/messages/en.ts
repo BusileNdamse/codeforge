@@ -30,6 +30,10 @@ const base = {
 export type ErrorCode = keyof typeof base;
 export const en = {
   ...base,
+  string_literal: 'Use a number or a command here. Text in quotes comes later.',
+  float_literal: 'Use a whole number here, like 3.',
+  list_literal: 'Use one value at a time. Lists come later.',
+  dict_literal: 'Give each value its own name. Dictionaries come later.',
   unknown_hint: 'I do not know {name}(). Did you mean {suggestion}()?',
   query_statement: 'Use this question in a value or a condition.',
   misplaced_return: 'Use return inside a function.',

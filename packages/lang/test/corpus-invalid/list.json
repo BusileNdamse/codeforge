@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "unsupported",
-  "message": "[ is not in ForgeScript yet. Try a simpler line.",
+  "message": "Use one value at a time. Lists come later.",
   "span": {
     "line": 1,
     "column": 5,

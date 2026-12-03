@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "unsupported",
-  "message": "{ is not in ForgeScript yet. Try a simpler line.",
+  "message": "Give each value its own name. Dictionaries come later.",
   "span": {
     "line": 1,
     "column": 5,
