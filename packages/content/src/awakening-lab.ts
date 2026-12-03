@@ -185,7 +185,7 @@ export const awakeningLab: LevelDefinition[] = [
       {
         type: 'example',
         textKey: 'lab-04.example',
-        source: 'turn_right()\nmove()',
+        source: 'turn_left()\nmove()',
       },
       {
         type: 'partial',
@@ -378,7 +378,7 @@ export const awakeningLab: LevelDefinition[] = [
       {
         type: 'example',
         textKey: 'lab-08.example',
-        source: 'move()\npick_up()',
+        source: 'move()\nmove()',
       },
       {
         type: 'partial',
@@ -476,7 +476,7 @@ export const awakeningLab: LevelDefinition[] = [
       {
         type: 'example',
         textKey: 'lab-10.example',
-        source: 'turn_left()\nmove()\nturn_right()\nmove()',
+        source: 'turn_right()\nturn_right()',
       },
       {
         type: 'partial',
@@ -524,7 +524,7 @@ export const awakeningLab: LevelDefinition[] = [
       {
         type: 'example',
         textKey: 'lab-11.example',
-        source: 'pick_up()\nmove()',
+        source: 'pick_up()\nturn_left()',
       },
       {
         type: 'partial',
@@ -573,7 +573,7 @@ export const awakeningLab: LevelDefinition[] = [
       {
         type: 'example',
         textKey: 'lab-12.example',
-        source: 'pick_up()\nturn_right()\nmove()',
+        source: 'pick_up()\nturn_left()',
       },
       {
         type: 'partial',
@@ -634,7 +634,7 @@ export const awakeningLab: LevelDefinition[] = [
       {
         type: 'example',
         textKey: 'lab-boss.example',
-        source: 'move()\npick_up()\nmove()\ndrop()',
+        source: 'drop()\nturn_left()',
       },
       {
         type: 'partial',

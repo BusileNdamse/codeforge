@@ -116,6 +116,14 @@ for (const levels of allRegions)
       expect(en[level.missionKey]!.split(/\s+/u).length).toBeLessThanOrEqual(
         15,
       );
+      const pairs = (sequence: string[]) =>
+        sequence.slice(1).map((v, i) => sequence[i] + '|' + v);
+      const referencePairs = new Set(pairs(ref.map((b) => b.token)));
+      expect(
+        pairs(blocks(example.source).map((b) => b.token)).filter((pair) =>
+          referencePairs.has(pair),
+        ),
+      ).toEqual([]);
       expect(partial.lines).toBeLessThan(size);
     });
   });

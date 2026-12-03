@@ -64,7 +64,7 @@ test('falling into a hole marks the failing span', async ({ page }) => {
   await expect(page.locator('.error-line')).toHaveAttribute('data-line', '1');
   await expect(page.locator('.error-line u')).toHaveText('move()');
   await expect(page.locator('.inline-note')).toHaveText(
-    'Line 1: Bolt fell into a hole!',
+    'Line 1: Bolt fell into a hole! Look at the tile ahead of that step.',
   );
 });
 test('syntax feedback appears under its line without starting playback', async ({
@@ -108,6 +108,7 @@ test('reduced motion finishes and stops scheduling animation frames', async ({
 test('keyboard alone opens the Workshop, runs, pauses, steps and resets', async ({
   page,
 }) => {
+  await openMap(page, 'http://127.0.0.1:5173/');
   await page.goto('http://127.0.0.1:5173/');
   await expect(page.getByRole('heading', { name: 'CodeForge' })).toBeVisible();
   await page.keyboard.press('Tab');

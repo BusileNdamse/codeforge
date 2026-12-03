@@ -58,7 +58,7 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
     ).toBeEnabled();
   }
   await openMap(page);
-  await expect(locked).toContainText('Locked');
+  await expect(locked).toContainText('Replay');
 });
 test('extra blocks earn two stars and an efficient replay improves the best score', async ({
   page,
@@ -94,9 +94,20 @@ test('hints highlight an incomplete run, copy ghost blocks and cost the independ
   await button(page, 'Need a hint?').click();
   await button(page, 'Next hint').click();
   await expect(page.locator('.failed .block-note')).toHaveText(
-    'Bolt needs to reach the glowing tile.',
+    'Bolt stopped outside the ring. Look for the glowing tile.',
   );
   await button(page, 'Next hint').click();
+  await expect(page.locator('.mini-blocks li')).toHaveText('move');
+  await expect(
+    page.locator('.hint-panel pre, .mini-blocks button'),
+  ).toHaveCount(0);
+  await button(page, 'Hint 1').click();
+  await expect(page.locator('.mini-blocks')).toHaveCount(0);
+  await expect(
+    page.getByText('Count the spaces from Bolt to the ring.'),
+  ).toBeVisible();
+  await button(page, 'Hint 3').click();
+  await expect(page.locator('.mini-blocks')).toBeVisible();
   await button(page, 'Next hint').click();
   await button(page, 'Clear').click();
   await button(page, 'Copy move').click();
@@ -159,6 +170,6 @@ test('the second hint can show a stopping block before the first run', async ({
     page.locator('.failed [aria-current=step]'),
   ).toHaveAccessibleName(/^move,/);
   await expect(page.locator('.failed .block-note')).toHaveText(
-    'Bolt needs to reach the glowing tile.',
+    'Bolt stopped outside the ring. Look for the glowing tile.',
   );
 });

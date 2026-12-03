@@ -1,3 +1,4 @@
+import { enterProfile } from './region-support';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 test('Play and Back navigate between accessible screens', async ({ page }) => {
@@ -7,6 +8,7 @@ test('Play and Back navigate between accessible screens', async ({ page }) => {
   await expect(page.getByRole('contentinfo')).toContainText('Engine');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Play' }).click();
+  await enterProfile(page);
   await expect(heading).toHaveText('Awakening Lab');
   await expect(heading).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -38,6 +40,7 @@ test('the shell reloads and accepts keyboard input offline', async ({
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
   await page.keyboard.press('Space');
+  await enterProfile(page);
   await expect(
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();

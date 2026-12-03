@@ -1,0 +1,48 @@
+import { it, expect } from 'vitest';
+import fc from 'fast-check';
+import { awakeningLab, rewards, skills, shop } from '../src';
+it('pays exactly the entitlement of each best result for arbitrary replay histories', () => {
+  fc.assert(
+    fc.property(
+      fc.array(
+        fc.tuple(
+          fc.integer({ min: 0, max: 12 }),
+          fc.integer({ min: 0, max: 3 }),
+        ),
+        { maxLength: 250 },
+      ),
+      (runs) => {
+        const best = Array<number>(13).fill(0);
+        let credits = 0,
+          crystals = 0;
+        for (const [i, s] of runs) {
+          const r = rewards(best[i]!, s, i === 12);
+          credits += r.credits;
+          crystals += r.crystals;
+          best[i] = Math.max(best[i]!, s);
+        }
+        expect(credits).toBe(
+          best.reduce(
+            (sum, s, i) => sum + (s ? (i === 12 ? 30 : 10) + 5 * s : 0),
+            0,
+          ),
+        );
+        expect(crystals).toBe(
+          best.filter((s) => s === 3).length + (best[12] ? 2 : 0),
+        );
+      },
+    ),
+    { numRuns: 500 },
+  );
+});
+it('weights each matching level once and marks unavailable skills', () => {
+  const best = Object.fromEntries(awakeningLab.map((l) => [l.id, 3]));
+  expect(skills(awakeningLab, best).map((s) => s.value)).toEqual([
+    1,
+    1,
+    1,
+    null,
+    null,
+  ]);
+  expect(new Set(shop.map((i) => i.id)).size).toBe(13);
+});

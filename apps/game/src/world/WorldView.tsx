@@ -1,3 +1,4 @@
+import { canvasPalette } from './bolt';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WorldState } from '@codeforge/engine';
 import type { Timeline } from '@codeforge/runner';
@@ -10,6 +11,7 @@ function subscribeMotion(callback: () => void) {
   return () => m.removeEventListener('change', callback);
 }
 export function WorldView({
+  look,
   initial,
   timeline,
   index,
@@ -18,6 +20,7 @@ export function WorldView({
   finished,
   announcement,
 }: {
+  look?: import('@codeforge/content').Look | undefined;
   initial: WorldState;
   timeline: Timeline | null;
   index: number;
@@ -36,16 +39,7 @@ export function WorldView({
   );
   useLayoutEffect(() => {
     const element = canvas.current!;
-    const style = getComputedStyle(element);
-    const token = (name: string) => style.getPropertyValue('--' + name).trim();
-    palette.current = {
-      ink: token('ink'),
-      paper: token('paper'),
-      teal: token('teal'),
-      accent: token('accent'),
-      muted: token('muted'),
-      focus: token('focus'),
-    };
+    palette.current = canvasPalette(element);
     function resize() {
       const rect = element.getBoundingClientRect();
       setSize((old) =>
@@ -121,6 +115,7 @@ export function WorldView({
       ),
       {
         state,
+        look,
         ...interpolate(previous, state, t),
         index,
         frame,
@@ -135,6 +130,7 @@ export function WorldView({
       performance.measure('world-draw', { start, end: performance.now() });
   }, [
     size,
+    look,
     frame,
     timeline,
     index,
@@ -149,6 +145,15 @@ export function WorldView({
   return (
     <div
       className="world-view"
+      data-tile={
+        layoutWorld(
+          size.w,
+          size.h,
+          state.tiles[0]!.length,
+          state.tiles.length,
+          size.dpr,
+        ).tile
+      }
       data-frame-index={index}
       data-frame-kind={frame?.kind}
       data-bolt={[x, y, facing].join(',')}
@@ -159,7 +164,19 @@ export function WorldView({
         width={Math.round(size.w * size.dpr)}
         height={Math.round(size.h * size.dpr)}
         role="img"
-        aria-label={`Bolt at column ${x}, row ${y}, facing ${facing}`}
+        aria-label={
+          look
+            ? state.carrying
+              ? 'Bolt is carrying a crate.'
+              : state.items.some((i) => i.x === x && i.y === y)
+                ? 'Bolt is standing on an item.'
+                : state.definition.goals.some(
+                      (g) => 'x' in g && g.x === x && g.y === y,
+                    )
+                  ? 'Bolt is on the ring.'
+                  : 'Bolt on the lab floor.'
+            : `Bolt at column ${x}, row ${y}, facing ${facing}`
+        }
       />
       <div
         className="sr-only"

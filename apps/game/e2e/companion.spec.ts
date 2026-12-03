@@ -1,0 +1,204 @@
+import { chromium, expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {
+  openMap,
+  button,
+  brief,
+  start,
+  solve,
+  createPlayer,
+} from './region-support';
+import { bay, clearFirst, seedLab } from './save-support';
+test('a reload keeps stars and a replay never pays twice', async ({ page }) => {
+  await clearFirst(page);
+  await expect(page.getByText('+1 crystal for 3 stars')).toBeVisible();
+  await openMap(page);
+  await expect(
+    page.locator('[data-level=lab-01] [role=img]'),
+  ).toHaveAccessibleName('3 of 3 stars');
+  await brief(page, 0);
+  await start(page);
+  await solve(page, 0);
+  await expect(
+    page.getByText('No new rewards. Can you beat your best?'),
+  ).toBeVisible();
+  await button(page, 'Map').click();
+  await bay(page);
+  await expect(page.locator('.wallet')).toHaveText('25 credits · 1 crystal');
+});
+test('a cold offline browser restart restores the profile and unlocks', async ({
+  baseURL,
+}, info) => {
+  if (!baseURL) throw Error('Missing local preview URL');
+  const dir = info.outputPath('profile');
+  let context = await chromium.launchPersistentContext(dir, { baseURL });
+  try {
+    const page = await context.newPage();
+    await clearFirst(page);
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller)
+        await new Promise<void>((resolve) =>
+          navigator.serviceWorker.addEventListener(
+            'controllerchange',
+            () => resolve(),
+            { once: true },
+          ),
+        );
+    });
+    await context.close();
+    context = await chromium.launchPersistentContext(dir, {
+      baseURL,
+      offline: true,
+    });
+    const fresh = await context.newPage();
+    await openMap(fresh);
+    await expect(fresh.locator('[data-level=lab-02] button')).toBeEnabled();
+    await bay(fresh);
+    await expect(fresh.locator('.wallet')).toContainText('25 credits');
+  } finally {
+    await context.close();
+  }
+});
+test('two players keep separate wallets, stars and looks', async ({ page }) => {
+  await clearFirst(page);
+  await button(page, 'Map').click();
+  await button(page, 'Switch player').click();
+  await createPlayer(page, 'Moon Otter');
+  await expect(page.locator('[data-level=lab-02]')).toContainText('Locked');
+  await bay(page);
+  await expect(page.locator('.wallet')).toContainText('0 credits');
+  await button(page, 'Map').click();
+  await button(page, 'Switch player').click();
+  await button(page, 'Bright Fox').click();
+  await bay(page);
+  await expect(page.locator('.wallet')).toContainText('25 credits');
+});
+test('shop previews, confirms a purchase, equips and removes the look', async ({
+  page,
+}) => {
+  await clearFirst(page);
+  await button(page, 'Map').click();
+  await bay(page);
+  const drawing = () =>
+    page
+      .locator('.bolt-portrait')
+      .evaluate((node) => (node as HTMLCanvasElement).toDataURL());
+  const original = await drawing();
+  await button(page, 'Shop').click();
+  await expect.poll(drawing).not.toBe(original);
+  await button(page, 'Buy Coral shell').click();
+  await button(page, 'Keep browsing').click();
+  await expect(page.locator('.wallet')).toContainText('25 credits');
+  await button(page, 'Buy Coral shell').click();
+  await button(page, 'Confirm purchase').click();
+  await button(page, 'Equip').click();
+  await button(page, 'Back to bay').click();
+  await expect.poll(drawing).not.toBe(original);
+  await button(page, 'Shop').click();
+  await button(page, 'Unequip').click();
+  await button(page, 'Back to bay').click();
+  await expect.poll(drawing).toBe(original);
+  await expect(page.locator('.wallet')).toContainText('5 credits');
+});
+test('delete requires a full hold and separate confirmation; keyboard can cancel', async ({
+  page,
+}) => {
+  await openMap(page);
+  await button(page, 'Switch player').click();
+  const target = button(page, 'Hold to delete Bright Fox');
+  await target.click({ delay: 300 });
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await target.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await button(page, 'Keep player').click();
+  await expect(button(page, 'Bright Fox')).toBeVisible();
+  await target.click({ delay: 2100 });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await button(page, 'Delete player').click();
+  await expect(button(page, 'Bright Fox')).toHaveCount(0);
+});
+test('blocked IndexedDB offers a dismissible notice and a playable session', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new DOMException('Denied', 'SecurityError');
+      },
+    }),
+  );
+  await clearFirst(page);
+  await expect(
+    page.getByText("Progress won't be saved on this device."),
+  ).toBeVisible();
+  await button(page, 'Dismiss').click();
+  await expect(
+    page.getByText("Progress won't be saved on this device."),
+  ).toHaveCount(0);
+});
+test('a database version change closes the connection and offers reload', async ({
+  page,
+}) => {
+  await openMap(page);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const r = indexedDB.open('codeforge', 2);
+        r.onsuccess = () => {
+          r.result.close();
+          resolve();
+        };
+        r.onerror = () =>
+          reject(r.error ?? Error('Unable to open the test database'));
+      }),
+  );
+  await expect(
+    page.getByText('CodeForge was updated. Tap to reload.'),
+  ).toBeVisible();
+  await expect(button(page, 'Reload')).toBeEnabled();
+});
+test('boss installs the gyro ring and opens the Region 2 notice', async ({
+  page,
+}) => {
+  await seedLab(page);
+  await brief(page, 12);
+  await start(page);
+  await solve(page, 12);
+  await expect(page.getByText('+2 crystals for restoring power')).toBeVisible();
+  await button(page, 'Power up the lab').click();
+  await expect(
+    page.getByRole('heading', { name: 'Power restored!' }),
+  ).toBeVisible();
+  await button(page, 'See your module').click();
+  await expect(
+    page.getByRole('heading', { name: 'Gyro Spinner installed!' }),
+  ).toBeVisible();
+  await expect(page.getByText('New block: repeat')).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: /with the Gyro Spinner/ }),
+  ).toBeVisible();
+  await button(page, 'Map').click();
+  await expect(page.getByText('Region 2 · Coming soon')).toBeVisible();
+});
+test('profile picker, bay, shop and reward results pass axe', async ({
+  page,
+}) => {
+  const audit = async () =>
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await openMap(page);
+  await button(page, 'Switch player').click();
+  await audit();
+  await button(page, 'Bright Fox').click();
+  await bay(page);
+  await audit();
+  await button(page, 'Shop').click();
+  await audit();
+  await button(page, 'Back to bay').click();
+  await button(page, 'Map').click();
+  await brief(page, 0);
+  await start(page);
+  await solve(page, 0);
+  await audit();
+});

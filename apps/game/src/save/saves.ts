@@ -1,0 +1,378 @@
+import {
+  awakeningLab,
+  newCompanion,
+  rewards,
+  shop,
+  type Companion,
+  type Rewards,
+  type Wallet,
+} from '@codeforge/content';
+import type { IDBPDatabase } from 'idb';
+import {
+  openSaveDatabase,
+  type Profile,
+  type SavedLevel,
+  type Schema,
+  type Attempt,
+} from './database';
+import type { ProgressStore, Progress } from '../region/progress';
+export const colours = ['#0072b2', '#d55e00', '#009e73', '#cc79a7'] as const;
+export function validName(name: string) {
+  return name.trim().length > 0 && /^[\p{L}\p{N} ]{1,12}$/u.test(name);
+}
+export interface PlayerData {
+  profile: Profile;
+  levels: SavedLevel[];
+  wallet: Wallet;
+  companion: Companion;
+}
+type AttemptData = Pick<Attempt, 'levelId' | 'outcome' | 'size' | 'hintsUsed'>;
+export type Submission = AttemptData & { size: number; hintsUsed: number };
+function fresh(profile: Profile): PlayerData {
+  return {
+    profile,
+    levels: [],
+    wallet: { credits: 0, crystals: 0 },
+    companion: newCompanion(),
+  };
+}
+function record(
+  data: PlayerData,
+  run: AttemptData,
+  at: number,
+  override?: number,
+): Rewards {
+  const level = awakeningLab.find((l) => l.id === run.levelId);
+  if (!level) throw Error('Unknown level');
+  let stars = override ?? 0;
+  if (override === undefined) {
+    if (
+      run.size === null ||
+      !Number.isSafeInteger(run.size) ||
+      run.size < 0 ||
+      run.hintsUsed === null ||
+      !Number.isSafeInteger(run.hintsUsed) ||
+      run.hintsUsed < 0
+    )
+      throw Error('Invalid attempt');
+    stars =
+      run.outcome === 'success'
+        ? 1 + Number(run.size <= level.starTarget) + Number(!run.hintsUsed)
+        : 0;
+  }
+  const old = data.levels.find((l) => l.levelId === level.id);
+  const paid = rewards(old?.bestStars ?? 0, stars, level.boss);
+  if (stars) {
+    const row: SavedLevel = {
+      profileId: data.profile.id,
+      levelId: level.id,
+      bestStars: old?.bestStars ?? 0,
+      bestSize:
+        run.size === null
+          ? (old?.bestSize ?? null)
+          : Math.min(old?.bestSize ?? Infinity, run.size),
+      firstSolvedAt: old?.firstSolvedAt ?? at,
+      solvedAt: at,
+      hintsUsedOnBest: old?.hintsUsedOnBest ?? run.hintsUsed,
+    };
+    if (
+      stars > row.bestStars ||
+      (stars === row.bestStars &&
+        run.hintsUsed !== null &&
+        run.hintsUsed < (row.hintsUsedOnBest ?? Infinity))
+    ) {
+      row.bestStars = stars;
+      row.hintsUsedOnBest = run.hintsUsed;
+    }
+    if (old) Object.assign(old, row);
+    else data.levels.push(row);
+    data.wallet.credits += paid.credits;
+    data.wallet.crystals += paid.crystals;
+    if (level.boss && !data.companion.modules.includes('gyro'))
+      data.companion.modules.push('gyro');
+  }
+  return paid;
+}
+export type ShopAction = 'buy' | 'equip' | 'unequip';
+function changeLook(data: PlayerData, id: string, action: ShopAction) {
+  const item = shop.find((i) => i.id === id);
+  if (!item) throw Error('Unknown item');
+  const c = data.companion;
+  if (action === 'buy') {
+    if (c.owned.includes(id)) return;
+    if (data.wallet[item.currency] < item.price)
+      throw Error('You need more ' + item.currency + '.');
+    data.wallet[item.currency] -= item.price;
+    c.owned.push(id);
+    return;
+  }
+  if (!c.owned.includes(id)) throw Error('Choose an owned item.');
+  if (action === 'equip') c.equipped[item.kind] = id;
+  else if (c.equipped[item.kind] === id) delete c.equipped[item.kind];
+}
+const stores = [
+  'profiles',
+  'progress',
+  'attempts',
+  'wallet',
+  'companion',
+  'meta',
+] as const;
+export class Saves {
+  private memory = new Map<string, PlayerData>();
+  private attempts: Attempt[] = [];
+  constructor(readonly db?: IDBPDatabase<Schema>) {}
+  async profiles() {
+    return this.db
+      ? this.db.getAll('profiles')
+      : [...this.memory.values()].map((d) => d.profile);
+  }
+  async create(nickname: string, colour: string) {
+    nickname = nickname.trim();
+    if (!validName(nickname) || !colours.some((c) => c === colour))
+      throw Error(
+        'Choose a colour and a nickname with 1–12 letters, numbers or spaces.',
+      );
+    const now = Date.now(),
+      profile = {
+        id: crypto.randomUUID(),
+        nickname,
+        colour,
+        createdAt: now,
+        lastPlayedAt: now,
+      },
+      data = fresh(profile);
+    if (!this.db) {
+      if (this.memory.size >= 4)
+        throw Error('This device already has four players.');
+      this.memory.set(profile.id, data);
+      return profile;
+    }
+    const tx = this.db.transaction(
+      ['profiles', 'wallet', 'companion'],
+      'readwrite',
+    );
+    if ((await tx.objectStore('profiles').count()) >= 4)
+      throw Error('This device already has four players.');
+    await Promise.all([
+      tx.objectStore('profiles').add(profile),
+      tx.objectStore('wallet').add({ ...data.wallet, profileId: profile.id }),
+      tx
+        .objectStore('companion')
+        .add({ ...data.companion, profileId: profile.id }),
+      tx.done,
+    ]);
+    return profile;
+  }
+  async load(id: string): Promise<PlayerData> {
+    if (!this.db) {
+      const d = this.memory.get(id);
+      if (!d) throw Error('This player was removed.');
+      return structuredClone(d);
+    }
+    const tx = this.db.transaction([
+      'profiles',
+      'progress',
+      'wallet',
+      'companion',
+    ]);
+    const [profile, levels, wallet, companion] = await Promise.all([
+      tx.objectStore('profiles').get(id),
+      tx.objectStore('progress').index('profile').getAll(id),
+      tx.objectStore('wallet').get(id),
+      tx.objectStore('companion').get(id),
+    ]);
+    if (!profile || !wallet || !companion)
+      throw Error('This player was removed.');
+    return { profile, levels, wallet, companion };
+  }
+  async select(id: string) {
+    if (this.db) {
+      const tx = this.db.transaction('profiles', 'readwrite');
+      const profile = await tx.store.get(id);
+      if (!profile) throw Error('This player was removed.');
+      await tx.store.put({ ...profile, lastPlayedAt: Date.now() });
+      await tx.done;
+    } else {
+      const d = this.memory.get(id);
+      if (d) d.profile.lastPlayedAt = Date.now();
+    }
+    return new IndexedDbProgressStore(this, await this.load(id));
+  }
+  async delete(id: string) {
+    if (!this.db) {
+      this.memory.delete(id);
+      this.attempts = this.attempts.filter((a) => a.profileId !== id);
+      return;
+    }
+    const tx = this.db.transaction(stores, 'readwrite');
+    for (const name of ['progress', 'attempts'] as const) {
+      let cursor = await tx.objectStore(name).index('profile').openCursor(id);
+      while (cursor) {
+        await cursor.delete();
+        cursor = await cursor.continue();
+      }
+    }
+    await Promise.all([
+      tx.objectStore('profiles').delete(id),
+      tx.objectStore('wallet').delete(id),
+      tx.objectStore('companion').delete(id),
+      tx.done,
+    ]);
+  }
+  async update(
+    id: string,
+    operation:
+      | { run: AttemptData; stars?: number }
+      | { item: string; action: ShopAction },
+  ) {
+    const at = Date.now();
+    const apply = (data: PlayerData) => {
+      if ('run' in operation)
+        return record(data, operation.run, at, operation.stars);
+      changeLook(data, operation.item, operation.action);
+      return rewards(0, 0, false);
+    };
+    if (!this.db) {
+      const saved = this.memory.get(id);
+      if (!saved) throw Error('This player was removed.');
+      const data = structuredClone(saved),
+        paid = apply(data);
+      if ('run' in operation) {
+        const own = this.attempts.filter((a) => a.profileId === id);
+        if (own.length >= 2000)
+          this.attempts.splice(this.attempts.indexOf(own[0]!), 1);
+        this.attempts.push({ ...operation.run, profileId: id, at });
+      }
+      this.memory.set(id, data);
+      return { data, paid };
+    }
+    const tx = this.db.transaction(stores, 'readwrite');
+    try {
+      const [profile, wallet, companion, levels] = await Promise.all([
+        tx.objectStore('profiles').get(id),
+        tx.objectStore('wallet').get(id),
+        tx.objectStore('companion').get(id),
+        tx.objectStore('progress').index('profile').getAll(id),
+      ]);
+      if (!profile || !wallet || !companion)
+        throw Error('This player was removed.');
+      const data = { profile, wallet, companion, levels };
+      let persist = false;
+      if ('run' in operation) {
+        const run = operation.run,
+          attempts = tx.objectStore('attempts');
+        await attempts.add({ ...run, profileId: id, at });
+        const excess = (await attempts.index('profile').count(id)) - 2000;
+        if (excess > 0) {
+          let cursor = await attempts
+            .index('chronology')
+            .openCursor(
+              IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]),
+            );
+          for (let i = 0; i < excess && cursor; i++) {
+            await cursor.delete();
+            cursor = await cursor.continue();
+          }
+        }
+      }
+      const paid = apply(data);
+      if ('run' in operation && operation.run.outcome === 'success') {
+        await tx
+          .objectStore('progress')
+          .put(levels.find((l) => l.levelId === operation.run.levelId)!);
+        if (!(await tx.objectStore('meta').get('persistRequested'))) {
+          await tx.objectStore('meta').put(true, 'persistRequested');
+          persist = true;
+        }
+      }
+      await Promise.all([
+        tx.objectStore('wallet').put(wallet),
+        tx.objectStore('companion').put(companion),
+        tx.done,
+      ]);
+      if (persist)
+        void globalThis.navigator?.storage?.persist?.().catch(() => false);
+      return { data, paid };
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {
+        /* The transaction may already have aborted. */
+      }
+      await tx.done.catch(() => undefined);
+      throw error;
+    }
+  }
+}
+export async function openSaves(onUpdate: () => void) {
+  try {
+    const db = await openSaveDatabase(onUpdate);
+    try {
+      const tx = db.transaction('meta', 'readwrite');
+      await Promise.all([
+        tx.store.put(true, 'writeProbe'),
+        tx.store.delete('writeProbe'),
+        tx.done,
+      ]);
+      return new Saves(db);
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'VersionError')
+      onUpdate();
+    return new Saves();
+  }
+}
+export class IndexedDbProgressStore implements ProgressStore {
+  private stars: Progress;
+  private listeners = new Set<() => void>();
+  constructor(
+    private saves: Saves,
+    public data: PlayerData,
+  ) {
+    this.stars = this.snapshot(data);
+  }
+  private snapshot(data: PlayerData) {
+    return Object.fromEntries(data.levels.map((l) => [l.levelId, l.bestStars]));
+  }
+  get = () => this.stars;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  private accept(data: PlayerData) {
+    this.data = data;
+    this.stars = this.snapshot(data);
+    this.listeners.forEach((l) => l());
+  }
+  private async save(run: AttemptData, stars?: number) {
+    const result = await this.saves.update(this.data.profile.id, {
+      run,
+      ...(stars !== undefined && { stars }),
+    });
+    this.accept(result.data);
+    return result.paid;
+  }
+  submit(run: Submission) {
+    return this.save(run);
+  }
+  async setResult(levelId: string, stars: number) {
+    if (!Number.isInteger(stars) || stars < 1 || stars > 3)
+      throw Error('Invalid result');
+    // The Step 6 score-only interface supplies no block or hint counts.
+    await this.save(
+      { levelId, outcome: 'success', size: null, hintsUsed: null },
+      stars,
+    );
+  }
+  async shop(item: string, action: ShopAction) {
+    this.accept(
+      (await this.saves.update(this.data.profile.id, { item, action })).data,
+    );
+  }
+}

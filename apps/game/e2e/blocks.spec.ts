@@ -155,7 +155,7 @@ test('running block has an execution marker and a failure keeps its bubble', asy
     'world_failure',
   );
   await expect(page.locator('.failed>.block-note')).toHaveText(
-    'There’s nothing here for Bolt to pick up.',
+    'There’s nothing here for Bolt to pick up. Check the tile under Bolt.',
   );
   await button(page, 'Add wave').click();
   await expect(page.locator('.world-view')).toHaveAttribute(

@@ -8,6 +8,7 @@ import {
   type History,
   type Options,
 } from '@codeforge/blocks';
+import { BlockIcon } from '../blocks/BlockIcon';
 import { BlockEditor } from '../blocks/BlockEditor';
 import { message, type LangError } from '@codeforge/lang';
 import {
@@ -39,6 +40,12 @@ function initialEditor(source: string) {
     text: source,
   };
 }
+function fromExample(source: string) {
+  const read = fromSource(source, nextId);
+  return 'doc' in read
+    ? read.doc.blocks.flatMap((b) => (b.type === 'command' ? [b.name] : []))
+    : [];
+}
 interface PlayerProps {
   level: {
     name: string;
@@ -52,7 +59,15 @@ interface PlayerProps {
   onBack: () => void;
   picker?: ReactNode;
   mission?: LevelDefinition;
-  onSolved?: (size: number, usedHints: boolean) => void;
+  look?: import('@codeforge/content').Look;
+  onAttempt?: (
+    run: import('../save/saves').Submission,
+  ) => Promise<import('@codeforge/content').Rewards>;
+  onSolved?: (
+    size: number,
+    usedHints: boolean,
+    paid: import('@codeforge/content').Rewards,
+  ) => void;
 }
 function RunFinished({ onFinish }: { onFinish: () => void }) {
   useEffect(onFinish, [onFinish]);
@@ -66,9 +81,22 @@ export function LevelPlayer({
   picker,
   mission,
   onSolved,
+  onAttempt,
+  look,
 }: PlayerProps) {
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
+  const [expanded, expand] = useState(0);
+  const receipt = useRef<{
+    paid: Promise<import('@codeforge/content').Rewards | null>;
+    hints: number;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      receipt.current = null;
+    },
+    [],
+  );
   const counted = useRef(false);
   const [editor, setEditor] = useState(() => initialEditor(level.source));
   const [modeNote, setModeNote] = useState(''),
@@ -113,6 +141,7 @@ export function LevelPlayer({
   }, [errors, finished, world.failure, feedback, blocks]);
   const reset = useCallback(() => {
     counted.current = false;
+    receipt.current = null;
     setTimeline(null);
     setErrors([]);
     send({ type: 'RESET' });
@@ -171,9 +200,42 @@ export function LevelPlayer({
         run = simulate(result, level.definition);
         setTimeline(run);
       }
+      if (action.type === 'RESET') receipt.current = null;
+      if (
+        action.type === 'PLAY' &&
+        run &&
+        mission &&
+        onAttempt &&
+        (finished || !receipt.current)
+      ) {
+        receipt.current = {
+          hints,
+          paid: onAttempt({
+            levelId: mission.id,
+            outcome: run.outcome.kind,
+            size: editor.h.doc.blocks.length,
+            hintsUsed: hints,
+          }).catch(() => {
+            setModeNote('Your progress could not be saved. Try running again.');
+            return null;
+          }),
+        };
+      }
       send(action, run);
     },
-    [timeline, source, level, send, invalid, unlocks, finished],
+    [
+      timeline,
+      source,
+      level,
+      send,
+      invalid,
+      unlocks,
+      finished,
+      mission,
+      onAttempt,
+      hints,
+      editor.h.doc.blocks.length,
+    ],
   );
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -216,10 +278,16 @@ export function LevelPlayer({
   const finishRun = useCallback(() => {
     if (!mission || !timeline || counted.current) return;
     counted.current = true;
-    if (timeline.outcome.kind === 'success')
-      onSolved?.(timeline.outcome.size, hints > 0);
-    else countFailure((n) => n + 1);
-  }, [mission, timeline, hints, onSolved]);
+    const attempt = receipt.current;
+    if (!attempt) return;
+    if (timeline.outcome.kind === 'success') {
+      const size = timeline.outcome.size;
+      void attempt.paid.then((paid) => {
+        if (paid && receipt.current === attempt)
+          onSolved?.(size, attempt.hints > 0, paid);
+      });
+    } else countFailure((n) => n + 1);
+  }, [mission, timeline, onSolved]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
     if (hints === 1 && !invalid) {
@@ -233,6 +301,7 @@ export function LevelPlayer({
         send({ type: 'SEEK', index: run.frames.length - 1 }, run);
       }
     }
+    expand(hints + 1);
     reveal(hints + 1);
   }
   const partial = useMemo(() => {
@@ -252,12 +321,37 @@ export function LevelPlayer({
       ? notes.map((n) => 'Line ' + n.span.line + '. ' + n.text).join(' ')
       : state.status === 'paused'
         ? blocks
-          ? position
+          ? mission
+            ? 'Paused on this block.'
+            : position
           : `Line ${frame?.span?.line ?? 1}. ${position}`
         : '';
   return (
-    <main className={blocks ? 'workshop blocks-mode' : 'workshop'}>
+    <main
+      className={
+        'workshop' +
+        (blocks ? ' blocks-mode' : '') +
+        (mission ? ' mission-player' : '')
+      }
+    >
       {finished && <RunFinished onFinish={finishRun} />}
+      {mission && (
+        <header className="mission-bar">
+          <button onClick={onBack}>Map</button>
+          <strong>{level.name}</strong>
+          <button
+            className={failures === 2 && !hints ? 'hint-pulse' : undefined}
+            onClick={() => {
+              if (hints < 4) nextHint();
+              document
+                .querySelector('.hint-panel')
+                ?.scrollIntoView({ block: 'nearest' });
+            }}
+          >
+            {!hints ? 'Need a hint?' : hints < 4 ? 'Next hint' : 'Hints'}
+          </button>
+        </header>
+      )}
       <div className="work-bar">
         <div className="bar-inner">
           <strong>
@@ -282,6 +376,7 @@ export function LevelPlayer({
             </span>
           </div>
           <WorldView
+            look={look}
             initial={level.initial}
             timeline={timeline}
             index={state.frameIndex}
@@ -302,15 +397,17 @@ export function LevelPlayer({
               </div>
             </section>
           )}
-          <div className="board-foot">
-            <span>
-              <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
-            </span>
-            <span>
-              {world.actionsUsed}{' '}
-              {world.actionsUsed === 1 ? 'action' : 'actions'}
-            </span>
-          </div>
+          {!mission && (
+            <div className="board-foot">
+              <span>
+                <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
+              </span>
+              <span>
+                {world.actionsUsed}{' '}
+                {world.actionsUsed === 1 ? 'action' : 'actions'}
+              </span>
+            </div>
+          )}
         </section>
         <div className="program-scroll">
           <header className="work-heading">
@@ -352,7 +449,7 @@ export function LevelPlayer({
           {blocks && (
             <BlockEditor
               allowRepeat={!mission}
-              ghost={partial}
+              ghost={expanded === 4 ? partial : []}
               hintPanel={
                 mission && (
                   <section className="hint-panel" aria-label="Hints">
@@ -367,8 +464,19 @@ export function LevelPlayer({
                         them.
                       </p>
                     )}
-                    {hints > 0 && <p>{en[mission.hints[0].textKey]}</p>}
                     {hints > 1 && (
+                      <div className="hint-chips">
+                        {Array.from({ length: hints }, (_, i) => i + 1)
+                          .filter((n) => n !== expanded)
+                          .map((n) => (
+                            <button key={n} onClick={() => expand(n)}>
+                              Hint {n}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                    {expanded === 1 && <p>{en[mission.hints[0].textKey]}</p>}
+                    {expanded === 2 && (
                       <p>
                         {finished
                           ? feedback
@@ -377,13 +485,19 @@ export function LevelPlayer({
                           : 'Run your blocks to see where Bolt stops.'}
                       </p>
                     )}
-                    {hints > 2 && (
+                    {expanded === 3 && (
                       <>
                         <p>{en[mission.hints[2].textKey]}</p>
-                        <pre>{mission.hints[2].source}</pre>
+                        <ol className="mini-blocks" aria-label="Example blocks">
+                          {fromExample(mission.hints[2].source).map((b, i) => (
+                            <li key={i}>
+                              <BlockIcon name={b} /> {b.replaceAll('_', ' ')}
+                            </li>
+                          ))}
+                        </ol>
                       </>
                     )}
-                    {hints === 4 && (
+                    {expanded === 4 && (
                       <p>
                         {partial.length
                           ? 'Tap a faded block to copy it.'

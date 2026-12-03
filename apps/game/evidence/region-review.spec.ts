@@ -66,14 +66,11 @@ for (const [device, width, height] of [
         await expect(
           page.getByRole('heading', { name: 'Power restored!' }),
         ).toBeVisible();
-        await page
-          .getByRole('img', { name: 'Bolt waves hello' })
-          .evaluate(async (image) => {
-            if (!(image instanceof HTMLImageElement))
-              throw Error('Missing celebration artwork');
-            await image.decode();
-          });
+        await expect(
+          page.getByRole('img', { name: 'Bolt waves hello' }),
+        ).toBeVisible();
         await shot('power-restored');
+        await button(page, 'See your module').click();
         await button(page, 'Map').click();
         await expect(page.getByText('13 of 13 missions solved')).toBeVisible();
       } else await button(page, 'Next level').click();

@@ -295,3 +295,116 @@
     align-self: end;
   }
 }
+
+.mini-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.mini-blocks li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--paper);
+  border: 1px solid var(--teal);
+  border-left: 4px solid var(--teal);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--teal);
+}
+
+.hint-chips {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+.workshop .hint-chips button {
+  border-radius: 24px;
+  font-size: 13px;
+  padding: 4px 10px;
+}
+
+.bay {
+  padding: clamp(16px, 4vw, 48px) max(16px, calc((100vw - 1040px) / 2));
+}
+.bay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.bay-card {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 3px var(--teal);
+}
+.bay-card h2 {
+  margin: 0 0 10px;
+}
+.bolt-dock {
+  text-align: center;
+}
+.wallet,
+.reward-summary output {
+  display: block;
+  font-weight: 800;
+  color: var(--teal);
+}
+.wares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+}
+.wares button {
+  display: grid;
+  text-align: left;
+}
+.wares button[aria-pressed='true'] {
+  background: var(--accent);
+}
+.bay-card table {
+  width: 100%;
+  text-align: left;
+}
+.bay-card td,
+.bay-card th {
+  padding: 4px;
+}
+.reward-summary {
+  border-top: 1px solid var(--muted);
+  padding: 12px 0;
+}
+.reward-summary p {
+  margin: 3px 0;
+}
+.next-region {
+  font-weight: 700;
+}
+
+@media (max-width: 740px) {
+  .bay-grid:has(table) .bolt-dock {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: center;
+  }
+  .bay-grid:has(table) .bolt-portrait {
+    grid-row: span 2;
+  }
+  .bay-grid:has(table) .bay-card:has(table) {
+    grid-row: 2;
+  }
+  .bay-grid:has(table) svg {
+    max-height: 170px;
+    width: 100%;
+  }
+}
+
+.unavailable-skill {
+  color: var(--muted);
+}
