@@ -388,3 +388,73 @@
     border-radius: 11px;
   }
 }
+
+.work-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-areas: 'heading heading' 'modes modes' 'note note' 'world editor' 'python editor' 'transport transport';
+  column-gap: 18px;
+  align-items: start;
+}
+.program-scroll {
+  display: contents;
+}
+.work-heading {
+  grid-area: heading;
+}
+.mode-strip {
+  grid-area: modes;
+}
+.mode-note {
+  grid-area: note;
+}
+.board {
+  grid-area: world;
+}
+.text-panel {
+  grid-area: editor;
+}
+.transport {
+  grid-area: transport;
+}
+.python-panel {
+  margin-top: 12px;
+}
+@media (max-width: 740px) {
+  .workshop {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .work-body {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .board {
+    flex: none;
+    max-height: 38dvh;
+    overflow-y: auto;
+  }
+  .workshop .board canvas {
+    height: min(15dvh, 125px);
+  }
+  .program-scroll {
+    flex: 1;
+    min-height: 0;
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+  }
+  .transport {
+    flex: none;
+    margin: 0;
+  }
+}

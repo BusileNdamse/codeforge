@@ -84,6 +84,12 @@ export const BlockEditor = memo(function BlockEditor({
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const tree = useRef<HTMLDivElement>(null),
     pendingFocus = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (active && matchMedia('(max-width: 740px)').matches)
+      tree.current
+        ?.querySelector('[aria-current="step"]')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [active]);
   function focus(id: string) {
     const node = Array.from(
       tree.current?.querySelectorAll<HTMLElement>('[role=treeitem]') ?? [],

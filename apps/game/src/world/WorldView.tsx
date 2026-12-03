@@ -150,6 +150,7 @@ export function WorldView({
     <div
       className="world-view"
       data-frame-index={index}
+      data-frame-kind={frame?.kind}
       data-bolt={[x, y, facing].join(',')}
       data-outcome={finished ? timeline?.outcome.kind : 'pending'}
     >

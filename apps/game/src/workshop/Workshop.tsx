@@ -224,92 +224,92 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
         </div>
       </div>
       <div className="work-body">
-        <header className="work-heading">
-          <div>
-            <h1 ref={heading} tabIndex={-1}>
-              Workshop
-            </h1>
-            <p>{level.goal}</p>
-          </div>
-          <label className="picker">
-            <span>
-              <span aria-hidden="true">▦ </span>Practice world
+        <section className="work-card board" aria-labelledby="world-name">
+          <div className="card-head">
+            <h2 id="world-name">
+              <span aria-hidden="true">▦</span> {level.name}
+            </h2>
+            <span className="meta">
+              {world.tiles[0]?.length} × {world.tiles.length}
             </span>
-            <select
-              value={choice}
-              onChange={(e) => select(Number(e.target.value))}
-            >
-              {levels.map((l, i) => (
-                <option key={l.name} value={i}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </header>
-        <div className="mode-strip" role="group" aria-label="Editor mode">
-          <button aria-pressed={blocks} onClick={() => switchMode('blocks')}>
-            Blocks
-          </button>
-          <button aria-pressed={!blocks} onClick={() => switchMode('text')}>
-            Text
-          </button>
-          {blocks && (
-            <button
-              className="python-toggle"
-              aria-expanded={showPython}
-              onClick={() => setShowPython(!showPython)}
-            >
-              {showPython ? 'Hide Python' : 'Show Python'}
-            </button>
+          </div>
+          <WorldView
+            initial={level.initial}
+            timeline={timeline}
+            index={state.frameIndex}
+            progress={progress}
+            playing={playing}
+            finished={finished}
+            announcement={announcement}
+          />
+          {finished && (
+            <section className="feedback" aria-label="Run feedback">
+              <span aria-hidden="true">
+                {timeline?.outcome.kind === 'success' ? '✓' : '!'}
+              </span>
+              <div>
+                {feedback.map((f, i) => (
+                  <p key={i}>{feedbackText(f, blocks ? 'blocks' : 'text')}</p>
+                ))}
+              </div>
+            </section>
           )}
-        </div>
-        {modeNote && (
-          <p role="status" className="mode-note">
-            {modeNote}
-          </p>
-        )}
-        <div className={'work-grid' + (blocks ? ' block-layout' : '')}>
-          <section className="work-card board" aria-labelledby="world-name">
-            <div className="card-head">
-              <h2 id="world-name">
-                <span aria-hidden="true">▦</span> {level.name}
-              </h2>
-              <span className="meta">
-                {world.tiles[0]?.length} × {world.tiles.length}
-              </span>
+          <div className="board-foot">
+            <span>
+              <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
+            </span>
+            <span>
+              {world.actionsUsed}{' '}
+              {world.actionsUsed === 1 ? 'action' : 'actions'}
+            </span>
+          </div>
+        </section>
+        <div className="program-scroll">
+          <header className="work-heading">
+            <div>
+              <h1 ref={heading} tabIndex={-1}>
+                Workshop
+              </h1>
+              <p>{level.goal}</p>
             </div>
-            <WorldView
-              initial={level.initial}
-              timeline={timeline}
-              index={state.frameIndex}
-              progress={progress}
-              playing={playing}
-              finished={finished}
-              announcement={announcement}
-            />
-            {finished && (
-              <section className="feedback" aria-label="Run feedback">
-                <span aria-hidden="true">
-                  {timeline?.outcome.kind === 'success' ? '✓' : '!'}
-                </span>
-                <div>
-                  {feedback.map((f, i) => (
-                    <p key={i}>{feedbackText(f, blocks ? 'blocks' : 'text')}</p>
-                  ))}
-                </div>
-              </section>
+            <label className="picker">
+              <span>
+                <span aria-hidden="true">▦ </span>Practice world
+              </span>
+              <select
+                value={choice}
+                onChange={(e) => select(Number(e.target.value))}
+              >
+                {levels.map((l, i) => (
+                  <option key={l.name} value={i}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </header>
+          <div className="mode-strip" role="group" aria-label="Editor mode">
+            <button aria-pressed={blocks} onClick={() => switchMode('blocks')}>
+              Blocks
+            </button>
+            <button aria-pressed={!blocks} onClick={() => switchMode('text')}>
+              Text
+            </button>
+            {blocks && (
+              <button
+                className="python-toggle"
+                aria-expanded={showPython}
+                onClick={() => setShowPython(!showPython)}
+              >
+                {showPython ? 'Hide Python' : 'Show Python'}
+              </button>
             )}
-            <div className="board-foot">
-              <span>
-                <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
-              </span>
-              <span>
-                {world.actionsUsed}{' '}
-                {world.actionsUsed === 1 ? 'action' : 'actions'}
-              </span>
-            </div>
-          </section>
+          </div>
+          {modeNote && (
+            <p role="status" className="mode-note">
+              {modeNote}
+            </p>
+          )}
           {blocks && (
             <BlockEditor
               key={choice}
