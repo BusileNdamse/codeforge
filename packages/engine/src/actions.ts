@@ -101,10 +101,14 @@ export function applyAction(state: WorldState, action: Action): ActionResult {
     events.push({ ...payload, seq: state.eventCount + events.length + 1 });
   }
   if (typeof change === 'string') {
+    const robot =
+      change === 'fell_in_hole'
+        ? { ...state.robot, ...ahead(state.robot) }
+        : state.robot;
     emit({
       type: 'failed',
       reason: change,
-      at,
+      at: { x: robot.x, y: robot.y },
       actionIndex: state.actionsUsed,
     });
     return {
@@ -112,6 +116,7 @@ export function applyAction(state: WorldState, action: Action): ActionResult {
         ...state,
         actionsUsed,
         status: 'failure',
+        robot,
         failure: change,
         eventCount: state.eventCount + events.length,
       },
