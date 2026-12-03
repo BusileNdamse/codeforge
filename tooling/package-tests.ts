@@ -2,7 +2,13 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export function packageTests(name: string, configUrl: string) {
-  const needsCoverage = ['engine', 'lang', 'runner', 'learning'].includes(name);
+  const needsCoverage = [
+    'blocks',
+    'engine',
+    'lang',
+    'runner',
+    'learning',
+  ].includes(name);
   return defineConfig({
     root: fileURLToPath(new URL('.', configUrl)),
     test: {
@@ -15,7 +21,9 @@ export function packageTests(name: string, configUrl: string) {
         reporter: ['text', 'json-summary'],
         thresholds: {
           ...(needsCoverage && { lines: 90 }),
-          ...(['engine', 'lang', 'runner'].includes(name) && { branches: 90 }),
+          ...(['blocks', 'engine', 'lang', 'runner'].includes(name) && {
+            branches: 90,
+          }),
         },
       },
     },

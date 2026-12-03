@@ -17,7 +17,8 @@
     "@codeforge/engine": "workspace:*",
     "@codeforge/ui": "workspace:*",
     "@codeforge/lang": "workspace:*",
-    "@codeforge/runner": "workspace:*"
+    "@codeforge/runner": "workspace:*",
+    "@codeforge/blocks": "workspace:*"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
