@@ -1,3 +1,11 @@
+const returnToLevels = 'codeforge:resume-level-selection';
+
+export function consumeUpdateReturn(): boolean {
+  if (history.state !== returnToLevels) return false;
+  history.replaceState(null, '');
+  return true;
+}
+
 // Subscribe only while the level selector is open. Other tabs keep their current game.
 export function activateWaitingUpdate(): () => void {
   const stop = new AbortController();
@@ -14,6 +22,7 @@ export function activateWaitingUpdate(): () => void {
         workers.addEventListener(
           'controllerchange',
           () => {
+            history.replaceState(returnToLevels, '');
             location.reload();
           },
           { once: true, signal: stop.signal },
