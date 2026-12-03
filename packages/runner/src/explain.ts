@@ -56,6 +56,8 @@ export function explain(outcome: Outcome, world: WorldDefinition): Feedback[] {
     }
   }
 }
+export function feedbackText(entry: Feedback): string;
+export function feedbackText(entry: Feedback, mode: 'text' | 'blocks'): string;
 export function feedbackText(
   entry: Feedback,
   mode: 'text' | 'blocks' = 'text',

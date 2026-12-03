@@ -25,6 +25,7 @@ import {
   redo,
   record,
   messages,
+  type ActionName,
   type Block,
   type Edit,
   type Entry,
@@ -43,6 +44,9 @@ const label = (b: Block) =>
     : b.name.replaceAll('_', ' ');
 type Destination = Path | 'trash';
 interface Props {
+  allowRepeat: boolean;
+  ghost: readonly ActionName[];
+  hintPanel?: React.ReactNode;
   h: History;
   commit: (h: History) => void;
   nextId: IdGenerator;
@@ -52,6 +56,9 @@ interface Props {
   failure: string | undefined;
 }
 export const BlockEditor = memo(function BlockEditor({
+  allowRepeat,
+  ghost,
+  hintPanel,
   h,
   commit,
   nextId,
@@ -120,7 +127,11 @@ export const BlockEditor = memo(function BlockEditor({
   }, [h, update]);
   function apply(edit: Edit, id?: string, focusAfter = false) {
     if (edit.reason) {
-      setNotice(messages[edit.reason]);
+      setNotice(
+        edit.reason === 'limit' && !allowRepeat
+          ? 'Your program is full. Remove a block to add another.'
+          : messages[edit.reason],
+      );
       return;
     }
     if (id !== undefined) {
@@ -537,6 +548,21 @@ export const BlockEditor = memo(function BlockEditor({
           blocks
         </span>
       </div>
+      {hintPanel}
+      {ghost.length > 0 && (
+        <div className="ghosts">
+          {ghost.map((name, i) => (
+            <button
+              className="ghost-block"
+              key={i}
+              aria-label={'Copy ' + name.replaceAll('_', ' ')}
+              onClick={() => add(command(name, nextId))}
+            >
+              <BlockIcon name={name} /> {name.replaceAll('_', ' ')}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="palette" aria-label="Block palette">
         {actions
           .filter(
@@ -556,13 +582,15 @@ export const BlockEditor = memo(function BlockEditor({
               {c.name.replaceAll('_', ' ')}
             </button>
           ))}
-        <button
-          className="loop-button"
-          onClick={() => add(repeat(3, nextId))}
-          aria-label="Add repeat"
-        >
-          <BlockIcon name="repeat" /> repeat
-        </button>
+        {allowRepeat && (
+          <button
+            className="loop-button"
+            onClick={() => add(repeat(3, nextId))}
+            aria-label="Add repeat"
+          >
+            <BlockIcon name="repeat" /> repeat
+          </button>
+        )}
       </div>
       <div className="edit-bar">
         <h3>Program</h3>
