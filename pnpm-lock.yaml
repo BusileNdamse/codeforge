@@ -53,6 +53,12 @@ importers:
       '@codeforge/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@codeforge/lang':
+        specifier: workspace:*
+        version: link:../../packages/lang
+      '@codeforge/runner':
+        specifier: workspace:*
+        version: link:../../packages/runner
       '@codeforge/ui':
         specifier: workspace:*
         version: link:../../packages/ui

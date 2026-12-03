@@ -8,13 +8,16 @@
     "dev": "vite",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tools.json && tsc -p worker/tsconfig.json",
-    "test:browser": "pnpm build && playwright test"
+    "test:browser": "pnpm build && playwright test",
+    "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@codeforge/engine": "workspace:*",
-    "@codeforge/ui": "workspace:*"
+    "@codeforge/ui": "workspace:*",
+    "@codeforge/lang": "workspace:*",
+    "@codeforge/runner": "workspace:*"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
