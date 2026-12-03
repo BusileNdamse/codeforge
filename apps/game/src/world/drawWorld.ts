@@ -234,10 +234,17 @@ export function drawWorld(
     } else {
       circle(x, y, 0.18, p.ink);
       c.fillStyle = p.paper;
-      c.font = 'bold 0.26px sans-serif';
+      c.save();
+      c.setTransform(l.dpr, 0, 0, l.dpr, 0, 0);
+      c.font = 'bold ' + l.tile * 0.26 + 'px sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText(state.failure === 'fell_in_hole' ? '!' : '?', x, y + 0.012);
+      c.fillText(
+        state.failure === 'fell_in_hole' ? '!' : '?',
+        l.ox + x * l.tile,
+        l.oy + (y + 0.012) * l.tile,
+      );
+      c.restore();
     }
   }
   if (state.status === 'success' && s.frame?.kind === 'action' && phase > 0) {
