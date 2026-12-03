@@ -64,7 +64,7 @@ test('falling into a hole marks the failing span', async ({ page }) => {
   await expect(page.locator('.error-line')).toHaveAttribute('data-line', '1');
   await expect(page.locator('.error-line u')).toHaveText('move()');
   await expect(page.locator('.inline-note')).toHaveText(
-    'Line 1: Bolt fell into a hole!',
+    'Line 1: Bolt fell into a hole! Look at the tile ahead of that step.',
   );
 });
 test('syntax feedback appears under its line without starting playback', async ({

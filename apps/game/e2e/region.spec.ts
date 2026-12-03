@@ -94,7 +94,7 @@ test('hints highlight an incomplete run, copy ghost blocks and cost the independ
   await button(page, 'Need a hint?').click();
   await button(page, 'Next hint').click();
   await expect(page.locator('.failed .block-note')).toHaveText(
-    'Bolt needs to reach the glowing tile.',
+    'Bolt stopped outside the ring. Look for the glowing tile.',
   );
   await button(page, 'Next hint').click();
   await button(page, 'Next hint').click();
@@ -159,6 +159,6 @@ test('the second hint can show a stopping block before the first run', async ({
     page.locator('.failed [aria-current=step]'),
   ).toHaveAccessibleName(/^move,/);
   await expect(page.locator('.failed .block-note')).toHaveText(
-    'Bolt needs to reach the glowing tile.',
+    'Bolt stopped outside the ring. Look for the glowing tile.',
   );
 });

@@ -178,8 +178,8 @@ it('preserves unmet goal order and identifies individual marked tiles', () => {
     unmetGoals: [goals[0], goals[4]],
   });
   expect(explain(after.outcome, definition).map(feedbackText)).toEqual([
-    'Bolt needs to wave on the marked tile.',
-    'A crate still needs to go on a pad.',
+    'Bolt hasn’t waved on the marked tile. Look for the hand sign.',
+    'A crate is away from its pad. Look for the striped tile.',
   ]);
 });
 it('ties runtime feedback to the error span and hides developer diagnostics', () => {
