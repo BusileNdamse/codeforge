@@ -39,7 +39,7 @@ export interface Schema extends DBSchema {
   };
   wallet: { key: string; value: Wallet & { profileId: string } };
   companion: { key: string; value: Companion & { profileId: string } };
-  settings: { key: string; value: Settings };
+  settings: { key: [string, keyof Settings]; value: boolean | number };
   meta: { key: string; value: boolean };
 }
 const upgrades = [
