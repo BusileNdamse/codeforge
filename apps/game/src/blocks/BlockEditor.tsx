@@ -1,0 +1,572 @@
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+import { COMMANDS } from '@codeforge/runner';
+import {
+  command,
+  repeat,
+  duplicate,
+  entries,
+  insertAt,
+  move,
+  remove,
+  setTimes,
+  undo,
+  redo,
+  record,
+  messages,
+  type ActionName,
+  type Block,
+  type Edit,
+  type Entry,
+  type History,
+  type IdGenerator,
+  type Options,
+  type Path,
+  type Problem,
+} from '@codeforge/blocks';
+import './blocks.css';
+const actions = COMMANDS.filter((c) => c.kind === 'action');
+const icons: Record<ActionName, string> = {
+  move: '↑',
+  turn_left: '↶',
+  turn_right: '↷',
+  pick_up: '⇧',
+  drop: '⇩',
+  wave: '✋',
+};
+const label = (b: Block) =>
+  b.type === 'repeat'
+    ? 'repeat ' + b.times + ' times'
+    : b.name.replaceAll('_', ' ');
+type Destination = Path | 'trash';
+interface Props {
+  h: History;
+  commit: (h: History) => void;
+  nextId: IdGenerator;
+  options: Options;
+  problems: readonly Problem[];
+  active: string | undefined;
+  failure: string | undefined;
+}
+export const BlockEditor = memo(function BlockEditor({
+  h,
+  commit,
+  nextId,
+  options,
+  problems,
+  active,
+  failure,
+}: Props) {
+  const { doc } = h;
+  const list = useMemo(() => entries(doc), [doc]);
+  const byId = useMemo(() => new Map(list.map((e) => [e.block.id, e])), [list]);
+  const [selection, select] = useState<string | null>(null),
+    selected = selection === null ? undefined : byId.get(selection);
+  const cursor: Path = selected
+    ? selected.block.type === 'repeat' && !selected.block.body.length
+      ? { parent: selected.block.id, index: 0 }
+      : { parent: selected.parent, index: selected.index + 1 }
+    : { parent: null, index: doc.blocks.length };
+  const [notice, setNotice] = useState('');
+  const [drag, setDrag] = useState<string | null>(null),
+    [over, setOver] = useState<Destination | null>(null);
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const tree = useRef<HTMLDivElement>(null),
+    pendingFocus = useRef<string | null>(null);
+  function focus(id: string) {
+    const node = Array.from(
+      tree.current?.querySelectorAll<HTMLElement>('[role=treeitem]') ?? [],
+    ).find((e) => e.dataset.id === id);
+    node?.focus();
+  }
+  useLayoutEffect(() => {
+    if (pendingFocus.current) {
+      focus(pendingFocus.current);
+      pendingFocus.current = null;
+    }
+  }, [doc]);
+  const update = useCallback(
+    (next: History) => {
+      setNotice('');
+      commit(next);
+    },
+    [commit],
+  );
+  useEffect(() => {
+    const shortcut = (e: globalThis.KeyboardEvent) => {
+      if (
+        !(e.ctrlKey || e.metaKey) ||
+        e.key.toLowerCase() !== 'z' ||
+        (e.target instanceof HTMLElement &&
+          e.target.closest('textarea:not([readonly]),input'))
+      )
+        return;
+      e.preventDefault();
+      update(e.shiftKey ? redo(h) : undo(h));
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [h, update]);
+  function apply(edit: Edit, id?: string, focusAfter = false) {
+    if (edit.reason) {
+      setNotice(messages[edit.reason]);
+      return;
+    }
+    if (id !== undefined) {
+      select(id);
+      if (focusAfter) pendingFocus.current = id;
+    }
+    update(record(h, edit.doc));
+  }
+  function add(b: Block) {
+    apply(insertAt(doc, cursor, b, options), b.id);
+  }
+  function discard(e: Entry, focusAfter = false) {
+    const result = remove(doc, e.block.id);
+    const remaining = entries(result.doc);
+    const next =
+      remaining[Math.min(list.indexOf(e), remaining.length - 1)]?.block.id;
+    apply(result, next ?? '', focusAfter);
+    if (focusAfter && !next) tree.current?.focus();
+  }
+  function shift(e: Entry, by: number) {
+    apply(
+      move(
+        doc,
+        e.block.id,
+        { parent: e.parent, index: e.index + (by < 0 ? -1 : 2) },
+        options,
+      ),
+      e.block.id,
+      true,
+    );
+  }
+  function dropAt(id: string, dest: Destination | null) {
+    const e = byId.get(id);
+    if (dest === 'trash' && e) discard(e);
+    else if (dest && dest !== 'trash')
+      apply(move(doc, id, dest, options), id, true);
+    setDrag(null);
+    setOver(null);
+  }
+  function hit(x: number, y: number): Destination | null {
+    const target = document.elementFromPoint(x, y);
+    if (target?.closest('[data-trash]')) return 'trash';
+    const node = target?.closest<HTMLElement>('[data-drop-index], [data-row]');
+    if (!node) return null;
+    if (node.dataset.dropIndex !== undefined)
+      return {
+        parent: node.dataset.parent || null,
+        index: Number(node.dataset.dropIndex),
+      };
+    const e = byId.get(node.dataset.row!)!;
+    const rect = node.getBoundingClientRect(),
+      part = (y - rect.top) / rect.height;
+    if (e.block.type === 'repeat' && part >= 0.3 && part <= 0.7)
+      return { parent: e.block.id, index: e.block.body.length };
+    return { parent: e.parent, index: e.index + Number(part >= 0.5) };
+  }
+  function pointerDown(e: PointerEvent<HTMLButtonElement>, id: string) {
+    if (e.button !== 0) return;
+    pointerStart.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    select(id);
+    setDrag(id);
+    setOver(null);
+  }
+  function key(e: KeyboardEvent, entry: Entry) {
+    const id = entry.block.id,
+      idx = list.indexOf(entry);
+    if (drag && ['Enter', ' ', 'Escape'].includes(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropAt(drag, e.key === 'Escape' ? null : over);
+      return;
+    }
+    if (
+      e.target instanceof HTMLElement &&
+      e.target.closest('button') &&
+      (e.key === 'Enter' || e.key === ' ')
+    )
+      return;
+    if (
+      drag &&
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      const gap = over && over !== 'trash' ? over : entry;
+      const peers = list.filter(
+        (n) => n.parent === gap.parent && n.block.id !== drag,
+      );
+      const ownList = gap.parent === entry.parent;
+      const pos = gap.index - Number(ownList && gap.index > entry.index);
+      let dest: Path = gap;
+      if (e.key === 'ArrowLeft' && gap.parent) {
+        const container = byId.get(gap.parent)!;
+        dest = { parent: container.parent, index: container.index + 1 };
+      } else if (e.key === 'ArrowRight') {
+        const before = peers[pos - 1]?.block;
+        if (before?.type === 'repeat')
+          dest = { parent: before.id, index: before.body.length };
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        const target = Math.max(
+          0,
+          Math.min(peers.length, pos + (e.key === 'ArrowUp' ? -1 : 1)),
+        );
+        dest = {
+          parent: gap.parent,
+          index: target + Number(ownList && target > entry.index),
+        };
+      }
+      setOver(dest);
+      setNotice(
+        'Drop ' +
+          (dest.parent
+            ? 'inside ' + label(byId.get(dest.parent)!.block)
+            : 'in the program') +
+          ' at position ' +
+          (dest.index +
+            1 -
+            Number(dest.parent === entry.parent && dest.index > entry.index)) +
+          '.',
+      );
+      return;
+    }
+    let next: Entry | undefined;
+    switch (e.key) {
+      case 'Delete':
+      case 'Backspace':
+        discard(entry, true);
+        break;
+      case 'ArrowUp':
+      case 'ArrowDown': {
+        const dir = e.key === 'ArrowUp' ? -1 : 1;
+        const target = list[idx + dir];
+        if (e.altKey) shift(entry, dir);
+        else next = target;
+        break;
+      }
+      case 'ArrowLeft':
+        next = list.find((n) => n.block.id === entry.parent);
+        break;
+      case 'ArrowRight':
+        next = list.find((n) => n.parent === id);
+        break;
+      case 'Home':
+        next = list[0];
+        break;
+      case 'End':
+        next = list.at(-1);
+        break;
+      case 'Enter':
+      case ' ':
+        select(id);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (next) {
+      select(next.block.id);
+      focus(next.block.id);
+    }
+  }
+  const renderGap = (parent: string | null, index: number) => {
+    const path = drag && over && over !== 'trash' ? over : cursor;
+    return path.parent === parent && path.index === index ? (
+      <div
+        className="drop-gap"
+        role="presentation"
+        data-parent={parent ?? ''}
+        data-drop-index={index}
+      >
+        <span>Drop here</span>
+      </div>
+    ) : null;
+  };
+  function children(
+    blocks: readonly Block[],
+    parent: string | null,
+    context: string,
+  ): React.ReactNode {
+    return (
+      <>
+        {blocks.map((b, i) => {
+          const e = byId.get(b.id)!,
+            current = b.id === active,
+            chosen = selected?.block.id === b.id;
+          const spoken =
+            label(b) + ', block ' + (i + 1) + ' of ' + blocks.length + context;
+          const problem = problems.find((p) => p.id === b.id);
+          return (
+            <Fragment key={b.id}>
+              {renderGap(parent, i)}
+              <div
+                role="none"
+                className={
+                  'block-node ' +
+                  b.type +
+                  (chosen ? ' chosen' : '') +
+                  (current ? ' executing' : '') +
+                  (current && failure ? ' failed' : '')
+                }
+                onKeyDown={(event) => key(event, e)}
+              >
+                <div
+                  className="block-row"
+                  data-row={b.id}
+                  role="treeitem"
+                  data-id={b.id}
+                  aria-label={spoken}
+                  aria-expanded={b.type === 'repeat' ? true : undefined}
+                  aria-selected={chosen}
+                  aria-current={current ? 'step' : undefined}
+                  tabIndex={chosen || (!selected && list[0] === e) ? 0 : -1}
+                  aria-owns={b.type === 'repeat' ? 'group-' + b.id : undefined}
+                  aria-describedby={
+                    problem || (current && failure) ? 'note-' + b.id : undefined
+                  }
+                  onFocus={(event) => {
+                    if (event.target === event.currentTarget) select(b.id);
+                  }}
+                >
+                  <button
+                    aria-label={'Select ' + label(b)}
+                    className="block-name"
+                    onClick={() => {
+                      select(b.id);
+                      focus(b.id);
+                    }}
+                  >
+                    <span aria-hidden="true">
+                      {current
+                        ? '▶'
+                        : b.type === 'repeat'
+                          ? '⟳'
+                          : icons[b.name]}
+                    </span>{' '}
+                    {b.type === 'repeat' ? 'repeat' : label(b)}
+                  </button>
+                  {b.type === 'repeat' && (
+                    <div
+                      className="stepper"
+                      id={'count-' + b.id}
+                      role="group"
+                      aria-label="Repeat count"
+                    >
+                      <button
+                        aria-label="Decrease repeat count"
+                        disabled={b.times <= 1}
+                        onClick={() =>
+                          apply(setTimes(doc, b.id, b.times - 1), b.id)
+                        }
+                      >
+                        −
+                      </button>
+                      <span>{b.times}</span>
+                      <button
+                        aria-label="Increase repeat count"
+                        disabled={b.times >= 20}
+                        onClick={() =>
+                          apply(setTimes(doc, b.id, b.times + 1), b.id)
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    id={'handle-' + b.id}
+                    className="handle"
+                    aria-label={'Drag ' + label(b)}
+                    aria-pressed={drag === b.id}
+                    onPointerDown={(ev) => pointerDown(ev, b.id)}
+                    onPointerMove={(ev) => {
+                      if (
+                        drag === b.id &&
+                        ev.currentTarget.hasPointerCapture(ev.pointerId)
+                      )
+                        setOver(hit(ev.clientX, ev.clientY));
+                    }}
+                    onPointerUp={(ev) => {
+                      if (ev.currentTarget.hasPointerCapture(ev.pointerId)) {
+                        ev.currentTarget.releasePointerCapture(ev.pointerId);
+                        const origin = pointerStart.current;
+                        pointerStart.current = null;
+                        const moved =
+                          origin &&
+                          Math.hypot(
+                            ev.clientX - origin.x,
+                            ev.clientY - origin.y,
+                          ) > 5;
+                        dropAt(
+                          b.id,
+                          moved ? hit(ev.clientX, ev.clientY) : null,
+                        );
+                      }
+                    }}
+                    onPointerCancel={() => {
+                      setDrag(null);
+                      setOver(null);
+                    }}
+                    onClick={(ev) => {
+                      if (ev.detail === 0) {
+                        select(b.id);
+                        setDrag(b.id);
+                        setOver({ parent, index: i });
+                        setNotice(
+                          'Use arrow keys to move. Press Enter to drop.',
+                        );
+                      }
+                    }}
+                  >
+                    ⠿
+                  </button>
+                </div>
+                {b.type === 'repeat' && (
+                  <div
+                    role="group"
+                    id={'group-' + b.id}
+                    className="repeat-body"
+                  >
+                    {children(
+                      b.body,
+                      b.id,
+                      ', inside repeat ' + b.times + ' times',
+                    )}
+                  </div>
+                )}
+                {(problem || (current && failure)) && (
+                  <p className="block-note" id={'note-' + b.id}>
+                    {current && failure
+                      ? failure
+                      : problem && messages[problem.reason]}
+                  </p>
+                )}
+              </div>
+            </Fragment>
+          );
+        })}
+        {renderGap(parent, blocks.length)}
+      </>
+    );
+  }
+  return (
+    <section className="work-card block-editor" aria-label="Block editor">
+      <div className="card-head">
+        <h2>Blocks</h2>
+        <span className="meta">
+          {list.length}
+          {options.maxBlocks !== undefined
+            ? ' / ' + options.maxBlocks
+            : ''}{' '}
+          blocks
+        </span>
+      </div>
+      <div className="palette" aria-label="Block palette">
+        {actions
+          .filter(
+            (c) =>
+              !options.unlockedCommands ||
+              options.unlockedCommands.includes(c.name),
+          )
+          .map((c) => (
+            <button
+              key={c.name}
+              aria-label={'Add ' + c.name.replaceAll('_', ' ')}
+              onClick={() => add(command(c.name, nextId))}
+            >
+              <span aria-hidden="true">{icons[c.name]}</span>{' '}
+              {c.name.replaceAll('_', ' ')}
+            </button>
+          ))}
+        <button
+          className="loop-button"
+          onClick={() => add(repeat(3, nextId))}
+          aria-label="Add repeat"
+        >
+          ⟳ repeat
+        </button>
+      </div>
+      <div className="edit-bar">
+        <h3>Program</h3>
+        <button disabled={!h.past.length} onClick={() => update(undo(h))}>
+          ↶ Undo
+        </button>
+        <button disabled={!h.future.length} onClick={() => update(redo(h))}>
+          ↷ Redo
+        </button>
+        <button
+          disabled={!list.length}
+          onClick={() => {
+            select(null);
+            update(record(h, { blocks: [] }));
+          }}
+        >
+          Clear
+        </button>
+      </div>
+      <div
+        className="block-tree"
+        role="tree"
+        aria-label="Program blocks"
+        ref={tree}
+        tabIndex={list.length ? -1 : 0}
+      >
+        {children(doc.blocks, null, '')}
+      </div>
+      <div className="block-tools">
+        <button
+          disabled={!selected || selected.index === 0}
+          onClick={() => selected && shift(selected, -1)}
+        >
+          ↑ Move up
+        </button>
+        <button
+          disabled={
+            !selected ||
+            !list.some(
+              (e) =>
+                e.parent === selected.parent && e.index === selected.index + 1,
+            )
+          }
+          onClick={() => selected && shift(selected, 1)}
+        >
+          ↓ Move down
+        </button>
+        <button
+          disabled={!selected}
+          onClick={() =>
+            selected &&
+            apply(duplicate(doc, selected.block.id, nextId, options))
+          }
+        >
+          Duplicate
+        </button>
+        <button
+          data-trash=""
+          className={over === 'trash' ? 'trash over' : 'trash'}
+          disabled={!selected && !drag}
+          onClick={() => selected && discard(selected)}
+        >
+          ⌫ Trash
+        </button>
+      </div>
+      <div aria-live="polite" className="block-notice">
+        {notice}
+      </div>
+    </section>
+  );
+});
