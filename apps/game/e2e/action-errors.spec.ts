@@ -3,9 +3,12 @@ import { button, openMap, brief, start } from './region-support';
 
 async function failNextTransaction(page: Page) {
   await page.evaluate(() => {
-    const original = IDBDatabase.prototype.transaction;
+    const original = Object.getOwnPropertyDescriptor(
+      IDBDatabase.prototype,
+      'transaction',
+    )!;
     IDBDatabase.prototype.transaction = function () {
-      IDBDatabase.prototype.transaction = original;
+      Object.defineProperty(IDBDatabase.prototype, 'transaction', original);
       throw Error('Injected transaction failure');
     };
   });
