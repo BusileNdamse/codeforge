@@ -18,3 +18,36 @@ export function createGrid(width: number, height: number): Grid {
     ),
   };
 }
+
+export {
+  worldSchema,
+  parseWorld,
+  type WorldDefinition,
+  type Goal,
+  type Robot,
+  type Facing,
+  type Position,
+  type ValidationIssue,
+} from './definition';
+export {
+  createWorld,
+  checkGoals,
+  renderAscii,
+  pathClear,
+  onItem,
+  atGoalTile,
+  carrying,
+  type WorldState,
+  type Action,
+  type ItemKind,
+  type GridItem,
+  type FailureReason,
+  type GoalResult,
+} from './world';
+export {
+  applyAction,
+  runActions,
+  type ActionResult,
+  type RunResult,
+  type WorldEvent,
+} from './actions';
