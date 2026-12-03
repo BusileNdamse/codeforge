@@ -1,0 +1,11 @@
+{
+  "stage": "run",
+  "code": "query_reply",
+  "message": "This question needs a True or False answer.",
+  "span": {
+    "line": 1,
+    "column": 6,
+    "endLine": 1,
+    "endColumn": 18
+  }
+}

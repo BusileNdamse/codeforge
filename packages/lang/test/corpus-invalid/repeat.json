@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "repeat",
+  "message": "In Python we write: for i in range(3):",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 10
+  }
+}

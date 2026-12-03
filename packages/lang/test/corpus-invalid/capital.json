@@ -1,0 +1,11 @@
+{
+  "stage": "check",
+  "code": "capital",
+  "message": "Commands use small letters. Try move()",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 7
+  }
+}

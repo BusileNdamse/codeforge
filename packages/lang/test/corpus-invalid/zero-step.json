@@ -1,0 +1,11 @@
+{
+  "stage": "run",
+  "code": "zero_step",
+  "message": "A loop can't step by 0",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 25
+  }
+}

@@ -15,7 +15,7 @@ export function packageTests(name: string, configUrl: string) {
         reporter: ['text', 'json-summary'],
         thresholds: {
           ...(needsCoverage && { lines: 90 }),
-          ...(name === 'engine' && { branches: 90 }),
+          ...((name === 'engine' || name === 'lang') && { branches: 90 }),
         },
       },
     },

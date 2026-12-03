@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "comparison",
+  "message": "Compare two things at a time",
+  "span": {
+    "line": 1,
+    "column": 11,
+    "endLine": 1,
+    "endColumn": 12
+  }
+}

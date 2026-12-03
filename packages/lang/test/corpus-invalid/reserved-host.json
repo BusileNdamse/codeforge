@@ -1,0 +1,11 @@
+{
+  "stage": "check",
+  "code": "reserved",
+  "message": "Choose another name. move already has a job.",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 9
+  }
+}

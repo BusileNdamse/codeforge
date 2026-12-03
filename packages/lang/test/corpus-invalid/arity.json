@@ -1,0 +1,11 @@
+{
+  "stage": "check",
+  "code": "arity",
+  "message": "Give move() 0 inputs.",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 8
+  }
+}

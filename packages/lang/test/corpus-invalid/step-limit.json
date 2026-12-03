@@ -1,0 +1,12 @@
+{
+  "stage": "run",
+  "code": "too_many_steps",
+  "message": "Bolt is stuck in a loop that never ends",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 12
+  },
+  "maxSteps": 2
+}
