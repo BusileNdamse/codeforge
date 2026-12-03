@@ -1,3 +1,4 @@
+import { actionError } from '../lib/actionError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fromSource,
@@ -99,6 +100,7 @@ export function LevelPlayer({
   );
   const counted = useRef(false);
   const [editor, setEditor] = useState(() => initialEditor(level.source));
+  const [saveError, setSaveError] = useState('');
   const [modeNote, setModeNote] = useState(''),
     [showPython, setShowPython] = useState(false);
   const blocks = editor.mode === 'blocks';
@@ -142,6 +144,7 @@ export function LevelPlayer({
   const reset = useCallback(() => {
     counted.current = false;
     receipt.current = null;
+    setSaveError('');
     setTimeline(null);
     setErrors([]);
     send({ type: 'RESET' });
@@ -208,17 +211,21 @@ export function LevelPlayer({
         onAttempt &&
         (finished || !receipt.current)
       ) {
+        setSaveError('');
+        const submission = {
+          levelId: mission.id,
+          outcome: run.outcome.kind,
+          size: editor.h.doc.blocks.length,
+          hintsUsed: hints,
+        };
         receipt.current = {
           hints,
-          paid: onAttempt({
-            levelId: mission.id,
-            outcome: run.outcome.kind,
-            size: editor.h.doc.blocks.length,
-            hintsUsed: hints,
-          }).catch(() => {
-            setModeNote('Your progress could not be saved. Try running again.');
-            return null;
-          }),
+          paid: Promise.resolve()
+            .then(() => onAttempt(submission))
+            .catch((error: unknown) => {
+              setSaveError(actionError(error));
+              return null;
+            }),
         };
       }
       send(action, run);
@@ -334,6 +341,11 @@ export function LevelPlayer({
         (mission ? ' mission-player' : '')
       }
     >
+      {saveError && (
+        <p className="save-notice" role="alert">
+          {saveError}
+        </p>
+      )}
       {finished && <RunFinished onFinish={finishRun} />}
       {mission && (
         <header className="mission-bar">
@@ -491,7 +503,7 @@ export function LevelPlayer({
                         <ol className="mini-blocks" aria-label="Example blocks">
                           {fromExample(mission.hints[2].source).map((b, i) => (
                             <li key={i}>
-                              <BlockIcon name={b} /> {b.replaceAll('_', ' ')}
+                              <BlockIcon name={b} /> {b.replace(/_/g, ' ')}
                             </li>
                           ))}
                         </ol>

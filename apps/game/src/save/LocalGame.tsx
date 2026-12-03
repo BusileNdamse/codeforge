@@ -1,3 +1,4 @@
+import { actionError } from '../lib/actionError';
 import {
   lazy,
   Suspense,
@@ -122,8 +123,8 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
         activate(single);
         show(single ? 'region' : 'picker');
       }
-    })().catch(() => {
-      if (live) notify('Could not open the player list.');
+    })().catch((error: unknown) => {
+      if (live) notify(actionError(error));
     });
     return () => {
       live = false;
@@ -143,7 +144,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     try {
       await fn();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Please try again.');
+      notify(actionError(e));
     } finally {
       setBusy(false);
     }
@@ -191,6 +192,9 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                 ? 'New player'
                 : "Who's playing?"}
           </h1>
+          {screen === 'loading' && error && (
+            <button onClick={onBack}>Back</button>
+          )}
           {screen === 'picker' && (
             <>
               <div className="profile-list">

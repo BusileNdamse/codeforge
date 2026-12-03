@@ -1,3 +1,4 @@
+import { actionError } from '../lib/actionError';
 import {
   useEffect,
   useMemo,
@@ -142,7 +143,7 @@ export function Bay({
     try {
       await store.shop(item.id, action);
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Please try again.');
+      notify(actionError(e));
     } finally {
       pending(false);
       dialog.current?.close();
