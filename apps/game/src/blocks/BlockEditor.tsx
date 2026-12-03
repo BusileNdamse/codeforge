@@ -25,7 +25,6 @@ import {
   redo,
   record,
   messages,
-  type ActionName,
   type Block,
   type Edit,
   type Entry,
@@ -35,16 +34,9 @@ import {
   type Path,
   type Problem,
 } from '@codeforge/blocks';
+import { BlockIcon } from './BlockIcon';
 import './blocks.css';
 const actions = COMMANDS.filter((c) => c.kind === 'action');
-const icons: Record<ActionName, string> = {
-  move: '↑',
-  turn_left: '↶',
-  turn_right: '↷',
-  pick_up: '⇧',
-  drop: '⇩',
-  wave: '✋',
-};
 const label = (b: Block) =>
   b.type === 'repeat'
     ? 'repeat ' + b.times + ' times'
@@ -414,11 +406,15 @@ export const BlockEditor = memo(function BlockEditor({
                     }}
                   >
                     <span aria-hidden="true">
-                      {current
-                        ? '▶'
-                        : b.type === 'repeat'
-                          ? '⟳'
-                          : icons[b.name]}
+                      <BlockIcon
+                        name={
+                          current
+                            ? 'executing'
+                            : b.type === 'repeat'
+                              ? 'repeat'
+                              : b.name
+                        }
+                      />
                     </span>{' '}
                     {b.type === 'repeat' ? 'repeat' : label(b)}
                   </button>
@@ -498,7 +494,7 @@ export const BlockEditor = memo(function BlockEditor({
                       }
                     }}
                   >
-                    ⠿
+                    <BlockIcon name="handle" />
                   </button>
                 </div>
                 {b.type === 'repeat' && (
@@ -554,7 +550,9 @@ export const BlockEditor = memo(function BlockEditor({
               aria-label={'Add ' + c.name.replaceAll('_', ' ')}
               onClick={() => add(command(c.name, nextId))}
             >
-              <span aria-hidden="true">{icons[c.name]}</span>{' '}
+              <span aria-hidden="true">
+                <BlockIcon name={c.name} />
+              </span>{' '}
               {c.name.replaceAll('_', ' ')}
             </button>
           ))}
@@ -563,7 +561,7 @@ export const BlockEditor = memo(function BlockEditor({
           onClick={() => add(repeat(3, nextId))}
           aria-label="Add repeat"
         >
-          ⟳ repeat
+          <BlockIcon name="repeat" /> repeat
         </button>
       </div>
       <div className="edit-bar">

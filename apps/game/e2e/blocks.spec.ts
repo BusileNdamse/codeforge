@@ -145,8 +145,10 @@ test('running block has an execution marker and a failure keeps its bubble', asy
   await button(page, 'Add pick up').click();
   await button(page, 'Run').click();
   await expect(
-    page.locator('[role=treeitem][aria-current=step]').first(),
-  ).toContainText('▶');
+    page
+      .locator('[role=treeitem][aria-current=step] [data-icon=executing]')
+      .first(),
+  ).toBeVisible();
   await expect(page.locator('.world-view')).toHaveAttribute(
     'data-outcome',
     'world_failure',
