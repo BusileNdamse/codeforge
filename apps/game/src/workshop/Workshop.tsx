@@ -68,7 +68,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
       if (!run && (action.type === 'PLAY' || action.type === 'STEP_FORWARD')) {
         const result = prepare(source, unlocks);
         if (!result.ok) {
-          setErrors(result.errors);
+          setErrors(result.errors.slice(0, 1));
           return;
         }
         run = simulate(result, level.definition);

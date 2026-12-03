@@ -165,7 +165,7 @@ class Parser {
     return body;
   }
   private suite(c: Cursor): Stmt[] {
-    if (!c.eat(':')) fail('missing_colon', c.here);
+    if (!c.eat(':')) this.errors.push(problem('missing_colon', c.here));
     c.end();
     if (!this.line || this.line.indent <= c.line.indent)
       fail(
