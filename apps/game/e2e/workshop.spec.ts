@@ -174,7 +174,7 @@ test('offline shell loads the player and advances to a second mission', async ({
   await brief(page, 0);
   await start(page);
   await solve(page, 0);
-  await button(page, 'Next level').click();
+  await button(page, 'Next').click();
   await start(page);
   await solve(page, 1);
 });

@@ -34,9 +34,8 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
       if (action === 'save') {
         await brief(page, 0);
         await start(page);
-        await button(page, 'Add wave').click();
         await failNextTransaction(page);
-        await button(page, 'Run').click();
+        await button(page, 'wave').click();
       } else {
         await button(page, 'Switch player').click();
         await expect(button(page, 'Bright Fox')).toBeVisible();
@@ -53,7 +52,7 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
     await expect(page.getByRole('alert')).toHaveText(message);
     await logged;
     if (action === 'save') {
-      await button(page, 'Replay').click();
+      await button(page, 'wave').click();
       await expect(
         page.getByRole('heading', { name: 'Mission complete!' }),
       ).toBeVisible();

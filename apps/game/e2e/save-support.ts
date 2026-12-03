@@ -14,7 +14,7 @@ export async function seedLab(page: Page) {
   await setup.evaluate(
     async (levels) => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const r = indexedDB.open('codeforge', 1);
+        const r = indexedDB.open('codeforge', 2);
         r.onsuccess = () => resolve(r.result);
         r.onerror = () =>
           reject(r.error ?? Error('Unable to open the test database'));

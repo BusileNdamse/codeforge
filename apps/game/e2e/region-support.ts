@@ -6,6 +6,8 @@ export async function createPlayer(page: Page, nickname = 'Bright Fox') {
   await button(page, 'New player').click();
   await button(page, nickname).click();
   await button(page, 'Create player').click();
+  await button(page, 'Skip').click();
+  await button(page, 'Map').click();
 }
 export async function enterProfile(page: Page) {
   const picker = page.getByRole('heading', { name: "Who's playing?" }),
@@ -27,7 +29,11 @@ export async function brief(page: Page, index: number) {
     .click();
 }
 export async function start(page: Page) {
-  await button(page, 'Start').click();
+  await expect(
+    page.locator('.mission-player,.instant-player').or(button(page, 'Start')),
+  ).toBeVisible();
+  if (await button(page, 'Start').isVisible())
+    await button(page, 'Start').click();
 }
 export async function build(page: Page, source: string) {
   for (const line of source.trim().split('\n'))
@@ -39,9 +45,13 @@ export async function build(page: Page, source: string) {
 export async function solve(page: Page, index: number, extra = '') {
   const level = awakeningLab[index]!;
   if (level.starterSource) await button(page, 'Clear').click();
-  await build(page, extra + level.referenceSolution);
-  await page.getByLabel('Playback speed').selectOption('4');
-  await button(page, 'Run').click();
+  if (level.ui.mode === 'instant') {
+    for (const cmd of level.referenceSolution.split('\n'))
+      await button(page, cmd.replace('()', '')).click();
+  } else {
+    await build(page, extra + level.referenceSolution);
+    await button(page, 'GO').click();
+  }
   await expect(
     page.getByRole('heading', { name: 'Mission complete!' }),
   ).toBeVisible({ timeout: 12000 });
@@ -52,6 +62,6 @@ export async function reachBriefing(page: Page, index: number) {
   for (let i = 0; i < index; i++) {
     await start(page);
     await solve(page, i);
-    await button(page, 'Next level').click();
+    await button(page, 'Next').click();
   }
 }

@@ -20,11 +20,15 @@ for (const [device, width, height] of [
     await button(page, 'Bright Fox').click();
     await shot('new-player');
     await button(page, 'Create player').click();
+    await button(page, 'Skip').click();
+    await button(page, 'Map').click();
     await button(page, 'Switch player').click();
     await button(page, 'New player').click();
     await button(page, 'Moon Otter').click();
     await page.getByRole('radio', { name: 'Purple' }).check();
     await button(page, 'Create player').click();
+    await button(page, 'Skip').click();
+    await button(page, 'Map').click();
     await button(page, 'Switch player').click();
     await expect(button(page, 'Bright Fox')).toBeVisible();
     await expect(button(page, 'Moon Otter')).toBeVisible();
@@ -36,8 +40,12 @@ for (const [device, width, height] of [
       if (i === 3 || level.boss) {
         await button(page, 'Add move').click();
         await button(page, 'Add move').click();
-        await button(page, 'Step forward').click();
-        await page.getByRole('slider', { name: 'Timeline' }).fill('1');
+        await button(page, 'GO').click();
+        await expect(page.locator('.world-view')).toHaveAttribute(
+          'data-frame-kind',
+          'action',
+        );
+        await button(page, 'Pause').click();
         if (device === 'desktop')
           await page.evaluate(() => window.scrollTo(0, 0));
         await shot(level.boss ? 'player-lab-boss' : 'player-lab-04');

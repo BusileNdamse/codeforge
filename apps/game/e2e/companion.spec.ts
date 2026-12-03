@@ -133,6 +133,7 @@ test('blocked IndexedDB offers a dismissible notice and a playable session', asy
   await expect(
     page.getByText("Progress won't be saved on this device."),
   ).toBeVisible();
+  await button(page, 'Map').click();
   await button(page, 'Dismiss').click();
   await expect(
     page.getByText("Progress won't be saved on this device."),
@@ -145,7 +146,7 @@ test('a database version change closes the connection and offers reload', async 
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const r = indexedDB.open('codeforge', 2);
+        const r = indexedDB.open('codeforge', 3);
         r.onsuccess = () => {
           r.result.close();
           resolve();
