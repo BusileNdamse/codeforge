@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`battery hunt solves, rewinds and replays identically 1`] = `
+[
+  "#####
+#>b.#
+#..b#
+#####",
+  "#####
+#...#
+#..v#
+#####",
+]
+`;
+
+exports[`crate delivery solves, rewinds and replays identically 1`] = `
+[
+  "######
+#>c.P#
+######",
+  "######
+#...>#
+######",
+]
+`;
+
+exports[`straight corridor solves, rewinds and replays identically 1`] = `
+[
+  "#####
+#>..#
+#####",
+  "#####
+#..>#
+#####",
+]
+`;

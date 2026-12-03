@@ -13,7 +13,10 @@ export function packageTests(name: string, configUrl: string) {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
         reporter: ['text', 'json-summary'],
-        thresholds: needsCoverage ? { lines: 90 } : {},
+        thresholds: {
+          ...(needsCoverage && { lines: 90 }),
+          ...(name === 'engine' && { branches: 90 }),
+        },
       },
     },
   });

@@ -7,8 +7,15 @@ export default defineConfig({
     browserName: 'chromium',
     viewport: { width: 360, height: 740 },
   },
-  webServer: {
-    command: 'pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort',
-    url: origin,
-  },
+  webServer: [
+    {
+      command:
+        'pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort',
+      url: origin,
+    },
+    {
+      command: 'pnpm exec vite --host 127.0.0.1 --port 5173 --strictPort',
+      url: 'http://127.0.0.1:5173/',
+    },
+  ],
 });
