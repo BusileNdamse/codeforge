@@ -8,10 +8,18 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Bay } from './Bay';
-import { RewardSummary } from './RewardSummary';
+import { lazy, Suspense } from 'react';
+import { InstantPlayer } from '../story/InstantPlayer';
+import { Win } from '../story/Win';
+import { Settings } from '../story/Settings';
+import { bindAudio, configureAudio } from '../audio/audio';
+import { actionError } from '../lib/actionError';
+import '../story/story.css';
+const Opening = lazy(() => import('../story/Opening'));
 import {
   awakeningLab as levels,
   en,
+  lessons,
   appearance,
   rewards,
   type Rewards,
@@ -35,7 +43,14 @@ function Stars({ count }: { count: number }) {
   );
 }
 type Screen =
-  'map' | 'briefing' | 'player' | 'results' | 'restored' | 'ceremony' | 'bay';
+  | 'map'
+  | 'briefing'
+  | 'player'
+  | 'opening'
+  | 'settings'
+  | 'restored'
+  | 'ceremony'
+  | 'bay';
 export default function Region({
   store,
   onBack,
@@ -47,7 +62,9 @@ export default function Region({
   onBack: () => void;
   onWorkshop?: () => void;
 }) {
-  const [screen, show] = useState<Screen>('map'),
+  const [screen, show] = useState<Screen>(
+      store.settings.seenOpening ? 'map' : 'opening',
+    ),
     [index, choose] = useState(0);
   const [award, setAward] = useState({
     efficient: false,
@@ -55,6 +72,32 @@ export default function Region({
     stars: 1,
     paid: rewards(0, 0, false),
   });
+  const [winning, won] = useState(false),
+    [attempt, again] = useState(0),
+    [error, notify] = useState('');
+  const settings = useSyncExternalStore(store.subscribe, store.getSettings);
+  useEffect(bindAudio, []);
+  useEffect(() => configureAudio(settings), [settings]);
+  function change(patch: Partial<typeof settings>) {
+    void store.configure(patch).catch((e) => notify(actionError(e)));
+  }
+  useEffect(() => {
+    if (screen === 'opening' && !settings.seenOpening)
+      void store
+        .configure({ seenOpening: true })
+        .catch((e) => notify(actionError(e)));
+  }, [store, screen, settings.seenOpening]);
+  function enterFirst() {
+    void store
+      .configure({ seenOpening: true })
+      .then(() => {
+        choose(0);
+        won(false);
+        again((n) => n + 1);
+        show('player');
+      })
+      .catch((e) => notify(actionError(e)));
+  }
   const progress = useSyncExternalStore(store.subscribe, store.get);
   const look = useMemo(
     () => appearance(store.data.companion),
@@ -93,7 +136,8 @@ export default function Region({
     if (i < 0 || i >= levels.length || (i > 0 && !progress[levels[i - 1]!.id]))
       return;
     choose(i);
-    show('briefing');
+    won(false);
+    show(i < 5 ? 'player' : 'briefing');
   }
   const solved = useCallback(
     (size: number, usedHints: boolean, paid: Rewards) => {
@@ -101,27 +145,101 @@ export default function Region({
         independent = !usedHints,
         stars = 1 + Number(efficient) + Number(independent);
       setAward({ efficient, independent, stars, paid });
-      show('results');
+      won(true);
     },
     [level],
   );
-  if (screen === 'bay') return <Bay store={store} onBack={() => show('map')} />;
-  if (screen === 'player')
+  const notice = error && (
+    <p role="alert" className="save-notice">
+      {error}
+    </p>
+  );
+  if (screen === 'opening')
     return (
-      <LevelPlayer
-        level={config}
-        options={{
-          maxBlocks: level.blockLimit,
-          unlockedCommands: level.commands,
-        }}
-        unlocks={{ unlockedCommands: level.commands, features: level.features }}
-        mission={level}
-        look={look}
-        onAttempt={submit}
-        onSolved={solved}
-        onBack={() => show('map')}
-      />
+      <>
+        {notice}
+        <Suspense fallback={<main>Opening the lab…</main>}>
+          <Opening done={enterFirst} look={look} />
+        </Suspense>
+      </>
     );
+  if (screen === 'settings')
+    return (
+      <>
+        {notice}
+        <Settings
+          value={settings}
+          change={change}
+          replay={() => show('opening')}
+          back={() => show('map')}
+        />
+      </>
+    );
+  if (screen === 'bay') return <Bay store={store} onBack={() => show('map')} />;
+  if (screen === 'player') {
+    const shared = {
+      look,
+      muted: settings.muted,
+      onMute: () => change({ muted: !settings.muted }),
+      onBack: () => show('map'),
+    };
+    return (
+      <>
+        {notice}
+        <div
+          className="mission-shell"
+          inert={winning}
+          aria-hidden={winning || undefined}
+        >
+          {level.ui.mode === 'instant' ? (
+            <InstantPlayer
+              key={level.id + attempt}
+              {...shared}
+              level={level}
+              submit={submit}
+              solved={solved}
+            />
+          ) : (
+            <LevelPlayer
+              key={level.id + attempt}
+              {...shared}
+              level={config}
+              options={{
+                maxBlocks: level.blockLimit,
+                unlockedCommands: level.commands,
+              }}
+              unlocks={{
+                unlockedCommands: level.commands,
+                features: level.features,
+              }}
+              mission={level}
+              onAttempt={submit}
+              onSolved={solved}
+            />
+          )}
+        </div>
+        {winning && (
+          <Win
+            level={level}
+            award={award}
+            next={() => {
+              won(false);
+              if (level.boss) show('restored');
+              else brief(index + 1);
+            }}
+            retry={() => {
+              won(false);
+              again((n) => n + 1);
+            }}
+            map={() => {
+              won(false);
+              show('map');
+            }}
+          />
+        )}
+      </>
+    );
+  }
   const newCommands = level.commands.filter(
     (c) => !levels.slice(0, index).some((l) => l.commands.includes(c)),
   );
@@ -157,6 +275,7 @@ export default function Region({
             )}
             <button onClick={() => show('bay')}>Bolt’s bay</button>
             <button onClick={onSwitch}>Switch player</button>
+            <button onClick={() => show('settings')}>Settings</button>
           </div>
         </header>
         <ol className="lab-path">
@@ -172,6 +291,11 @@ export default function Region({
                   <span className="tile-info">
                     <strong>{label}</strong>
                     <Stars count={count} />
+                    {count > 0 && (
+                      <small className="restored-system">
+                        {lessons[i]?.system} online
+                      </small>
+                    )}
                   </span>
                   <span className="tile-state">
                     {unlocked ? (count ? 'Replay' : 'Play') : 'Locked'}
@@ -218,9 +342,7 @@ export default function Region({
             ? 'Power restored!'
             : screen === 'ceremony'
               ? 'Gyro Spinner installed!'
-              : screen === 'results'
-                ? 'Mission complete!'
-                : title}
+              : title}
         </h1>
         {screen === 'briefing' && (
           <>
@@ -250,49 +372,6 @@ export default function Region({
             <div className="region-actions">
               <button className="go" onClick={() => show('player')}>
                 Start
-              </button>
-              <button onClick={() => show('map')}>Map</button>
-            </div>
-          </>
-        )}
-        {screen === 'results' && (
-          <>
-            <p className="mission-copy">{title}</p>
-            <Stars count={award.stars} />
-            <ul className="reasons">
-              {[
-                [true, 'Solved'],
-                [
-                  award.efficient,
-                  'In ' +
-                    level.starTarget +
-                    ' ' +
-                    (level.starTarget === 1 ? 'block' : 'blocks') +
-                    ' or fewer',
-                ],
-                [award.independent, 'No hints'],
-              ].map(([earned, label]) => (
-                <li key={String(label)}>
-                  <span aria-hidden="true">{earned ? '★' : '☆'}</span>
-                  <span className="sr-only">
-                    {earned ? 'Earned' : 'Not earned'} —{' '}
-                  </span>
-                  {label}
-                </li>
-              ))}
-            </ul>
-            <RewardSummary paid={award.paid} />
-            <div className="region-actions">
-              <button
-                className="go"
-                onClick={() =>
-                  level.boss ? show('restored') : brief(index + 1)
-                }
-              >
-                {level.boss ? 'Power up the lab' : 'Next level'}
-              </button>
-              <button onClick={() => show('player')}>
-                Try again for more stars
               </button>
               <button onClick={() => show('map')}>Map</button>
             </div>

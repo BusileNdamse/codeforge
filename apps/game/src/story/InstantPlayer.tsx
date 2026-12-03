@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from 'react';
+import { applyAction, createWorld, checkGoals } from '@codeforge/engine';
+import { COMMANDS, type Timeline } from '@codeforge/runner';
+import {
+  en,
+  lessons,
+  reactions,
+  clues,
+  prompts,
+  type LevelDefinition,
+  type Look,
+  type Rewards,
+} from '@codeforge/content';
+import { WorldView } from '../world/WorldView';
+import { BlockIcon } from '../blocks/BlockIcon';
+import { SpeechBubble } from './SpeechBubble';
+import { usePlayback } from '../play/usePlayback';
+import { sound } from '../audio/audio';
+import { actionError } from '../lib/actionError';
+import type { Submission } from '../save/saves';
+const actions = COMMANDS.filter((c) => c.kind === 'action');
+export function InstantPlayer({
+  level,
+  look,
+  onBack,
+  onMute,
+  muted,
+  submit,
+  solved,
+}: {
+  level: LevelDefinition;
+  look: Look;
+  onBack: () => void;
+  onMute: () => void;
+  muted: boolean;
+  submit: (s: Submission) => Promise<Rewards>;
+  solved: (size: number, hints: boolean, paid: Rewards) => void;
+}) {
+  const [world, setWorld] = useState(() => createWorld(level.world)),
+    [before, previous] = useState(world),
+    [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [hint, hintOpen] = useState(false),
+    [error, notify] = useState(''),
+    [busy, lock] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const { state, progress, send } = usePlayback(timeline);
+  const lesson = lessons[level.order - 1]!;
+  async function tap(command: (typeof actions)[number]) {
+    if (busy || world.status !== 'running') return;
+    const name = command.name;
+    lock(true);
+    setShowHint(false);
+    notify('');
+    const action = command.mapping;
+    const next = applyAction(world, action),
+      size = next.state.actionsUsed,
+      success = next.state.status === 'success';
+    const span = { line: 1, column: 1, endLine: 1, endColumn: 2 };
+    const run: Timeline = {
+      frames: [
+        {
+          kind: 'action',
+          index: 0,
+          state: next.state,
+          command: name,
+          action,
+          events: next.events,
+          span,
+        },
+        { kind: 'end', index: 1, state: next.state, span },
+      ],
+      trail: [],
+      outcome: success
+        ? { kind: 'success', size, actionsUsed: size }
+        : next.state.failure
+          ? {
+              kind: 'world_failure',
+              reason: next.state.failure,
+              span,
+              actionsUsed: size,
+            }
+          : {
+              kind: 'incomplete',
+              unmetGoals: checkGoals(level.world, next.state)
+                .filter((g) => !g.met)
+                .map((g) => g.goal),
+              actionsUsed: size,
+            },
+    };
+    previous(world);
+    setWorld(next.state);
+    setTimeline(run);
+    send({ type: 'RESET' }, run);
+    send({ type: 'PLAY' }, run);
+    sound('tap');
+    sound(
+      next.state.failure === 'bumped_wall'
+        ? 'wall'
+        : next.state.failure === 'fell_in_hole'
+          ? 'hole'
+          : name === 'move'
+            ? 'move'
+            : name.startsWith('turn_')
+              ? 'turn'
+              : name === 'pick_up'
+                ? next.events.some(
+                    (e) => e.type === 'picked_up' && e.item === 'battery',
+                  )
+                  ? 'battery'
+                  : 'lift'
+                : name === 'drop'
+                  ? 'drop'
+                  : 'wave',
+    );
+    try {
+      const [paid] = await Promise.all([
+        submit({
+          levelId: level.id,
+          outcome: run.outcome.kind,
+          size,
+          hintsUsed: Number(hint),
+        }),
+        new Promise<void>((resolve) =>
+          setTimeout(resolve, success ? 820 : 420),
+        ),
+      ]);
+      if (mounted.current && success) solved(size, hint, paid);
+    } catch (e) {
+      if (mounted.current) {
+        notify(actionError(e));
+        setWorld(world);
+        previous(world);
+        setTimeline(null);
+      }
+    } finally {
+      if (mounted.current) lock(false);
+    }
+  }
+  const lines = world.failure
+    ? [reactions[world.failure]![0], clues[world.failure]!]
+    : showHint
+      ? [level.order === 1 ? prompts.waveHint : prompts.moveHint]
+      : world.actionsUsed
+        ? level.order === 1
+          ? lesson.win
+          : [prompts.counts[world.actionsUsed - 1] ?? 'Two!']
+        : lesson.intro;
+  return (
+    <main className="instant-player">
+      <section className="instant-stage">
+        <header className="island-bar">
+          <button onClick={onBack}>Map</button>
+          <h1>{en[level.titleKey]}</h1>
+          <button onClick={onMute} aria-pressed={muted}>
+            {muted ? 'Unmute' : 'Mute'}
+          </button>
+        </header>
+        {error && <p role="alert">{error}</p>}
+        <div className="instant-board">
+          <WorldView
+            look={look}
+            mood={world.actionsUsed ? 'happy' : 'curious'}
+            initial={before}
+            timeline={timeline}
+            index={state.frameIndex}
+            progress={progress}
+            playing={state.status === 'playing'}
+            finished={state.status === 'finished'}
+            announcement=""
+            count={level.order === 2 ? world.actionsUsed : undefined}
+          />
+          <SpeechBubble
+            lines={lines}
+            mood={world.actionsUsed ? 'happy' : 'curious'}
+            look={look}
+          />
+        </div>
+        <div className="instant-actions">
+          {actions
+            .filter((c) => level.commands.includes(c.name))
+            .map((command) => (
+              <button
+                key={command.name}
+                className="instant-command"
+                aria-disabled={busy || world.status !== 'running'}
+                onClick={() => void tap(command)}
+                aria-label={command.name}
+              >
+                <BlockIcon name={command.name} /> {command.name}
+                {!world.actionsUsed && (
+                  <span aria-hidden="true" className="point-hand">
+                    ☜
+                  </span>
+                )}
+              </button>
+            ))}
+          {world.failure && (
+            <button
+              onClick={() => {
+                const fresh = createWorld(level.world);
+                setWorld(fresh);
+                previous(fresh);
+                setTimeline(null);
+              }}
+            >
+              Try again
+            </button>
+          )}
+          <button
+            onClick={() => {
+              hintOpen(true);
+              setShowHint(true);
+            }}
+          >
+            Need a hint?
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
