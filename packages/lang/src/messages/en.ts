@@ -40,7 +40,9 @@ export const en = {
   action_condition: player(
     '{name}() is an action. Use a question like path_clear() here.',
   ),
-  alternate_word: player('Try a different word on this line.'),
+  unsupported_command: player(
+    "Bolt doesn't know {thing}() yet. Try one of Bolt's commands.",
+  ),
   string_literal: player(
     'Use a number or a command here. Text in quotes comes later.',
   ),

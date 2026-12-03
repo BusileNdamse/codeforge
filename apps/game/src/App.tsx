@@ -1,9 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ENGINE_VERSION } from '@codeforge/engine';
 import { Button } from '@codeforge/ui';
 import { activateWaitingUpdate } from './offline-update';
+const Workshop = lazy(() => import('./workshop/Workshop'));
 export function App({ resumeLevels }: { resumeLevels: boolean }) {
-  const [screen, setScreen] = useState<'title' | 'levels'>(
+  const [screen, setScreen] = useState<'title' | 'levels' | 'workshop'>(
     resumeLevels ? 'levels' : 'title',
   );
   const heading = useRef<HTMLHeadingElement>(null);
@@ -17,8 +25,18 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
       heading.current?.focus();
       previous.current = screen;
     }
-    document.title = title ? 'CodeForge' : 'Choose a level · CodeForge';
+    document.title = title
+      ? 'CodeForge'
+      : screen === 'workshop'
+        ? 'Workshop · CodeForge'
+        : 'Choose a level · CodeForge';
   }, [screen, title]);
+  if (screen === 'workshop')
+    return (
+      <Suspense fallback={<main>Opening Workshop…</main>}>
+        <Workshop onBack={() => setScreen('levels')} />
+      </Suspense>
+    );
   return (
     <div className="shell">
       <main className="panel">
@@ -37,12 +55,17 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
           <p>
             {title
               ? 'Teach Bolt new tricks, one line of code at a time.'
-              : 'Bolt’s first levels are coming soon.'}
+              : 'Try a practice world with Bolt.'}
           </p>
           <Button onClick={() => setScreen(title ? 'levels' : 'title')}>
             {title ? 'Play' : 'Back'}
             <span aria-hidden="true">{title ? '→' : '←'}</span>
           </Button>
+          {!title && (
+            <Button onClick={() => setScreen('workshop')}>
+              Workshop (preview) <span aria-hidden="true">→</span>
+            </Button>
+          )}
         </div>
       </main>
       <footer>Engine {ENGINE_VERSION}</footer>

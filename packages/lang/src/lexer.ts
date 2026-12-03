@@ -80,7 +80,11 @@ export function lex(source: string) {
             at,
             at + (word?.length ?? 1),
             word ?? ch,
-            decimal ? 'float_literal' : punctuation[ch],
+            word && forbidden.has(word)
+              ? 'unsupported_command'
+              : decimal
+                ? 'float_literal'
+                : punctuation[ch],
           );
           break;
         }

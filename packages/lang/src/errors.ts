@@ -17,14 +17,6 @@ export function problem(
     if (params.count === '0') messageKey = 'arity_zero';
     if (params.count === '1') messageKey = 'arity_one';
   }
-  // A quoted source word can itself be developer vocabulary.
-  if (
-    en[messageKey].audience === 'player' &&
-    Object.values(params).some((word) =>
-      /\b(inputs?|arguments?|expressions?|tokens?|operands?)\b/iu.test(word),
-    )
-  )
-    messageKey = 'alternate_word';
   return { code, messageKey, params, span, severity: 'error' };
 }
 export function message(error: LangError): string {

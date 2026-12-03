@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "map": ["#####", "#.b.#", "#..b#", "#####"],
+  "robot": {
+    "x": 1,
+    "y": 1,
+    "facing": "E"
+  },
+  "goals": [
+    {
+      "type": "collect_all_batteries"
+    }
+  ]
+}
