@@ -8,6 +8,7 @@ import {
   type History,
   type Options,
 } from '@codeforge/blocks';
+import { BlockIcon } from '../blocks/BlockIcon';
 import { BlockEditor } from '../blocks/BlockEditor';
 import { message, type LangError } from '@codeforge/lang';
 import {
@@ -38,6 +39,12 @@ function initialEditor(source: string) {
     h: history('doc' in result ? result.doc : { blocks: [] }),
     text: source,
   };
+}
+function fromExample(source: string) {
+  const read = fromSource(source, nextId);
+  return 'doc' in read
+    ? read.doc.blocks.flatMap((b) => (b.type === 'command' ? [b.name] : []))
+    : [];
 }
 interface PlayerProps {
   level: {
@@ -407,7 +414,13 @@ export function LevelPlayer({
                     {hints > 2 && (
                       <>
                         <p>{en[mission.hints[2].textKey]}</p>
-                        <pre>{mission.hints[2].source}</pre>
+                        <ol className="mini-blocks" aria-label="Example blocks">
+                          {fromExample(mission.hints[2].source).map((b, i) => (
+                            <li key={i}>
+                              <BlockIcon name={b} /> {b.replaceAll('_', ' ')}
+                            </li>
+                          ))}
+                        </ol>
                       </>
                     )}
                     {hints === 4 && (

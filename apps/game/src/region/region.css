@@ -295,3 +295,23 @@
     align-self: end;
   }
 }
+
+.mini-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.mini-blocks li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--paper);
+  border: 1px solid var(--teal);
+  border-left: 4px solid var(--teal);
+  border-radius: 5px;
+  padding: 4px 8px;
+  color: var(--teal);
+}

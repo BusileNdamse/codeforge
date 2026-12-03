@@ -38,11 +38,11 @@ export const en: Readonly<Record<string, string>> = {
   'lab-10.title': 'Mind the gap',
   'lab-10.mission': 'Reach the ring without stepping into the hole.',
   'lab-10.nudge': 'Trace the safe tiles beside the hole.',
-  'lab-10.example': 'Two turns can guide Bolt around a corner.',
+  'lab-10.example': 'Two right turns make Bolt face the other way.',
   'lab-11.title': 'Crate carrier',
   'lab-11.mission': 'Lift the crate and set it down on the striped pad.',
   'lab-11.nudge': 'Check what Bolt is carrying before using the pad.',
-  'lab-11.example': 'Bolt can move while holding a crate.',
+  'lab-11.example': 'Bolt can turn while holding a crate.',
   'lab-12.title': 'Fix it: tidy up',
   'lab-12.mission': 'Clear the extra blocks and carry the crate to its pad.',
   'lab-12.nudge':
