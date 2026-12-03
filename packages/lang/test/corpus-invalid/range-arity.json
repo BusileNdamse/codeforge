@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "arity",
-  "message": "Give range() 1 to 3 inputs.",
+  "message": "Put one to three numbers in the brackets of range().",
   "span": {
     "line": 1,
     "column": 1,

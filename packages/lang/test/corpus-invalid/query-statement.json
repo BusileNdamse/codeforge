@@ -1,7 +1,7 @@
 {
   "stage": "check",
   "code": "command_use",
-  "message": "Use this question in a value or a condition.",
+  "message": "path_clear() is a question. Use it after if or while.",
   "span": {
     "line": 1,
     "column": 1,

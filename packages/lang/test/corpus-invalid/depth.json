@@ -1,7 +1,7 @@
 {
   "stage": "run",
   "code": "call_depth",
-  "message": "Too many calls inside calls. Give your function a way to stop.",
+  "message": "Give your function a way to stop calling itself.",
   "span": {
     "line": 2,
     "column": 5,

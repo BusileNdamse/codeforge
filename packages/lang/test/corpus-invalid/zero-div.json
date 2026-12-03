@@ -1,7 +1,7 @@
 {
   "stage": "run",
   "code": "zero_division",
-  "message": "Use a number other than 0 on the right.",
+  "message": "You can't divide by 0. Try another number.",
   "span": {
     "line": 1,
     "column": 6,

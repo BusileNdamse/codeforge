@@ -90,7 +90,7 @@ export function lex(source: string) {
         ) {
           errors.push(
             problem('syntax', span(at, at + word.length + 1), {
-              thing: row.slice(at, at + word.length + 1),
+              snippet: row.slice(at, at + word.length + 1),
             }),
           );
           break;

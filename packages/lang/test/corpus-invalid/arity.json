@@ -1,7 +1,7 @@
 {
   "stage": "check",
   "code": "arity",
-  "message": "Give move() 0 inputs.",
+  "message": "move() doesn't need anything in its brackets.",
   "span": {
     "line": 1,
     "column": 1,

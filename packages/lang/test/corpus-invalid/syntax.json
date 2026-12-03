@@ -1,7 +1,7 @@
 {
   "stage": "parse",
   "code": "syntax",
-  "message": "Check this part of the line: 01.",
+  "message": "Something on this line doesn't look right near 01.",
   "span": {
     "line": 1,
     "column": 5,
