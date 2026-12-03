@@ -26,10 +26,8 @@ export interface PlayerData {
   wallet: Wallet;
   companion: Companion;
 }
-export type Submission = Pick<
-  Attempt,
-  'levelId' | 'outcome' | 'size' | 'hintsUsed'
->;
+type AttemptData = Pick<Attempt, 'levelId' | 'outcome' | 'size' | 'hintsUsed'>;
+export type Submission = AttemptData & { size: number; hintsUsed: number };
 function fresh(profile: Profile): PlayerData {
   return {
     profile,
@@ -40,39 +38,48 @@ function fresh(profile: Profile): PlayerData {
 }
 function record(
   data: PlayerData,
-  run: Submission,
+  run: AttemptData,
   at: number,
   override?: number,
 ): Rewards {
   const level = awakeningLab.find((l) => l.id === run.levelId);
-  if (
-    !level ||
-    !Number.isSafeInteger(run.size) ||
-    run.size < 0 ||
-    !Number.isSafeInteger(run.hintsUsed) ||
-    run.hintsUsed < 0
-  )
-    throw Error('Invalid attempt');
+  if (!level) throw Error('Unknown level');
+  let stars = override ?? 0;
+  if (override === undefined) {
+    if (
+      run.size === null ||
+      !Number.isSafeInteger(run.size) ||
+      run.size < 0 ||
+      run.hintsUsed === null ||
+      !Number.isSafeInteger(run.hintsUsed) ||
+      run.hintsUsed < 0
+    )
+      throw Error('Invalid attempt');
+    stars =
+      run.outcome === 'success'
+        ? 1 + Number(run.size <= level.starTarget) + Number(!run.hintsUsed)
+        : 0;
+  }
   const old = data.levels.find((l) => l.levelId === level.id);
-  const stars =
-    run.outcome === 'success'
-      ? (override ??
-        1 + Number(run.size <= level.starTarget) + Number(!run.hintsUsed))
-      : 0;
   const paid = rewards(old?.bestStars ?? 0, stars, level.boss);
   if (stars) {
     const row: SavedLevel = {
       profileId: data.profile.id,
       levelId: level.id,
       bestStars: old?.bestStars ?? 0,
-      bestSize: Math.min(old?.bestSize ?? Infinity, run.size),
+      bestSize:
+        run.size === null
+          ? (old?.bestSize ?? null)
+          : Math.min(old?.bestSize ?? Infinity, run.size),
       firstSolvedAt: old?.firstSolvedAt ?? at,
       solvedAt: at,
       hintsUsedOnBest: old?.hintsUsedOnBest ?? run.hintsUsed,
     };
     if (
       stars > row.bestStars ||
-      (stars === row.bestStars && run.hintsUsed < row.hintsUsedOnBest)
+      (stars === row.bestStars &&
+        run.hintsUsed !== null &&
+        run.hintsUsed < (row.hintsUsedOnBest ?? Infinity))
     ) {
       row.bestStars = stars;
       row.hintsUsedOnBest = run.hintsUsed;
@@ -216,7 +223,7 @@ export class Saves {
   async update(
     id: string,
     operation:
-      | { run: Submission; stars?: number }
+      | { run: AttemptData; stars?: number }
       | { item: string; action: ShopAction },
   ) {
     const at = Date.now();
@@ -300,7 +307,19 @@ export class Saves {
 }
 export async function openSaves(onUpdate: () => void) {
   try {
-    return new Saves(await openSaveDatabase(onUpdate));
+    const db = await openSaveDatabase(onUpdate);
+    try {
+      const tx = db.transaction('meta', 'readwrite');
+      await Promise.all([
+        tx.store.put(true, 'writeProbe'),
+        tx.store.delete('writeProbe'),
+        tx.done,
+      ]);
+      return new Saves(db);
+    } catch (error) {
+      db.close();
+      throw error;
+    }
   } catch (error) {
     if (error instanceof DOMException && error.name === 'VersionError')
       onUpdate();
@@ -331,7 +350,7 @@ export class IndexedDbProgressStore implements ProgressStore {
     this.stars = this.snapshot(data);
     this.listeners.forEach((l) => l());
   }
-  async submit(run: Submission, stars?: number) {
+  private async save(run: AttemptData, stars?: number) {
     const result = await this.saves.update(this.data.profile.id, {
       run,
       ...(stars !== undefined && { stars }),
@@ -339,17 +358,15 @@ export class IndexedDbProgressStore implements ProgressStore {
     this.accept(result.data);
     return result.paid;
   }
+  submit(run: Submission) {
+    return this.save(run);
+  }
   async setResult(levelId: string, stars: number) {
-    const level = awakeningLab.find((l) => l.id === levelId);
-    if (!level || stars < 1 || stars > 3 || !Number.isInteger(stars))
+    if (!Number.isInteger(stars) || stars < 1 || stars > 3)
       throw Error('Invalid result');
-    await this.submit(
-      {
-        levelId,
-        outcome: 'success',
-        size: level.starTarget + Number(stars === 1),
-        hintsUsed: Number(stars < 3),
-      },
+    // The Step 6 score-only interface supplies no block or hint counts.
+    await this.save(
+      { levelId, outcome: 'success', size: null, hintsUsed: null },
       stars,
     );
   }

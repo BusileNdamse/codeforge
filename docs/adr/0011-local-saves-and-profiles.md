@@ -1,0 +1,11 @@
+# 0011 · Local saves and shared-device profiles
+
+CodeForge opens the origin-local IndexedDB database `codeforge` at version 1. The ordered migration list runs each missing upgrade inside the browser’s version transaction. Append migrations for future versions. The small idb wrapper provides typed transactions, indexed cursors and a promise for commit completion. It adds no server or native service.
+
+Four profiles can share the device. Store a nickname, colour, generated ID, and creation and last-played timestamps. Every level result, wallet, companion and attempted program summary is keyed by profile. Attempts contain level, time, outcome, size and hint count. Source code is never saved. Each profile retains its 2,000 newest attempts. Deletion removes all five kinds of profile data in one transaction, after a deliberate hold and confirmation. Keyboard activation opens the confirmation directly.
+
+The player submits a run when Run or Replay begins. The simulator already knows its outcome then. An edit, pause, resume, timeline seek or hint preview does not create another attempt. The transaction reads the latest bests and balance, records the attempt, credits the reward, updates bests and installs earned modules. This survives leaving during playback and serializes simultaneous clears and purchases in separate tabs. A store subscriber sees the result after commit. Best size is the smallest successful submission. Hints on best is the smallest hint count for the highest star score. Legacy score-only calls leave unreported size and hints unknown.
+
+A device-wide metadata flag records the first request for persistent storage. Commit it with the first successful result and then request persistence if the browser supports it. An unsuccessful request leaves normal IndexedDB saves usable. A fresh installation tests both opening and writing. If either fails, an in-memory session supplies the same game and a dismissible notice. A version-change notification closes the connection and prompts for reload.
+
+Player data stays on this device. The existing offline shell caches same-origin application files. Profiles, attempts and shop operations use local storage transactions and send no requests.

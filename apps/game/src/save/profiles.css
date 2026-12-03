@@ -76,3 +76,15 @@
 .save-notice button {
   min-height: 48px;
 }
+
+@media (max-width: 740px) {
+  .local-session:has(.workshop) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .local-session > .workshop {
+    flex: 1;
+    min-height: 0;
+  }
+}

@@ -291,7 +291,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
       </main>
     );
   return (
-    <>
+    <div className="local-session">
       {saves && !saves.db && !dismissed && (
         <aside className="save-notice">
           <span role="status">Progress won't be saved on this device.</span>
@@ -304,6 +304,6 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
         </p>
       )}
       {body}
-    </>
+    </div>
   );
 }

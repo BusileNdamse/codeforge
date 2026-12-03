@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, it, expect, vi } from 'vitest';
 import { openSaves, colours } from '../src/save/saves';
 beforeEach(() => {
+  vi.unstubAllGlobals();
   vi.stubGlobal('indexedDB', new IDBFactory());
 });
 const run = {
@@ -72,4 +73,50 @@ it('falls back to isolated playable memory profiles when opening is denied', asy
   expect((await s.load(p.id)).wallet.credits).toBe(25);
   await s.delete(p.id);
   expect(await s.profiles()).toEqual([]);
+});
+
+it('rolls back an inserted attempt and best row if writing the wallet fails', async () => {
+  const s = await openSaves(() => {}),
+    p = await s.create('Bright Fox', colours[0]),
+    store = await s.select(p.id);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- The injected fault delegates to the native method with its original store receiver.
+  const put = IDBObjectStore.prototype.put;
+  const fault = vi
+    .spyOn(IDBObjectStore.prototype, 'put')
+    .mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<typeof put>
+    ) {
+      if (this.name === 'wallet')
+        throw new DOMException('Write failed', 'QuotaExceededError');
+      return put.apply(this, args);
+    });
+  try {
+    await expect(store.submit(run)).rejects.toThrow();
+  } finally {
+    fault.mockRestore();
+  }
+  expect(await s.db!.count('attempts')).toBe(0);
+  expect(await s.db!.count('progress')).toBe(0);
+  expect((await s.load(p.id)).wallet.credits).toBe(0);
+  expect(await s.db!.get('meta', 'persistRequested')).toBeUndefined();
+  s.db!.close();
+});
+it('requests persistence only once across users and enforces four profiles', async () => {
+  const persist = vi.fn(() => Promise.resolve(false));
+  vi.stubGlobal('navigator', { storage: { persist } });
+  const s = await openSaves(() => {}),
+    players = await Promise.all(
+      ['Fox', 'Owl', 'Cat', 'Dog'].map((n) => s.create(n, colours[0])),
+    );
+  await expect(s.create('Eel', colours[0])).rejects.toThrow('four');
+  await (
+    await s.select(players[0]!.id)
+  ).submit({ ...run, outcome: 'incomplete' });
+  expect(persist).not.toHaveBeenCalled();
+  await Promise.all(
+    players.map(async (p) => (await s.select(p.id)).submit(run)),
+  );
+  expect(persist).toHaveBeenCalledTimes(1);
+  s.db!.close();
 });

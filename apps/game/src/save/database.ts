@@ -11,18 +11,18 @@ export interface SavedLevel {
   profileId: string;
   levelId: string;
   bestStars: number;
-  bestSize: number;
+  bestSize: number | null;
   solvedAt: number;
   firstSolvedAt: number;
-  hintsUsedOnBest: number;
+  hintsUsedOnBest: number | null;
 }
 export interface Attempt {
   profileId: string;
   levelId: string;
   at: number;
   outcome: 'success' | 'incomplete' | 'world_failure' | 'runtime_error';
-  size: number;
-  hintsUsed: number;
+  size: number | null;
+  hintsUsed: number | null;
 }
 export interface Schema extends DBSchema {
   profiles: { key: string; value: Profile };
