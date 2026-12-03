@@ -1,0 +1,22 @@
+{
+  "move": {
+    "kind": "action",
+    "params": 0
+  },
+  "turn_left": {
+    "kind": "action",
+    "params": 0
+  },
+  "emit": {
+    "kind": "action",
+    "params": 1
+  },
+  "pair": {
+    "kind": "action",
+    "params": 2
+  },
+  "path_clear": {
+    "kind": "query",
+    "params": 0
+  }
+}
