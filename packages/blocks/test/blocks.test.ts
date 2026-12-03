@@ -148,7 +148,7 @@ function shapes(depth: number): fc.Arbitrary<Shape> {
         leaf,
         fc.record({
           times: fc.integer({ min: 1, max: 20 }),
-          body: fc.array(shapes(depth + 1), { minLength: 1, maxLength: 3 }),
+          body: fc.array(shapes(depth + 1), { maxLength: 3 }),
         }),
       );
 }
@@ -202,7 +202,7 @@ it('always produces parseable source', () =>
     }),
     { numRuns: 200 },
   ));
-it('round-trips runnable documents ignoring ids', () =>
+it('round-trips documents including empty repeats, ignoring ids', () =>
   fc.assert(
     fc.property(docs, (d) => {
       const serial = ids();
@@ -224,10 +224,13 @@ it('round-trips runnable documents ignoring ids', () =>
   ));
 it('counts each runnable command and repeat once', () =>
   fc.assert(
-    fc.property(docs, (d) => {
-      expect(programSize(parse(toSource(d).source).program!)).toBe(
-        entries(d).length,
-      );
-    }),
+    fc.property(
+      docs.filter((d) => validate(d).length === 0),
+      (d) => {
+        expect(programSize(parse(toSource(d).source).program!)).toBe(
+          entries(d).length,
+        );
+      },
+    ),
     { numRuns: 200 },
   ));

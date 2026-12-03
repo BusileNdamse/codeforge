@@ -19,7 +19,8 @@
     "test:python": "python3 tooling/check-python-compat.py",
     "screenshots:step04": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts screenshots.spec.ts",
     "perf:step04": "pnpm perf:step05",
-    "perf:step05": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts performance.spec.ts"
+    "perf:step05": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts performance.spec.ts",
+    "screenshots:step05": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts blocks-review.spec.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

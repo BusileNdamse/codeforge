@@ -20,6 +20,7 @@ for (const [device, width, height] of [
       ['crate-delivery', 'Crate delivery'],
     ] as const) {
       await page.getByLabel('Practice world').selectOption({ label });
+      await page.getByRole('button', { name: 'Text', exact: true }).click();
       await page
         .getByRole('heading', { name: 'Workshop', exact: true })
         .focus();

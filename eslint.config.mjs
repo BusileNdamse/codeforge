@@ -5,7 +5,8 @@ import hooks from 'eslint-plugin-react-hooks';
 import a11y from 'eslint-plugin-jsx-a11y';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
-const pure = 'packages/{blocks,engine,lang,runner,content,learning}/**/*.{ts,tsx}';
+const pure =
+  'packages/{blocks,engine,lang,runner,content,learning}/**/*.{ts,tsx}';
 const blocked = [
   'react',
   'react-dom',
