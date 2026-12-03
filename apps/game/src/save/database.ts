@@ -1,3 +1,4 @@
+import type { Settings } from './settings';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Companion, Wallet } from '@codeforge/content';
 export interface Profile {
@@ -38,6 +39,7 @@ export interface Schema extends DBSchema {
   };
   wallet: { key: string; value: Wallet & { profileId: string } };
   companion: { key: string; value: Companion & { profileId: string } };
+  settings: { key: string; value: Settings };
   meta: { key: string; value: boolean };
 }
 const upgrades = [
@@ -52,6 +54,9 @@ const upgrades = [
     for (const store of ['wallet', 'companion'] as const)
       db.createObjectStore(store, { keyPath: 'profileId' });
     db.createObjectStore('meta');
+  },
+  (db: IDBPDatabase<Schema>) => {
+    db.createObjectStore('settings');
   },
 ];
 export async function openSaveDatabase(onUpdate: () => void) {

@@ -1,3 +1,4 @@
+import { defaults, type Settings } from './settings';
 import { newId } from '../lib/id';
 import {
   awakeningLab,
@@ -141,6 +142,7 @@ const stores = [
 ] as const;
 export class Saves {
   private memory = new Map<string, PlayerData>();
+  private preferences = new Map<string, Settings>();
   private attempts: Attempt[] = [];
   constructor(readonly db?: IDBPDatabase<Schema>) {}
   async profiles() {
@@ -167,16 +169,18 @@ export class Saves {
       if (this.memory.size >= 4)
         throw Error('This device already has four players.');
       this.memory.set(profile.id, data);
+      this.preferences.set(profile.id, { ...defaults });
       return profile;
     }
     const tx = this.db.transaction(
-      ['profiles', 'wallet', 'companion'],
+      ['profiles', 'wallet', 'companion', 'settings'],
       'readwrite',
     );
     if ((await tx.objectStore('profiles').count()) >= 4)
       throw Error('This device already has four players.');
     await Promise.all([
       tx.objectStore('profiles').add(profile),
+      tx.objectStore('settings').add(defaults, profile.id),
       tx.objectStore('wallet').add({ ...data.wallet, profileId: profile.id }),
       tx
         .objectStore('companion')
@@ -218,15 +222,46 @@ export class Saves {
       const d = this.memory.get(id);
       if (d) d.profile.lastPlayedAt = Date.now();
     }
-    return new IndexedDbProgressStore(this, await this.load(id));
+    const settings = this.db
+      ? await this.db.get('settings', id)
+      : this.preferences.get(id);
+    return new IndexedDbProgressStore(
+      this,
+      await this.load(id),
+      settings ?? { ...defaults, seenOpening: true },
+    );
+  }
+  async changeSettings(
+    id: string,
+    patch: Partial<Settings>,
+  ): Promise<Settings> {
+    if (!this.db) {
+      if (!this.memory.has(id)) throw Error('Player removed');
+      const updated = { ...defaults, ...this.preferences.get(id), ...patch };
+      this.preferences.set(id, updated);
+      return updated;
+    }
+    const tx = this.db.transaction(['profiles', 'settings'], 'readwrite');
+    if (!(await tx.objectStore('profiles').getKey(id)))
+      throw Error('Player removed');
+    const settings = {
+      ...defaults,
+      seenOpening: true,
+      ...(await tx.objectStore('settings').get(id)),
+      ...patch,
+    };
+    await tx.objectStore('settings').put(settings, id);
+    await tx.done;
+    return settings;
   }
   async delete(id: string) {
     if (!this.db) {
       this.memory.delete(id);
+      this.preferences.delete(id);
       this.attempts = this.attempts.filter((a) => a.profileId !== id);
       return;
     }
-    const tx = this.db.transaction(stores, 'readwrite');
+    const tx = this.db.transaction([...stores, 'settings'], 'readwrite');
     for (const name of ['progress', 'attempts'] as const) {
       let cursor = await tx.objectStore(name).index('profile').openCursor(id);
       while (cursor) {
@@ -236,6 +271,7 @@ export class Saves {
     }
     await Promise.all([
       tx.objectStore('profiles').delete(id),
+      tx.objectStore('settings').delete(id),
       tx.objectStore('wallet').delete(id),
       tx.objectStore('companion').delete(id),
       tx.done,
@@ -352,9 +388,18 @@ export class IndexedDbProgressStore implements ProgressStore {
   constructor(
     private saves: Saves,
     public data: PlayerData,
+    public settings: Settings,
   ) {
     this.stars = this.snapshot(data);
   }
+  async configure(patch: Partial<Settings>) {
+    this.settings = await this.saves.changeSettings(
+      this.data.profile.id,
+      patch,
+    );
+    this.listeners.forEach((l) => l());
+  }
+  getSettings = () => this.settings;
   private snapshot(data: PlayerData) {
     return Object.fromEntries(data.levels.map((l) => [l.levelId, l.bestStars]));
   }
