@@ -57,16 +57,16 @@ export const awakeningLab: LevelDefinition[] = [
     concepts: ['seq'],
     world: {
       schemaVersion: 1,
-      map: ['#####', '#...#', '#####'],
+      map: ['###', '#.#', '#.#', '#.#', '###'],
       robot: {
         x: 1,
-        y: 1,
-        facing: 'E',
+        y: 3,
+        facing: 'N',
       },
       goals: [
         {
           type: 'reach',
-          x: 3,
+          x: 1,
           y: 1,
         },
       ],
@@ -496,11 +496,11 @@ export const awakeningLab: LevelDefinition[] = [
     concepts: ['carry'],
     world: {
       schemaVersion: 1,
-      map: ['######', '#.c.P#', '######'],
+      map: ['######', '#P.c.#', '#..###', '######'],
       robot: {
-        x: 1,
+        x: 4,
         y: 1,
-        facing: 'E',
+        facing: 'W',
       },
       goals: [
         {
