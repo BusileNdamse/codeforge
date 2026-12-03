@@ -239,7 +239,7 @@ export default function Region({
             </div>
             {newCommands.map((c) => (
               <p className="new-command" key={c}>
-                New: {c.replaceAll('_', ' ')}
+                New: {c.replace(/_/g, ' ')}
               </p>
             ))}
             {level.starterSource && (

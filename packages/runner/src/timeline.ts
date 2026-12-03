@@ -66,7 +66,10 @@ export function simulate(
   const trail: TrailPoint[] = [
     { x: state.robot.x, y: state.robot.y, frameIndex: 0 },
   ];
-  function end(outcome: Outcome, span = frames.at(-1)?.span): Timeline {
+  function end(
+    outcome: Outcome,
+    span = frames[frames.length - 1]?.span,
+  ): Timeline {
     frames.push({
       index: frames.length,
       kind: 'end',

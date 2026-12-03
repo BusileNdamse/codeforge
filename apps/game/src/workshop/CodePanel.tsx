@@ -35,7 +35,7 @@ export const CodePanel = memo(function CodePanel({
   }, [lineNumber]);
   const editing = focused && !playing && !readOnly;
   const lines = source.split('\n');
-  if (lines.at(-1) === '') lines.pop();
+  if (lines[lines.length - 1] === '') lines.pop();
   // EOF diagnostics can point at the line immediately after the last character.
   const count = Math.max(lines.length, ...notes.map((n) => n.span.line));
   return (

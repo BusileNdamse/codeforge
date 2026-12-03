@@ -41,7 +41,7 @@ const actions = COMMANDS.filter((c) => c.kind === 'action');
 const label = (b: Block) =>
   b.type === 'repeat'
     ? 'repeat ' + b.times + ' times'
-    : b.name.replaceAll('_', ' ');
+    : b.name.replace(/_/g, ' ');
 type Destination = Path | 'trash';
 interface Props {
   allowRepeat: boolean;
@@ -89,7 +89,7 @@ export const BlockEditor = memo(function BlockEditor({
     if (active && matchMedia('(max-width: 740px)').matches)
       tree.current
         ?.querySelector('[aria-current="step"]')
-        ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        ?.scrollIntoView({ block: 'nearest' });
   }, [active]);
   function focus(id: string) {
     const node = Array.from(
@@ -320,7 +320,7 @@ export const BlockEditor = memo(function BlockEditor({
         next = list[0];
         break;
       case 'End':
-        next = list.at(-1);
+        next = list[list.length - 1];
         break;
       case 'Enter':
       case ' ':
@@ -555,10 +555,10 @@ export const BlockEditor = memo(function BlockEditor({
             <button
               className="ghost-block"
               key={i}
-              aria-label={'Copy ' + name.replaceAll('_', ' ')}
+              aria-label={'Copy ' + name.replace(/_/g, ' ')}
               onClick={() => add(command(name, nextId))}
             >
-              <BlockIcon name={name} /> {name.replaceAll('_', ' ')}
+              <BlockIcon name={name} /> {name.replace(/_/g, ' ')}
             </button>
           ))}
         </div>
@@ -573,13 +573,13 @@ export const BlockEditor = memo(function BlockEditor({
           .map((c) => (
             <button
               key={c.name}
-              aria-label={'Add ' + c.name.replaceAll('_', ' ')}
+              aria-label={'Add ' + c.name.replace(/_/g, ' ')}
               onClick={() => add(command(c.name, nextId))}
             >
               <span aria-hidden="true">
                 <BlockIcon name={c.name} />
               </span>{' '}
-              {c.name.replaceAll('_', ' ')}
+              {c.name.replace(/_/g, ' ')}
             </button>
           ))}
         {allowRepeat && (
