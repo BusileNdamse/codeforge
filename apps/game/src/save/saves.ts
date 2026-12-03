@@ -1,3 +1,4 @@
+import { newId } from '../lib/id';
 import {
   awakeningLab,
   newCompanion,
@@ -135,7 +136,7 @@ export class Saves {
       );
     const now = Date.now(),
       profile = {
-        id: crypto.randomUUID(),
+        id: newId(),
         nickname,
         colour,
         createdAt: now,
