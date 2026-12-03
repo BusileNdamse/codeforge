@@ -1,3 +1,4 @@
+import { openMap, brief, start, solve } from './region-support';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openWorkshop } from './workshop-support';
@@ -215,8 +216,11 @@ test('axe finds no violations in Blocks idle or after failure', async ({
   await failure(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
-test('Blocks works offline after a reload', async ({ page, context }) => {
-  await openWorkshop(page, 'blocks');
+test('Blocks solves a public mission offline after reload', async ({
+  page,
+  context,
+}) => {
+  await openMap(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller)
@@ -229,10 +233,10 @@ test('Blocks works offline after a reload', async ({ page, context }) => {
       );
   });
   await context.setOffline(true);
-  await fresh(page);
-  await button(page, 'Add move').click();
-  await button(page, 'Add move').click();
-  await success(page);
+  await openMap(page);
+  await brief(page, 0);
+  await start(page);
+  await solve(page, 0);
 });
 
 test('keyboard handle lifts, chooses a gap and drops a block', async ({

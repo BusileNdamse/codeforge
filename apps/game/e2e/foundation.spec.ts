@@ -7,7 +7,7 @@ test('Play and Back navigate between accessible screens', async ({ page }) => {
   await expect(page.getByRole('contentinfo')).toContainText('Engine');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(heading).toHaveText('Choose a level');
+  await expect(heading).toHaveText('Awakening Lab');
   await expect(heading).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.keyboard.press('Tab');
@@ -39,6 +39,6 @@ test('the shell reloads and accepts keyboard input offline', async ({
   await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
   await page.keyboard.press('Space');
   await expect(
-    page.getByRole('heading', { name: 'Choose a level' }),
+    page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();
 });
