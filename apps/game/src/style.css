@@ -83,3 +83,13 @@ footer {
     margin-right: auto;
   }
 }
+.portrait {
+  background: radial-gradient(ellipse at 48% 50%, #627f78, #20444d 78%);
+  display: grid;
+  place-items: center;
+  min-height: 145px;
+}
+.portrait .bolt-portrait {
+  width: min(100%, 220px) !important;
+  height: auto !important;
+}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { ENGINE_VERSION } from '@codeforge/engine';
+import { BoltPortrait } from './world/BoltPortrait';
 import { Button } from '@codeforge/ui';
 const LocalGame = lazy(() => import('./save/LocalGame'));
 export function App({ resumeLevels }: { resumeLevels: boolean }) {
@@ -24,24 +24,22 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
     <div className="shell">
       <main className="panel">
         <div className="portrait">
-          <img
-            src="./bolt-192.png"
-            width="192"
-            height="192"
-            alt="Bolt waving hello"
-          />
+          <BoltPortrait mood="sleepy" />
         </div>
         <div className="intro">
           <h1 ref={heading} tabIndex={-1}>
             CodeForge
           </h1>
-          <p>Teach Bolt new tricks, one line of code at a time.</p>
+          <p>
+            Climb into the sleeping Forge Lab. A little robot is waiting for
+            you.
+          </p>
           <Button onClick={() => show('region')}>
             Play <span aria-hidden="true">→</span>
           </Button>
         </div>
       </main>
-      <footer>Engine {ENGINE_VERSION}</footer>
+      <footer>Your progress stays on this device.</footer>
     </div>
   );
 }

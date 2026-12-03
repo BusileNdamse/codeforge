@@ -1,18 +1,23 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { Buffer } from 'node:buffer';
-import { URL } from 'node:url';
-import ts from 'typescript';
+import { URL, fileURLToPath } from 'node:url';
+import { build } from 'vite';
 import { chromium } from '@playwright/test';
-const source = await readFile(
-  new URL('../src/world/bolt.ts', import.meta.url),
-  'utf8',
-);
-const js = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
+const result = await build({
+  configFile: false,
+  build: {
+    write: false,
+    lib: {
+      entry: fileURLToPath(new URL('../src/world/Face.ts', import.meta.url)),
+      formats: ['es'],
+    },
   },
-}).outputText;
+});
+const chunk = (Array.isArray(result) ? result[0] : result).output.find(
+  (file) => file.type === 'chunk',
+);
+if (!chunk) throw Error('Missing Bolt portrait renderer.');
+const js = chunk.code;
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
@@ -25,13 +30,13 @@ try {
   for (const size of [192, 512]) {
     const png = await page.evaluate(
       async ({ js, size }) => {
-        const { drawPortrait } = await import(
+        const { drawFace } = await import(
           'data:text/javascript,' + encodeURIComponent(js)
         );
         const canvas = globalThis.document.createElement('canvas');
         globalThis.document.body.append(canvas);
         canvas.width = canvas.height = size;
-        drawPortrait(canvas, true);
+        drawFace(canvas, 'proud', false);
         return canvas.toDataURL().split(',')[1];
       },
       { js, size },
