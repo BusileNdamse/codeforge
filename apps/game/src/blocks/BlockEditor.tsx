@@ -43,7 +43,12 @@ const label = (b: Block) =>
     ? 'repeat ' + b.times + ' times'
     : b.name.replace(/_/g, ' ');
 type Destination = Path | 'trash';
+import type { LevelDefinition } from '@codeforge/content';
+import { sound } from '../audio/audio';
 interface Props {
+  mission?: LevelDefinition | undefined;
+  guidePalette?: boolean;
+  previewTurn?: (turn: string | undefined) => void;
   allowRepeat: boolean;
   ghost: readonly ActionName[];
   hintPanel?: React.ReactNode;
@@ -57,6 +62,9 @@ interface Props {
 }
 export const BlockEditor = memo(function BlockEditor({
   allowRepeat,
+  mission,
+  guidePalette,
+  previewTurn,
   ghost,
   hintPanel,
   h,
@@ -67,6 +75,14 @@ export const BlockEditor = memo(function BlockEditor({
   active,
   failure,
 }: Props) {
+  const [more, setMore] = useState(false);
+  function preview(target: EventTarget | null) {
+    previewTurn?.(
+      target instanceof Element
+        ? target.closest<HTMLElement>('[data-turn]')?.dataset.turn
+        : undefined,
+    );
+  }
   const { doc } = h;
   const list = useMemo(() => entries(doc), [doc]);
   const byId = useMemo(() => new Map(list.map((e) => [e.block.id, e])), [list]);
@@ -113,6 +129,7 @@ export const BlockEditor = memo(function BlockEditor({
   useEffect(() => {
     const shortcut = (e: globalThis.KeyboardEvent) => {
       if (
+        (mission && !mission.ui.controls.includes('undo')) ||
         !(e.ctrlKey || e.metaKey) ||
         e.key.toLowerCase() !== 'z' ||
         (e.target instanceof HTMLElement &&
@@ -124,7 +141,7 @@ export const BlockEditor = memo(function BlockEditor({
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [h, update]);
+  }, [h, update, mission]);
   function apply(edit: Edit, id?: string, focusAfter = false) {
     if (edit.reason) {
       setNotice(
@@ -394,6 +411,11 @@ export const BlockEditor = memo(function BlockEditor({
                   className="block-row"
                   data-row={b.id}
                   role="treeitem"
+                  data-turn={
+                    b.type === 'command' && b.name.startsWith('turn_')
+                      ? b.name
+                      : undefined
+                  }
                   data-id={b.id}
                   aria-label={spoken}
                   aria-expanded={b.type === 'repeat' ? true : undefined}
@@ -537,17 +559,26 @@ export const BlockEditor = memo(function BlockEditor({
     );
   }
   return (
-    <section className="work-card block-editor" aria-label="Block editor">
-      <div className="card-head">
-        <h2>Blocks</h2>
-        <span className="meta">
-          {list.length}
-          {options.maxBlocks !== undefined
-            ? ' / ' + options.maxBlocks
-            : ''}{' '}
-          blocks
-        </span>
-      </div>
+    <section
+      onFocusCapture={(e) => preview(e.target)}
+      onBlurCapture={(e) => preview(e.relatedTarget)}
+      onPointerDownCapture={(e) => preview(e.target)}
+      onPointerUpCapture={() => preview(document.activeElement)}
+      className="work-card block-editor"
+      aria-label="Block editor"
+    >
+      {!mission && (
+        <div className="card-head">
+          <h2>Blocks</h2>
+          <span className="meta">
+            {list.length}
+            {options.maxBlocks !== undefined
+              ? ' / ' + options.maxBlocks
+              : ''}{' '}
+            blocks
+          </span>
+        </div>
+      )}
       {hintPanel}
       {ghost.length > 0 && (
         <div className="ghosts">
@@ -573,8 +604,12 @@ export const BlockEditor = memo(function BlockEditor({
           .map((c) => (
             <button
               key={c.name}
+              data-turn={c.name.startsWith('turn_') ? c.name : undefined}
               aria-label={'Add ' + c.name.replace(/_/g, ' ')}
-              onClick={() => add(command(c.name, nextId))}
+              onClick={() => {
+                if (mission) sound('add');
+                add(command(c.name, nextId));
+              }}
             >
               <span aria-hidden="true">
                 <BlockIcon name={c.name} />
@@ -582,6 +617,11 @@ export const BlockEditor = memo(function BlockEditor({
               {c.name.replace(/_/g, ' ')}
             </button>
           ))}
+        {guidePalette && (
+          <span className="point-hand" aria-hidden="true">
+            ☜
+          </span>
+        )}
         {allowRepeat && (
           <button
             className="loop-button"
@@ -593,22 +633,28 @@ export const BlockEditor = memo(function BlockEditor({
         )}
       </div>
       <div className="edit-bar">
-        <h3>Program</h3>
-        <button disabled={!h.past.length} onClick={() => update(undo(h))}>
-          ↶ Undo
-        </button>
-        <button disabled={!h.future.length} onClick={() => update(redo(h))}>
-          ↷ Redo
-        </button>
-        <button
-          disabled={!list.length}
-          onClick={() => {
-            select(null);
-            update(record(h, { blocks: [] }));
-          }}
-        >
-          Clear
-        </button>
+        {mission ? <h2>Bolt's plan</h2> : <h3>Program</h3>}
+        {(!mission || mission.ui.controls.includes('undo')) && (
+          <button disabled={!h.past.length} onClick={() => update(undo(h))}>
+            ↶ Undo
+          </button>
+        )}
+        {!mission && (
+          <button disabled={!h.future.length} onClick={() => update(redo(h))}>
+            ↷ Redo
+          </button>
+        )}
+        {(!mission || mission.ui.controls.includes('clear')) && (
+          <button
+            disabled={!list.length}
+            onClick={() => {
+              select(null);
+              update(record(h, { blocks: [] }));
+            }}
+          >
+            Clear
+          </button>
+        )}
       </div>
       <div
         className={'block-tree' + (drag ? ' dragging' : '')}
@@ -620,33 +666,48 @@ export const BlockEditor = memo(function BlockEditor({
         {children(doc.blocks, null, '')}
       </div>
       <div className="block-tools">
-        <button
-          disabled={!selected || selected.index === 0}
-          onClick={() => selected && shift(selected, -1)}
-        >
-          ↑ Move up
-        </button>
-        <button
-          disabled={
-            !selected ||
-            !list.some(
-              (e) =>
-                e.parent === selected.parent && e.index === selected.index + 1,
-            )
-          }
-          onClick={() => selected && shift(selected, 1)}
-        >
-          ↓ Move down
-        </button>
-        <button
-          disabled={!selected}
-          onClick={() =>
-            selected &&
-            apply(duplicate(doc, selected.block.id, nextId, options))
-          }
-        >
-          Duplicate
-        </button>
+        {mission && selected && (
+          <button
+            className="more-block"
+            aria-label="More block actions"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          >
+            …
+          </button>
+        )}
+        {(!mission || (selected && more)) && (
+          <>
+            <button
+              disabled={!selected || selected.index === 0}
+              onClick={() => selected && shift(selected, -1)}
+            >
+              ↑ Move up
+            </button>
+            <button
+              disabled={
+                !selected ||
+                !list.some(
+                  (e) =>
+                    e.parent === selected.parent &&
+                    e.index === selected.index + 1,
+                )
+              }
+              onClick={() => selected && shift(selected, 1)}
+            >
+              ↓ Move down
+            </button>
+            <button
+              disabled={!selected}
+              onClick={() =>
+                selected &&
+                apply(duplicate(doc, selected.block.id, nextId, options))
+              }
+            >
+              Duplicate
+            </button>
+          </>
+        )}
         <button
           data-trash=""
           className={over === 'trash' ? 'trash over' : 'trash'}

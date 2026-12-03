@@ -25,10 +25,20 @@ import { usePlayback } from '../play/usePlayback';
 import { WorldView } from '../world/WorldView';
 import { CodePanel, type Note } from '../workshop/CodePanel';
 import type { WorldDefinition, WorldState } from '@codeforge/engine';
-import { en, type LevelDefinition } from '@codeforge/content';
+import {
+  en,
+  lessons,
+  prompts,
+  reactions,
+  clues,
+  type Mood,
+  type LevelDefinition,
+} from '@codeforge/content';
 import type { ReactNode } from 'react';
 import '../workshop/workshop.css';
 
+import { SpeechBubble } from '../story/SpeechBubble';
+import { sound } from '../audio/audio';
 const noNotes: Note[] = [];
 const direction = { N: 'north', E: 'east', S: 'south', W: 'west' };
 let serial = 0;
@@ -59,6 +69,8 @@ interface PlayerProps {
   unlocks: PrepareOptions;
   onBack: () => void;
   picker?: ReactNode;
+  muted?: boolean;
+  onMute?: () => void;
   mission?: LevelDefinition;
   look?: import('@codeforge/content').Look;
   onAttempt?: (
@@ -81,12 +93,18 @@ export function LevelPlayer({
   onBack,
   picker,
   mission,
+  muted,
+  onMute,
   onSolved,
   onAttempt,
   look,
 }: PlayerProps) {
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
+  const reactionCounts = useRef(new Map<string, number>());
+  const [variant, chooseVariant] = useState(0);
+  const [turn, previewTurn] = useState<string>();
+  const [ran, markRun] = useState(false);
   const [expanded, expand] = useState(0);
   const receipt = useRef<{
     paid: Promise<import('@codeforge/content').Rewards | null>;
@@ -145,6 +163,7 @@ export function LevelPlayer({
     counted.current = false;
     receipt.current = null;
     setSaveError('');
+    markRun(false);
     setTimeline(null);
     setErrors([]);
     send({ type: 'RESET' });
@@ -193,6 +212,10 @@ export function LevelPlayer({
         return;
       if (action.type === 'RESET' || (finished && action.type === 'PLAY'))
         counted.current = false;
+      if (action.type === 'PLAY' && mission) {
+        sound('go');
+        markRun(true);
+      }
       let run = timeline;
       if (!run && (action.type === 'PLAY' || action.type === 'STEP_FORWARD')) {
         const result = prepare(source, unlocks);
@@ -212,6 +235,14 @@ export function LevelPlayer({
         (finished || !receipt.current)
       ) {
         setSaveError('');
+        if (run.outcome.kind !== 'success') {
+          const reason =
+            explain(run.outcome, level.definition)[0]?.messageKey ??
+            'runtime_error';
+          const n = reactionCounts.current.get(reason) ?? 0;
+          chooseVariant(n);
+          reactionCounts.current.set(reason, n + 1);
+        }
         const submission = {
           levelId: mission.id,
           outcome: run.outcome.kind,
@@ -254,7 +285,7 @@ export function LevelPlayer({
         !(target instanceof HTMLElement) ||
         e.defaultPrevented ||
         target.closest(
-          'textarea,input,select,[role=tree],[contenteditable=true]',
+          'textarea,input,select,[role=tree],[role=dialog],[contenteditable=true]',
         )
       )
         return;
@@ -268,7 +299,14 @@ export function LevelPlayer({
         Home: 'RESET',
       };
       const command = commands[e.key];
-      if (!command) return;
+      if (
+        !command ||
+        (mission &&
+          ((command.startsWith('STEP') &&
+            !mission.ui.controls.includes('step')) ||
+            (command === 'RESET' && !mission.ui.controls.includes('reset'))))
+      )
+        return;
       if (
         e.key === ' ' &&
         target.closest('button') &&
@@ -281,7 +319,7 @@ export function LevelPlayer({
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [control, playing]);
+  }, [control, playing, mission]);
   const finishRun = useCallback(() => {
     if (!mission || !timeline || counted.current) return;
     counted.current = true;
@@ -333,6 +371,64 @@ export function LevelPlayer({
             : position
           : `Line ${frame?.span?.line ?? 1}. ${position}`
         : '';
+  const lesson = mission ? lessons[mission.order - 1] : undefined;
+  const reactionKey = feedback[0]?.messageKey ?? 'runtime_error';
+  const battery =
+    frame?.kind === 'action' &&
+    frame.events.some((e) => e.type === 'picked_up' && e.item === 'battery');
+  useEffect(() => {
+    if (!mission || !playing || frame?.kind !== 'action') return;
+    const failed = frame.state.failure;
+    sound(
+      failed === 'bumped_wall'
+        ? 'wall'
+        : failed === 'fell_in_hole'
+          ? 'hole'
+          : battery
+            ? 'battery'
+            : frame.action === 'move_forward'
+              ? 'move'
+              : frame.action.startsWith('turn_')
+                ? 'turn'
+                : frame.action === 'pick_up'
+                  ? 'lift'
+                  : frame.action === 'drop'
+                    ? 'drop'
+                    : 'wave',
+    );
+  }, [frame, playing, mission, battery]);
+  const ahead = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] } as const;
+  const [dx, dy] = ahead[facing],
+    worried = world.tiles[y + dy]?.[x + dx] === 'o';
+  const failed =
+      (finished || !!world.failure) && timeline?.outcome.kind !== 'success',
+    mood: Mood =
+      world.failure === 'bumped_wall'
+        ? 'dizzy'
+        : failed
+          ? 'surprised'
+          : world.status === 'success'
+            ? 'proud'
+            : worried
+              ? 'worried'
+              : battery
+                ? 'happy'
+                : playing
+                  ? 'idle'
+                  : 'curious';
+  const variants = reactions[reactionKey] ?? reactions.runtime_error!;
+  const lines = failed
+    ? [
+        variants[variant % variants.length]!,
+        clues[reactionKey] ?? clues.runtime_error!,
+      ]
+    : battery
+      ? [prompts.snack]
+      : mission?.order === 3 && editor.h.doc.blocks.length > 0
+        ? [prompts.go]
+        : (lesson?.intro ?? []);
+  const visible = (control: LevelDefinition['ui']['controls'][number]) =>
+    !mission || mission.ui.controls.includes(control);
   return (
     <main
       className={
@@ -350,7 +446,12 @@ export function LevelPlayer({
       {mission && (
         <header className="mission-bar">
           <button onClick={onBack}>Map</button>
-          <strong>{level.name}</strong>
+          <h1 className="mission-name" ref={heading} tabIndex={-1}>
+            {level.name}
+          </h1>
+          <button onClick={onMute} aria-pressed={muted}>
+            {muted ? 'Unmute' : 'Mute'}
+          </button>
           <button
             className={failures === 2 && !hints ? 'hint-pulse' : undefined}
             onClick={() => {
@@ -364,6 +465,7 @@ export function LevelPlayer({
           </button>
         </header>
       )}
+      {mission && <p className="mission-goal">{level.goal}</p>}
       <div className="work-bar">
         <div className="bar-inner">
           <strong>
@@ -389,6 +491,8 @@ export function LevelPlayer({
           </div>
           <WorldView
             look={look}
+            mood={mission ? mood : undefined}
+            turn={!playing ? turn : undefined}
             initial={level.initial}
             timeline={timeline}
             index={state.frameIndex}
@@ -397,7 +501,8 @@ export function LevelPlayer({
             finished={finished}
             announcement={announcement}
           />
-          {finished && (
+          {mission && <SpeechBubble mood={mood} lines={lines} look={look} />}
+          {!mission && finished && (
             <section className="feedback" aria-label="Run feedback">
               <span aria-hidden="true">
                 {timeline?.outcome.kind === 'success' ? '✓' : '!'}
@@ -424,9 +529,11 @@ export function LevelPlayer({
         <div className="program-scroll">
           <header className="work-heading">
             <div>
-              <h1 ref={heading} tabIndex={-1}>
-                {mission ? level.name : 'Workshop'}
-              </h1>
+              {!mission && (
+                <h1 ref={heading} tabIndex={-1}>
+                  Workshop
+                </h1>
+              )}
               <p>{level.goal}</p>
             </div>
             {picker}
@@ -460,17 +567,21 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
+              mission={mission}
+              previewTurn={previewTurn}
+              guidePalette={mission?.order === 3 && !editor.h.doc.blocks.length}
               allowRepeat={!mission}
               ghost={expanded === 4 ? partial : []}
               hintPanel={
-                mission && (
+                mission &&
+                hints > 0 && (
                   <section className="hint-panel" aria-label="Hints">
                     <strong>
                       Solve it in {mission.starTarget}{' '}
                       {mission.starTarget === 1 ? 'block' : 'blocks'} for a
                       star.
                     </strong>
-                    {hints === 0 && (
+                    {hints === 1 && (
                       <p>
                         Hints are free! The third star is for solving without
                         them.
@@ -573,77 +684,118 @@ export function LevelPlayer({
         </div>
         <section className="work-card transport" aria-label="Playback controls">
           <div className="transport-row">
-            <button
-              className="primary"
-              data-transport
-              onClick={() => control({ type: 'PLAY' })}
-              disabled={playing || invalid}
-            >
-              <span aria-hidden="true">▶</span>{' '}
-              {finished ? 'Replay' : timeline ? 'Play' : 'Run'}
-            </button>
-            <button
-              data-transport
-              onClick={() => control({ type: 'PAUSE' })}
-              disabled={!playing}
-            >
-              <span aria-hidden="true">Ⅱ</span> Pause
-            </button>
-            <button
-              onClick={() => control({ type: 'STEP_BACK' })}
-              disabled={!state.frameIndex}
-            >
-              <span aria-hidden="true">◂</span> Step back
-            </button>
-            <button
-              onClick={() => control({ type: 'STEP_FORWARD' })}
-              disabled={finished || invalid}
-            >
-              <span aria-hidden="true">▸</span> Step forward
-            </button>
-            <button
-              onClick={() => control({ type: 'RESET' })}
-              disabled={!timeline}
-            >
-              <span aria-hidden="true">↺</span> Reset
-            </button>
-            <label className="speed">
-              <span>ϟ Speed</span>
-              <select
-                aria-label="Playback speed"
-                value={state.speed}
-                onChange={(e) =>
-                  send({
-                    type: 'SET_SPEED',
-                    speed: Number(e.target.value) as Speed,
-                  })
-                }
+            {visible('go') &&
+              (mission ? (
+                <button
+                  className={
+                    'primary go-command ' + (!invalid && !ran ? 'pulse-go' : '')
+                  }
+                  data-transport
+                  disabled={invalid}
+                  onClick={() => control({ type: playing ? 'PAUSE' : 'PLAY' })}
+                >
+                  {playing ? 'Pause' : 'GO'}
+                  {mission.order === 3 && !invalid && !ran && (
+                    <span className="point-hand" aria-hidden="true">
+                      ☜
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <>
+                  {' '}
+                  <button
+                    className="primary"
+                    data-transport
+                    onClick={() => control({ type: 'PLAY' })}
+                    disabled={playing || invalid}
+                  >
+                    <span aria-hidden="true">▶</span>{' '}
+                    {finished ? 'Replay' : timeline ? 'Play' : 'Run'}
+                  </button>
+                  <button
+                    data-transport
+                    onClick={() => control({ type: 'PAUSE' })}
+                    disabled={!playing}
+                  >
+                    <span aria-hidden="true">Ⅱ</span> Pause
+                  </button>
+                </>
+              ))}
+            {visible('step') && (
+              <>
+                {' '}
+                {!mission && (
+                  <button
+                    onClick={() => control({ type: 'STEP_BACK' })}
+                    disabled={!state.frameIndex}
+                  >
+                    <span aria-hidden="true">◂</span> Step back
+                  </button>
+                )}
+                <button
+                  onClick={() => control({ type: 'STEP_FORWARD' })}
+                  disabled={finished || invalid}
+                >
+                  <span aria-hidden="true">▸</span>{' '}
+                  {mission ? 'Step' : 'Step forward'}
+                  {mission?.order === 6 && !timeline && (
+                    <span className="point-hand" aria-hidden="true">
+                      ☜
+                    </span>
+                  )}
+                </button>
+              </>
+            )}
+            {visible('reset') && (
+              <button
+                onClick={() => control({ type: 'RESET' })}
+                disabled={!timeline}
               >
-                {speeds.map((v) => (
-                  <option key={v} value={v}>
-                    {v === 0.5 ? '½' : v}×
-                  </option>
-                ))}
-              </select>
-            </label>
+                <span aria-hidden="true">↺</span> Reset
+              </button>
+            )}
+            {visible('speed') && (
+              <label className="speed">
+                <span>ϟ Speed</span>
+                <select
+                  aria-label="Playback speed"
+                  value={state.speed}
+                  onChange={(e) =>
+                    send({
+                      type: 'SET_SPEED',
+                      speed: Number(e.target.value) as Speed,
+                    })
+                  }
+                >
+                  {speeds.map((v) => (
+                    <option key={v} value={v}>
+                      {v === 0.5 ? '½' : v}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
-          <label className="scrub">
-            <span>↔ Timeline</span>
-            <input
-              type="range"
-              aria-label="Timeline"
-              min={0}
-              max={last}
-              value={state.frameIndex}
-              disabled={!timeline}
-              onChange={(e) =>
-                control({ type: 'SEEK', index: Number(e.target.value) })
-              }
-            />
-            <span className="meta">
-              {state.frameIndex} / {last}
-            </span>
-          </label>
+          {visible('timeline') && (
+            <label className="scrub">
+              <span>↔ Timeline</span>
+              <input
+                type="range"
+                aria-label="Timeline"
+                min={0}
+                max={last}
+                value={state.frameIndex}
+                disabled={!timeline}
+                onChange={(e) =>
+                  control({ type: 'SEEK', index: Number(e.target.value) })
+                }
+              />
+              <span className="meta">
+                {state.frameIndex} / {last}
+              </span>
+            </label>
+          )}
         </section>
       </div>
     </main>
