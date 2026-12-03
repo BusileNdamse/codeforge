@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { entries, fromSource } from '@codeforge/blocks';
 import { prepare, simulate } from '@codeforge/runner';
 import { programSize } from '@codeforge/lang';
-import { awakeningLab, en, levelSchema, type LevelDefinition } from '../src';
+import { regions, en, levelSchema, type LevelDefinition } from '../src';
 import console from 'node:console';
 
 function blocks(source: string) {
@@ -44,12 +44,12 @@ function run(source: string, level: LevelDefinition) {
     outcome: simulate(prepared, level.world).outcome,
   };
 }
-const regions = [awakeningLab];
+const allRegions = Object.values(regions);
 it('has unique level IDs across regions', () => {
-  const ids = regions.flat().map((l) => l.id);
+  const ids = allRegions.flat().map((l) => l.id);
   expect(new Set(ids).size).toBe(ids.length);
 });
-for (const levels of regions)
+for (const levels of allRegions)
   describe(levels[0]!.region, () => {
     it('has contiguous orders, one final boss, and at most one new command per stop', () => {
       const seen = new Set<string>();

@@ -222,8 +222,17 @@ export function LevelPlayer({
   }, [mission, timeline, hints, onSolved]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
-    if (hints === 1 && timeline && timeline.outcome.kind !== 'success')
-      control({ type: 'SEEK', index: last });
+    if (hints === 1 && !invalid) {
+      let run = timeline;
+      if (!run) {
+        const prepared = prepare(source, unlocks);
+        if (prepared.ok) run = simulate(prepared, level.definition);
+      }
+      if (run && run.outcome.kind !== 'success') {
+        setTimeline(run);
+        send({ type: 'SEEK', index: run.frames.length - 1 }, run);
+      }
+    }
     reveal(hints + 1);
   }
   const partial = useMemo(() => {

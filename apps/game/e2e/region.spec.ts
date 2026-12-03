@@ -86,6 +86,11 @@ test('hints highlight an incomplete run, copy ghost blocks and cost the independ
   );
   await button(page, 'Replay').click();
   await expect(button(page, 'Need a hint?')).toHaveClass(/hint-pulse/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(button(page, 'Need a hint?')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
   await button(page, 'Need a hint?').click();
   await button(page, 'Next hint').click();
   await expect(page.locator('.failed .block-note')).toHaveText(
@@ -140,4 +145,20 @@ test('the level palette and hard limit constrain every insertion', async ({
   for (let i = 0; i < 6; i++) await button(page, 'Add wave').click();
   await expect(page.locator('[data-row]')).toHaveCount(5);
   await expect(page.locator('.block-notice')).toContainText('full');
+});
+
+test('the second hint can show a stopping block before the first run', async ({
+  page,
+}) => {
+  await reachBriefing(page, 1);
+  await start(page);
+  await button(page, 'Add move').click();
+  await button(page, 'Need a hint?').click();
+  await button(page, 'Next hint').click();
+  await expect(
+    page.locator('.failed [aria-current=step]'),
+  ).toHaveAccessibleName(/^move,/);
+  await expect(page.locator('.failed .block-note')).toHaveText(
+    'Bolt needs to reach the glowing tile.',
+  );
 });
