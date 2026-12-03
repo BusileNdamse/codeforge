@@ -10,6 +10,7 @@ import {
 import {
   awakeningLab,
   appearance,
+  lessons,
   modules,
   shop,
   skills,
@@ -244,6 +245,13 @@ export function Bay({
                 </div>
               ))}
             </section>
+            {best['lab-03'] ? (
+              <section className="bay-card">
+                <h2>What you learned</h2>
+                <h3>Program</h3>
+                <p>{lessons[2].win[0]}</p>
+              </section>
+            ) : null}
             <div className="bay-card skills-card">
               <Skills values={skills(awakeningLab, best)} />
             </div>

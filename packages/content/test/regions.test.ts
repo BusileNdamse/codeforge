@@ -4,6 +4,13 @@ import { createWorld, applyAction } from '@codeforge/engine';
 import { COMMANDS, prepare, simulate } from '@codeforge/runner';
 import { programSize } from '@codeforge/lang';
 import { regions, en, levelSchema, type LevelDefinition } from '../src';
+import {
+  openingLines,
+  lessons,
+  clues,
+  reactions,
+  prompts,
+} from '../src/messages/bolt.en';
 import console from 'node:console';
 
 function blocks(source: string) {
@@ -141,3 +148,17 @@ for (const levels of allRegions)
       expect(partial.lines).toBeLessThan(size);
     });
   });
+
+it('provides short Bolt bubbles for every lesson, reaction and clue', () => {
+  expect(lessons).toHaveLength(regions['awakening-lab'].length);
+  expect(Object.keys(reactions).sort()).toEqual(Object.keys(clues).sort());
+  const lines = [
+    ...openingLines,
+    ...lessons.flatMap((l) => [...l.intro, ...l.win]),
+    ...Object.values(prompts).flat(),
+    ...Object.values(reactions).flat(),
+    ...Object.values(clues),
+  ];
+  for (const line of lines)
+    expect(line.split(/\s+/u).length, line).toBeLessThanOrEqual(10);
+});

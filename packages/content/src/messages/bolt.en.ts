@@ -90,45 +90,54 @@ export const prompts = {
   counts: ['One!', 'Two!'],
   snack: 'Snack! Mmm, electric.',
   yawn: 'Yaaawn…',
-  exact: 'You said move, so I moved!',
+  waveHint: 'Which block can I do while standing still?',
+  moveHint: 'Count the spaces between me and my ring.',
 };
-export const reactions: Record<string, readonly [string, string]> = {
-  bumped_wall: [
-    "Ouch! Walls don't move. Noted.",
-    'Bonk! My antenna found a wall.',
-  ],
-  left_the_map: ['Whoa! Where did the floor go?', 'My map ends right here!'],
-  fell_in_hole: [
-    "Whoaaa! ...I really don't like holes.",
-    'Eep! That floor had a missing piece!',
-  ],
-  nothing_to_pick_up: ['I grabbed... air?', 'Hmm. Invisible snack?'],
-  hands_full: [
-    'My arms are already full!',
-    'Two crates? I only have two hands!',
-  ],
-  nothing_to_drop: ['I dropped… absolutely nothing!', 'Where did my crate go?'],
-  tile_occupied: [
-    'Oops! This spot has company.',
-    'Someone parked something here!',
-  ],
-  too_many_actions: [
-    'Phew! That was my last step.',
-    'My step counter just beeped!',
-  ],
-  reach: ['I stopped here. Where’s my ring?', 'Is my charging pad over there?'],
-  collect_all_batteries: [
-    'I can still smell a snack!',
-    'Another battery is blinking!',
-  ],
-  deliver_all_crates: [
-    'That crate is waiting for a ride!',
-    'Which pad needs my delivery?',
-  ],
-  wave: ['My waving arm is ready!', 'Did somebody order a wave?'],
-  wave_at: ['Hello? Is this my waving spot?', 'Where should I say hello?'],
-  runtime_error: ['Beep? I lost my place!', 'Hmm. Can we look together?'],
-};
+export const reactions: Record<string, readonly [string, string, ...string[]]> =
+  {
+    bumped_wall: [
+      "Ouch! Walls don't move. Noted.",
+      'Bonk! My antenna found a wall.',
+    ],
+    left_the_map: ['Whoa! Where did the floor go?', 'My map ends right here!'],
+    fell_in_hole: [
+      "Whoaaa! ...I really don't like holes.",
+      'Eep! That floor had a missing piece!',
+    ],
+    nothing_to_pick_up: ['I grabbed... air?', 'Hmm. Invisible snack?'],
+    hands_full: [
+      'My arms are already full!',
+      'Two crates? I only have two hands!',
+    ],
+    nothing_to_drop: [
+      'I dropped… absolutely nothing!',
+      'Where did my crate go?',
+    ],
+    tile_occupied: [
+      'Oops! This spot has company.',
+      'Someone parked something here!',
+    ],
+    too_many_actions: [
+      'Phew! That was my last step.',
+      'My step counter just beeped!',
+    ],
+    reach: [
+      'I stopped here. Where’s my ring?',
+      'Is my charging pad over there?',
+      'You said move, so I moved!',
+    ],
+    collect_all_batteries: [
+      'I can still smell a snack!',
+      'Another battery is blinking!',
+    ],
+    deliver_all_crates: [
+      'That crate is waiting for a ride!',
+      'Which pad needs my delivery?',
+    ],
+    wave: ['My waving arm is ready!', 'Did somebody order a wave?'],
+    wave_at: ['Hello? Is this my waving spot?', 'Where should I say hello?'],
+    runtime_error: ['Beep? I lost my place!', 'Hmm. Can we look together?'],
+  };
 export const clues: Record<string, string> = {
   bumped_wall: 'Check which way I’m facing.',
   left_the_map: 'Look at the edge beside me.',
