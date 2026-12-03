@@ -1,10 +1,10 @@
 export type Progress = Readonly<Partial<Record<string, number>>>;
 export interface ProgressStore {
   get(this: void): Progress;
-  setResult(id: string, stars: number): void;
+  setResult(id: string, stars: number): void | Promise<void>;
   subscribe(this: void, listener: () => void): () => void;
 }
-export function memoryProgress(): ProgressStore {
+export function memoryProgress() {
   let best: Progress = Object.freeze({});
   const listeners = new Set<() => void>();
   return {
@@ -22,5 +22,5 @@ export function memoryProgress(): ProgressStore {
         listeners.delete(listener);
       };
     },
-  };
+  } satisfies ProgressStore;
 }
