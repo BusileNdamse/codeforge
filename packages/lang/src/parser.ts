@@ -165,7 +165,11 @@ class Parser {
     return body;
   }
   private suite(c: Cursor): Stmt[] {
-    if (!c.eat(':')) this.errors.push(problem('missing_colon', c.here));
+    if (!c.eat(':')) {
+      if (c.token || !this.line || this.line.indent <= c.line.indent)
+        fail('missing_colon', c.here);
+      this.errors.push(problem('missing_colon', c.here));
+    }
     c.end();
     if (!this.line || this.line.indent <= c.line.indent)
       fail(
@@ -267,7 +271,19 @@ export function parse(source: unknown): ParseResult {
   try {
     if (typeof source !== 'string') return { errors: [problem('bad_input')] };
     const { lines, errors } = lex(source);
-    if (errors.length) return { errors };
+    if (errors.length) {
+      const firstLine = errors[0]!.span.line;
+      const prefix = new Parser(
+        lines.filter((line) => line.span.line < firstLine),
+      );
+      prefix.block(0);
+      return {
+        errors: [
+          ...prefix.errors.filter((e) => e.span.line < firstLine),
+          ...errors,
+        ].slice(0, 3),
+      };
+    }
     const parser = new Parser(lines);
     const body = parser.block(0);
     if (parser.errors.length) return { errors: parser.errors.slice(0, 3) };

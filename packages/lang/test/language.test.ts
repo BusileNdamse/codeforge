@@ -275,3 +275,10 @@ it.each([
     ['missing_colon', line],
   ]);
 });
+
+it('keeps an earlier header error ahead of a later unreadable line', () => {
+  expect(parse('if True\n    pass\n@').errors[0]).toMatchObject({
+    code: 'missing_colon',
+    span: { line: 1 },
+  });
+});
