@@ -1,11 +1,16 @@
 import { expect, type Page } from '@playwright/test';
-export async function openWorkshop(page: Page) {
+export async function openWorkshop(
+  page: Page,
+  mode: 'blocks' | 'text' = 'text',
+) {
   await page.goto('./');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'Workshop (preview)' }).click();
   await expect(
     page.getByRole('heading', { name: 'Workshop', exact: true }),
   ).toBeVisible();
+  if (mode === 'text')
+    await page.getByRole('button', { name: 'Text', exact: true }).click();
 }
 export async function seek(page: Page, index: number) {
   await page.getByRole('slider', { name: 'Timeline' }).fill(String(index));
@@ -14,6 +19,7 @@ export async function hole(page: Page) {
   await page
     .getByLabel('Practice world')
     .selectOption({ label: 'Hole crossing' });
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
   await page.getByRole('textbox').fill('move()');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.locator('.world-view')).toHaveAttribute(

@@ -262,3 +262,23 @@ it('yields exact spans, waits for the host, and keeps independent runs separate'
   expect(yes.next()).toEqual({ kind: 'command', span, name: 'move', args: [] });
   expect(yes.next()).toEqual({ kind: 'done' });
 });
+
+it.each([
+  ['pass\nif True\n    move()', 2],
+  ['while True\n    pass', 1],
+  ['for i in range(2)\n    move()', 1],
+  ['def spin()\n    pass', 1],
+  ['if False:\n    pass\nelif True\n    move()', 3],
+  ['if False:\n    pass\nelse\n    move()', 3],
+] as const)('recovers the suite for %s', (source, line) => {
+  expect(parse(source).errors.map((e) => [e.code, e.span.line])).toEqual([
+    ['missing_colon', line],
+  ]);
+});
+
+it('keeps an earlier header error ahead of a later unreadable line', () => {
+  expect(parse('if True\n    pass\n@').errors[0]).toMatchObject({
+    code: 'missing_colon',
+    span: { line: 1 },
+  });
+});

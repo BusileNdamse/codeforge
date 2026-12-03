@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WorldState } from '@codeforge/engine';
 import type { Timeline } from '@codeforge/runner';
 import { interpolate } from '../play/interpolate';
-import { drawWorld, layoutWorld, type Palette } from './drawWorld';
+import { drawTerrain, drawWorld, layoutWorld, type Palette } from './drawWorld';
 const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
 function subscribeMotion(callback: () => void) {
   const m = motionQuery();
@@ -29,6 +29,7 @@ export function WorldView({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, dpr: 1 });
   const palette = useRef<Palette | null>(null);
+  const terrain = useRef<HTMLCanvasElement | null>(null);
   const reduced = useSyncExternalStore(
     subscribeMotion,
     () => motionQuery().matches,
@@ -47,11 +48,17 @@ export function WorldView({
     };
     function resize() {
       const rect = element.getBoundingClientRect();
-      setSize({
-        w: rect.width,
-        h: rect.height,
-        dpr: window.devicePixelRatio || 1,
-      });
+      setSize((old) =>
+        old.w === rect.width &&
+        old.h === rect.height &&
+        old.dpr === window.devicePixelRatio
+          ? old
+          : {
+              w: rect.width,
+              h: rect.height,
+              dpr: window.devicePixelRatio || 1,
+            },
+      );
     }
     const observer = new ResizeObserver(resize);
     observer.observe(element);
@@ -71,16 +78,38 @@ export function WorldView({
       density.removeEventListener('change', changeDensity);
     };
   }, []);
+  useLayoutEffect(() => {
+    if (!palette.current || !size.w || !size.h) return;
+    const layer = document.createElement('canvas');
+    layer.width = Math.round(size.w * size.dpr);
+    layer.height = Math.round(size.h * size.dpr);
+    const context = layer.getContext('2d');
+    if (!context) return;
+    drawTerrain(
+      context,
+      layoutWorld(
+        size.w,
+        size.h,
+        initial.tiles[0]!.length,
+        initial.tiles.length,
+        size.dpr,
+      ),
+      initial,
+      palette.current,
+    );
+    terrain.current = layer;
+  }, [initial, size]);
   const frame = timeline?.frames[index],
     state = frame?.state ?? initial;
   useLayoutEffect(() => {
     const c = canvas.current?.getContext('2d');
-    if (!c || !size.w || !palette.current) return;
+    if (!c || !size.w || !terrain.current || !palette.current) return;
     const previous =
       frame?.kind === 'action'
         ? (timeline?.frames[index - 1]?.state ?? initial)
         : state;
     const t = reduced ? 1 : progress;
+    const start = import.meta.env.MODE === 'benchmark' ? performance.now() : 0;
     drawWorld(
       c,
       layoutWorld(
@@ -100,7 +129,10 @@ export function WorldView({
         trail: timeline?.trail ?? [],
         colors: palette.current,
       },
+      terrain.current,
     );
+    if (import.meta.env.MODE === 'benchmark' && (playing || finished))
+      performance.measure('world-draw', { start, end: performance.now() });
   }, [
     size,
     frame,
@@ -111,6 +143,7 @@ export function WorldView({
     progress,
     playing,
     reduced,
+    finished,
   ]);
   const { x, y, facing } = state.robot;
   return (

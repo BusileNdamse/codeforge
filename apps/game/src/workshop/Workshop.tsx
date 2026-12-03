@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  fromSource,
+  history,
+  sourceToBlock,
+  toSource,
+  validate,
+  type History,
+  type Options,
+} from '@codeforge/blocks';
+import { BlockEditor } from '../blocks/BlockEditor';
 import { message, type LangError } from '@codeforge/lang';
 import {
   COMMANDS,
@@ -23,10 +33,35 @@ const unlocks: PrepareOptions = {
 const noNotes: Note[] = [];
 const direction = { N: 'north', E: 'east', S: 'south', W: 'west' };
 // Temporary text Workshop for Steps 4–5. The Step 6 editor replaces this screen.
+let serial = 0;
+const nextId = () => 'b' + ++serial;
+function initialEditor(source: string) {
+  const result = fromSource(source, nextId);
+  return {
+    mode: 'doc' in result ? ('blocks' as const) : ('text' as const),
+    h: history('doc' in result ? result.doc : { blocks: [] }),
+    text: source,
+  };
+}
 export default function Workshop({ onBack }: { onBack: () => void }) {
   const [choice, choose] = useState(0),
     level = levels[choice]!;
-  const [source, setSource] = useState(level.source);
+  const [editor, setEditor] = useState(() => initialEditor(level.source));
+  const [modeNote, setModeNote] = useState(''),
+    [showPython, setShowPython] = useState(false);
+  const blocks = editor.mode === 'blocks';
+  const options = useMemo<Options>(
+    () => (choice === 0 ? { maxBlocks: 8 } : {}),
+    [choice],
+  );
+  const compiled = useMemo(() => toSource(editor.h.doc), [editor.h.doc]);
+  const problems = useMemo(
+    () => validate(editor.h.doc, options),
+    [editor.h.doc, options],
+  );
+  const source = blocks ? compiled.source : editor.text;
+  const invalid =
+    blocks && (problems.length > 0 || !editor.h.doc.blocks.length);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [errors, setErrors] = useState<LangError[]>([]);
   const { state, progress, send } = usePlayback(timeline);
@@ -49,26 +84,64 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
       );
     return noNotes;
   }, [errors, finished, world.failure, feedback]);
+  const reset = useCallback(() => {
+    setTimeline(null);
+    setErrors([]);
+    send({ type: 'RESET' });
+    setModeNote('');
+  }, [send]);
   const edit = useCallback(
-    (value: string) => {
-      setSource(value);
-      setTimeline(null);
-      setErrors([]);
-      send({ type: 'RESET' });
+    (text: string) => {
+      reset();
+      setEditor((e) => ({ ...e, text }));
     },
-    [send],
+    [reset],
+  );
+  const commit = useCallback(
+    (h: History) => {
+      reset();
+      setEditor((e) => ({ ...e, h }));
+    },
+    [reset],
   );
   function select(index: number) {
+    reset();
     choose(index);
-    edit(levels[index]!.source);
+    setShowPython(false);
+    setEditor(initialEditor(levels[index]!.source));
+  }
+  function switchMode(mode: 'blocks' | 'text') {
+    if (mode === editor.mode) return;
+    if (mode === 'text') {
+      reset();
+      setEditor({ ...editor, mode, text: compiled.source });
+      return;
+    }
+    if (level.name === 'Battery hunt') {
+      setModeNote('This world needs blocks from a later region');
+      return;
+    }
+    const read = fromSource(editor.text, nextId);
+    if ('unsupported' in read) {
+      setModeNote(read.unsupported);
+      return;
+    }
+    reset();
+    setEditor({
+      ...editor,
+      mode,
+      h: editor.text === compiled.source ? editor.h : history(read.doc),
+    });
   }
   const control = useCallback(
     (action: Control) => {
+      if (invalid && (action.type === 'PLAY' || action.type === 'STEP_FORWARD'))
+        return;
       let run = timeline;
       if (!run && (action.type === 'PLAY' || action.type === 'STEP_FORWARD')) {
         const result = prepare(source, unlocks);
         if (!result.ok) {
-          setErrors(result.errors);
+          setErrors(result.errors.slice(0, 1));
           return;
         }
         run = simulate(result, level.definition);
@@ -76,7 +149,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
       }
       send(action, run);
     },
-    [timeline, source, level, send],
+    [timeline, source, level, send, invalid],
   );
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -86,7 +159,10 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
         e.ctrlKey ||
         e.metaKey ||
         !(target instanceof HTMLElement) ||
-        target.closest('textarea,input,select,[contenteditable=true]')
+        e.defaultPrevented ||
+        target.closest(
+          'textarea,input,select,[role=tree],[contenteditable=true]',
+        )
       )
         return;
       const commands: Record<
@@ -124,7 +200,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
         : '';
   const last = (timeline?.frames.length ?? 1) - 1;
   return (
-    <main className="workshop">
+    <main className={blocks ? 'workshop blocks-mode' : 'workshop'}>
       <div className="work-bar">
         <div className="bar-inner">
           <strong>
@@ -162,7 +238,29 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
             </select>
           </label>
         </header>
-        <div className="work-grid">
+        <div className="mode-strip" role="group" aria-label="Editor mode">
+          <button aria-pressed={blocks} onClick={() => switchMode('blocks')}>
+            Blocks
+          </button>
+          <button aria-pressed={!blocks} onClick={() => switchMode('text')}>
+            Text
+          </button>
+          {blocks && (
+            <button
+              className="python-toggle"
+              aria-expanded={showPython}
+              onClick={() => setShowPython(!showPython)}
+            >
+              {showPython ? 'Hide Python' : 'Show Python'}
+            </button>
+          )}
+        </div>
+        {modeNote && (
+          <p role="status" className="mode-note">
+            {modeNote}
+          </p>
+        )}
+        <div className={'work-grid' + (blocks ? ' block-layout' : '')}>
           <section className="work-card board" aria-labelledby="world-name">
             <div className="card-head">
               <h2 id="world-name">
@@ -203,13 +301,38 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
               </span>
             </div>
           </section>
-          <CodePanel
-            source={source}
-            change={edit}
-            playing={playing}
-            span={frame?.span}
-            notes={notes}
-          />
+          {blocks && (
+            <BlockEditor
+              key={choice}
+              h={editor.h}
+              commit={commit}
+              nextId={nextId}
+              options={options}
+              problems={problems}
+              active={
+                frame?.span
+                  ? sourceToBlock(compiled.map, frame.span)
+                  : undefined
+              }
+              failure={notes[0]?.text}
+            />
+          )}
+          <div
+            className={
+              blocks
+                ? 'python-panel ' + (showPython ? 'open' : 'closed')
+                : 'text-panel'
+            }
+          >
+            <CodePanel
+              source={source}
+              change={edit}
+              playing={playing}
+              readOnly={blocks}
+              span={frame?.span}
+              notes={notes}
+            />
+          </div>
         </div>
         <section className="work-card transport" aria-label="Playback controls">
           <div className="transport-row">
@@ -217,7 +340,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
               className="primary"
               data-transport
               onClick={() => control({ type: 'PLAY' })}
-              disabled={playing}
+              disabled={playing || invalid}
             >
               <span aria-hidden="true">▶</span>{' '}
               {finished ? 'Replay' : timeline ? 'Play' : 'Run'}
@@ -237,7 +360,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
             </button>
             <button
               onClick={() => control({ type: 'STEP_FORWARD' })}
-              disabled={finished}
+              disabled={finished || invalid}
             >
               <span aria-hidden="true">▸</span> Step forward
             </button>

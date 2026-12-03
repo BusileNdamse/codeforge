@@ -18,10 +18,11 @@ it('moves in tile space and takes the short turn across north and east', () => {
   const fallen = applyAction(moved, 'move_forward').state;
   expect(interpolate(moved, fallen, 0.5).bolt).toMatchObject({
     x: 1.5,
-    opacity: 0.5,
-    scale: 0.6,
+    opacity: 1,
+    scale: 0.725,
   });
-  expect(interpolate(fallen, fallen, 1).bolt.opacity).toBe(0);
+  expect(interpolate(fallen, fallen, 1).bolt.opacity).toBe(1);
+  expect(interpolate(fallen, fallen, 1).bolt.scale).toBeCloseTo(0.45);
 });
 it('lifts and drops the changed item and clears it at the endpoint', () => {
   const moved = applyAction(start, 'move_forward').state,
