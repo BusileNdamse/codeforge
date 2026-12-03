@@ -97,7 +97,9 @@ it('valid random worlds can be replayed exactly, stay on legal tiles, and halt p
       }
       for (const snapshot of run.states) {
         const { x, y } = snapshot.robot;
-        expect(snapshot.tiles[y]?.[x]).toMatch(/^[.P]$/u);
+        if (snapshot.failure === 'fell_in_hole')
+          expect(snapshot.tiles[y]?.[x]).toBe('o');
+        else expect(snapshot.tiles[y]?.[x]).toMatch(/^[.P]$/u);
       }
       expect(runActions(d, actions)).toEqual(run);
       if (state.status !== 'running') {

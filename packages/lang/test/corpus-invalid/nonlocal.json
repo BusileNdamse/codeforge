@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "unsupported",
+  "message": "nonlocal is not in ForgeScript yet. Try a simpler line.",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 9
+  }
+}

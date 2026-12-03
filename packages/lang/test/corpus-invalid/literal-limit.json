@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "number_limit",
+  "message": "That number is too big for Bolt",
+  "span": {
+    "line": 1,
+    "column": 5,
+    "endLine": 1,
+    "endColumn": 21
+  }
+}

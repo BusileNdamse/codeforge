@@ -132,5 +132,11 @@ export function renderAscii(state: WorldState): string {
   for (const { x, y, kind } of state.items)
     rows[y]![x] = kind === 'battery' ? 'b' : 'c';
   rows[state.robot.y]![state.robot.x] = arrows[state.robot.facing];
-  return rows.map((row) => row.join('')).join('\n');
+  const lines = rows.map((row) => row.join(''));
+  const under: string[] = [];
+  const item = state.items.find((item) => sameTile(item, state.robot));
+  if (item) under.push(item.kind);
+  if (state.tiles[state.robot.y]?.[state.robot.x] === 'P') under.push('pad');
+  if (under.length) lines.push('Bolt is on: ' + under.join(', '));
+  return lines.join('\n');
 }

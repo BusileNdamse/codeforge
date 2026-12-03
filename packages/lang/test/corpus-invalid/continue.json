@@ -1,0 +1,11 @@
+{
+  "stage": "check",
+  "code": "misplaced",
+  "message": "Use continue inside a loop.",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 9
+  }
+}

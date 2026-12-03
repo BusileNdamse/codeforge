@@ -1,0 +1,11 @@
+{
+  "stage": "run",
+  "code": "zero_division",
+  "message": "Use a number other than 0 on the right.",
+  "span": {
+    "line": 1,
+    "column": 6,
+    "endLine": 1,
+    "endColumn": 11
+  }
+}

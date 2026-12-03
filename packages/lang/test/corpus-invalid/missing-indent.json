@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "missing_indent",
+  "message": "Move this line to the right, under the line ending in :",
+  "span": {
+    "line": 2,
+    "column": 1,
+    "endLine": 2,
+    "endColumn": 7
+  }
+}

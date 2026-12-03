@@ -6,7 +6,7 @@ A level author needs to see the shape of a small world in a diff. The renderer w
 
 ## Decision
 
-Store one ASCII string per row and validate versioned definitions before simulation. Split fixed terrain from items when creating a world. Each action returns a new immutable snapshot and ordered events. Bolt can carry one crate, so authors and learners can reason about picking up and dropping without an inventory interface. A failed action halts the run at Bolt’s last legal position. After a successful action, stop as soon as every goal is met.
+Store one ASCII string per row and validate versioned definitions before simulation. Split fixed terrain from items when creating a world. Each action returns a new immutable snapshot and ordered events. Bolt can carry one crate, so authors and learners can reason about picking up and dropping without an inventory interface. A failed action halts the run at Bolt’s current position, including the hole tile after a fall. After a successful action, stop as soon as every goal is met.
 
 ## Consequences
 

@@ -1,0 +1,2 @@
+if move():
+    pass

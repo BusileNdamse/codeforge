@@ -1,0 +1,11 @@
+{
+  "stage": "run",
+  "code": "value_type",
+  "message": "Use a number or True or False here.",
+  "span": {
+    "line": 3,
+    "column": 6,
+    "endLine": 3,
+    "endColumn": 17
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "stage": "check",
+  "code": "command_use",
+  "message": "Use this question in a value or a condition.",
+  "span": {
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 13
+  }
+}

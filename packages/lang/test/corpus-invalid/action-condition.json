@@ -1,0 +1,11 @@
+{
+  "stage": "check",
+  "code": "command_use",
+  "message": "Put this action on its own line.",
+  "span": {
+    "line": 1,
+    "column": 4,
+    "endLine": 1,
+    "endColumn": 10
+  }
+}

@@ -15,7 +15,8 @@
     "test:browser": "pnpm --filter @codeforge/game test:browser",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "test:python": "python3 tooling/check-python-compat.py"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

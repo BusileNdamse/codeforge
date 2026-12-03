@@ -20,7 +20,8 @@ exports[`crate delivery solves, rewinds and replays identically 1`] = `
 ######",
   "######
 #...>#
-######",
+######
+Bolt is on: crate, pad",
 ]
 `;
 

@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "unsupported",
+  "message": "Use a whole number here, like 3.",
+  "span": {
+    "line": 1,
+    "column": 6,
+    "endLine": 1,
+    "endColumn": 7
+  }
+}

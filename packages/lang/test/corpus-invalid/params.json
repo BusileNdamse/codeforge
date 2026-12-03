@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "reserved",
+  "message": "Choose another name. x already has a job.",
+  "span": {
+    "line": 1,
+    "column": 11,
+    "endLine": 1,
+    "endColumn": 12
+  }
+}

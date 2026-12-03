@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "missing_colon",
+  "message": "Add a : at the end of this line",
+  "span": {
+    "line": 1,
+    "column": 8,
+    "endLine": 1,
+    "endColumn": 8
+  }
+}

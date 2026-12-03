@@ -70,8 +70,21 @@ it.each([
     freeze([...actions, 'wave' as const]),
   );
   const last = freeze(run.states.at(-1)!);
-  const prev = run.states.at(-2)!;
-  expect(last.robot).toEqual(prev.robot);
+  const expectedX: Record<FailureReason, number> = {
+    bumped_wall: 0,
+    left_the_map: 0,
+    fell_in_hole: 1,
+    nothing_to_pick_up: 0,
+    hands_full: 2,
+    nothing_to_drop: 0,
+    tile_occupied: 2,
+    too_many_actions: 0,
+  };
+  expect(last.robot).toEqual({
+    x: expectedX[reason],
+    y: 0,
+    facing: reason === 'too_many_actions' ? 'S' : 'E',
+  });
   expect(run).toMatchObject({
     outcome: 'failure',
     failure: reason,
@@ -209,4 +222,12 @@ it('empty and unfinished programs remain running', () => {
     expect(r.states.at(-1)?.status).toBe('running');
     expect(r.states[0]).toEqual(s);
   }
+});
+it('names just the layers hidden by Bolt', () => {
+  expect(renderAscii(start({ map: ['P'] }))).toBe('>\nBolt is on: pad');
+  const before = start({ map: ['.b'] });
+  expect(renderAscii(before)).toBe('>b');
+  expect(renderAscii(step(before, 'move_forward').state)).toBe(
+    '.>\nBolt is on: battery',
+  );
 });

@@ -1,0 +1,1 @@
+emit(path_clear())

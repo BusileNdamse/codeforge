@@ -1,0 +1,11 @@
+{
+  "stage": "parse",
+  "code": "unsupported",
+  "message": "lambda is not in ForgeScript yet. Try a simpler line.",
+  "span": {
+    "line": 1,
+    "column": 5,
+    "endLine": 1,
+    "endColumn": 11
+  }
+}
