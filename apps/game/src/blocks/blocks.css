@@ -246,6 +246,23 @@
   }
 }
 
+.dragging .drop-gap {
+  min-height: 32px;
+}
+.transport {
+  position: relative;
+}
+.workshop .drag-trash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  border: 3px dashed var(--teal);
+  color: var(--teal);
+}
+.workshop .drag-trash.over {
+  background: var(--accent);
+}
 .gap-spacer {
   visibility: hidden;
 }

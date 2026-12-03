@@ -82,3 +82,25 @@ test('nested repeat buttons fit the phone and have spaced touch targets', async 
       .evaluate((n) => n.scrollWidth <= n.clientWidth),
   ).toBe(true);
 });
+
+test('edge drag scrolls a long program and reaches the pinned trash', async ({
+  page,
+}) => {
+  await longProgram(page);
+  const area = page.locator('.program-scroll'),
+    handle = page.getByRole('button', { name: 'Drag turn left' }).first();
+  await handle.scrollIntoViewIfNeeded();
+  const start = await handle.boundingBox(),
+    box = await area.boundingBox();
+  await page.mouse.move(start!.x + 12, start!.y + 12);
+  await page.mouse.down();
+  const initial = await area.evaluate((e) => e.scrollTop);
+  await page.mouse.move(box!.x + 50, box!.y + box!.height - 2, { steps: 5 });
+  await expect
+    .poll(() => area.evaluate((e) => e.scrollTop))
+    .toBeGreaterThan(initial + 80);
+  const trash = await page.locator('.transport [data-trash]').boundingBox();
+  await page.mouse.move(trash!.x + 25, trash!.y + 25);
+  await page.mouse.up();
+  await expect(page.locator('[data-row]')).toHaveCount(11);
+});

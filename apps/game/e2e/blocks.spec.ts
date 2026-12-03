@@ -102,18 +102,19 @@ test.describe('touch handles', () => {
       target: ReturnType<Page['locator']>,
       fraction: number,
     ) {
-      await target.scrollIntoViewIfNeeded();
-      const start = await button(page, 'Drag ' + name).boundingBox(),
-        end = await target.boundingBox();
-      if (!start || !end) throw new Error('Drag endpoints missing');
+      await button(page, 'Drag ' + name).scrollIntoViewIfNeeded();
+      const start = await button(page, 'Drag ' + name).boundingBox();
+      if (!start) throw new Error('Drag endpoints missing');
       const x = start.x + start.width / 2,
-        y = start.y + start.height / 2,
-        tx = end.x + end.width / 2,
-        ty = end.y + end.height * fraction;
+        y = start.y + start.height / 2;
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [{ x, y }],
       });
+      const end = await target.boundingBox();
+      if (!end) throw new Error('Missing drop target');
+      const tx = end.x + end.width / 2,
+        ty = end.y + end.height * fraction;
       for (let i = 1; i <= 8; i++)
         await cdp.send('Input.dispatchTouchEvent', {
           type: 'touchMove',
@@ -130,7 +131,7 @@ test.describe('touch handles', () => {
     await expect(page.getByRole('treeitem').first()).toHaveAccessibleName(
       /^wave,/,
     );
-    await drag('wave', page.locator('[data-trash]'), 0.5);
+    await drag('wave', page.locator('.transport [data-trash]'), 0.5);
     await expect(page.getByRole('treeitem')).toHaveCount(1);
     await expect(page.getByRole('treeitem')).toHaveAccessibleName(/^move,/);
   });
