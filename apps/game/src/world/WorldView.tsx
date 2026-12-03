@@ -109,6 +109,7 @@ export function WorldView({
         ? (timeline?.frames[index - 1]?.state ?? initial)
         : state;
     const t = reduced ? 1 : progress;
+    const start = import.meta.env.MODE === 'benchmark' ? performance.now() : 0;
     drawWorld(
       c,
       layoutWorld(
@@ -130,6 +131,8 @@ export function WorldView({
       },
       terrain.current,
     );
+    if (import.meta.env.MODE === 'benchmark' && (playing || finished))
+      performance.measure('world-draw', { start, end: performance.now() });
   }, [
     size,
     frame,
@@ -140,6 +143,7 @@ export function WorldView({
     progress,
     playing,
     reduced,
+    finished,
   ]);
   const { x, y, facing } = state.robot;
   return (
