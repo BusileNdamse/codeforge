@@ -5,10 +5,16 @@ import type { Timeline } from '@codeforge/runner';
 import { interpolate } from '../play/interpolate';
 import { drawTerrain, drawWorld, layoutWorld, type Palette } from './drawWorld';
 const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
+function listen(query: MediaQueryList, callback: () => void) {
+  if (typeof query.addEventListener === 'function') {
+    query.addEventListener('change', callback);
+    return () => query.removeEventListener('change', callback);
+  }
+  query.addListener(callback);
+  return () => query.removeListener(callback);
+}
 function subscribeMotion(callback: () => void) {
-  const m = motionQuery();
-  m.addEventListener('change', callback);
-  return () => m.removeEventListener('change', callback);
+  return listen(motionQuery(), callback);
 }
 export function WorldView({
   look,
@@ -54,22 +60,23 @@ export function WorldView({
             },
       );
     }
-    const observer = new ResizeObserver(resize);
-    observer.observe(element);
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    if (observer) observer.observe(element);
+    else window.addEventListener('resize', resize);
     resize();
-    let density = matchMedia(
-      '(resolution: ' + window.devicePixelRatio + 'dppx)',
-    );
+    const resolution = () =>
+      matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+    let stopDensity = listen(resolution(), changeDensity);
     function changeDensity() {
-      density.removeEventListener('change', changeDensity);
+      stopDensity();
       resize();
-      density = matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
-      density.addEventListener('change', changeDensity);
+      stopDensity = listen(resolution(), changeDensity);
     }
-    density.addEventListener('change', changeDensity);
     return () => {
-      observer.disconnect();
-      density.removeEventListener('change', changeDensity);
+      observer?.disconnect();
+      window.removeEventListener('resize', resize);
+      stopDensity();
     };
   }, []);
   useLayoutEffect(() => {

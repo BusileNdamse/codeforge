@@ -11,7 +11,16 @@ export function shapes(c: CanvasRenderingContext2D) {
   ) {
     c.fillStyle = color;
     c.beginPath();
-    c.roundRect(x, y, w, h, r);
+    if (typeof c.roundRect === 'function') c.roundRect(x, y, w, h, r);
+    else {
+      const radius = Math.min(r, w / 2, h / 2);
+      c.moveTo(x + radius, y);
+      c.arcTo(x + w, y, x + w, y + h, radius);
+      c.arcTo(x + w, y + h, x, y + h, radius);
+      c.arcTo(x, y + h, x, y, radius);
+      c.arcTo(x, y, x + w, y, radius);
+      c.closePath();
+    }
     c.fill();
   }
   function circle(x: number, y: number, r: number, color: string) {
