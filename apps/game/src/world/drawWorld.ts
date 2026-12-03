@@ -219,7 +219,7 @@ export function drawWorld(
   c.restore();
   if (state.carrying && !s.item) item('crate', b.x - 0.23, b.y - 0.24, 0.42);
   if (s.item) item(s.item.kind, s.item.x, s.item.y, s.item.scale);
-  if (state.failure && state.failure !== 'fell_in_hole') {
+  if (state.failure) {
     const x = b.x + 0.78,
       y = b.y + 0.18;
     if (state.failure === 'bumped_wall') {
@@ -237,7 +237,7 @@ export function drawWorld(
       c.font = 'bold 0.26px sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText('?', x, y + 0.012);
+      c.fillText(state.failure === 'fell_in_hole' ? '!' : '?', x, y + 0.012);
     }
   }
   if (state.status === 'success' && s.frame?.kind === 'action' && phase > 0) {

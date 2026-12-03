@@ -27,8 +27,8 @@ export function interpolate(
     x: from.robot.x + (to.robot.x - from.robot.x) * t,
     y: from.robot.y + (to.robot.y - from.robot.y) * t,
     angle: start + delta * t,
-    scale: 1 - 0.8 * fall,
-    opacity: 1 - fall,
+    scale: 1 - 0.55 * fall,
+    opacity: 1,
   };
   let item: MovingItem | null = null;
   if (from.items !== to.items && t < 1) {
