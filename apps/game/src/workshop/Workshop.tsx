@@ -80,10 +80,17 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
       return errors.map((e) => ({ span: e.span, text: message(e) }));
     if (finished || world.failure)
       return feedback.flatMap((f) =>
-        f.span ? [{ span: f.span, text: feedbackText(f) }] : [],
+        f.span
+          ? [
+              {
+                span: f.span,
+                text: feedbackText(f, blocks ? 'blocks' : 'text'),
+              },
+            ]
+          : [],
       );
     return noNotes;
-  }, [errors, finished, world.failure, feedback]);
+  }, [errors, finished, world.failure, feedback, blocks]);
   const reset = useCallback(() => {
     setTimeline(null);
     setErrors([]);
@@ -192,11 +199,13 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
   const { x, y, facing } = world.robot;
   const position = `Column ${x}, row ${y}, facing ${direction[facing]}.`;
   const announcement = finished
-    ? feedback.map(feedbackText).join(' ')
+    ? feedback.map((f) => feedbackText(f, blocks ? 'blocks' : 'text')).join(' ')
     : errors.length
       ? notes.map((n) => 'Line ' + n.span.line + '. ' + n.text).join(' ')
       : state.status === 'paused'
-        ? `Line ${frame?.span?.line ?? 1}. ${position}`
+        ? blocks
+          ? position
+          : `Line ${frame?.span?.line ?? 1}. ${position}`
         : '';
   const last = (timeline?.frames.length ?? 1) - 1;
   return (
@@ -286,7 +295,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
                 </span>
                 <div>
                   {feedback.map((f, i) => (
-                    <p key={i}>{feedbackText(f)}</p>
+                    <p key={i}>{feedbackText(f, blocks ? 'blocks' : 'text')}</p>
                   ))}
                 </div>
               </section>

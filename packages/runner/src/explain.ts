@@ -56,8 +56,12 @@ export function explain(outcome: Outcome, world: WorldDefinition): Feedback[] {
     }
   }
 }
-export function feedbackText(entry: Feedback): string {
-  return en[entry.messageKey].text.replace(/\{(\w+)\}/gu, (_, key: string) =>
-    String(entry.params[key] ?? ''),
-  );
+export function feedbackText(
+  entry: Feedback,
+  mode: 'text' | 'blocks' = 'text',
+): string {
+  const template = en[entry.messageKey].text;
+  return (
+    mode === 'blocks' ? template.replace(/^Line \{line\}: /u, '') : template
+  ).replace(/\{(\w+)\}/gu, (_, key: string) => String(entry.params[key] ?? ''));
 }

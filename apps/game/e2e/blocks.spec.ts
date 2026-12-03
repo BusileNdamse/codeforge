@@ -150,7 +150,9 @@ test('running block has an execution marker and a failure keeps its bubble', asy
     'data-outcome',
     'world_failure',
   );
-  await expect(page.locator('.failed>.block-note')).toContainText('Line 2:');
+  await expect(page.locator('.failed>.block-note')).toHaveText(
+    'There’s nothing here for Bolt to pick up.',
+  );
   await button(page, 'Add wave').click();
   await expect(page.locator('.world-view')).toHaveAttribute(
     'data-frame-index',
