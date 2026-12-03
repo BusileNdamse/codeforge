@@ -20,6 +20,7 @@ const base = {
   unknown_command: player("I don't know {name}()."),
   arity: player('Put {count} numbers in the brackets of {name}().'),
   command_use: player('{name}() is an action. Give it its own line.'),
+  command_locked: player('Bolt needs the {module} to use {name}().'),
   locked: player("Loops aren't unlocked yet"),
   misplaced: player('Use {word} inside a loop.'),
   undefined_name: player('Give {name} a value before using it.'),

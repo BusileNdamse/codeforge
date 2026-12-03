@@ -110,6 +110,7 @@ The table lists every English catalogue entry. Braces mark values supplied with 
 | `unknown_command`   | `unknown_command`   | player    | I don't know {name}().                                        |
 | `arity`             | `arity`             | player    | Put {count} numbers in the brackets of {name}().              |
 | `command_use`       | `command_use`       | player    | {name}() is an action. Give it its own line.                  |
+| `command_locked`    | `command_locked`    | player    | Bolt needs the {module} to use {name}().                      |
 | `locked`            | `locked`            | player    | Loops aren't unlocked yet                                     |
 | `misplaced`         | `misplaced`         | player    | Use {word} inside a loop.                                     |
 | `undefined_name`    | `undefined_name`    | player    | Give {name} a value before using it.                          |

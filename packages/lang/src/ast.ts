@@ -57,6 +57,7 @@ export type Commands = Readonly<
 export interface CheckOptions {
   commands: Commands;
   features?: ReadonlySet<Feature>;
+  lockedCommands?: ReadonlyMap<string, string>;
 }
 export interface RunOptions {
   commands: Commands;

@@ -41,7 +41,9 @@ class Cursor {
     return true;
   }
   expect(text: string) {
-    if (!this.eat(text)) fail('syntax', this.here, { snippet: text });
+    if (this.eat(text)) return;
+    if (!this.token) fail('syntax', this.here, {}, 'end_of_line');
+    fail('syntax', this.here, { snippet: this.token.text });
   }
   end() {
     if (this.token) fail('syntax', this.here, { snippet: this.token.text });

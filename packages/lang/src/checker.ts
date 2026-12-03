@@ -96,7 +96,15 @@ export function check(program: Program, options: CheckOptions): LangError[] {
           .find((scope) => scope.has(e.name))
           ?.get(e.name);
         const count = cmd?.params ?? target;
-        if (count == null) {
+        const moduleName = cmd && options.lockedCommands?.get(e.name);
+        if (moduleName !== undefined)
+          errors.push(
+            problem('command_locked', span, {
+              name: e.name,
+              module: moduleName,
+            }),
+          );
+        else if (count == null) {
           const lower = e.name.toLowerCase();
           if (lower !== e.name && commands.has(lower))
             errors.push(problem('capital', span, { name: lower }));

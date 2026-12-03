@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { check, en, message } from '../src';
+import { check, en, message, parse } from '../src';
 import { commands, program, read } from './support';
 
 it('publishes a nonempty player message for every documented player key', () => {
@@ -31,6 +31,31 @@ it.each([
   ['zzzzzz()', "I don't know zzzzzz()."],
   ['token()', 'Try a different word on this line.'],
 ])('offers a usable correction for %s', (source, expected) => {
-  const [error] = check(program(source!), { commands });
+  const [error] = check(program(source), { commands });
   expect(message(error!)).toBe(expected);
+});
+
+it('gives a locked host call its own diagnostic at the call span', () => {
+  const errors = check(program('if path_clear():\n    pass'), {
+    commands,
+    lockedCommands: new Map([['path_clear', 'Eye Sensor']]),
+  });
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toMatchObject({
+    code: 'command_locked',
+    span: { line: 1, column: 4, endLine: 1, endColumn: 16 },
+  });
+  expect(message(errors[0]!)).toBe(
+    'Bolt needs the Eye Sensor to use path_clear().',
+  );
+});
+
+it('points generic syntax feedback at the word on the line', () => {
+  const [error] = parse('for i inside range(3):').errors;
+  expect(message(error!)).toBe(
+    "Something on this line doesn't look right near inside.",
+  );
+  expect(message(parse('for i').errors[0]!)).toBe(
+    'This line needs another part.',
+  );
 });
