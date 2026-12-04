@@ -23,18 +23,21 @@ async function ending(page: Page, shot: Capture, film = false) {
     await expect(page.locator('[data-ending="' + i + '"]')).toBeVisible();
     await page.waitForTimeout(film ? 1800 : 500);
     await shot('ending-' + (i + 1));
-    await button(page, 'Next moment').click();
+    if (!film) await button(page, 'Next moment').click();
   }
   await teach(page, shot);
   for (const i of [3, 4]) {
     await expect(page.locator('[data-ending="' + i + '"]')).toBeVisible();
     await page.waitForTimeout(film ? 1700 : 600);
     await shot('ending-' + (i + 1));
-    await button(page, i === 4 ? 'Continue' : 'Next moment').click();
+    if (!film) await button(page, i === 4 ? 'Continue' : 'Next moment').click();
   }
   await expect(
     page.getByRole('heading', { name: 'What you can do now' }),
   ).toBeVisible();
+  await expect(page.locator('.proof-list')).toContainText(
+    /You can read real Python:.*move\(\)/,
+  );
   await shot('skills');
 }
 for (const phone of [true, false])
@@ -92,6 +95,7 @@ for (const phone of [true, false])
       await button(page, 'Map').click();
       await brief(page, 12);
       await start(page);
+      await button(page, 'Code').click();
       await executeSolution(page, 12, 'wave()\n');
       await ending(page, shot);
       await button(page, 'Certificate').click();
@@ -103,7 +107,14 @@ for (const phone of [true, false])
       await button(page, 'Back to skills').click();
       await button(page, 'Continue to reward').click();
       await button(page, 'Map').click();
-      await mapAction(page, 'Bolt’s brain');
+      await mapAction(page, 'Bolt’s bay');
+      await button(page, 'Real robots').click();
+      await button(page, 'Face recognition').click();
+      await expect(page.locator('[data-card=faces]')).toBeVisible();
+      await shot('face-recognition-card');
+      await button(page, 'Back to gallery').click();
+      await button(page, 'Back to bay').click();
+      await button(page, 'Bolt’s brain').click();
       await button(page, 'Teach Bolt again').click();
       await button(page, 'Start teaching').click();
       await train(page, true);
@@ -130,6 +141,7 @@ test('record the boss run and the complete interactive payoff with sound', async
       await seedLab(page);
       await brief(page, 12);
       await start(page);
+      await button(page, 'Code').click();
       await build(page, awakeningLab[12]!.referenceSolution);
       const began = Date.now();
       await button(page, 'GO').click();

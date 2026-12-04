@@ -1,4 +1,4 @@
-# Bolt's lab belongs to you. Try changing the calls under "# Your program".
+# Bolt's lab belongs to you. Try changing the last lines to make a new plan.
 # Install Python from python.org. Open this file in IDLE and press F5.
 # In a terminal, try: python3 bolt_lab.py --text
 import atexit

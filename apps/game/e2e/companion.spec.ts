@@ -166,6 +166,7 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
   page,
 }) => {
   test.setTimeout(65000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await seedLab(page);
   await brief(page, 12);
   await start(page);
@@ -183,6 +184,11 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
       timeout: 7000,
     });
     if (scene === 2) await button(page, 'Skip lesson').click();
+    if (scene === 4)
+      await expect(moment.locator('.canyon-window svg')).toHaveCSS(
+        'animation-name',
+        'none',
+      );
     if (scene === 1) await expect(moment).toContainText('Nobody told me!');
   }
   await expect(

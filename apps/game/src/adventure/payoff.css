@@ -376,6 +376,7 @@
 @media (prefers-reduced-motion: reduce) {
   .gyro-fit,
   .ending-panorama .canyon-window,
+  .payoff-ending .canyon-window svg,
   .payoff-ending .floor-grid li {
     animation: none;
   }

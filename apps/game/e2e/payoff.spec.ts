@@ -108,6 +108,25 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   page,
 }) => {
   test.setTimeout(100000);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class {
+        constructor(readonly text: string) {}
+      },
+    });
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        getVoices: () => [{ lang: 'en-ZA', localService: true }],
+        speak: (phrase: { text: string }) => {
+          document.documentElement.dataset.spoken =
+            (document.documentElement.dataset.spoken ?? '') + '|' + phrase.text;
+        },
+        cancel: () => {},
+      },
+    });
+  });
   await seedLab(page);
   await brief(page, 12);
   await start(page);
@@ -123,6 +142,10 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   await expect(page.locator('[data-lesson=intro] h1')).toBeVisible();
   await audit(page);
   await teach(page);
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-spoken',
+    '|Snack!|Not a snack!|Not yellow... not a snack?|Snack!|Not a snack!|Snack!',
+  );
   await expect(page.locator('[data-ending="3"]')).toBeVisible();
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-ending="4"]')).toContainText('Loop Canyon');
@@ -145,6 +168,27 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   const image = await png;
   expect((await readFile(await image.path())).subarray(1, 4).toString()).toBe(
     'PNG',
+  );
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'canShare', {
+      configurable: true,
+      value: ({ files }: { files: File[] }) =>
+        files.length === 1 && files[0]?.type === 'image/png',
+    });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: ({ files }: { files: File[] }) => {
+        document.documentElement.dataset.shared = files[0]?.name;
+        return Promise.resolve();
+      },
+    });
+  });
+  await button(page, 'Back to skills').click();
+  await button(page, 'Certificate').click();
+  await button(page, 'Share').click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-shared',
+    'codeforge-certificate.png',
   );
   await button(page, 'Back to skills').click();
   await button(page, 'Continue to reward').click();
