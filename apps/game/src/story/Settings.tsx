@@ -21,9 +21,13 @@ export function Settings({
         >
           {value.muted ? 'Unmute' : 'Mute'}
         </button>
-        {(['effects', 'voice'] as const).map((k) => (
+        {(['effects', 'voice', 'music'] as const).map((k) => (
           <label key={k}>
-            {k === 'voice' ? 'Bolt’s voice' : 'Sound effects'}
+            {k === 'voice'
+              ? 'Bolt’s voice'
+              : k === 'music'
+                ? 'Music'
+                : 'Sound effects'}
             <input
               type="range"
               min="0"
