@@ -18,6 +18,7 @@ test('the running railway and the largest canyon world meet the four millisecond
   await expect(page.locator('[data-train]')).toBeVisible();
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const displayDraws: number[] = [];
   const events: {
     name: string;
     at: number;
@@ -26,6 +27,12 @@ test('the running railway and the largest canyon world meet the four millisecond
   }[] = [];
   cdp.on('Tracing.dataCollected', ({ value }) => {
     for (const e of value) {
+      if (
+        e.name === 'Display::DrawAndSwap' &&
+        e.ph === 'X' &&
+        typeof e.dur === 'number'
+      )
+        displayDraws.push(e.dur / 1000);
       if (
         (e.name === 'PrePaint' || e.name === 'Paint') &&
         e.ph === 'X' &&
@@ -42,15 +49,22 @@ test('the running railway and the largest canyon world meet the four millisecond
     }
   });
   await cdp.send('Tracing.start', {
-    categories: 'devtools.timeline',
+    categories: 'devtools.timeline,viz',
     transferMode: 'ReportEvents',
   });
-  await page.waitForTimeout(6500);
+  // Composited motion can run many display frames between main-thread repaints.
+  await page.waitForTimeout(36000);
   const stopped = new Promise<void>((yes) =>
     cdp.once('Tracing.tracingComplete', () => yes()),
   );
   await cdp.send('Tracing.end');
   await stopped;
+  console.log(
+    'RAILWAY_SAMPLES',
+    displayDraws.length,
+    events.filter((e) => e.name === 'PrePaint').length,
+    events.filter((e) => e.name === 'Paint').length,
+  );
   // Combine all layer paint intervals in a renderer frame, counting nested paints once.
   const byThread = new Map<string, { end: number; micros: number }>();
   const paints: number[] = [];
@@ -76,6 +90,7 @@ test('the running railway and the largest canyon world meet the four millisecond
     performance.getEntriesByName('world-draw').map((e) => e.duration),
   );
   for (const [surface, samples] of [
+    ['railway compositor draw', displayDraws],
     ['railway paint', paints],
     ['boss draw', draws],
   ] as const) {
