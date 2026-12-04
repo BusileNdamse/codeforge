@@ -1,4 +1,3 @@
-import { PlanLines } from '../adventure/PlanLines';
 import { PointHand } from '../story/PointHand';
 import { SoundChip } from '../audio/SoundChip';
 import { actionError } from '../lib/actionError';
@@ -109,7 +108,6 @@ export function LevelPlayer({
   onAttempt,
   look,
 }: PlayerProps) {
-  const [codeLine, markLine] = useState(0);
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
   const reactionCounts = useRef(new Map<string, number>());
@@ -601,9 +599,7 @@ export function LevelPlayer({
                   </button>
                 )
               }
-              linkedLine={(id) =>
-                markLine((compiled.map.byId.get(id) ?? 1) - 1)
-              }
+              python={codeAvailable && codeVisible ? compiled : undefined}
               mission={mission}
               previewTurn={previewTurn}
               guidePalette={mission?.order === 3 && !editor.h.doc.blocks.length}
@@ -698,22 +694,6 @@ export function LevelPlayer({
                   ? feedback.map((f) => feedbackText(f, 'blocks')).join(' ')
                   : undefined)
               }
-            />
-          )}
-          {codeAvailable && codeVisible && (
-            <PlanLines
-              source={source}
-              selected={playing && frame?.span ? frame.span.line - 1 : codeLine}
-              select={(i) => {
-                markLine(i);
-                const id = compiled.map.byLine.get(i + 1);
-                if (id)
-                  document
-                    .querySelector<HTMLElement>(
-                      '[data-id="' + CSS.escape(id) + '"]',
-                    )
-                    ?.focus();
-              }}
             />
           )}
           {!mission && (

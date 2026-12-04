@@ -44,7 +44,9 @@ for (const device of ['phone', 'desktop'] as const)
         }
         await start(page);
         if (i === 3) {
-          if (!(await page.locator('.plan-lines').count()))
+          if (
+            (await button(page, 'Code').getAttribute('aria-pressed')) !== 'true'
+          )
             await button(page, 'Code').click();
           await build(page, level.referenceSolution);
           await shot('code-toggle');

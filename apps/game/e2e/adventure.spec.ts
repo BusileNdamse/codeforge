@@ -116,8 +116,22 @@ for (const [i, level] of awakeningLab.entries()) {
           'true',
         );
         await button(page, 'Add move').click();
-        await expect(page.locator('.plan-lines code')).toHaveText('move()');
+        await expect(page.locator('.python-line code')).toHaveText('move()');
+        await button(page, 'Add turn right').click();
+        await page.locator('.python-line').first().click();
+        await expect(page.getByRole('treeitem').first()).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        await button(page, 'GO').click();
+        await expect(
+          page.locator('.executing .python-line[aria-pressed=true]'),
+        ).toBeVisible();
         await button(page, 'Code').click();
+        await expect(button(page, 'Code')).toHaveAttribute(
+          'aria-pressed',
+          'false',
+        );
         await openMap(page);
         await brief(page, 3);
         await start(page);
