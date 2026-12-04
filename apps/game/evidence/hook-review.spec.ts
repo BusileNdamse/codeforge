@@ -110,7 +110,7 @@ for (const [device, width, height] of [
           later.getByRole('heading', { name: 'Settings' }),
         ).toBeVisible();
         await later.screenshot({ path: join(dir, device + '-settings.png') });
-        await later.goto('http://127.0.0.1:5173/');
+        await later.goto('http://127.0.0.1:5179/');
         await later.evaluate(
           async ({ moods, phone }) => {
             const path = '/src/world/Face.ts',

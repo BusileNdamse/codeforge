@@ -4,7 +4,7 @@ export async function openWorkshop(
   page: Page,
   mode: 'blocks' | 'text' = 'text',
 ) {
-  await page.goto(process.env.CODEFORGE_PERF ? './' : 'http://127.0.0.1:5173/');
+  await page.goto(process.env.CODEFORGE_PERF ? './' : 'http://127.0.0.1:5179/');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await enterProfile(page);
   await page.getByRole('button', { name: 'Workshop (preview)' }).click();

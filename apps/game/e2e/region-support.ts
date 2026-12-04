@@ -42,7 +42,7 @@ export async function build(page: Page, source: string) {
       'Add ' + line.replace('()', '').replaceAll('_', ' '),
     ).click();
 }
-export async function solve(page: Page, index: number, extra = '') {
+export async function executeSolution(page: Page, index: number, extra = '') {
   const level = awakeningLab[index]!;
   if (level.starterSource) await button(page, 'Clear').click();
   if (level.ui.mode === 'instant') {
@@ -52,6 +52,13 @@ export async function solve(page: Page, index: number, extra = '') {
     await build(page, extra + level.referenceSolution);
     await button(page, 'GO').click();
   }
+}
+export async function solve(page: Page, index: number, extra = '') {
+  await executeSolution(page, index, extra);
+  const skip = page.locator('.repair-skip'),
+    result = page.getByRole('heading', { name: 'Mission complete!' });
+  await expect(skip.or(result)).toBeVisible({ timeout: 12000 });
+  if (await skip.isVisible()) await skip.click();
   await expect(
     page.getByRole('heading', { name: 'Mission complete!' }),
   ).toBeVisible({ timeout: 12000 });

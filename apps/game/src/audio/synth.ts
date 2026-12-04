@@ -45,7 +45,14 @@ export const score = {
   ],
   greenhouse: chord(750, 940, 1175, 1500),
   radio: [
-    ...chord(740, 930, 1110),
+    ['air', 1180, 780, 0.045],
+    ...chord(740, 930, 1110).map(([v, a, b, d, t]): Note => [
+      v,
+      a,
+      b,
+      d,
+      (t ?? 0) + 0.06,
+    ]),
     ...chord(880, 1110, 1480).map(([v, a, b, d, t]): Note => [
       v,
       a,

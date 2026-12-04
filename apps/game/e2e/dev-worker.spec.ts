@@ -11,7 +11,7 @@ test('the Vite dev server never registers a worker', async ({ page }) => {
       return register(...args);
     };
   });
-  await page.goto('http://127.0.0.1:5173/');
+  await page.goto('http://127.0.0.1:5179/');
   await expect(page.getByRole('heading', { name: 'CodeForge' })).toBeVisible();
   await expect(page.locator('script[src="/@vite/client"]')).toHaveCount(1);
   await expect(page.locator('[data-worker-registration]')).toHaveCount(0);

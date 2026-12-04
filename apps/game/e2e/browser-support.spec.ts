@@ -9,7 +9,7 @@ for (const server of ['dev', 'production'] as const) {
       // Keep the browser on an untrustworthy origin while serving only local test assets.
       const origin = 'http://codeforge.test';
       const upstream =
-        server === 'dev' ? 'http://127.0.0.1:5173' : 'http://127.0.0.1:4173';
+        server === 'dev' ? 'http://127.0.0.1:5179' : 'http://127.0.0.1:4173';
       await page.route(origin + '/**', async (route) => {
         const url = new URL(route.request().url());
         await route.fulfill({

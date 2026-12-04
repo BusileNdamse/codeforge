@@ -46,6 +46,7 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
     for (const cmd of seq)
       await button(page, (i < 2 ? '' : 'Add ') + cmd).tap();
     if (i === 2) await button(page, 'GO').tap();
+    await page.locator('.repair-skip').tap();
     await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
     await button(page, 'Map').tap();
     await expect(

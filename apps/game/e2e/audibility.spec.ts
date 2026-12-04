@@ -66,3 +66,55 @@ test('every effect, machine and voice has audible phone-band output at default v
     expect(row.share, row.name).toBeGreaterThanOrEqual(0.6);
   }
 });
+
+test('the browser plays a queued gesture sound after resume and expires older sounds', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:5179/');
+  const result = await page.evaluate(async () => {
+    const path = '/src/audio/synth.ts',
+      { createSynth } = (await import(
+        /* @vite-ignore */ path
+      )) as typeof import('../src/audio/synth');
+    const ctx = new AudioContext();
+    await ctx.suspend();
+    const resume = ctx.resume.bind(ctx),
+      oscillator = ctx.createOscillator.bind(ctx);
+    let now = 0,
+      count = 0,
+      calls = 0;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    ctx.resume = async () => {
+      calls++;
+      await held;
+      await resume();
+    };
+    ctx.createOscillator = () => {
+      count++;
+      return oscillator();
+    };
+    const synth = createSynth(
+      () => ctx,
+      () => now,
+    );
+    synth.unlock();
+    synth.play('go');
+    now = 151;
+    synth.play('button');
+    const before = count;
+    release();
+    await held;
+    if (ctx.state !== 'running')
+      await new Promise<void>((resolve) =>
+        ctx.addEventListener('statechange', () => resolve(), { once: true }),
+      );
+    await Promise.resolve();
+    const after = count;
+    await ctx.close();
+    return { before, after, calls };
+  });
+  expect(result).toEqual({ before: 0, after: 2, calls: 1 });
+});
