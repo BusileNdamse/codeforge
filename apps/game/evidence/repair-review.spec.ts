@@ -32,11 +32,15 @@ async function characterSheet(
   kind: 'moods' | 'views',
   phone: boolean,
 ) {
-  // A static same-origin document keeps the review sheet independent of the Vite HMR client.
-  await page.goto('http://127.0.0.1:5179/bolt-192.png');
-  await page.setContent(
-    '<html><head><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;--focus:#0b6471}h1{margin:0}</style></head><body></body></html>',
+  // Serve a plain HTML sheet on the same origin as the production character painter.
+  const sheetUrl = 'http://127.0.0.1:5179/review-' + kind + '.html';
+  await page.route(sheetUrl, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;--focus:#0b6471}h1{margin:0}</style><body></body>',
+    }),
   );
+  await page.goto(sheetUrl);
   await page.evaluate(
     async ({ kind, phone, moods }) => {
       const dest = '/src/world/character.ts',
