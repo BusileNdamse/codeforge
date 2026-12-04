@@ -1,3 +1,4 @@
+import { PlanLines } from '../adventure/PlanLines';
 import { PointHand } from '../story/PointHand';
 import { SoundChip } from '../audio/SoundChip';
 import { actionError } from '../lib/actionError';
@@ -73,6 +74,9 @@ interface PlayerProps {
   picker?: ReactNode;
   muted?: boolean;
   onMute?: () => void;
+  codeAvailable?: boolean;
+  codeVisible?: boolean;
+  toggleCode?: () => void;
   mission?: LevelDefinition;
   look?: import('@codeforge/content').Look;
   onAttempt?: (
@@ -82,6 +86,7 @@ interface PlayerProps {
     size: number,
     usedHints: boolean,
     paid: import('@codeforge/content').Rewards,
+    source: string,
   ) => void;
 }
 function RunFinished({ onFinish }: { onFinish: () => void }) {
@@ -98,9 +103,13 @@ export function LevelPlayer({
   muted,
   onMute,
   onSolved,
+  codeAvailable,
+  codeVisible,
+  toggleCode,
   onAttempt,
   look,
 }: PlayerProps) {
+  const [codeLine, markLine] = useState(0);
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
   const reactionCounts = useRef(new Map<string, number>());
@@ -111,6 +120,7 @@ export function LevelPlayer({
   const receipt = useRef<{
     paid: Promise<import('@codeforge/content').Rewards | null>;
     hints: number;
+    source: string;
   } | null>(null);
   useEffect(
     () => () => {
@@ -253,6 +263,7 @@ export function LevelPlayer({
         };
         receipt.current = {
           hints,
+          source,
           paid: Promise.resolve()
             .then(() => onAttempt(submission))
             .catch((error: unknown) => {
@@ -331,7 +342,7 @@ export function LevelPlayer({
       const size = timeline.outcome.size;
       void attempt.paid.then((paid) => {
         if (paid && receipt.current === attempt)
-          onSolved?.(size, attempt.hints > 0, paid);
+          onSolved?.(size, attempt.hints > 0, paid, attempt.source);
       });
     } else countFailure((n) => n + 1);
   }, [mission, timeline, onSolved]);
@@ -451,6 +462,15 @@ export function LevelPlayer({
           <h1 className="mission-name" ref={heading} tabIndex={-1}>
             {level.name}
           </h1>
+          {codeAvailable && (
+            <button
+              className="mission-code"
+              aria-pressed={!!codeVisible}
+              onClick={toggleCode}
+            >
+              Code
+            </button>
+          )}
           <SoundChip />
           <button onClick={onMute} aria-pressed={muted}>
             {muted ? 'Unmute' : 'Mute'}
@@ -570,6 +590,20 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
+              planAction={
+                codeAvailable && (
+                  <button
+                    className="wide-code"
+                    aria-pressed={!!codeVisible}
+                    onClick={toggleCode}
+                  >
+                    Code
+                  </button>
+                )
+              }
+              linkedLine={(id) =>
+                markLine((compiled.map.byId.get(id) ?? 1) - 1)
+              }
               mission={mission}
               previewTurn={previewTurn}
               guidePalette={mission?.order === 3 && !editor.h.doc.blocks.length}
@@ -664,6 +698,22 @@ export function LevelPlayer({
                   ? feedback.map((f) => feedbackText(f, 'blocks')).join(' ')
                   : undefined)
               }
+            />
+          )}
+          {codeAvailable && codeVisible && (
+            <PlanLines
+              source={source}
+              selected={playing && frame?.span ? frame.span.line - 1 : codeLine}
+              select={(i) => {
+                markLine(i);
+                const id = compiled.map.byLine.get(i + 1);
+                if (id)
+                  document
+                    .querySelector<HTMLElement>(
+                      '[data-id="' + CSS.escape(id) + '"]',
+                    )
+                    ?.focus();
+              }}
             />
           )}
           {!mission && (

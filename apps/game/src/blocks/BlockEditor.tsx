@@ -47,6 +47,8 @@ type Destination = Path | 'trash';
 import type { LevelDefinition } from '@codeforge/content';
 import { sound } from '../audio/audio';
 interface Props {
+  planAction?: React.ReactNode;
+  linkedLine?: (id: string) => void;
   mission?: LevelDefinition | undefined;
   guidePalette?: boolean;
   previewTurn?: (turn: string | undefined) => void;
@@ -63,7 +65,9 @@ interface Props {
 }
 export const BlockEditor = memo(function BlockEditor({
   allowRepeat,
+  linkedLine,
   mission,
+  planAction,
   guidePalette,
   previewTurn,
   ghost,
@@ -428,13 +432,17 @@ export const BlockEditor = memo(function BlockEditor({
                     problem || (current && failure) ? 'note-' + b.id : undefined
                   }
                   onFocus={(event) => {
-                    if (event.target === event.currentTarget) select(b.id);
+                    if (event.target === event.currentTarget) {
+                      select(b.id);
+                      linkedLine?.(b.id);
+                    }
                   }}
                 >
                   <button
                     aria-label={'Select ' + label(b)}
                     className="block-name"
                     onClick={() => {
+                      linkedLine?.(b.id);
                       select(b.id);
                       focus(b.id);
                     }}
@@ -518,6 +526,7 @@ export const BlockEditor = memo(function BlockEditor({
                     }}
                     onClick={(ev) => {
                       if (ev.detail === 0) {
+                        linkedLine?.(b.id);
                         select(b.id);
                         setDragOrigin(cursor);
                         setDrag(b.id);
@@ -631,6 +640,7 @@ export const BlockEditor = memo(function BlockEditor({
       </div>
       <div className="edit-bar">
         {mission ? <h2>Bolt's plan</h2> : <h3>Program</h3>}
+        {planAction}
         {(!mission || mission.ui.controls.includes('undo')) && (
           <button disabled={!h.past.length} onClick={() => update(undo(h))}>
             ↶ Undo

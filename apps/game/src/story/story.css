@@ -599,3 +599,15 @@
 .point-hand {
   vertical-align: middle;
 }
+
+.mission-player .wide-code {
+  display: none;
+}
+@media (min-width: 761px) {
+  .mission-player .wide-code {
+    display: inline-flex;
+  }
+  .mission-player .mission-code {
+    display: none;
+  }
+}
