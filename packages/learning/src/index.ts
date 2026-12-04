@@ -3,3 +3,5 @@ export function clamp01(value: number): number {
     throw new RangeError('Expected a numeric mastery score.');
   return Math.max(0, Math.min(1, value));
 }
+
+export * from './snacks';

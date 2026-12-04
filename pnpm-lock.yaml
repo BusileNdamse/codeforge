@@ -59,6 +59,9 @@ importers:
       '@codeforge/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
+      '@codeforge/learning':
+        specifier: workspace:*
+        version: link:../../packages/learning
       '@codeforge/engine':
         specifier: workspace:*
         version: link:../../packages/engine
