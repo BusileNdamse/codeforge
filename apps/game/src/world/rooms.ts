@@ -205,8 +205,8 @@ export function roomLight(
     y + 0.5,
     1.75,
   );
-  g.addColorStop(0, 'rgba(8,19,33,0.10)');
-  g.addColorStop(1, 'rgba(5,14,27,.59)');
+  g.addColorStop(0, 'rgba(12,14,16,0.10)');
+  g.addColorStop(1, 'rgba(12,14,16,.59)');
   c.save();
   c.globalAlpha = 1 - light;
   c.fillStyle = g;
