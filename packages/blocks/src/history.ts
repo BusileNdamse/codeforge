@@ -13,7 +13,7 @@ export function record(h: History, doc: BlockDoc): History {
     : { past: [...h.past.slice(-99), h.doc], doc, future: [] };
 }
 export function undo(h: History): History {
-  const doc = h.past.at(-1);
+  const doc = h.past[h.past.length - 1];
   return doc
     ? { past: h.past.slice(0, -1), doc, future: [h.doc, ...h.future] }
     : h;

@@ -1,3 +1,4 @@
+import { blinkDelay } from './expression';
 import { canvasPalette } from './bolt';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WorldState } from '@codeforge/engine';
@@ -5,13 +6,22 @@ import type { Timeline } from '@codeforge/runner';
 import { interpolate } from '../play/interpolate';
 import { drawTerrain, drawWorld, layoutWorld, type Palette } from './drawWorld';
 const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
+function listen(query: MediaQueryList, callback: () => void) {
+  if (typeof query.addEventListener === 'function') {
+    query.addEventListener('change', callback);
+    return () => query.removeEventListener('change', callback);
+  }
+  query.addListener(callback);
+  return () => query.removeListener(callback);
+}
 function subscribeMotion(callback: () => void) {
-  const m = motionQuery();
-  m.addEventListener('change', callback);
-  return () => m.removeEventListener('change', callback);
+  return listen(motionQuery(), callback);
 }
 export function WorldView({
   look,
+  mood,
+  turn,
+  count,
   initial,
   timeline,
   index,
@@ -20,6 +30,9 @@ export function WorldView({
   finished,
   announcement,
 }: {
+  mood?: import('@codeforge/content').Mood | undefined;
+  turn?: string | undefined;
+  count?: number | undefined;
   look?: import('@codeforge/content').Look | undefined;
   initial: WorldState;
   timeline: Timeline | null;
@@ -37,6 +50,13 @@ export function WorldView({
     subscribeMotion,
     () => motionQuery().matches,
   );
+  const [idleTick, tick] = useState(0);
+  const nextBlink = useRef({ seed: 2, at: 20 });
+  useLayoutEffect(() => {
+    if (!mood || playing || reduced) return;
+    const timer = setInterval(() => tick((n) => n + 1), 180);
+    return () => clearInterval(timer);
+  }, [mood, playing, reduced]);
   useLayoutEffect(() => {
     const element = canvas.current!;
     palette.current = canvasPalette(element);
@@ -54,22 +74,23 @@ export function WorldView({
             },
       );
     }
-    const observer = new ResizeObserver(resize);
-    observer.observe(element);
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    if (observer) observer.observe(element);
+    else window.addEventListener('resize', resize);
     resize();
-    let density = matchMedia(
-      '(resolution: ' + window.devicePixelRatio + 'dppx)',
-    );
+    const resolution = () =>
+      matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+    let stopDensity = listen(resolution(), changeDensity);
     function changeDensity() {
-      density.removeEventListener('change', changeDensity);
+      stopDensity();
       resize();
-      density = matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
-      density.addEventListener('change', changeDensity);
+      stopDensity = listen(resolution(), changeDensity);
     }
-    density.addEventListener('change', changeDensity);
     return () => {
-      observer.disconnect();
-      density.removeEventListener('change', changeDensity);
+      observer?.disconnect();
+      window.removeEventListener('resize', resize);
+      stopDensity();
     };
   }, []);
   useLayoutEffect(() => {
@@ -104,6 +125,10 @@ export function WorldView({
         : state;
     const t = reduced ? 1 : progress;
     const start = import.meta.env.MODE === 'benchmark' ? performance.now() : 0;
+    const blink = idleTick === nextBlink.current.at;
+    if (idleTick > nextBlink.current.at)
+      nextBlink.current.at =
+        idleTick + Math.round(blinkDelay(++nextBlink.current.seed) / 180);
     drawWorld(
       c,
       layoutWorld(
@@ -116,6 +141,12 @@ export function WorldView({
       {
         state,
         look,
+        mood,
+        turn,
+        count,
+        blink: !reduced && blink,
+        idlePhase: reduced ? 0 : idleTick * 0.35,
+        bob: reduced ? 0 : Math.sin(idleTick * 0.3) * 0.022,
         ...interpolate(previous, state, t),
         index,
         frame,
@@ -126,10 +157,23 @@ export function WorldView({
       },
       terrain.current,
     );
-    if (import.meta.env.MODE === 'benchmark' && (playing || finished))
-      performance.measure('world-draw', { start, end: performance.now() });
+    if (import.meta.env.MODE === 'benchmark' && (playing || finished)) {
+      const end = performance.now();
+      performance.measure('world-draw', { start, end });
+      if (
+        playing &&
+        !reduced &&
+        frame?.kind === 'action' &&
+        frame.action === 'move_forward'
+      )
+        performance.measure('particle-draw', { start, end });
+    }
   }, [
     size,
+    mood,
+    turn,
+    count,
+    idleTick,
     look,
     frame,
     timeline,
@@ -145,6 +189,7 @@ export function WorldView({
   return (
     <div
       className="world-view"
+      data-turn-preview={turn}
       data-tile={
         layoutWorld(
           size.w,

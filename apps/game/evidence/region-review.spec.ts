@@ -25,14 +25,14 @@ for (const [device, width, height] of [
     await shot('map-fresh');
     await brief(page, 0);
     for (const [i, level] of awakeningLab.entries()) {
-      if (i === 3) await shot('briefing-lab-04');
+      if (i === 3) await shot('intro-lab-04');
       if (i === 5) await shot('briefing-lab-06');
       if (level.boss) await shot('boss-briefing');
       await start(page);
       if (i === 3) {
         await button(page, 'Add turn right').click();
         await button(page, 'Add move').click();
-        await button(page, 'Run').click();
+        await button(page, 'GO').click();
         await expect(page.locator('.world-view')).toHaveAttribute(
           'data-outcome',
           'world_failure',
@@ -43,8 +43,7 @@ for (const [device, width, height] of [
         await shot('hint-ghost');
         await button(page, 'Clear').click();
         await build(page, level.referenceSolution);
-        await page.getByLabel('Playback speed').selectOption('0.5');
-        await button(page, 'Run').click();
+        await button(page, 'GO').click();
         await expect(page.locator('.world-view')).toHaveAttribute(
           'data-frame-index',
           '3',
@@ -73,7 +72,7 @@ for (const [device, width, height] of [
         await button(page, 'See your module').click();
         await button(page, 'Map').click();
         await expect(page.getByText('13 of 13 missions solved')).toBeVisible();
-      } else await button(page, 'Next level').click();
+      } else await button(page, 'Next').click();
     }
   });
 }

@@ -34,11 +34,17 @@ function offlineShell(): Plugin {
     },
   };
 }
+// Android WebView follows its Chromium engine. Keep these floors aligned with root browserslist.
+const targets = ['chrome80', 'safari14', 'ios14'];
 export default defineConfig(({ mode }) => ({
   ...(mode === 'benchmark' && { define: { 'import.meta.env.DEV': 'true' } }),
   base: './',
+  oxc: { target: targets },
+  optimizeDeps: { rolldownOptions: { transform: { target: targets } } },
   plugins: [react(), offlineShell()],
   build: {
+    target: targets,
+    cssTarget: targets,
     rolldownOptions: {
       input: { game: 'index.html', sw: 'worker/sw.ts' },
       output: {

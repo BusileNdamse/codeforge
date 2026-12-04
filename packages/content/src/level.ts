@@ -22,6 +22,12 @@ export const levelSchema = z.strictObject({
   boss: z.boolean(),
   titleKey: key,
   missionKey: key,
+  ui: z.strictObject({
+    mode: z.enum(['instant', 'plan']),
+    controls: z.array(
+      z.enum(['go', 'clear', 'undo', 'step', 'speed', 'timeline', 'reset']),
+    ),
+  }),
   concepts: z.array(conceptTagSchema).min(1),
   world: worldSchema,
   commands: z

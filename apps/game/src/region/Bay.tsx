@@ -1,3 +1,5 @@
+import { confirmAction } from '../lib/confirmAction';
+import { actionError } from '../lib/actionError';
 import {
   useEffect,
   useMemo,
@@ -8,6 +10,7 @@ import {
 import {
   awakeningLab,
   appearance,
+  lessons,
   modules,
   shop,
   skills,
@@ -142,10 +145,10 @@ export function Bay({
     try {
       await store.shop(item.id, action);
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Please try again.');
+      notify(actionError(e));
     } finally {
       pending(false);
-      dialog.current?.close();
+      dialog.current?.close?.();
     }
   }
   const owned = companion.owned.includes(item.id),
@@ -163,7 +166,7 @@ export function Bay({
           {shopping ? 'Back to bay' : 'Map'}
         </button>
       </header>
-      <div className="bay-grid">
+      <div className={shopping ? 'bay-grid' : 'bay-grid with-skills'}>
         <section
           className="bay-card bolt-dock"
           aria-label={shopping ? 'Item preview' : 'Companion'}
@@ -188,7 +191,13 @@ export function Bay({
                 <button
                   className="go"
                   disabled={busy || wallet[item.currency] < item.price}
-                  onClick={() => dialog.current?.showModal()}
+                  onClick={() =>
+                    confirmAction(
+                      dialog.current,
+                      'Buy ' + item.name + ' for ' + price(item) + '?',
+                      () => void change('buy'),
+                    )
+                  }
                 >
                   Buy {item.name}
                 </button>
@@ -236,7 +245,14 @@ export function Bay({
                 </div>
               ))}
             </section>
-            <div className="bay-card">
+            {best['lab-03'] ? (
+              <section className="bay-card">
+                <h2>What you learned</h2>
+                <h3>Program</h3>
+                <p>{lessons[2].win[0]}</p>
+              </section>
+            ) : null}
+            <div className="bay-card skills-card">
               <Skills values={skills(awakeningLab, best)} />
             </div>
           </>

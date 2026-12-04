@@ -1,11 +1,9 @@
 .region {
+  min-height: 100vh;
   min-height: 100svh;
   color: var(--ink);
   background-color: var(--paper);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--teal) 18%, transparent) 1px,
-    transparent 1px
-  );
+  background-image: radial-gradient(#085b592e 1px, transparent 1px);
   background-size: 16px 16px;
 }
 .region button {
@@ -147,7 +145,7 @@
 .region .locked {
   border-color: var(--muted);
   box-shadow: none;
-  background: color-mix(in srgb, var(--paper) 92%, var(--muted));
+  background: #f0ecde;
 }
 .locked .tile-number {
   background: var(--paper);
@@ -156,7 +154,7 @@
 }
 .boss-tile .tile {
   border: 3px double var(--ink);
-  background: color-mix(in srgb, var(--accent) 35%, var(--paper));
+  background: #ffe2b1;
 }
 .boss-tile .tile-number {
   border-radius: 6px;
@@ -214,7 +212,7 @@
   color: var(--teal);
 }
 .celebration {
-  background: color-mix(in srgb, var(--accent) 22%, var(--paper));
+  background: #ffeac6;
 }
 .celebration img {
   display: block;
@@ -238,7 +236,7 @@
 .workshop .ghost-block {
   border: 2px dashed var(--teal);
   color: var(--teal);
-  background: color-mix(in srgb, var(--paper) 94%, var(--teal));
+  background: #f0efe0;
 }
 .palette svg,
 .block-name svg,
@@ -251,7 +249,7 @@
   }
   @keyframes hint-pulse {
     50% {
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--teal) 28%, transparent);
+      box-shadow: 0 0 0 5px #085b5947;
     }
   }
 }
@@ -259,7 +257,10 @@
   .lab-path {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 0;
+  }
+  .lab-path > li + li {
+    margin-top: 12px;
   }
   .lab-path li:nth-child(n) {
     grid-column: auto;
@@ -387,19 +388,19 @@
 }
 
 @media (max-width: 740px) {
-  .bay-grid:has(table) .bolt-dock {
+  .bay-grid.with-skills .bolt-dock {
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
     justify-items: center;
   }
-  .bay-grid:has(table) .bolt-portrait {
+  .bay-grid.with-skills .bolt-portrait {
     grid-row: span 2;
   }
-  .bay-grid:has(table) .bay-card:has(table) {
+  .bay-grid.with-skills .skills-card {
     grid-row: 2;
   }
-  .bay-grid:has(table) svg {
+  .bay-grid.with-skills svg {
     max-height: 170px;
     width: 100%;
   }

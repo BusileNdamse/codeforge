@@ -258,7 +258,7 @@ class Parser {
       c.end();
       return { kind: 'assign', name, op, value, span };
     }
-    if (head === 'repeat' && line.tokens.at(-1)?.text === ':')
+    if (head === 'repeat' && line.tokens[line.tokens.length - 1]?.text === ':')
       fail('repeat', span, { count: line.tokens[1]?.text ?? '3' });
     const expr = c.expr();
     c.end();
@@ -288,7 +288,7 @@ export function parse(source: unknown): ParseResult {
     const body = parser.block(0);
     if (parser.errors.length) return { errors: parser.errors.slice(0, 3) };
     const span = lines.length
-      ? through(lines[0]!.span, lines.at(-1)!.span)
+      ? through(lines[0]!.span, lines[lines.length - 1]!.span)
       : origin;
     return { program: { kind: 'program', span, body }, errors: [] };
   } catch (error) {

@@ -42,10 +42,14 @@ self.addEventListener('fetch', (event) => {
           Response.error()
         );
       }
-      const cache = await caches.open(current);
-      return (
-        (await cache.match(request, { ignoreVary: true })) ?? fetch(request)
-      );
+      try {
+        const cache = await caches.open(current);
+        const cached = await cache.match(request, { ignoreVary: true });
+        if (cached) return cached;
+      } catch {
+        // Storage can be disabled while a previously installed worker is active.
+      }
+      return fetch(request);
     })(),
   );
 });

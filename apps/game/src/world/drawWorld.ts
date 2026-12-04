@@ -29,6 +29,12 @@ export function layoutWorld(
 }
 export interface Scene {
   look?: import('@codeforge/content').Look | undefined;
+  mood?: import('@codeforge/content').Mood | undefined;
+  blink?: boolean;
+  bob?: number;
+  idlePhase?: number;
+  turn?: string | undefined;
+  count?: number | undefined;
   state: WorldState;
   bolt: Pose;
   item: MovingItem | null;
@@ -140,6 +146,8 @@ export function drawWorld(
       tick(x, y);
       continue;
     }
+    const proximity = 1 / (1 + Math.abs(s.bolt.x - x) + Math.abs(s.bolt.y - y));
+    ring(x + 0.5, y + 0.5, 0.36, p.accent, 0.045 * proximity);
     const pulse = s.motion ? 0.035 * Math.sin(s.progress * Math.PI) : 0;
     ring(x + 0.5, y + 0.5, 0.32 + pulse, p.teal, 0.034);
     if (goal.type === 'wave') {
@@ -186,8 +194,42 @@ export function drawWorld(
     c.translate(phase * 0.075 * Math.sin(s.progress * Math.PI * 8), 0);
   c.save();
   c.globalAlpha = b.opacity;
-  c.scale(b.scale, b.scale);
-  c.rotate((b.angle * Math.PI) / 180);
+  const moving =
+    s.frame?.kind === 'action' && s.frame.action === 'move_forward';
+  if (s.motion && moving) {
+    for (let i = 0; i < 5; i++)
+      circle(
+        (i - 2) * 0.08,
+        0.25 + phase * i * 0.06,
+        0.018 + 0.022 * phase,
+        p.muted,
+      );
+  }
+  if (
+    s.motion &&
+    s.frame?.kind === 'action' &&
+    s.frame.events.some((e) => e.type === 'picked_up' && e.item === 'battery')
+  ) {
+    for (let i = 0; i < 8; i++)
+      circle(
+        Math.cos(i) * (0.22 + phase * 0.35),
+        Math.sin(i) * (0.22 + phase * 0.35),
+        0.028,
+        p.accent,
+      );
+  }
+  c.translate(
+    0,
+    (s.bob ?? 0) - (state.status === 'success' ? phase * 0.21 : 0),
+  );
+  c.scale(
+    b.scale * (1 + (moving ? 0.1 * phase : 0)),
+    b.scale * (1 - (moving ? 0.08 * phase : 0)),
+  );
+  c.rotate(
+    (b.angle * Math.PI) / 180 +
+      (state.status === 'success' ? 0.15 * Math.sin(s.idlePhase ?? 0) : 0),
+  );
   drawBolt(
     c,
     p,
@@ -195,23 +237,69 @@ export function drawWorld(
     phase,
     s.frame?.kind === 'query',
     s.look,
+    s.mood ??
+      (state.failure === 'bumped_wall'
+        ? 'dizzy'
+        : state.status === 'success'
+          ? 'proud'
+          : 'idle'),
+    s.blink,
   );
+  if (s.turn) {
+    const side = s.turn === 'turn_left' ? -1 : 1;
+    c.beginPath();
+    c.arc(0, 0, 0.43, 0, (side * Math.PI) / 2, side < 0);
+    c.strokeStyle = p.focus;
+    c.lineWidth = 0.055;
+    c.stroke();
+    stroke(
+      [0.09, side * 0.33, 0, side * 0.43, 0.12, side * 0.48],
+      p.focus,
+      0.05,
+    );
+  }
   c.restore();
   c.restore();
+  if (s.count && s.motion) {
+    const x = state.robot.x + 0.77,
+      y = state.robot.y + 0.23 - phase * 0.08;
+    circle(x, y, 0.18, p.ink);
+    c.save();
+    c.setTransform(l.dpr, 0, 0, l.dpr, 0, 0);
+    c.fillStyle = p.paper;
+    c.font = 'bold ' + l.tile * 0.27 + 'px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(s.count), l.ox + x * l.tile, l.oy + y * l.tile);
+    c.restore();
+  }
   if (state.carrying && !s.item) item('crate', b.x - 0.23, b.y - 0.24, 0.42);
   if (s.item) item(s.item.kind, s.item.x, s.item.y, s.item.scale);
   if (state.failure) {
-    const x = b.x + 0.78,
-      y = b.y + 0.18;
+    const orbit = s.idlePhase ?? 0;
+    const x = b.x + 0.78 + Math.sin(orbit) * 0.075,
+      y = b.y + 0.18 + Math.sin(orbit * 2) * 0.045;
     if (state.failure === 'bumped_wall') {
-      const star: number[] = [];
-      for (let i = 0; i <= 10; i++) {
-        const a = (i * Math.PI) / 5 - Math.PI / 2,
-          r = i % 2 ? 0.085 : 0.19;
-        star.push(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      for (let k = 0; k < 3; k++) {
+        const angle = orbit + (k * 2 * Math.PI) / 3;
+        const cx = b.x + 0.5 + Math.cos(angle) * 0.33;
+        const cy = b.y + 0.17 + Math.sin(angle) * 0.09;
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI) / 5 - Math.PI / 2 + angle * 0.3;
+          const r = i % 2 ? 0.046 : 0.12;
+          const px = cx + Math.cos(a) * r,
+            py = cy + Math.sin(a) * r;
+          if (!i) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.fillStyle = p.accent;
+        c.fill();
+        c.strokeStyle = p.ink;
+        c.lineWidth = 0.026;
+        c.stroke();
       }
-      stroke(star, p.ink, 0.075);
-      stroke(star, p.accent, 0.04);
     } else {
       circle(x, y, 0.18, p.ink);
       c.fillStyle = p.paper;

@@ -1,27 +1,51 @@
 import { useLayoutEffect, useRef } from 'react';
-import { drawPortrait } from './bolt';
+import type { Look, Mood } from '@codeforge/content';
+import { drawFace } from './Face';
+import { blinkDelay } from './expression';
 export function BoltPortrait({
   celebrate = false,
   look,
+  mood = celebrate ? 'proud' : 'idle',
 }: {
   celebrate?: boolean;
-  look?: import('@codeforge/content').Look;
+  look?: Look | undefined;
+  mood?: Mood;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
-    drawPortrait(ref.current!, celebrate, look);
-  }, [celebrate, look]);
+    const canvas = ref.current!;
+    drawFace(canvas, mood, false, look);
+    if (
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      mood === 'sleepy'
+    )
+      return;
+    let seed = 3,
+      timer: ReturnType<typeof setTimeout>;
+    function blink() {
+      drawFace(canvas, mood, true, look);
+      timer = setTimeout(() => {
+        drawFace(canvas, mood, false, look);
+        timer = setTimeout(blink, blinkDelay(++seed));
+      }, 115);
+    }
+    timer = setTimeout(blink, blinkDelay(seed));
+    return () => clearTimeout(timer);
+  }, [look, mood]);
   return (
     <canvas
-      className="bolt-portrait"
-      style={{ display: 'block', width: 144, height: 144, margin: '8px auto' }}
+      ref={ref}
       width={288}
       height={288}
-      ref={ref}
+      className="bolt-portrait"
+      data-mood={mood}
+      style={{ display: 'block', width: 144, height: 144, margin: '8px auto' }}
       role="img"
       aria-label={
         (celebrate ? 'Bolt waves hello' : 'Bolt') +
-        (look?.gyro ? ' with the Gyro Spinner' : '')
+        (look?.gyro ? ' with the Gyro Spinner' : '') +
+        ', ' +
+        mood
       }
     />
   );

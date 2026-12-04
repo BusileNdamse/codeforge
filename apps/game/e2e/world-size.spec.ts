@@ -29,6 +29,6 @@ test('all 13 lab worlds have touch-sized tiles at 390 by 844', async ({
       Number(await view.getAttribute('data-tile')).toFixed(2) + ' CSS px',
     );
     await solve(page, i);
-    if (!level.boss) await button(page, 'Next level').click();
+    if (!level.boss) await button(page, 'Next').click();
   }
 });

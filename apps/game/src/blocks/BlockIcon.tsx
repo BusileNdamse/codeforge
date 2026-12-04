@@ -29,7 +29,18 @@ export function BlockIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d={paths[name]} />
+      {name.startsWith('turn_') ? (
+        <g
+          transform={
+            name === 'turn_left' ? 'translate(24,0) scale(-1,1)' : undefined
+          }
+        >
+          <rect x="4" y="10" width="11" height="10" rx="3" />
+          <path d="M6 13h7m-5 2h.1M4 4c7-3 15 0 15 9m-3-3 3 4 3-4" />
+        </g>
+      ) : (
+        <path d={paths[name]} />
+      )}
     </svg>
   );
 }

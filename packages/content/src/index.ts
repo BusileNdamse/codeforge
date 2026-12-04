@@ -5,3 +5,4 @@ import { awakeningLab } from './awakening-lab';
 export { awakeningLab };
 export const regions = { 'awakening-lab': awakeningLab } as const;
 export * from './companion';
+export * from './messages/bolt.en';

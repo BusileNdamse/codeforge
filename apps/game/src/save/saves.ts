@@ -1,3 +1,5 @@
+import { defaults, type Settings } from './settings';
+import { newId } from '../lib/id';
 import {
   awakeningLab,
   newCompanion,
@@ -35,6 +37,26 @@ function fresh(profile: Profile): PlayerData {
     wallet: { credits: 0, crystals: 0 },
     companion: newCompanion(),
   };
+}
+// A memory transaction needs its own mutable snapshot, just like an IndexedDB read.
+function copyPlayer(data: PlayerData): PlayerData {
+  return {
+    profile: { ...data.profile },
+    levels: data.levels.map((level) => ({ ...level })),
+    wallet: { ...data.wallet },
+    companion: {
+      modules: [...data.companion.modules],
+      owned: [...data.companion.owned],
+      equipped: { ...data.companion.equipped },
+    },
+  };
+}
+async function requestPersistence() {
+  try {
+    await globalThis.navigator?.storage?.persist?.();
+  } catch {
+    // Storage policy can deny this optional request even after a successful save.
+  }
 }
 function record(
   data: PlayerData,
@@ -120,6 +142,7 @@ const stores = [
 ] as const;
 export class Saves {
   private memory = new Map<string, PlayerData>();
+  private preferences = new Map<string, Settings>();
   private attempts: Attempt[] = [];
   constructor(readonly db?: IDBPDatabase<Schema>) {}
   async profiles() {
@@ -135,7 +158,7 @@ export class Saves {
       );
     const now = Date.now(),
       profile = {
-        id: crypto.randomUUID(),
+        id: newId(),
         nickname,
         colour,
         createdAt: now,
@@ -146,16 +169,18 @@ export class Saves {
       if (this.memory.size >= 4)
         throw Error('This device already has four players.');
       this.memory.set(profile.id, data);
+      this.preferences.set(profile.id, { ...defaults });
       return profile;
     }
     const tx = this.db.transaction(
-      ['profiles', 'wallet', 'companion'],
+      ['profiles', 'wallet', 'companion', 'settings'],
       'readwrite',
     );
     if ((await tx.objectStore('profiles').count()) >= 4)
       throw Error('This device already has four players.');
     await Promise.all([
       tx.objectStore('profiles').add(profile),
+      tx.objectStore('settings').add(false, [profile.id, 'seenOpening']),
       tx.objectStore('wallet').add({ ...data.wallet, profileId: profile.id }),
       tx
         .objectStore('companion')
@@ -168,7 +193,7 @@ export class Saves {
     if (!this.db) {
       const d = this.memory.get(id);
       if (!d) throw Error('This player was removed.');
-      return structuredClone(d);
+      return copyPlayer(d);
     }
     const tx = this.db.transaction([
       'profiles',
@@ -197,15 +222,61 @@ export class Saves {
       const d = this.memory.get(id);
       if (d) d.profile.lastPlayedAt = Date.now();
     }
-    return new IndexedDbProgressStore(this, await this.load(id));
+    const settings = this.db
+      ? await this.readSettings(id)
+      : this.preferences.get(id);
+    return new IndexedDbProgressStore(
+      this,
+      await this.load(id),
+      settings ?? { ...defaults, seenOpening: true },
+    );
+  }
+  private async readSettings(id: string): Promise<Settings> {
+    const store = this.db!.transaction('settings').store;
+    const [seen, muted, effects, voice] = await Promise.all(
+      (['seenOpening', 'muted', 'effects', 'voice'] as const).map((k) =>
+        store.get([id, k]),
+      ),
+    );
+    return {
+      seenOpening: typeof seen === 'boolean' ? seen : true,
+      muted: typeof muted === 'boolean' ? muted : defaults.muted,
+      effects: typeof effects === 'number' ? effects : defaults.effects,
+      voice: typeof voice === 'number' ? voice : defaults.voice,
+    };
+  }
+  async changeSettings(
+    id: string,
+    patch: Partial<Settings>,
+  ): Promise<Settings> {
+    if (!this.db) {
+      if (!this.memory.has(id)) throw Error('Player removed');
+      const updated = { ...defaults, ...this.preferences.get(id), ...patch };
+      this.preferences.set(id, updated);
+      return updated;
+    }
+    const tx = this.db.transaction(['profiles', 'settings'], 'readwrite');
+    // Queue writes in the gesture turn, so a quick navigation cannot interrupt a read/modify/write sequence.
+    const profile = tx.objectStore('profiles').getKey(id);
+    const writes = (Object.keys(patch) as (keyof Settings)[]).map((key) =>
+      tx.objectStore('settings').put(patch[key]!, [id, key]),
+    );
+    if (!(await profile)) {
+      tx.abort();
+      await Promise.allSettled([...writes, tx.done]);
+      throw Error('Player removed');
+    }
+    await Promise.all([...writes, tx.done]);
+    return this.readSettings(id);
   }
   async delete(id: string) {
     if (!this.db) {
       this.memory.delete(id);
+      this.preferences.delete(id);
       this.attempts = this.attempts.filter((a) => a.profileId !== id);
       return;
     }
-    const tx = this.db.transaction(stores, 'readwrite');
+    const tx = this.db.transaction([...stores, 'settings'], 'readwrite');
     for (const name of ['progress', 'attempts'] as const) {
       let cursor = await tx.objectStore(name).index('profile').openCursor(id);
       while (cursor) {
@@ -215,6 +286,7 @@ export class Saves {
     }
     await Promise.all([
       tx.objectStore('profiles').delete(id),
+      tx.objectStore('settings').delete(IDBKeyRange.bound([id], [id, []])),
       tx.objectStore('wallet').delete(id),
       tx.objectStore('companion').delete(id),
       tx.done,
@@ -236,7 +308,7 @@ export class Saves {
     if (!this.db) {
       const saved = this.memory.get(id);
       if (!saved) throw Error('This player was removed.');
-      const data = structuredClone(saved),
+      const data = copyPlayer(saved),
         paid = apply(data);
       if ('run' in operation) {
         const own = this.attempts.filter((a) => a.profileId === id);
@@ -291,8 +363,7 @@ export class Saves {
         tx.objectStore('companion').put(companion),
         tx.done,
       ]);
-      if (persist)
-        void globalThis.navigator?.storage?.persist?.().catch(() => false);
+      if (persist) void requestPersistence();
       return { data, paid };
     } catch (error) {
       try {
@@ -332,9 +403,18 @@ export class IndexedDbProgressStore implements ProgressStore {
   constructor(
     private saves: Saves,
     public data: PlayerData,
+    public settings: Settings,
   ) {
     this.stars = this.snapshot(data);
   }
+  async configure(patch: Partial<Settings>) {
+    this.settings = await this.saves.changeSettings(
+      this.data.profile.id,
+      patch,
+    );
+    this.listeners.forEach((l) => l());
+  }
+  getSettings = () => this.settings;
   private snapshot(data: PlayerData) {
     return Object.fromEntries(data.levels.map((l) => [l.levelId, l.bestStars]));
   }

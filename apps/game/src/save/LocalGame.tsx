@@ -1,3 +1,5 @@
+import { confirmAction } from '../lib/confirmAction';
+import { actionError } from '../lib/actionError';
 import {
   lazy,
   Suspense,
@@ -50,6 +52,22 @@ function DeletePlayer({
     clearTimeout(timer.current);
     hold(false);
   }
+  async function deleteConfirmed() {
+    setBusy(true);
+    try {
+      await remove();
+    } finally {
+      setBusy(false);
+      dialog.current?.close?.();
+    }
+  }
+  function confirmDelete() {
+    confirmAction(
+      dialog.current,
+      'Delete ' + profile.nickname + ' and their progress?',
+      () => void deleteConfirmed(),
+    );
+  }
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <>
@@ -62,14 +80,14 @@ function DeletePlayer({
           hold(true);
           timer.current = setTimeout(() => {
             release();
-            dialog.current?.showModal();
+            confirmDelete();
           }, 2000);
         }}
         onPointerUp={release}
         onPointerCancel={release}
         onLostPointerCapture={release}
         onClick={(e) => {
-          if (e.detail === 0) dialog.current?.showModal();
+          if (e.detail === 0) confirmDelete();
         }}
       >
         Hold to delete
@@ -80,16 +98,7 @@ function DeletePlayer({
           Their stars, coins and Bolt’s things will be removed from this device.
         </p>
         <button onClick={() => dialog.current?.close()}>Keep player</button>{' '}
-        <button
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void remove().finally(() => {
-              setBusy(false);
-              dialog.current?.close();
-            });
-          }}
-        >
+        <button disabled={busy} onClick={() => void deleteConfirmed()}>
           Delete player
         </button>
       </dialog>
@@ -122,8 +131,8 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
         activate(single);
         show(single ? 'region' : 'picker');
       }
-    })().catch(() => {
-      if (live) notify('Could not open the player list.');
+    })().catch((error: unknown) => {
+      if (live) notify(actionError(error));
     });
     return () => {
       live = false;
@@ -143,7 +152,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     try {
       await fn();
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Please try again.');
+      notify(actionError(e));
     } finally {
       setBusy(false);
     }
@@ -191,6 +200,9 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                 ? 'New player'
                 : "Who's playing?"}
           </h1>
+          {screen === 'loading' && error && (
+            <button onClick={onBack}>Back</button>
+          )}
           {screen === 'picker' && (
             <>
               <div className="profile-list">

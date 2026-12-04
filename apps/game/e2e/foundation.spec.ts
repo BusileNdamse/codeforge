@@ -5,7 +5,9 @@ test('Play and Back navigate between accessible screens', async ({ page }) => {
   await page.goto('./');
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toHaveText('CodeForge');
-  await expect(page.getByRole('contentinfo')).toContainText('Engine');
+  await expect(page.getByRole('contentinfo')).toContainText(
+    'Your progress stays on this device.',
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Play' }).click();
   await enterProfile(page);

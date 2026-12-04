@@ -111,7 +111,10 @@ export function lex(source: string) {
         lines.push({
           indent: indent.length,
           tokens,
-          span: span(indent.length, tokens.at(-1)!.span.endColumn - 1),
+          span: span(
+            indent.length,
+            tokens[tokens.length - 1]!.span.endColumn - 1,
+          ),
         });
     }
     if (errors.length === 3) break;

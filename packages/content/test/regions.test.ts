@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { entries, fromSource } from '@codeforge/blocks';
-import { prepare, simulate } from '@codeforge/runner';
+import { createWorld, applyAction } from '@codeforge/engine';
+import { COMMANDS, prepare, simulate } from '@codeforge/runner';
 import { programSize } from '@codeforge/lang';
 import { regions, en, levelSchema, type LevelDefinition } from '../src';
+import {
+  openingLines,
+  lessons,
+  clues,
+  reactions,
+  prompts,
+} from '../src/messages/bolt.en';
 import console from 'node:console';
 
 function blocks(source: string) {
@@ -79,6 +87,19 @@ for (const levels of allRegions)
       expect(size).toBeLessThanOrEqual(level.blockLimit);
       const ref = blocks(level.referenceSolution);
       expect(ref.length).toBe(size);
+      if (level.ui.mode === 'instant') {
+        let state = createWorld(level.world);
+        expect(level.ui.controls).toEqual([]);
+        for (const block of ref) {
+          const cmd = COMMANDS.find((c) => c.name === block.command);
+          if (cmd?.kind !== 'action')
+            throw Error('Instant levels require action taps');
+          expect(state.status).toBe('running');
+          state = applyAction(state, cmd.mapping).state;
+        }
+        expect(state.status).toBe('success');
+        expect(state.actionsUsed).toBe(level.starTarget);
+      }
       for (const b of ref)
         if (b.command !== 'repeat') expect(level.commands).toContain(b.command);
       if (level.region === 'awakening-lab') {
@@ -127,3 +148,17 @@ for (const levels of allRegions)
       expect(partial.lines).toBeLessThan(size);
     });
   });
+
+it('provides short Bolt bubbles for every lesson, reaction and clue', () => {
+  expect(lessons).toHaveLength(regions['awakening-lab'].length);
+  expect(Object.keys(reactions).sort()).toEqual(Object.keys(clues).sort());
+  const lines = [
+    ...openingLines,
+    ...lessons.flatMap((l) => [...l.intro, ...l.win]),
+    ...Object.values(prompts).flat(),
+    ...Object.values(reactions).flat(),
+    ...Object.values(clues),
+  ];
+  for (const line of lines)
+    expect(line.split(/\s+/u).length, line).toBeLessThanOrEqual(10);
+});
