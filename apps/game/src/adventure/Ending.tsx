@@ -1,66 +1,126 @@
-import { useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { endingLines, type Look } from '@codeforge/content';
 import { Building, Island } from './Building';
-import { Circuits } from './Brain';
 import { BoltPortrait } from '../world/BoltPortrait';
-import { speak } from '../audio/audio';
+import { sound, speak } from '../audio/audio';
+import { Scenery } from '../story/Scenery';
 import type { Progress } from '../region/progress';
+import type { IndexedDbProgressStore } from '../save/saves';
+const Lesson = lazy(() => import('./SnackLesson')),
+  Skills = lazy(() => import('./Skills'));
 export default function Ending({
   done,
   progress,
   look,
+  store,
 }: {
   done: () => void;
   progress: Progress;
   look: Look;
+  store: IndexedDbProgressStore;
 }) {
   const [scene, set] = useState(0);
   useEffect(() => {
-    const t = setTimeout(() => {
-      if (scene < 4) set(scene + 1);
-      else done();
-    }, [2700, 4400, 2200, 2700, 3000][scene]);
-    return () => clearTimeout(t);
-  }, [scene, done]);
-  useEffect(() => {
+    if (scene === 2 || scene === 5) return;
+    if (scene === 0) sound('generator');
+    if (scene === 3) sound('boot');
     speak(
       endingLines[scene]!.slice(1).join(' '),
       scene === 1 ? 'surprised' : 'proud',
     );
+    const id = setTimeout(
+      () => set(scene + 1),
+      [3200, 4800, 0, 3400, 4300][scene],
+    );
+    return () => clearTimeout(id);
   }, [scene]);
+  const skip = (
+    <button className="skip-ending" onClick={done}>
+      Skip ending
+    </button>
+  );
+  if (scene === 2)
+    return (
+      <div data-ending={scene}>
+        {skip}
+        <Lesson
+          look={look}
+          save={(lesson) => store.evidence({ lesson })}
+          done={() => set(3)}
+          skip={() => set(3)}
+        />
+      </div>
+    );
+  if (scene === 5)
+    return (
+      <div data-ending={scene}>
+        {skip}
+        <Skills data={store.data} done={done} ending />
+      </div>
+    );
   const lines = endingLines[scene]!;
   return (
-    <main className="adventure-page ending" data-ending={scene}>
-      <article>
-        <div className="ending-art" key={scene}>
+    <main className="opening ending payoff-ending" data-ending={scene}>
+      <div className="cinema">
+        <Scenery outside={scene === 0} />
+        {skip}
+        <div className="ending-panorama" key={scene}>
           {scene === 0 ? (
             <Building mini progress={progress} />
-          ) : scene === 2 ? (
-            <Circuits power={13} learned spark />
           ) : scene === 4 ? (
             <div className="canyon-window">
               <Island canyon />
             </div>
           ) : (
-            <div className={scene === 1 ? 'first-spark' : ''}>
+            <div
+              className={
+                scene === 1 ? 'bolt-stage first-spark' : 'bolt-stage fitting'
+              }
+            >
               <BoltPortrait
-                spark={scene === 1}
+                look={{ ...look, gyro: scene === 3 }}
                 celebrate
-                look={look}
-                mood={scene === 1 ? 'surprised' : 'proud'}
+                spark={scene === 1}
               />
+              {scene === 3 && (
+                <svg
+                  className="gyro-fit"
+                  aria-hidden="true"
+                  viewBox="0 0 64 64"
+                >
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    fill="#3c6060"
+                    stroke="#ffce72"
+                    strokeWidth="5"
+                  />
+                  <g fill="#face74">
+                    {[0, 120, 240].map((angle) => (
+                      <path
+                        key={angle}
+                        transform={'rotate(' + angle + ' 32 32)'}
+                        d="M30 28q-11-11-7-20 13-4 19 4l-8 17z"
+                      />
+                    ))}
+                  </g>
+                  <circle cx="32" cy="32" r="7" fill="#fff3b3" />
+                </svg>
+              )}
             </div>
           )}
         </div>
-        <h1>{lines[0]}</h1>
-        {lines.slice(1).map((l) => (
-          <p key={l}>{l}</p>
-        ))}
-        <button onClick={() => (scene === 4 ? done() : set(scene + 1))}>
-          {scene === 4 ? 'Continue' : 'Next moment'}
-        </button>{' '}
-        <button onClick={done}>Skip ending</button>
-      </article>
+        <div className="ending-caption">
+          <h1>{lines[0]}</h1>
+          {lines.slice(1).map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+          <button onClick={() => set(scene + 1)}>
+            {scene === 4 ? 'Continue' : 'Next moment'}
+          </button>
+        </div>
+      </div>
     </main>
   );
 }

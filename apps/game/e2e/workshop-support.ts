@@ -1,3 +1,4 @@
+import { mapAction } from './region-support';
 import { enterProfile } from './region-support';
 import { expect, type Page } from '@playwright/test';
 export async function openWorkshop(
@@ -7,7 +8,7 @@ export async function openWorkshop(
   await page.goto(process.env.CODEFORGE_PERF ? './' : 'http://127.0.0.1:5179/');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await enterProfile(page);
-  await page.getByRole('button', { name: 'Workshop (preview)' }).click();
+  await mapAction(page, 'Workshop (preview)');
   await expect(
     page.getByRole('heading', { name: 'Workshop', exact: true }),
   ).toBeVisible();

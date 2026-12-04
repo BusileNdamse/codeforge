@@ -2,6 +2,13 @@ import { expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 export const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
+export async function mapAction(page: Page, name: string) {
+  const target = button(page, name);
+  await target.or(button(page, 'Menu')).first().waitFor();
+  if (!(await target.isVisible()) && (await button(page, 'Menu').isVisible()))
+    await button(page, 'Menu').click();
+  await target.click();
+}
 export async function createPlayer(page: Page, nickname = 'Bright Fox') {
   await button(page, 'New player').click();
   await button(page, nickname).click();

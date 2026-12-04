@@ -1,3 +1,4 @@
+import { mapAction } from './region-support';
 import { executeSolution } from './region-support';
 import { chromium, expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -64,13 +65,13 @@ test('a cold offline browser restart restores the profile and unlocks', async ({
 test('two players keep separate wallets, stars and looks', async ({ page }) => {
   await clearFirst(page);
   await button(page, 'Map').click();
-  await button(page, 'Switch player').click();
+  await mapAction(page, 'Switch player');
   await createPlayer(page, 'Moon Otter');
   await expect(page.locator('[data-level=lab-02]')).toContainText('Locked');
   await bay(page);
   await expect(page.locator('.wallet')).toContainText('0 credits');
   await button(page, 'Map').click();
-  await button(page, 'Switch player').click();
+  await mapAction(page, 'Switch player');
   await button(page, 'Bright Fox').click();
   await bay(page);
   await expect(page.locator('.wallet')).toContainText('25 credits');
@@ -106,7 +107,7 @@ test('delete requires a full hold and separate confirmation; keyboard can cancel
   page,
 }) => {
   await openMap(page);
-  await button(page, 'Switch player').click();
+  await mapAction(page, 'Switch player');
   const target = button(page, 'Hold to delete Bright Fox');
   await target.click({ delay: 300 });
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -165,6 +166,7 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
   page,
 }) => {
   test.setTimeout(65000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await seedLab(page);
   await brief(page, 12);
   await start(page);
@@ -173,7 +175,7 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
   for (const [scene, heading] of [
     'Power restored!',
     'A spark of learning',
-    'Instructions learned',
+    'Teach Bolt to spot snacks',
     'Gyro Spinner installed!',
     'Loop Canyon - coming soon',
   ].entries()) {
@@ -181,8 +183,18 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
     await expect(moment.getByRole('heading', { name: heading })).toBeVisible({
       timeout: 7000,
     });
+    if (scene === 2) await button(page, 'Skip lesson').click();
+    if (scene === 4)
+      await expect(moment.locator('.canyon-window svg')).toHaveCSS(
+        'animation-name',
+        'none',
+      );
     if (scene === 1) await expect(moment).toContainText('Nobody told me!');
   }
+  await expect(
+    page.getByRole('heading', { name: 'What you can do now' }),
+  ).toBeVisible({ timeout: 7000 });
+  await button(page, 'Continue to reward').click();
   await expect(page.getByText('+2 crystals for restoring power')).toBeVisible();
   await button(page, 'Power up the lab').click();
   await expect(
@@ -205,7 +217,7 @@ test('profile picker, bay, shop and reward results pass axe', async ({
   const audit = async () =>
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await openMap(page);
-  await button(page, 'Switch player').click();
+  await mapAction(page, 'Switch player');
   await audit();
   await button(page, 'Bright Fox').click();
   await bay(page);

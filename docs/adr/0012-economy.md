@@ -7,3 +7,5 @@ Differences between successive entitlements telescope. For any history the sum p
 The pure content package owns module definitions, prices, skill grouping, the appearance mapping and the payout calculation. These rules share the level catalogue and have no browser dependency. The game owns storage, confirmation, purchase and rendering. A successful purchase deducts one price and adds ownership atomically. Equipping an owned item is free and changes appearance alone. Motor is installed at creation. The boss installs Gyro once. Eye is reserved for later regions.
 
 Each skill takes the sum of best stars over matching levels divided by three times their count. Count a level once per skill even when two tags match. An empty group is marked Coming later. Step 8 can change this calculation behind the skills function.
+
+Step 8D adds one crystal for the first correct stopping-tile prediction in each eligible room from lab-04 onward. A correct prediction can accompany an unsuccessful run. Replays keep the earned evidence without paying again.

@@ -16,7 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "test:python": "python3 tooling/check-python-compat.py",
+    "test:python": "python3 tooling/check-python-compat.py && pnpm --filter @codeforge/game exec node scripts/check-take-home.mjs",
     "screenshots:step04": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts screenshots.spec.ts",
     "perf:step04": "pnpm perf:step05",
     "perf:step05": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts performance.spec.ts",
@@ -27,7 +27,8 @@
     "perf:step08b": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts boss-performance.spec.ts",
     "screenshots:step08b": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts repair-review.spec.ts --workers=2",
     "perf:step08c": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts building-performance.spec.ts",
-    "screenshots:step08c": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts adventure-review.spec.ts --workers=2"
+    "screenshots:step08c": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts adventure-review.spec.ts --workers=2",
+    "screenshots:step08d": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts payoff-review.spec.ts --workers=2"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

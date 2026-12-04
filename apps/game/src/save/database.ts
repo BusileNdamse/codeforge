@@ -2,7 +2,16 @@ import type { Settings } from './settings';
 import { defaults } from './settings';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Companion, Wallet } from '@codeforge/content';
+export interface SkillEvidence {
+  lesson?: import('@codeforge/learning').LessonResult;
+  bossSource?: string;
+  longest?: number;
+  python?: string[];
+  predictions?: string[];
+  bugs?: string[];
+}
 export interface Profile {
+  skills?: SkillEvidence;
   id: string;
   nickname: string;
   colour: string;

@@ -1,4 +1,5 @@
-import { testSound } from '../audio/audio';
+import { useSyncExternalStore } from 'react';
+import { testSound, diagnostics, subscribeAudio } from '../audio/audio';
 import type { Settings as Preferences } from '../save/settings';
 export function Settings({
   value,
@@ -11,6 +12,7 @@ export function Settings({
   replay: () => void;
   back: () => void;
 }) {
+  const state = useSyncExternalStore(subscribeAudio, diagnostics);
   return (
     <main className="island-settings">
       <section>
@@ -38,10 +40,14 @@ export function Settings({
             />
           </label>
         ))}
-        <button disabled={value.muted} onClick={testSound}>
-          Test sound
-        </button>
-        {value.muted && <small>Unmute to test sound.</small>}
+        <details>
+          <summary>Sound diagnostics</summary>
+          <p>AudioContext: {state}</p>
+          <button disabled={value.muted} onClick={testSound}>
+            Play test sound
+          </button>
+          {value.muted && <small>Unmute to test sound.</small>}
+        </details>
         <p>No sound? Check your phone's volume and silent mode.</p>
         <button onClick={replay}>Replay opening</button>
         <button onClick={back}>Back to map</button>

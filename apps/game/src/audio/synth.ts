@@ -26,6 +26,7 @@ export const score = {
   success: chord(660, 830, 990, 1320),
   star: chord(910),
   credit: chord(1520),
+  caught: chord(1420, 890, 1650),
   button: [['bell', 680, 620, 0.115]],
   boot: [
     ['motor', 420, 980, 0.48],
@@ -218,13 +219,12 @@ export function createSynth(
 ) {
   let ctx: AudioContext | undefined,
     graph: ReturnType<typeof createGraph> | undefined,
-    settings = defaults,
-    resuming = false;
+    settings = defaults;
   const ready = new Set<() => void>();
   let queue: { at: number; play: () => void }[] = [];
   function flush() {
-    if (ctx?.state !== 'running') return;
     ready.forEach((fn) => fn());
+    if (ctx?.state !== 'running') return;
     const pending = queue;
     queue = [];
     for (const item of pending) if (now() - item.at <= 150) item.play();
@@ -237,15 +237,7 @@ export function createSynth(
         ctx.addEventListener('statechange', flush);
       }
       if (ctx.state === 'running') flush();
-      else if (!resuming) {
-        resuming = true;
-        void ctx
-          .resume()
-          .then(flush, () => {})
-          .finally(() => {
-            resuming = false;
-          });
-      }
+      else void ctx.resume().then(flush, () => {});
     } catch {
       /* Devices without Web Audio retain the visual experience. */
     }
@@ -270,6 +262,8 @@ export function createSynth(
       ctx && graph && ctx.state === 'running'
         ? { ctx, input: graph.input }
         : undefined,
+    state: () => ctx?.state ?? 'unavailable',
+    sampleRate: () => ctx?.sampleRate,
     running: () => ctx?.state === 'running',
     configure(value: Settings) {
       settings = value;

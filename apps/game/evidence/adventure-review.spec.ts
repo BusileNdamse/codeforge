@@ -1,3 +1,4 @@
+import { mapAction } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab, lessons, hasDiscovery } from '@codeforge/content';
 import { mkdir } from 'node:fs/promises';
@@ -81,7 +82,11 @@ for (const device of ['phone', 'desktop'] as const)
               ).toBeVisible();
               await page.waitForTimeout(n === 0 ? 550 : 220);
               await shot('ending-' + (n + 1));
-              await button(page, n === 4 ? 'Continue' : 'Next moment').click();
+              await button(
+                page,
+                n === 2 ? 'Skip lesson' : n === 4 ? 'Continue' : 'Next moment',
+              ).click();
+              if (n === 4) await button(page, 'Continue to reward').click();
             }
         }
         await button(page, 'Try for more stars').click();
@@ -101,10 +106,10 @@ for (const device of ['phone', 'desktop'] as const)
           }
           await page.evaluate(() => window.scrollTo(0, 0));
           await shot(i === 6 ? 'map-half' : 'map-complete');
-          await button(page, 'Bolt’s brain').click();
+          await mapAction(page, 'Bolt’s brain');
           await expect(page.locator('.skills-route li')).toHaveCount(7);
           await shot(i === 6 ? 'brain-before' : 'brain-after');
-          await button(page, 'Back').click();
+          await mapAction(page, 'Back');
         }
       }
       await contactSheet(page, pairs, phone);
@@ -148,9 +153,11 @@ test('record the returning inventor and the entire first spark ending with audio
       await executeSolution(page, 12);
       await button(page, 'Collect card').click({ timeout: 22000 });
       await expect(page.locator('[data-ending="0"]')).toBeVisible();
+      await button(page, 'Skip lesson').click({ timeout: 16000 });
       await expect(page.locator('[data-ending="4"]')).toBeVisible({
         timeout: 18000,
       });
+      await button(page, 'Continue to reward').click({ timeout: 10000 });
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 7000 });
       await page.waitForTimeout(700);
       clips.push([boss, Date.now()]);

@@ -34,6 +34,10 @@ export const musicStatus = () =>
 export function duckMusic(seconds: number) {
   music?.duck(seconds);
 }
+export const diagnostics = () =>
+  synth.state() +
+  ' · ' +
+  (synth.sampleRate() ? synth.sampleRate() + ' Hz' : 'no sample rate');
 let blocked = false;
 const listeners = new Set<() => void>();
 export const audioBlocked = () => blocked;
@@ -51,32 +55,31 @@ function check() {
   }
 }
 export function bindAudio() {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const events = [
+    'pointerdown',
+    'pointerup',
+    'touchend',
+    'click',
+    'keydown',
+  ] as const;
   const unlisten = synth.onRunning(() => {
     check();
     syncMusic();
   });
   function unlock() {
     synth.unlock();
-    if (synth.running()) check();
-    else if (timer === undefined)
-      timer = setTimeout(() => {
-        timer = undefined;
-        check();
-      }, 1000);
+    check();
   }
   function click(e: MouseEvent) {
     if (e.target instanceof Element && e.target.closest('button'))
       synth.play('button');
   }
-  document.addEventListener('pointerdown', unlock, true);
-  document.addEventListener('keydown', unlock, true);
+  for (const event of events) document.addEventListener(event, unlock, true);
   document.addEventListener('click', click, true);
   return () => {
     unlisten();
-    clearTimeout(timer);
-    document.removeEventListener('pointerdown', unlock, true);
-    document.removeEventListener('keydown', unlock, true);
+    for (const event of events)
+      document.removeEventListener(event, unlock, true);
     document.removeEventListener('click', click, true);
   };
 }
@@ -88,6 +91,7 @@ export function configureAudio(value: Parameters<typeof synth.configure>[0]) {
 export function sound(name: Sound, scale = 1) {
   synth.play(name, scale);
 }
+export const voiceVolume = () => (prefs.muted ? 0 : prefs.voice);
 export function speak(line: string, mood: Mood) {
   if (prefs.voice > 0 && !prefs.muted) duckMusic(0.65);
   synth.speak(line, mood);

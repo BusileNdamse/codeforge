@@ -37,6 +37,9 @@ export function RewardSummary({ paid }: { paid: Rewards }) {
             : paid.starCredits / 5 + ' new stars'}
         </p>
       )}
+      {!!paid.predictionCrystal && (
+        <p>+1 crystal for predicting the stopping tile</p>
+      )}
       {paid.starCrystal > 0 && <p>+1 crystal for 3 stars</p>}
       {paid.bossCrystals > 0 && <p>+2 crystals for restoring power</p>}
     </section>

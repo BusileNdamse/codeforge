@@ -43,7 +43,9 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
   await expect(
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();
-  await expect(button(page, 'Workshop (preview)')).toHaveCount(0);
+  await expect(
+    page.locator('button').filter({ hasText: 'Workshop (preview)' }),
+  ).toHaveCount(0);
   for (let i = 0; i < 3; i++) {
     await brief(page, i);
     await start(page);
@@ -133,7 +135,7 @@ test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   test.setTimeout(60000);
   await reachBriefing(page, 5);
   await expect(
-    page.getByText('This program has a bug. Can you fix it?'),
+    page.getByText('Glitch messed with my plan! Can you fix it?'),
   ).toBeVisible();
   await start(page);
   await expect(page.locator('[data-row]')).toHaveCount(4);

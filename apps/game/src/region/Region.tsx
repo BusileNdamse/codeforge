@@ -1,7 +1,7 @@
 import { BoltPortrait } from '../world/BoltPortrait';
 import { RoomContext, repairDuration } from '../world/RoomContext';
 import { sound, soundtrack, duckMusic } from '../audio/audio';
-import { SoundChip } from '../audio/SoundChip';
+
 import { openingVersion } from '../save/settings';
 import {
   useCallback,
@@ -39,6 +39,8 @@ import { WorldView } from '../world/WorldView';
 import { activateWaitingUpdate } from '../offline-update';
 import type { IndexedDbProgressStore, Submission } from '../save/saves';
 import './region.css';
+import '../adventure/payoff.css';
+import { Gremlin, GlitchScene } from '../adventure/Glitch';
 import '../adventure/adventure.css';
 
 const Building = lazy(() => import('../adventure/Building'));
@@ -46,7 +48,13 @@ const Brain = lazy(() => import('../adventure/Brain'));
 const Discovery = lazy(() => import('../adventure/Discovery'));
 const Reveal = lazy(() => import('../adventure/PythonPlan'));
 const Ending = lazy(() => import('../adventure/Ending'));
+const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
+  Skills = lazy(() => import('../adventure/Skills'));
 type Screen =
+  | 'skills'
+  | 'lesson'
+  | 'glitch'
+  | 'phone-card'
   | 'map'
   | 'briefing'
   | 'player'
@@ -75,6 +83,9 @@ export default function Region({
       store.settings.openingVersion >= openingVersion ? 'map' : 'opening',
     ),
     [index, choose] = useState(0);
+  const [menu, setMenu] = useState(false),
+    [offer, setOffer] = useState(false);
+  const startPlayer = useCallback(() => show('player'), []);
   const [award, setAward] = useState({
     efficient: false,
     independent: false,
@@ -92,7 +103,19 @@ export default function Region({
   const [fromGallery, setGallery] = useState(false),
     [python, showPython] = useState(false),
     [solution, setSolution] = useState('');
-  const [first, setFirst] = useState(false);
+  const [first, setFirst] = useState(false),
+    [caught, setCaught] = useState(false);
+  useEffect(() => {
+    if (!caught) return;
+    const id = setTimeout(
+      () => {
+        setCaught(false);
+        won(true);
+      },
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 1200,
+    );
+    return () => clearTimeout(id);
+  }, [caught]);
   const level = levels[index]!;
   function showBrain(from: 'map' | 'bay') {
     brainFrom(from);
@@ -200,6 +223,10 @@ export default function Region({
   function brief(i: number) {
     if (i < 0 || i >= levels.length || (i > 0 && !progress[levels[i - 1]!.id]))
       return;
+    setMenu(false);
+    const suggest = i === 3 && !settings.predictionOfferSeen;
+    setOffer(suggest);
+    if (suggest) change({ predictionOfferSeen: true });
     markReturn(null);
     setLit(!!progress[levels[i]!.id]);
     beginRepair(null);
@@ -217,10 +244,14 @@ export default function Region({
         independent = !usedHints,
         stars = 1 + Number(efficient) + Number(independent);
       setAward({ efficient, independent, stars, paid });
-      if (lit) won(true);
+      if (lit && level.starterSource) {
+        sound('caught');
+        setCaught(true);
+      } else if (lit) won(true);
       else {
         beginRepair(performance.now());
         duckMusic(2.4);
+        if (level.starterSource) sound('caught');
         sound(level.room.machine === 'lift' ? 'elevator' : level.room.machine);
       }
     },
@@ -253,12 +284,36 @@ export default function Region({
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
+  if (screen === 'glitch')
+    return (
+      <GlitchScene
+        correct={level.referenceSolution}
+        starter={level.starterSource!}
+        done={startPlayer}
+      />
+    );
+  if (screen === 'skills')
+    return <Skills data={store.data} done={() => show('brain')} />;
+  if (screen === 'lesson')
+    return (
+      <SnackLesson
+        look={look}
+        save={(lesson) => store.evidence({ lesson })}
+        done={() => show('brain')}
+        skip={() => show('brain')}
+      />
+    );
+  if (screen === 'phone-card')
+    return <Discovery id="faces" count={null} back={() => show('gallery')} />;
   if (screen === 'brain')
     return (
       <Brain
         power={solvedCount}
         learned={!!progress['lab-boss']}
         look={look}
+        teach={() => show('lesson')}
+        skills={() => show('skills')}
+        spark={!!store.data.profile.skills?.lesson}
         back={() => show(brainBack)}
       />
     );
@@ -268,6 +323,9 @@ export default function Region({
         <article>
           <button onClick={() => show('bay')}>Back to bay</button>
           <h1>Real robots</h1>
+          {store.data.profile.skills?.lesson && (
+            <button onClick={() => show('phone-card')}>Face recognition</button>
+          )}
           {levels
             .filter((l) => hasDiscovery(l.id) && progress[l.id])
             .map(
@@ -323,13 +381,18 @@ export default function Region({
         done={reward}
         show={python}
         onShow={() => {
+          void store
+            .evidence({ python: solution })
+            .catch((e) => notify(actionError(e)));
           showPython(true);
           change({ codeVisible: true });
         }}
       />
     );
   if (screen === 'ending')
-    interlude = <Ending done={reward} look={look} progress={progress} />;
+    interlude = (
+      <Ending store={store} done={reward} look={look} progress={progress} />
+    );
   if (screen === 'restored' || screen === 'ceremony')
     return (
       <main className="region station-page">
@@ -376,7 +439,7 @@ export default function Region({
           <div
             className="mission-shell"
             hidden={!!interlude}
-            inert={!!interlude || winning || repairStart !== null}
+            inert={!!interlude || winning || caught || repairStart !== null}
             aria-hidden={winning || undefined}
           >
             {level.ui.mode === 'instant' ? (
@@ -401,6 +464,13 @@ export default function Region({
                   features: level.features,
                 }}
                 mission={level}
+                offerPrediction={offer}
+                dismissOffer={() => setOffer(false)}
+                predictionEnabled={settings.predict}
+                togglePrediction={() => {
+                  setOffer(false);
+                  change({ predict: !settings.predict });
+                }}
                 codeAvailable={!!progress['lab-03']}
                 codeVisible={settings.codeVisible}
                 toggleCode={() =>
@@ -413,6 +483,13 @@ export default function Region({
           </div>
         </RoomContext.Provider>
         {interlude}
+        {(caught || repairStart !== null) && level.starterSource && (
+          <div role="status" className="bug-caught">
+            <Gremlin jar />
+            <strong>Bug caught!</strong>
+            <p>Nooo! You found me!</p>
+          </div>
+        )}
         {repairStart !== null && (
           <button ref={skip} className="repair-skip" onClick={finishRepair}>
             <span>{lessons[index]!.system} powering up · Skip</span>
@@ -430,6 +507,7 @@ export default function Region({
             retry={() => {
               won(false);
               again((n) => n + 1);
+              if (level.starterSource) show('glitch');
             }}
             map={() => {
               won(false);
@@ -444,6 +522,10 @@ export default function Region({
     (c) => !levels.slice(0, index).some((l) => l.commands.includes(c)),
   );
 
+  function leaveMenu(action: () => void) {
+    setMenu(false);
+    action();
+  }
   if (screen === 'map')
     return (
       <main className="region map-page">
@@ -469,17 +551,56 @@ export default function Region({
               aria-label="Region progress"
             />
           </div>
-          <div className="region-actions">
-            <SoundChip />
-            <button onClick={onBack}>Back</button>
+          <button
+            className="map-primary"
+            onClick={() => {
+              const next = levels.findIndex((l) => !progress[l.id]);
+              if (next < 0)
+                document
+                  .querySelector<HTMLButtonElement>('[data-level] button')
+                  ?.focus();
+              else
+                document
+                  .querySelector<HTMLButtonElement>(
+                    '[data-level="' + levels[next]!.id + '"] button',
+                  )
+                  ?.click();
+            }}
+          >
+            {solvedCount === 13
+              ? 'Replay a room'
+              : 'Continue: ' +
+                lessons[levels.findIndex((l) => !progress[l.id])]!.system +
+                ' ▶'}
+          </button>
+          <button
+            className="menu-trigger"
+            aria-expanded={menu}
+            aria-controls="map-menu"
+            onClick={() => setMenu(!menu)}
+          >
+            Menu
+          </button>
+          <div className="region-actions" id="map-menu" data-open={menu}>
+            <button onClick={() => leaveMenu(onBack)}>Back</button>
             {onWorkshop && (
-              <button onClick={onWorkshop}>Workshop (preview)</button>
+              <button onClick={() => leaveMenu(onWorkshop)}>
+                Workshop (preview)
+              </button>
             )}
-            <button onClick={() => show('bay')}>Bolt’s bay</button>
-            <button onClick={() => showBrain('map')}>Bolt’s brain</button>
-            <button onClick={onSwitch}>Switch player</button>
-            <button onClick={() => show('opening')}>Story</button>
-            <button onClick={() => show('settings')}>Settings</button>
+            <button onClick={() => leaveMenu(() => show('bay'))}>
+              Bolt’s bay
+            </button>
+            <button onClick={() => leaveMenu(() => showBrain('map'))}>
+              Bolt’s brain
+            </button>
+            <button onClick={() => leaveMenu(onSwitch)}>Switch player</button>
+            <button onClick={() => leaveMenu(() => show('opening'))}>
+              Story
+            </button>
+            <button onClick={() => leaveMenu(() => show('settings'))}>
+              Settings
+            </button>
           </div>
         </header>
         <Building
@@ -531,11 +652,14 @@ export default function Region({
             ))}
             {level.starterSource && (
               <p className="bug-note">
-                This program has a bug. Can you fix it?
+                Glitch messed with my plan! Can you fix it?
               </p>
             )}
             <div className="region-actions">
-              <button className="go" onClick={() => show('player')}>
+              <button
+                className="go"
+                onClick={() => show(level.starterSource ? 'glitch' : 'player')}
+              >
                 Start
               </button>
               <button onClick={() => show('map')}>Map</button>

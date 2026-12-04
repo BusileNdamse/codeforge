@@ -1,3 +1,4 @@
+import { mapAction } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { awakeningLab, discoveries, hasDiscovery } from '@codeforge/content';
@@ -38,7 +39,7 @@ test('the cutaway exposes thirteen ordered keyboard stops, guards locked rooms a
     'repaired',
   );
   await expect(page.getByText('Lab power: 1 / 13')).toBeVisible();
-  await button(page, 'Bolt’s brain').click();
+  await mapAction(page, 'Bolt’s brain');
   await expect(page.getByText('Learning now · 1 / 13')).toBeVisible();
   await page.getByRole('button', { name: /Learning Learning Peaks/ }).click();
   await expect(page.getByText(/Phones that recognise faces/)).toBeVisible();
@@ -107,7 +108,7 @@ for (const [i, level] of awakeningLab.entries()) {
       ).toBeVisible({ timeout: 15000 });
       await expect(card).toHaveCount(0);
       await button(page, 'Map').click();
-      await button(page, 'Bolt’s bay').click();
+      await mapAction(page, 'Bolt’s bay');
       await button(page, 'Real robots').click();
       await button(page, discoveries[id][1]).click();
       await expect(card).toBeVisible();
@@ -115,7 +116,7 @@ for (const [i, level] of awakeningLab.entries()) {
         await expect(card).toContainText('Your plan had 17 instructions.');
       await button(page, 'Back to gallery').click();
       await button(page, 'Back to bay').click();
-      await button(page, 'Bolt’s brain').click();
+      await mapAction(page, 'Bolt’s brain');
       if (level.boss)
         await expect(page.getByText('Learned', { exact: true })).toBeVisible();
       if (id === 'lab-03') {
@@ -171,14 +172,14 @@ test('the soundtrack waits for a gesture, changes theme, ducks and remembers its
   expect((await status()).theme).toBeNull();
   await openMap(page, url);
   await expect.poll(async () => (await status()).theme).toBe('map');
-  await button(page, 'Settings').click();
+  await mapAction(page, 'Settings');
   const slider = page.getByLabel('Music', { exact: true });
   await expect(slider).toHaveValue('0.5');
   await slider.focus();
   await slider.press('ArrowRight');
   await button(page, 'Back to map').click();
   await openMap(page, url);
-  await button(page, 'Settings').click();
+  await mapAction(page, 'Settings');
   await expect(slider).toHaveValue('0.55');
   await button(page, 'Back to map').click();
   await brief(page, 0);

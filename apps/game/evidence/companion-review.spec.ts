@@ -1,3 +1,4 @@
+import { mapAction } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -22,14 +23,14 @@ for (const [device, width, height] of [
     await button(page, 'Create player').click();
     await button(page, 'Skip').click();
     await button(page, 'Map').click();
-    await button(page, 'Switch player').click();
+    await mapAction(page, 'Switch player');
     await button(page, 'New player').click();
     await button(page, 'Moon Otter').click();
     await page.getByRole('radio', { name: 'Purple' }).check();
     await button(page, 'Create player').click();
     await button(page, 'Skip').click();
     await button(page, 'Map').click();
-    await button(page, 'Switch player').click();
+    await mapAction(page, 'Switch player');
     await expect(button(page, 'Bright Fox')).toBeVisible();
     await expect(button(page, 'Moon Otter')).toBeVisible();
     await shot('profile-picker');
@@ -67,7 +68,7 @@ for (const [device, width, height] of [
       }
       await button(page, 'Map').click();
       if (i === 8) {
-        await button(page, 'Bolt’s bay').click();
+        await mapAction(page, 'Bolt’s bay');
         await expect(
           page.getByRole('img', { name: /Skill chart/ }),
         ).toBeVisible();
