@@ -15,6 +15,7 @@ export interface SavedLevel {
   bestStars: number;
   bestSize: number | null;
   solvedAt: number;
+  firstSize?: number | null;
   firstSolvedAt: number;
   hintsUsedOnBest: number | null;
 }
@@ -67,9 +68,21 @@ export async function openSaveDatabase(onUpdate: () => void) {
   const unavailable = new Promise<never>((_, reject) => {
     rejectBlocked = reject;
   });
-  const opening = openDB<Schema>('codeforge', 3, {
+  const opening = openDB<Schema>('codeforge', 4, {
     upgrade(db, oldVersion, _newVersion, tx) {
       for (const upgrade of upgrades.slice(oldVersion)) upgrade(db);
+      if (oldVersion > 0 && oldVersion < 4) {
+        const prefs = tx.objectStore('settings');
+        void tx
+          .objectStore('profiles')
+          .getAllKeys()
+          .then((ids) =>
+            Promise.all(
+              ids.map((id) => prefs.put(defaults.music, [id, 'music'])),
+            ),
+          )
+          .catch(() => tx.abort());
+      }
       if (oldVersion === 2) {
         const store = tx.objectStore('settings');
         const migrate = async () => {

@@ -93,6 +93,7 @@ function record(
         run.size === null
           ? (old?.bestSize ?? null)
           : Math.min(old?.bestSize ?? Infinity, run.size),
+      firstSize: old ? (old.firstSize ?? old.bestSize) : run.size,
       firstSolvedAt: old?.firstSolvedAt ?? at,
       solvedAt: at,
       hintsUsedOnBest: old?.hintsUsedOnBest ?? run.hintsUsed,
@@ -233,15 +234,24 @@ export class Saves {
   }
   private async readSettings(id: string): Promise<Settings> {
     const store = this.db!.transaction('settings').store;
-    const [seen, muted, effects, voice] = await Promise.all(
-      (['openingVersion', 'muted', 'effects', 'voice'] as const).map((k) =>
-        store.get([id, k]),
-      ),
+    const [seen, muted, effects, voice, music, code] = await Promise.all(
+      (
+        [
+          'openingVersion',
+          'muted',
+          'effects',
+          'voice',
+          'music',
+          'codeVisible',
+        ] as const
+      ).map((k) => store.get([id, k])),
     );
     return {
       openingVersion: typeof seen === 'number' ? seen : 0,
       muted: typeof muted === 'boolean' ? muted : defaults.muted,
       effects: typeof effects === 'number' ? effects : defaults.effects,
+      music: typeof music === 'number' ? music : defaults.music,
+      codeVisible: code === true,
       voice: typeof voice === 'number' ? voice : defaults.voice,
     };
   }

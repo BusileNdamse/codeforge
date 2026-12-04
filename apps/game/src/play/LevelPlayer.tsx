@@ -73,6 +73,9 @@ interface PlayerProps {
   picker?: ReactNode;
   muted?: boolean;
   onMute?: () => void;
+  codeAvailable?: boolean;
+  codeVisible?: boolean;
+  toggleCode?: () => void;
   mission?: LevelDefinition;
   look?: import('@codeforge/content').Look;
   onAttempt?: (
@@ -82,6 +85,7 @@ interface PlayerProps {
     size: number,
     usedHints: boolean,
     paid: import('@codeforge/content').Rewards,
+    source: string,
   ) => void;
 }
 function RunFinished({ onFinish }: { onFinish: () => void }) {
@@ -98,6 +102,9 @@ export function LevelPlayer({
   muted,
   onMute,
   onSolved,
+  codeAvailable,
+  codeVisible,
+  toggleCode,
   onAttempt,
   look,
 }: PlayerProps) {
@@ -111,6 +118,7 @@ export function LevelPlayer({
   const receipt = useRef<{
     paid: Promise<import('@codeforge/content').Rewards | null>;
     hints: number;
+    source: string;
   } | null>(null);
   useEffect(
     () => () => {
@@ -253,6 +261,7 @@ export function LevelPlayer({
         };
         receipt.current = {
           hints,
+          source,
           paid: Promise.resolve()
             .then(() => onAttempt(submission))
             .catch((error: unknown) => {
@@ -331,7 +340,7 @@ export function LevelPlayer({
       const size = timeline.outcome.size;
       void attempt.paid.then((paid) => {
         if (paid && receipt.current === attempt)
-          onSolved?.(size, attempt.hints > 0, paid);
+          onSolved?.(size, attempt.hints > 0, paid, attempt.source);
       });
     } else countFailure((n) => n + 1);
   }, [mission, timeline, onSolved]);
@@ -451,6 +460,15 @@ export function LevelPlayer({
           <h1 className="mission-name" ref={heading} tabIndex={-1}>
             {level.name}
           </h1>
+          {codeAvailable && (
+            <button
+              className="mission-code"
+              aria-pressed={!!codeVisible}
+              onClick={toggleCode}
+            >
+              Code
+            </button>
+          )}
           <SoundChip />
           <button onClick={onMute} aria-pressed={muted}>
             {muted ? 'Unmute' : 'Mute'}
@@ -570,6 +588,18 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
+              planAction={
+                codeAvailable && (
+                  <button
+                    className="wide-code"
+                    aria-pressed={!!codeVisible}
+                    onClick={toggleCode}
+                  >
+                    Code
+                  </button>
+                )
+              }
+              python={codeAvailable && codeVisible ? compiled : undefined}
               mission={mission}
               previewTurn={previewTurn}
               guidePalette={mission?.order === 3 && !editor.h.doc.blocks.length}

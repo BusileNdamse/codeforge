@@ -7,13 +7,14 @@ import {
   solve,
   button,
   reachBriefing,
+  discoveriesBeforeReward,
 } from './region-support';
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test('three missions earn stars and unlock the next tile; locked stops cannot open', async ({
   page,
 }) => {
   await openMap(page);
-  const rectangles = await page.locator('.tile').evaluateAll((tiles) =>
+  const rectangles = await page.locator('.room-door').evaluateAll((tiles) =>
     tiles.map((tile) => {
       const rect = tile.getBoundingClientRect();
       return {
@@ -27,12 +28,18 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
   for (const [i, tile] of rectangles.entries()) {
     expect(tile.left).toBeGreaterThanOrEqual(0);
     expect(tile.right).toBeLessThanOrEqual(390);
-    if (i) expect(tile.top).toBeGreaterThan(rectangles[i - 1]!.bottom);
+    if (i && tile.top === rectangles[i - 1]!.top)
+      expect(tile.left).toBeGreaterThan(rectangles[i - 1]!.right);
+    else if (i) expect(tile.top).toBeGreaterThan(rectangles[i - 1]!.bottom);
   }
   const locked = page.locator('[data-level=lab-02]');
   await expect(locked).toContainText('Locked');
-  await expect(locked.getByRole('button')).toHaveCount(0);
-  await locked.tap();
+  await expect(locked.getByRole('button')).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await locked.getByRole('button').focus();
+  await page.keyboard.press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();
@@ -47,14 +54,15 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
       await button(page, (i < 2 ? '' : 'Add ') + cmd).tap();
     if (i === 2) await button(page, 'GO').tap();
     await page.locator('.repair-skip').tap();
+    await discoveriesBeforeReward(page);
     await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
     await button(page, 'Map').tap();
     await expect(
-      page.locator('.lab-path li').nth(i).getByRole('img'),
+      page.locator('.floor-grid li').nth(i).getByRole('img'),
     ).toHaveAccessibleName('3 of 3 stars');
     await expect(
       page
-        .locator('.lab-path li')
+        .locator('.floor-grid li')
         .nth(i + 1)
         .getByRole('button'),
     ).toBeEnabled();
@@ -117,6 +125,7 @@ test('hints highlight an incomplete run, copy ghost blocks and cost the independ
   await button(page, 'Add move').click();
   await button(page, 'Add wave').click();
   await button(page, 'GO').click();
+  await discoveriesBeforeReward(page);
   await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
   await expect(page.getByText('Not earned — No hints')).toBeVisible();
 });
@@ -140,6 +149,7 @@ test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   await button(page, 'Select move').first().click();
   await button(page, 'Add turn left').click();
   await button(page, 'GO').click();
+  await discoveriesBeforeReward(page);
   await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
 });
 test('map, briefing, player, hints and results pass axe', async ({ page }) => {

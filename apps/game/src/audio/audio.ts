@@ -1,5 +1,39 @@
 import { synth, type Sound } from './synth';
-import type { Mood } from '@codeforge/content';
+import { defaults } from '../save/settings';
+import type { Theme, Mood } from '@codeforge/content';
+let wanted: Theme | null = null,
+  awake = false,
+  prefs = defaults;
+let music: ReturnType<typeof import('./music').createMusic> | undefined;
+let loading = false;
+function syncMusic() {
+  const bus = synth.musicBus();
+  const theme = prefs.muted || prefs.music === 0 ? null : wanted;
+  if (music) {
+    music.change(theme, prefs.muted ? 0 : prefs.music, awake);
+    return;
+  }
+  if (!bus || !theme || loading) return;
+  loading = true;
+  void import('./music')
+    .then(({ createMusic }) => {
+      music = createMusic(bus.ctx, bus.input);
+      syncMusic();
+    })
+    .finally(() => {
+      loading = false;
+    });
+}
+export function soundtrack(theme: Theme | null, woken = false) {
+  wanted = theme;
+  awake = woken;
+  syncMusic();
+}
+export const musicStatus = () =>
+  music?.status() ?? { theme: null, step: 0, ducked: false, gain: 1 };
+export function duckMusic(seconds: number) {
+  music?.duck(seconds);
+}
 let blocked = false;
 const listeners = new Set<() => void>();
 export const audioBlocked = () => blocked;
@@ -18,7 +52,10 @@ function check() {
 }
 export function bindAudio() {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const unlisten = synth.onRunning(check);
+  const unlisten = synth.onRunning(() => {
+    check();
+    syncMusic();
+  });
   function unlock() {
     synth.unlock();
     if (synth.running()) check();
@@ -44,12 +81,15 @@ export function bindAudio() {
   };
 }
 export function configureAudio(value: Parameters<typeof synth.configure>[0]) {
+  prefs = value;
   synth.configure(value);
+  syncMusic();
 }
 export function sound(name: Sound, scale = 1) {
   synth.play(name, scale);
 }
 export function speak(line: string, mood: Mood) {
+  if (prefs.voice > 0 && !prefs.muted) duckMusic(0.65);
   synth.speak(line, mood);
 }
 export function testSound() {

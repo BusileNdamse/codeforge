@@ -599,3 +599,47 @@
 .point-hand {
   vertical-align: middle;
 }
+
+.mission-player .wide-code {
+  display: none;
+}
+@media (min-width: 761px) {
+  .mission-player .wide-code {
+    display: inline-flex;
+  }
+  .mission-player .mission-code {
+    display: none;
+  }
+}
+
+.workshop .block-row .python-line {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: flex-start;
+  background: #fff5db;
+  color: #21434a;
+  border-left: 1px solid #708f86;
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.python-line code {
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.python-line small {
+  font-size: 10px;
+}
+.workshop .block-node.executing .python-line,
+.workshop .python-line[aria-pressed='true'] {
+  background: #214e50;
+  color: #fff3d9;
+}
+.python-caption {
+  font-weight: bold;
+  font-size: 13px;
+  color: #245458;
+}

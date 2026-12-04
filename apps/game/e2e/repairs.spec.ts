@@ -7,6 +7,7 @@ import {
   start,
   button,
   executeSolution,
+  discoveriesBeforeReward,
   openMap,
 } from './region-support';
 
@@ -83,6 +84,7 @@ test('a populated version-two profile receives the new story once and keeps its 
   await button(page, 'Skip').click();
   await button(page, 'Map').click();
   await button(page, 'Settings').click();
+  await expect(page.getByLabel('Music', { exact: true })).toHaveValue('0.5');
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.8');
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.35');
   await expect(button(page, 'Unmute')).toBeVisible();
@@ -156,6 +158,7 @@ for (const index of [1, 6, 9, 12]) {
         { timeout: 12000 },
       );
       if (index === 6) await page.locator('.repair-skip').click();
+      await discoveriesBeforeReward(page);
       await expect(page.getByRole('dialog')).toBeVisible();
       await expect(world).toHaveAttribute('data-light', 'lit');
       await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');

@@ -111,9 +111,13 @@ function Skills({ values }: { values: ReturnType<typeof skills> }) {
 export function Bay({
   store,
   onBack,
+  brain,
+  gallery,
 }: {
   store: IndexedDbProgressStore;
   onBack: () => void;
+  brain: () => void;
+  gallery: () => void;
 }) {
   const best = useSyncExternalStore(store.subscribe, store.get),
     { wallet, companion } = store.data;
@@ -165,6 +169,12 @@ export function Bay({
         <button onClick={() => (shopping ? shopOpen(false) : onBack())}>
           {shopping ? 'Back to bay' : 'Map'}
         </button>
+        {!shopping && (
+          <>
+            <button onClick={brain}>Bolt’s brain</button>
+            <button onClick={gallery}>Real robots</button>
+          </>
+        )}
       </header>
       <div className={shopping ? 'bay-grid' : 'bay-grid with-skills'}>
         <section

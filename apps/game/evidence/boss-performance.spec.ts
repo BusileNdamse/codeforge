@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { seedLab } from '../e2e/save-support';
-import { brief, start, executeSolution } from '../e2e/region-support';
+import {
+  brief,
+  start,
+  executeSolution,
+  discoveriesBeforeReward,
+} from '../e2e/region-support';
 test('boss room and generator repair stay inside the draw budget at 6× CPU', async ({
   page,
   context,
@@ -13,6 +18,7 @@ test('boss room and generator repair stay inside the draw budget at 6× CPU', as
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
   await page.evaluate(() => performance.clearMeasures());
   await executeSolution(page, 12);
+  await discoveriesBeforeReward(page);
   await expect(page.getByRole('dialog')).toBeVisible({ timeout: 20000 });
   const samples = await page.evaluate(() =>
     Object.fromEntries(
