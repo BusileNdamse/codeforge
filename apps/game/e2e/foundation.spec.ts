@@ -15,6 +15,11 @@ test('Play and Back navigate between accessible screens', async ({ page }) => {
   await expect(heading).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /^Continue:/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(heading).toHaveText('CodeForge');

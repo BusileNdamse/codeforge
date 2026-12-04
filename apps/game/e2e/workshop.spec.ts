@@ -118,6 +118,11 @@ test('keyboard alone opens the Workshop, runs, pauses, steps and resets', async 
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /^Continue:/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(

@@ -1,3 +1,4 @@
+import { mapAction } from '../e2e/region-support';
 import { discoveriesBeforeReward } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -108,7 +109,7 @@ for (const [device, width, height] of [
           path: join(dir, device + '-wall-reaction.png'),
         });
         await button(later, 'Map').click();
-        await button(later, 'Settings').click();
+        await mapAction(later, 'Settings');
         await expect(
           later.getByRole('heading', { name: 'Settings' }),
         ).toBeVisible();

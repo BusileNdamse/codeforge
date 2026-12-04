@@ -1,0 +1,168 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { readFile } from 'node:fs/promises';
+import { awakeningLab } from '@codeforge/content';
+import {
+  button,
+  mapAction,
+  openMap,
+  brief,
+  start,
+  executeSolution,
+  discoveriesBeforeReward,
+} from './region-support';
+import { seedLab } from './save-support';
+import { teach, train, quiz } from './payoff-support';
+const audit = async (page: Page) =>
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+test('phone Continue and Menu lead to the next machine and earned-only field notes', async ({
+  page,
+}) => {
+  await openMap(page);
+  const next = page.getByRole('button', { name: /^Continue: Wake light/ });
+  await expect(next).toBeVisible();
+  await expect(button(page, 'Settings')).toBeHidden();
+  await button(page, 'Menu').click();
+  await expect(button(page, 'Story')).toBeVisible();
+  await button(page, 'Bolt’s brain').click();
+  await button(page, 'What you can do now').click();
+  await expect(page.locator('.proof-list li')).toHaveCount(5);
+  await expect(page.locator('.proof-list b')).toHaveCount(5);
+  await audit(page);
+  await button(page, 'Back to brain').click();
+  await button(page, 'Back').click();
+  await next.click();
+  await expect(button(page, 'wave')).toBeVisible();
+});
+test('Predict grades the final tile on incomplete plans and pays once across replays', async ({
+  page,
+}) => {
+  await seedLab(page, ['lab-04']);
+  await brief(page, 3);
+  await start(page);
+  await expect(page.getByText(/Want to guess where/)).toBeVisible();
+  await button(page, 'Predict').click();
+  await button(page, 'Add move').click();
+  await button(page, 'GO').click();
+  await expect(page.getByText('Where will I stop? Tap a tile!')).toBeVisible();
+  await audit(page);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByText('You read my plan like a computer!'),
+  ).toBeVisible();
+  await expect(page.locator('.predicted-tile')).toHaveAttribute(
+    'aria-label',
+    'Prediction: column 2, row 1',
+  );
+  for (const [tile, answer] of [
+    ['Column 1, row 1', 'Let’s see where I really went!'],
+    ['Column 2, row 1', 'You read my plan like a computer!'],
+  ] as const) {
+    await button(page, 'GO').click();
+    await button(page, tile).click();
+    await expect(page.getByText(answer)).toBeVisible();
+  }
+  await button(page, 'Map').click();
+  await mapAction(page, 'Bolt’s bay');
+  await expect(page.locator('.wallet')).toContainText('12 crystals');
+  await button(page, 'Bolt’s brain').click();
+  await button(page, 'What you can do now').click();
+  await expect(page.locator('.proof-list')).toContainText(
+    '1 correct prediction.',
+  );
+  await openMap(page);
+  await brief(page, 3);
+  await expect(button(page, 'Predict')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Want to guess where/)).toHaveCount(0);
+});
+for (const i of [5, 8, 11])
+  test(
+    'Glitch edits ' + awakeningLab[i]!.id + ' and goes into a jar',
+    async ({ page }) => {
+      const level = awakeningLab[i]!;
+      await seedLab(page, [level.id]);
+      await brief(page, i);
+      await button(page, 'Start').click();
+      await expect(page.locator('.glitch-plan li')).toHaveText(
+        level.referenceSolution.split('\n'),
+      );
+      await expect(page.locator('[data-glitch=changed] li')).toHaveText(
+        level.starterSource!.split('\n'),
+      );
+      if (i === 5) await audit(page);
+      await expect(page.locator('.hiding-glitch')).toBeAttached();
+      await executeSolution(page, i);
+      await expect(page.getByText('Bug caught!', { exact: true })).toBeVisible({
+        timeout: 13000,
+      });
+      await discoveriesBeforeReward(page);
+      await button(page, 'Map').click();
+      await mapAction(page, 'Bolt’s bay');
+      await expect(
+        page.getByRole('img', { name: 'Caught Glitch in ' + level.id }),
+      ).toBeAttached();
+    },
+  );
+test('the boss teaches from actual labels and exports the child’s winning plan and certificate', async ({
+  page,
+}) => {
+  test.setTimeout(100000);
+  await seedLab(page);
+  await brief(page, 12);
+  await start(page);
+  await executeSolution(page, 12, 'wave()\n');
+  await button(page, 'Collect card').click({ timeout: 20000 });
+  await expect(page.locator('[data-ending="0"]')).toBeVisible();
+  await audit(page);
+  await button(page, 'Next moment').click();
+  await expect(page.locator('[data-ending="1"]')).toContainText(
+    'Nobody told me!',
+  );
+  await button(page, 'Next moment').click();
+  await expect(page.locator('[data-lesson=intro] h1')).toBeVisible();
+  await audit(page);
+  await teach(page);
+  await expect(page.locator('[data-ending="3"]')).toBeVisible();
+  await button(page, 'Next moment').click();
+  await expect(page.locator('[data-ending="4"]')).toContainText('Loop Canyon');
+  await button(page, 'Continue').click();
+  await expect(page.locator('.proof-list')).toContainText('17 instructions');
+  await expect(page.locator('.proof-list')).toContainText('7 examples');
+  await audit(page);
+  const file = page.waitForEvent('download');
+  await button(page, 'Take your code home').click();
+  const download = await file;
+  expect(download.suggestedFilename()).toBe('bolt_lab.py');
+  expect(await readFile(await download.path(), 'utf8')).toContain(
+    '# Your program\nwave()\n' + awakeningLab[12]!.referenceSolution,
+  );
+  await button(page, 'Certificate').click();
+  await expect(button(page, 'Save image')).toBeEnabled();
+  await audit(page);
+  const png = page.waitForEvent('download');
+  await button(page, 'Save image').click();
+  const image = await png;
+  expect((await readFile(await image.path())).subarray(1, 4).toString()).toBe(
+    'PNG',
+  );
+  await button(page, 'Back to skills').click();
+  await button(page, 'Continue to reward').click();
+  await button(page, 'Map').click();
+  await mapAction(page, 'Bolt’s bay');
+  await button(page, 'Real robots').click();
+  await button(page, 'Face recognition').click();
+  await expect(page.locator('[data-card=faces]')).toContainText(
+    'More varied examples',
+  );
+  await openMap(page);
+  await mapAction(page, 'Bolt’s brain');
+  await expect(page.getByText('First spark')).toBeVisible();
+  await button(page, 'Teach Bolt again').click();
+  await button(page, 'Start teaching').click();
+  await train(page, true);
+  await quiz(page, false, true);
+  await expect(page.getByText(/only as good as my examples/)).toBeVisible();
+  await button(page, 'Teach again').click();
+  await train(page);
+});

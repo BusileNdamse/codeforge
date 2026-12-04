@@ -1,3 +1,4 @@
+import { mapAction } from '../e2e/region-support';
 import { board, contactSheet, type Pair } from './room-sheet';
 import { discoveriesBeforeReward } from '../e2e/region-support';
 import { test, expect, type Page } from '@playwright/test';
@@ -116,7 +117,7 @@ for (const device of ['phone', 'desktop'] as const) {
       await mkdir(dir, { recursive: true });
       await page.setViewportSize(sizeOf[device]);
       await openMap(page);
-      await button(page, 'Settings').click();
+      await mapAction(page, 'Settings');
       await page.screenshot({ path: join(dir, device + '-settings.png') });
       await button(page, 'Back to map').click();
       const shot = (name: string) =>

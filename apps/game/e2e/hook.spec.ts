@@ -1,3 +1,4 @@
+import { mapAction } from './region-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { firstOpening, nextScene, greetings } from './hook-support';
@@ -67,7 +68,7 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
     'turn_right',
   );
   await button(page, 'Map').click();
-  await button(page, 'Bolt’s bay').click();
+  await mapAction(page, 'Bolt’s bay');
   await expect(page.getByRole('heading', { name: 'Program' })).toBeVisible();
   await expect(
     page.getByText('A list of instructions is called a program.'),
@@ -79,7 +80,7 @@ test('Skip works in every scene and settings replay and volumes survive reload',
   await firstOpening(page);
   for (let s = 0; s < 4; s++) {
     if (s) {
-      await button(page, 'Settings').click();
+      await mapAction(page, 'Settings');
       await button(page, 'Replay opening').click();
       for (let i = 0; i < s; i++) await nextScene(page, i);
     }
@@ -87,7 +88,7 @@ test('Skip works in every scene and settings replay and volumes survive reload',
     await expect(button(page, 'wave')).toBeVisible();
     await button(page, 'Map').click();
   }
-  await button(page, 'Settings').click();
+  await mapAction(page, 'Settings');
   await button(page, 'Mute').click();
   await page.getByLabel('Sound effects').fill('.25');
   await page.getByLabel('Bolt’s voice').fill('.75');
@@ -98,7 +99,7 @@ test('Skip works in every scene and settings replay and volumes survive reload',
   await expect(
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();
-  await button(page, 'Settings').click();
+  await mapAction(page, 'Settings');
   await expect(button(page, 'Unmute')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.25');
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.75');

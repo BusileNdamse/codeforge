@@ -133,7 +133,7 @@ test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   test.setTimeout(60000);
   await reachBriefing(page, 5);
   await expect(
-    page.getByText('This program has a bug. Can you fix it?'),
+    page.getByText('Glitch messed with my plan! Can you fix it?'),
   ).toBeVisible();
   await start(page);
   await expect(page.locator('[data-row]')).toHaveCount(4);

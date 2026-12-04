@@ -1,3 +1,4 @@
+import { mapAction } from './region-support';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { awakeningLab } from '@codeforge/content';
@@ -79,11 +80,11 @@ test('a populated version-two profile receives the new story once and keeps its 
   await button(page, 'Map').click();
   await openMap(page);
   await expect(page.getByText('1 of 13 missions solved')).toBeVisible();
-  await button(page, 'Story').click();
+  await mapAction(page, 'Story');
   await expect(button(page, 'Skip')).toBeVisible();
   await button(page, 'Skip').click();
   await button(page, 'Map').click();
-  await button(page, 'Settings').click();
+  await mapAction(page, 'Settings');
   await expect(page.getByLabel('Music', { exact: true })).toHaveValue('0.5');
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.8');
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.35');
@@ -198,7 +199,7 @@ test('a blocked audio device shows a recovery chip after the first gesture', asy
   await openMap(page);
   await expect(button(page, 'Tap to turn on sound')).toBeVisible();
   await button(page, 'Tap to turn on sound').click();
-  await button(page, 'Settings').click();
+  await mapAction(page, 'Settings');
   await expect(
     page.getByText("No sound? Check your phone's volume and silent mode."),
   ).toBeVisible();

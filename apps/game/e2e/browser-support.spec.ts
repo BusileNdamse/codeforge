@@ -1,3 +1,4 @@
+import { mapAction } from './region-support';
 import { expect, test } from '@playwright/test';
 import { brief, button, openMap, solve, start } from './region-support';
 
@@ -38,7 +39,7 @@ for (const server of ['dev', 'production'] as const) {
       await solve(page, 0);
       await openMap(page, origin);
       await expect(page.getByText('1 of 13 missions solved')).toBeVisible();
-      await button(page, 'Bolt’s bay').click();
+      await mapAction(page, 'Bolt’s bay');
       await expect(page.locator('.wallet')).toHaveText(
         '25 credits · 1 crystal',
       );
@@ -71,7 +72,7 @@ test('memory saves, older media listeners and confirmation work without newer br
   await start(page);
   await solve(page, 0);
   await button(page, 'Map').click();
-  await button(page, 'Bolt’s bay').click();
+  await mapAction(page, 'Bolt’s bay');
   await button(page, 'Shop').click();
   const purchase = page.waitForEvent('dialog').then(async (dialog) => {
     expect(dialog.message()).toContain('Coral shell');
@@ -82,7 +83,7 @@ test('memory saves, older media listeners and confirmation work without newer br
   await expect(button(page, 'Equip')).toBeVisible();
   await button(page, 'Back to bay').click();
   await button(page, 'Map').click();
-  await button(page, 'Switch player').click();
+  await mapAction(page, 'Switch player');
   const deletion = page.waitForEvent('dialog').then(async (dialog) => {
     expect(dialog.message()).toContain('Bright Fox');
     await dialog.dismiss();

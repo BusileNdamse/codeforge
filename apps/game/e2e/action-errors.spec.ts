@@ -1,3 +1,4 @@
+import { mapAction } from './region-support';
 import { expect, test, type Page } from '@playwright/test';
 import { button, openMap, brief, start } from './region-support';
 
@@ -37,7 +38,7 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
         await failNextTransaction(page);
         await button(page, 'wave').click();
       } else {
-        await button(page, 'Switch player').click();
+        await mapAction(page, 'Switch player');
         await expect(button(page, 'Bright Fox')).toBeVisible();
         if (action === 'delete') {
           await button(page, 'Hold to delete Bright Fox').press('Enter');

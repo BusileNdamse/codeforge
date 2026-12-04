@@ -1,6 +1,7 @@
+import { mapAction } from './region-support';
 import { expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
-import { openMap, brief, start, solve, button } from './region-support';
+import { openMap, brief, start, solve } from './region-support';
 import type { Profile } from '../src/save/database';
 export async function clearFirst(page: Page) {
   await openMap(page);
@@ -70,5 +71,5 @@ export async function seedLab(page: Page, omit: readonly string[] = []) {
   ).toBeVisible();
 }
 export async function bay(page: Page) {
-  await button(page, 'Bolt’s bay').click();
+  await mapAction(page, 'Bolt’s bay');
 }
