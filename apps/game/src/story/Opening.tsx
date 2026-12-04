@@ -41,7 +41,7 @@ export default function Opening({
       wake(true);
       sound('boot');
       speak(prompts.yawn, 'sleepy');
-    } else if (scene === 3 && line < 3) say(line + 1);
+    } else if (scene === 3 && line < openingLines.length - 1) say(line + 1);
     else if (scene === 3) done();
   }
   useEffect(() => {
@@ -56,7 +56,7 @@ export default function Opening({
           ? 10200
           : scene === 2 && awake
             ? 1500
-            : scene === 3 && line < 3
+            : scene === 3 && line < openingLines.length - 1
               ? 4800
               : 0;
     if (!delay) return;
@@ -122,7 +122,9 @@ export default function Opening({
           </div>
           {scene !== 2 && (
             <button ref={next} className="story-go" onClick={advance}>
-              {scene === 3 && line === 3 ? 'Yes!' : 'Continue'}{' '}
+              {scene === 3 && line === openingLines.length - 1
+                ? 'Yes!'
+                : 'Continue'}{' '}
               <span aria-hidden="true">→</span>
             </button>
           )}

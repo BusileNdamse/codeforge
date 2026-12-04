@@ -180,7 +180,7 @@ export class Saves {
       throw Error('This device already has four players.');
     await Promise.all([
       tx.objectStore('profiles').add(profile),
-      tx.objectStore('settings').add(false, [profile.id, 'seenOpening']),
+      tx.objectStore('settings').add(0, [profile.id, 'openingVersion']),
       tx.objectStore('wallet').add({ ...data.wallet, profileId: profile.id }),
       tx
         .objectStore('companion')
@@ -228,18 +228,18 @@ export class Saves {
     return new IndexedDbProgressStore(
       this,
       await this.load(id),
-      settings ?? { ...defaults, seenOpening: true },
+      settings ?? { ...defaults, openingVersion: 0 },
     );
   }
   private async readSettings(id: string): Promise<Settings> {
     const store = this.db!.transaction('settings').store;
     const [seen, muted, effects, voice] = await Promise.all(
-      (['seenOpening', 'muted', 'effects', 'voice'] as const).map((k) =>
+      (['openingVersion', 'muted', 'effects', 'voice'] as const).map((k) =>
         store.get([id, k]),
       ),
     );
     return {
-      seenOpening: typeof seen === 'boolean' ? seen : true,
+      openingVersion: typeof seen === 'number' ? seen : 0,
       muted: typeof muted === 'boolean' ? muted : defaults.muted,
       effects: typeof effects === 'number' ? effects : defaults.effects,
       voice: typeof voice === 'number' ? voice : defaults.voice,

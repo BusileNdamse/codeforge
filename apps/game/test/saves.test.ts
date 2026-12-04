@@ -14,7 +14,7 @@ const run = {
 } as const;
 it('migrates an empty database and commits concurrent clears only once', async () => {
   const saves = await openSaves(() => {});
-  expect(saves.db?.version).toBe(2);
+  expect(saves.db?.version).toBe(3);
   expect(Array.from(saves.db!.objectStoreNames)).toEqual([
     'attempts',
     'companion',
@@ -168,14 +168,14 @@ it('upgrades a populated v1 profile without losing its stars, wallet or robot', 
   expect(p.get()['lab-01']).toBe(3);
   expect(p.data.wallet.credits).toBe(25);
   expect(p.data.companion.owned).toEqual(['coral']);
-  expect(p.settings.seenOpening).toBe(true);
+  expect(p.settings.openingVersion).toBe(0);
   await p.configure({ voice: 0.2, muted: true });
   s.db!.close();
   const reopened = await openSaves(() => {});
   expect((await reopened.select(id)).settings).toMatchObject({
     voice: 0.2,
     muted: true,
-    seenOpening: true,
+    openingVersion: 0,
   });
   reopened.db!.close();
 });
