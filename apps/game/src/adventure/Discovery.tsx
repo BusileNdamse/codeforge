@@ -49,6 +49,43 @@ function Illustration({ kind }: { kind: string }) {
               </g>
             ))}
           </g>
+        ) : kind === 'faces' ? (
+          <g>
+            <rect
+              x="94"
+              y="11"
+              rx="8"
+              width="132"
+              height="122"
+              fill="#243f51"
+            />
+            <rect x="102" y="22" width="116" height="95" fill="#8cc3b7" />
+            {[137, 185].map((x) => (
+              <g key={x}>
+                <circle
+                  cx={x}
+                  cy="69"
+                  r="19"
+                  fill={x === 137 ? '#e5ab76' : '#c68e69'}
+                />
+                <path
+                  d={'M' + (x - 8) + ' 73q8 9 16 0m-14-12h3m8 0h3'}
+                  fill="none"
+                  strokeWidth="2"
+                />
+                <path
+                  d={
+                    'M' +
+                    (x - 22) +
+                    ' 56v-10h10m23 0h10v10m0 27v10h-10m-23 0h-10v-10'
+                  }
+                  fill="none"
+                  stroke="#316960"
+                  strokeWidth="2"
+                />
+              </g>
+            ))}
+          </g>
         ) : kind === 'moth' ? (
           <g>
             <rect x="73" y="27" width="175" height="87" rx="6" fill="#d8c598" />
@@ -126,12 +163,15 @@ export default function Discovery({
   next,
   back,
 }: {
-  id: DiscoveryKey;
+  id: DiscoveryKey | 'faces';
   count: number | null;
   next?: () => void;
   back?: () => void;
 }) {
-  const [kind, title, key] = discoveries[id];
+  const [kind, title, key] =
+    id === 'faces'
+      ? (['faces', 'Face recognition', 'robots.faces'] as const)
+      : discoveries[id];
   const copy = discoveryMessages[key];
   return (
     <main className="adventure-page discovery" data-card={id}>

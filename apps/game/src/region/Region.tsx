@@ -304,37 +304,7 @@ export default function Region({
       />
     );
   if (screen === 'phone-card')
-    return (
-      <main className="adventure-page discovery" data-card="faces">
-        <article>
-          <p>Real robots do this</p>
-          <h1>Face recognition</h1>
-          <svg
-            viewBox="0 0 160 78"
-            role="img"
-            aria-label="A phone finds two faces"
-          >
-            <rect x="40" y="4" width="80" height="70" rx="10" fill="#314f5b" />
-            {[65, 96].map((x) => (
-              <g key={x}>
-                <circle cx={x} cy="37" r="13" fill="#ffcb79" />
-                <path
-                  d={'M' + (x - 6) + ' 40q6 7 12 0m-11-8h2m7 0h2'}
-                  fill="none"
-                  stroke="#284755"
-                  strokeWidth="2"
-                />
-              </g>
-            ))}
-          </svg>
-          <p>
-            Phones learn to recognise faces from lots of example photos. More
-            varied examples mean better guesses.
-          </p>
-          <button onClick={() => show('gallery')}>Back to gallery</button>
-        </article>
-      </main>
-    );
+    return <Discovery id="faces" count={null} back={() => show('gallery')} />;
   if (screen === 'brain')
     return (
       <Brain
