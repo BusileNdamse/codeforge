@@ -87,10 +87,11 @@ test('the browser plays a queued gesture sound after resume and expires older so
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
-    ctx.resume = async () => {
+    let resumed: Promise<void> | undefined;
+    ctx.resume = () => {
       calls++;
-      await held;
-      await resume();
+      resumed = held.then(resume);
+      return resumed;
     };
     ctx.createOscillator = () => {
       count++;
@@ -106,12 +107,7 @@ test('the browser plays a queued gesture sound after resume and expires older so
     synth.play('button');
     const before = count;
     release();
-    await held;
-    if (ctx.state !== 'running')
-      await new Promise<void>((resolve) =>
-        ctx.addEventListener('statechange', () => resolve(), { once: true }),
-      );
-    await Promise.resolve();
+    await resumed;
     const after = count;
     await ctx.close();
     return { before, after, calls };
