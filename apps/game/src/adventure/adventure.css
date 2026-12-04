@@ -1,0 +1,543 @@
+.map-page {
+  background: #e7efe9;
+  padding: 12px max(12px, calc((100vw - 1120px) / 2)) 18px;
+}
+.map-page .map-head {
+  align-items: center;
+  margin: 0 0 10px;
+}
+.map-page h1 {
+  font-size: clamp(28px, 3vw, 48px);
+  margin: 2px 0;
+}
+.map-page .station {
+  font-size: 12px;
+  margin: 0;
+}
+.map-page .region-actions {
+  justify-content: flex-end;
+  max-width: 60%;
+}
+.map-page .region-actions button {
+  min-height: 38px;
+  padding: 4px 11px;
+}
+.forge-island {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #507683;
+  padding: 26px 12% 42px;
+  color: #fff3ce;
+}
+.island-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.cutaway {
+  position: relative;
+  max-width: 900px;
+  margin: auto;
+  filter: drop-shadow(5px 8px 0 #21374466);
+  transform-origin: 50% 55%;
+}
+.lab-roof {
+  position: relative;
+  background: repeating-linear-gradient(
+    99deg,
+    #996650 0 13px,
+    #795245 14px 16px
+  );
+  height: 25px;
+  clip-path: polygon(5% 0, 94% 0, 100% 100%, 0 100%);
+  border-bottom: 6px solid #453c3b;
+}
+.floor-grid {
+  margin: 0 12px;
+  padding: 6px 8px 12px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  background: repeating-linear-gradient(0deg, #5e4b41 0 6px, #8c7761 6px 10px);
+  border: 4px solid #433c3d;
+  border-top: 0;
+}
+.floor-grid li {
+  min-width: 0;
+}
+.floor-grid .core-room {
+  grid-column: 1/-1;
+  width: 55%;
+  justify-self: center;
+}
+.floor-grid .room-door {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  grid-template-rows: 1fr auto auto;
+  align-content: end;
+  gap: 1px;
+  overflow: hidden;
+  border: 2px solid #1d3139;
+  border-radius: 3px;
+  padding: 0 0 4px;
+  background: #253943;
+  color: #f1eee1;
+  line-height: 1.1;
+}
+.room-door strong {
+  font-size: 15px;
+}
+.machine-window {
+  width: 100%;
+  height: clamp(32px, 6.4vh, 70px);
+  object-fit: cover;
+}
+.room-status {
+  font-size: 12px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.floor-grid [data-state='next'] .room-door {
+  background: #ffe5ad;
+  color: #342f24;
+  border-color: #ffb84c;
+  animation: beacon 2s ease-in-out infinite alternate;
+}
+.floor-grid [data-state='repaired'] .room-door {
+  background: #f8db9e;
+  color: #302c24;
+}
+.floor-grid [aria-disabled='true'] {
+  cursor: default;
+}
+.floor-grid button:focus-visible {
+  outline: 4px solid white;
+  outline-offset: 1px;
+}
+.just-lit {
+  animation: restore-room 1.45s both;
+}
+.forge-island.entering .cutaway {
+  animation: enter-lab 0.62s both;
+}
+.walk-bolt {
+  position: absolute;
+  left: var(--walk-x);
+  top: var(--walk-y);
+  width: 36px;
+  height: 36px;
+  animation: walk-to 0.48s both;
+  pointer-events: none;
+}
+.walk-bolt canvas {
+  width: 100%;
+  height: 100%;
+}
+.returning .cutaway {
+  animation: leave-lab 0.7s both;
+}
+@keyframes beacon {
+  to {
+    box-shadow: 0 0 10px 2px #ffce65;
+  }
+}
+@keyframes enter-lab {
+  65% {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.19);
+    opacity: 0.2;
+  }
+}
+@keyframes leave-lab {
+  from {
+    transform: scale(1.14);
+    opacity: 0.5;
+  }
+}
+@keyframes walk-to {
+  from {
+    transform: translate(var(--walk-dx), var(--walk-dy));
+  }
+  55% {
+    margin-top: -6px;
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+@keyframes restore-room {
+  0%,
+  30% {
+    filter: grayscale(1) brightness(0.36);
+  }
+  to {
+    filter: none;
+  }
+}
+@media (max-width: 640px) {
+  .map-page .map-head {
+    display: block;
+  }
+  .map-page .region-actions {
+    max-width: none;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  .map-page .region-actions button {
+    font-size: 14px;
+  }
+  .forge-island {
+    padding: 26px 4% 50px;
+  }
+  .floor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin: 0 5px;
+  }
+  .machine-window {
+    height: 49px;
+  }
+  .floor-grid li:nth-child(4n + 5) {
+    margin-top: 7px;
+  }
+  .floor-grid li:nth-child(4n + 6) {
+    margin-top: 7px;
+  }
+  .floor-grid .core-room {
+    width: 78%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floor-grid [data-state='next'] .room-door,
+  .walk-bolt {
+    animation: none;
+  }
+  .forge-island.entering .cutaway,
+  .returning .cutaway,
+  .just-lit {
+    animation: lab-fade 0.18s both;
+  }
+  @keyframes lab-fade {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+.adventure-page {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  padding: 20px;
+  background: linear-gradient(155deg, #193644, #3c6666 70%, #dfb583);
+  color: #213b40;
+}
+.adventure-page article {
+  background: #fff2d8;
+  width: min(94vw, 660px);
+  padding: clamp(16px, 4vw, 30px);
+  border-radius: 16px;
+  border: 3px solid #203b44;
+  box-shadow: 5px 7px #152d38;
+}
+.adventure-page h1,
+.adventure-page h2 {
+  line-height: 1.12;
+  margin: 0.5em 0;
+}
+.adventure-page h1 {
+  font-size: clamp(27px, 4vw, 46px);
+}
+.adventure-page p {
+  font-size: 18px;
+  line-height: 1.4;
+}
+.adventure-page button,
+.plan-lines button {
+  min-height: 40px;
+  border: 2px solid #315654;
+  border-radius: 8px;
+  background: #ffe1a4;
+  color: #193b43;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+.brain-intro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brain-intro canvas.bolt-portrait {
+  max-width: 60px;
+  max-height: 60px;
+}
+.circuits {
+  display: block;
+  width: 100%;
+  max-height: 160px;
+}
+.skills-route {
+  padding-left: 28px;
+}
+.skills-route li {
+  margin: 6px 0;
+}
+.skills-route button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  text-align: left;
+}
+.skills-route button span,
+.skills-route em {
+  font-size: 12px;
+}
+.skills-route em {
+  margin-left: auto;
+}
+.skills-route li p {
+  margin: 2px 0;
+  font-size: 14px;
+}
+.skills-route .example {
+  color: #17554e;
+}
+.discovery-art {
+  width: 100%;
+  max-height: 235px;
+}
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: bold;
+}
+.plan-lines {
+  padding: 8px;
+  overflow: auto;
+  max-height: 35vh;
+  background: #fff2d8;
+  color: #193b43;
+}
+.plan-lines h2 {
+  font-size: 16px;
+}
+.line-pair {
+  display: flex;
+  gap: 5px;
+  margin: 3px 0;
+}
+.line-pair button {
+  flex: 1;
+  text-align: left;
+  font-size: 14px;
+}
+.line-pair [aria-pressed='true'] {
+  background: #174f51;
+  color: white;
+}
+.line-pair small {
+  margin-right: 12px;
+}
+.ending-art {
+  position: relative;
+  animation: lab-fade 0.35s;
+}
+.ending .miniature {
+  padding: 10px 12% 22px;
+}
+.miniature .room-door strong,
+.miniature .room-status {
+  display: none;
+}
+.miniature .machine-window {
+  height: 22px;
+}
+.miniature .floor-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+.ending .floor-grid li {
+  animation: restore-room 1s both;
+  animation-delay: calc(var(--floor) * 0.36s);
+}
+.first-spark {
+  filter: hue-rotate(36deg);
+  animation: chest-pulse 1.45s infinite alternate;
+}
+.spark-node {
+  animation: chest-pulse 1s 1;
+}
+.canyon-window {
+  overflow: hidden;
+  position: relative;
+  height: 210px;
+  isolation: isolate;
+  border: 9px solid #34565d;
+  border-radius: 60px 60px 9px 9px;
+}
+.canyon-window svg {
+  animation: window-pan 3s both;
+}
+.ending-art .forge-island {
+  animation: leave-lab 2s both;
+}
+@keyframes window-pan {
+  from {
+    transform: scale(1.28) translateX(8%);
+  }
+}
+@keyframes chest-pulse {
+  to {
+    filter: drop-shadow(0 0 12px #efad34) hue-rotate(55deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ending-art *,
+  .ending-art .forge-island,
+  .ending .floor-grid li {
+    animation: none !important;
+  }
+  .ending-art {
+    animation: lab-fade 0.28s;
+  }
+}
+
+.walk-bolt .bolt-portrait {
+  width: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+}
+.first-spark {
+  position: relative;
+  max-width: 144px;
+  margin: auto;
+  animation: none;
+  filter: none;
+}
+.first-spark::after {
+  content: '';
+  position: absolute;
+  left: 49%;
+  top: 67%;
+  width: 10px;
+  height: 10px;
+  background: #fff391;
+  box-shadow: 0 0 14px 5px #ffce62;
+  border-radius: 50%;
+  animation: chest-light 1.3s infinite alternate;
+}
+.first-spark::before {
+  content: '';
+  position: absolute;
+  left: 32%;
+  right: 32%;
+  top: 43%;
+  height: 6%;
+  background: #c8a2ff;
+  mix-blend-mode: screen;
+  border-radius: 3px;
+  animation: chest-light 1.3s infinite alternate;
+}
+@keyframes chest-light {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.spark-node circle:first-child {
+  animation: learn-flash 1.5s 1;
+}
+.ending .circuits circle[pathLength] {
+  animation: fill-circuit 1.5s both;
+}
+@keyframes fill-circuit {
+  from {
+    stroke-dasharray: 0 13;
+  }
+}
+@keyframes learn-flash {
+  50% {
+    fill: #ffe594;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-spark::before,
+  .first-spark::after,
+  .spark-node circle,
+  .ending .circuits circle[pathLength] {
+    animation: none;
+  }
+}
+
+.region.map-page {
+  background-color: #f3ebd8;
+  padding: 12px max(12px, calc((100vw - 1160px) / 2)) 16px;
+}
+.region.map-page h1 {
+  font-size: clamp(32px, 3.8vw, 52px);
+  margin: 2px 0;
+}
+.forge-island {
+  padding: 18px 12% 64px;
+}
+.roofline {
+  width: 100%;
+  height: 46px;
+  display: block;
+}
+.floor-grid .machine-window {
+  object-fit: contain;
+  background: #293f4c;
+}
+.floor-grid [data-state='repaired'] .machine-window {
+  background: #b9b8a2;
+}
+.floor-grid {
+  border-left: 8px ridge #7c7162;
+  border-right: 8px ridge #7c7162;
+}
+.floor-grid .core-room {
+  width: 58%;
+}
+.forge-island > .island-sky {
+  object-fit: fill;
+}
+.walk-bolt {
+  z-index: 2;
+}
+.miniature .roofline {
+  height: 20px;
+}
+@media (max-width: 640px) {
+  .forge-island {
+    padding: 12px 2% 50px;
+  }
+  .roofline {
+    height: 34px;
+  }
+  .region.map-page {
+    padding: 10px;
+  }
+  .floor-grid .core-room {
+    width: 85%;
+  }
+}
