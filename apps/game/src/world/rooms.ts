@@ -42,17 +42,32 @@ export function drawRoomShell(
     top = -l.oy / l.tile,
     w = l.width / l.tile,
     h = l.height / l.tile;
-  c.fillStyle = ink;
+  const wash = c.createLinearGradient(0, top, 0, top + h);
+  wash.addColorStop(0, metal);
+  wash.addColorStop(0.64, ink);
+  wash.addColorStop(1, '#0b1d2a');
+  c.fillStyle = wash;
   c.fillRect(left, top, w, h);
+  // The far wall is one continuous structure, separate from the tiled play surface.
+  c.save();
+  c.globalAlpha = 0.38;
+  for (let x = Math.floor(left / 2) * 2; x < left + w; x += 2) {
+    stroke([x, top, x, top + h], trim, 0.12);
+    stroke([x, top + 0.1, x + 1.85, top + 0.84, x + 1.85, top + h], trim, 0.05);
+  }
+  stroke([left, top + 0.31, left + w, top + 0.31], steel, 0.07);
+  c.restore();
   // Riveted panels continue past the grid into the surrounding workshop.
   for (let y = Math.floor(top); y < top + h; y++)
     for (let x = Math.floor(left); x < left + w; x++) {
-      if (state.tiles[y]?.[x] && state.tiles[y]?.[x] !== '#') continue;
+      if (state.tiles[y]?.[x] !== '#') continue;
       box(x + 0.012, y + 0.013, 0.974, 0.973, 0.055, metal);
-      box(x + 0.06, y + 0.08, 0.88, 0.76, 0.055, trim);
-      box(x + 0.1, y + 0.12, 0.8, 0.65, 0.045, metal);
-      circle(x + 0.13, y + 0.16, 0.025, steel);
-      circle(x + 0.87, y + 0.75, 0.025, ink);
+      stroke([x + 0.04, y + 0.88, x + 0.95, y + 0.88], ink, 0.035);
+      circle(x + 0.1, y + 0.14, 0.021, trim);
+      if (x === room.mount[0] && y === room.mount[1]) continue;
+      if ((x + 2 * y) % 3 === 1) continue;
+      c.save();
+      c.globalAlpha = 0.58;
       const k = Math.abs(x + 3 * y) % room.props.length;
       switch (room.props[k]) {
         case 'cables':
@@ -156,6 +171,7 @@ export function drawRoomShell(
           box(x + 0.28, y + 0.26, 0.44, 0.14, 0.055, steel);
           break;
       }
+      c.restore();
     }
 }
 export function roomLight(
@@ -190,6 +206,7 @@ export function roomLight(
 export function drawSocket(c: CanvasRenderingContext2D, room: Room) {
   const { box, ring, stroke } = shapes(c),
     [x, y] = room.socket;
+  if (['lamp', 'pump', 'greenhouse', 'radio'].includes(room.machine)) return;
   c.save();
   c.translate(x + 0.5, y + 0.5);
   box(-0.41, -0.36, 0.82, 0.72, 0.12, ink);
@@ -262,6 +279,45 @@ export function drawMachine(
         );
       }
     });
+  }
+  if (room.machine === 'lamp' && live) {
+    const warm = c.createRadialGradient(
+      mx + 0.5,
+      my + 0.7,
+      0.1,
+      mx + 0.5,
+      my + 1.3,
+      2,
+    );
+    warm.addColorStop(0, 'rgba(255,204,102,.38)');
+    warm.addColorStop(1, 'rgba(255,194,92,0)');
+    c.save();
+    c.globalAlpha = light;
+    c.fillStyle = warm;
+    c.fillRect(mx - 1.5, my - 0.8, 4, 4.1);
+    c.restore();
+  }
+  if (room.machine === 'pump') {
+    const x = mx + 0.33,
+      y = my + 0.44;
+    stroke(
+      [x, y, x - 0.08, y, x - 0.08, y + 0.87, x - 1.48, y + 0.87],
+      ink,
+      0.17,
+    );
+    stroke(
+      [x, y, x - 0.08, y, x - 0.08, y + 0.87, x - 1.48, y + 0.87],
+      live ? '#358eb3' : steel,
+      0.096,
+    );
+    if (live)
+      for (let i = 0; i < 4; i++)
+        circle(
+          x - 0.1 - ((i * 0.31 + spin * 0.48) % 1.34),
+          y + 0.87,
+          0.033,
+          '#9aefff',
+        );
   }
   c.save();
   c.translate(mx + 0.5, my + 0.5);
@@ -412,7 +468,7 @@ export function drawMachine(
     case 'greenhouse':
       box(-0.48, 0.16, 0.96, 0.22, 0.05, '#b97251');
       for (let i = 0; i < 3; i++) {
-        const x = -0.3 + i * 0.3,
+        const x = -0.3 + i * 0.3 + (1 - progress) * 0.09,
           y = -0.07 - progress * (0.22 + (i % 2) * 0.1);
         stroke([x, 0.17, x, y], live ? '#4eb26d' : steel, 0.055);
         stroke(
@@ -424,7 +480,7 @@ export function drawMachine(
           circle(
             x + Math.cos(j * 1.257) * 0.075,
             y + Math.sin(j * 1.257) * 0.075,
-            0.057,
+            0.023 + 0.034 * progress,
             live ? accent : '#8c9c91',
           );
         circle(x, y, 0.041, live ? gold : off);
@@ -467,7 +523,7 @@ export function drawMachine(
       break;
     case 'crane': {
       const swing = progress * 0.43,
-        h = 0.21 + 0.28 * Math.sin(Math.PI * progress);
+        h = 0.21 + 0.66 * Math.sin(Math.PI * progress);
       box(-0.46, 0.34, 0.21, 0.1, 0.03, ink);
       stroke([-0.36, 0.33, -0.36, -0.29, 0.41, -0.29, -0.3, 0.01], gold, 0.065);
       stroke([0.1 + swing * 0.48, -0.26, 0.1 + swing * 0.48, h], steel, 0.034);
@@ -496,6 +552,11 @@ export function drawMachine(
     case 'doors':
       box(-0.46, -0.46, 0.92, 0.88, 0.045, ink);
       box(-0.38, -0.36, 0.76, 0.72, 0.02, live ? gold : off);
+      if (live) {
+        stroke([-0.3, 0.23, 0.28, 0.23, 0.28, 0.3], trim, 0.05);
+        circle(0.14, 0.04, 0.084, trim);
+        stroke([-0.22, 0.22, -0.22, 0.06, -0.15, -0.06], ink, 0.033);
+      }
       for (const side of [-1, 1]) {
         const width = 0.365 * (1 - 0.81 * progress);
         box(side < 0 ? -0.37 : 0.37 - width, -0.35, width, 0.68, 0.019, trim);

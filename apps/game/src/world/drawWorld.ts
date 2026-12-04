@@ -157,8 +157,15 @@ export function drawWorld(
       0.07,
     );
   }
+  const rise =
+    s.room?.machine === 'lift' && !s.reduced
+      ? 0.13 * Math.sin(Math.PI * (s.light ?? 0))
+      : 0;
   if (s.room) {
+    c.save();
+    c.translate(0, -rise);
     drawSocket(c, s.room);
+    c.restore();
     roomLight(c, l, s.bolt.x, s.bolt.y, s.light ?? 0);
     drawMachine(c, s.room, s.light ?? 0, s.repairTime ?? 0, s.reduced ?? false);
   }
@@ -224,7 +231,7 @@ export function drawWorld(
   const b = s.bolt,
     phase = s.motion ? Math.sin(Math.PI * s.progress) : 0;
   c.save();
-  c.translate(b.x + 0.5, b.y + 0.5);
+  c.translate(b.x + 0.5, b.y + 0.5 - rise);
   if (state.failure === 'bumped_wall')
     c.translate(phase * 0.075 * Math.sin(s.progress * Math.PI * 8), 0);
   c.save();
