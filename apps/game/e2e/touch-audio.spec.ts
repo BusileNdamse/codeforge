@@ -1,8 +1,17 @@
 import {test,expect} from '@playwright/test';
 import {button} from './region-support';
 test.use({hasTouch:true,isMobile:true,launchOptions:{args:['--autoplay-policy=user-gesture-required']}});
-test('the first finger tap unlocks sound and a block produces an audible signal',async({page})=>{
-  await page.addInitScript(()=>{
+for(const enforceRelease of [false,true])test('a finger tap renders block audio with '+(enforceRelease?'pending pre-activation resume':'native strict autoplay'),async({page})=>{
+  await page.addInitScript((strict)=>{
+    // Desktop Chromium may allow autoplay on loopback. Model Android's pending
+    // pre-activation resume, but measure the real AudioContext and rendered PCM.
+    if(strict){
+      const Native=window.AudioContext;
+      window.AudioContext=class extends Native{
+        constructor(){super();void this.suspend()}
+        override resume(){return navigator.userActivation.isActive?super.resume():new Promise<void>(()=>{})}
+      };
+    }
     const original=AudioContext.prototype.createWaveShaper;
     AudioContext.prototype.createWaveShaper=function(){
       const output=original.call(this), meter=this.createAnalyser();
@@ -13,7 +22,7 @@ test('the first finger tap unlocks sound and a block produces an audible signal'
       setInterval(()=>{meter.getFloatTimeDomainData(samples); for(const v of samples)peak=Math.max(peak,Math.abs(v));document.documentElement.dataset.soundPeak=String(peak);document.documentElement.dataset.soundState=this.state},10);
       return output;
     };
-  });
+  },enforceRelease);
   await page.goto('http://127.0.0.1:5179/');
   await button(page,'Play').tap();
   await expect(page.locator('html')).toHaveAttribute('data-sound-state','running',{timeout:2500});
