@@ -1,9 +1,12 @@
+import { bindAudio } from './audio/audio';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@codeforge/ui/tokens.css';
 import './style.css';
 import { App } from './App';
 import { consumeUpdateReturn, serviceWorkers } from './offline-update';
+const unbind = bindAudio();
+if (import.meta.hot) import.meta.hot.dispose(unbind);
 const resumeLevels = consumeUpdateReturn();
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing game mount point.');

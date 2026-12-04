@@ -1,109 +1,266 @@
 import type { Mood } from '@codeforge/content';
 import { defaults, type Settings } from '../save/settings';
-type Note = readonly [number, number, number, OscillatorType, number?];
-const notes = (
-  wave: OscillatorType,
-  duration: number,
-  ...pitch: number[]
-): Note[] => pitch.map((hz, i) => [hz, hz, duration, wave, i * duration * 0.9]);
+
+type Instrument = 'bell' | 'motor' | 'impact' | 'air' | 'voice';
+type Note = readonly [Instrument, number, number, number, number?];
+const chord = (...hz: number[]): Note[] =>
+  hz.map((f, i) => ['bell', f, f, 0.15, i * 0.12]);
 export const score = {
-  tap: [[430, 180, 0.065, 'sine']],
-  add: [[680, 340, 0.035, 'triangle']],
-  go: [[140, 760, 0.19, 'sawtooth']],
+  tap: [['bell', 820, 620, 0.12]],
+  add: [['bell', 960, 740, 0.115]],
+  go: [['air', 560, 2200, 0.23]],
   move: [
-    [120, 200, 0.16, 'triangle'],
-    [80, 45, 0.055, 'sine', 0.14],
+    ['motor', 520, 620, 0.13],
+    ['impact', 430, 335, 0.09, 0.12],
   ],
-  turn: [[410, 180, 0.16, 'triangle']],
-  battery: notes('sine', 0.08, 660, 880, 1320),
-  lift: [[120, 350, 0.12, 'square']],
-  drop: [[150, 48, 0.12, 'sine']],
-  wave: notes('sine', 0.08, 560, 760),
+  turn: [['motor', 810, 540, 0.18]],
+  battery: chord(760, 1020, 1520),
+  lift: [['impact', 370, 500, 0.13]],
+  drop: [['impact', 475, 315, 0.14]],
+  wave: chord(850, 1150),
   wall: [
-    [92, 45, 0.07, 'square'],
-    [370, 110, 0.22, 'triangle', 0.06],
+    ['impact', 480, 345, 0.1],
+    ['motor', 730, 410, 0.2, 0.08],
   ],
-  hole: [[910, 70, 0.4, 'sine']],
-  success: notes('triangle', 0.105, 392, 494, 587, 784),
-  star: notes('sine', 0.14, 700),
-  credit: notes('triangle', 0.035, 900),
-  button: notes('sine', 0.035, 280),
+  hole: [['motor', 1410, 420, 0.4]],
+  success: chord(660, 830, 990, 1320),
+  star: chord(910),
+  credit: chord(1520),
+  button: [['bell', 680, 620, 0.115]],
   boot: [
-    [85, 460, 0.55, 'triangle'],
-    [320, 720, 0.2, 'sine', 0.4],
+    ['motor', 420, 980, 0.48],
+    ['bell', 820, 1330, 0.24, 0.32],
   ],
-} satisfies Record<string, readonly Note[]>;
+  test: chord(740, 990, 1480),
+  lamp: [['motor', 480, 640, 0.32]],
+  charger: chord(700, 880, 1100, 1400),
+  tower: chord(900, 1200, 1600),
+  hallway: chord(650, 790, 930, 1070),
+  elevator: [['motor', 420, 790, 0.48]],
+  fan: [['air', 640, 1350, 0.52]],
+  pump: [
+    ['impact', 420, 350, 0.12],
+    ['motor', 520, 790, 0.22, 0.12],
+    ['impact', 490, 380, 0.14, 0.32],
+  ],
+  greenhouse: chord(750, 940, 1175, 1500),
+  radio: [
+    ...chord(740, 930, 1110),
+    ...chord(880, 1110, 1480).map(([v, a, b, d, t]): Note => [
+      v,
+      a,
+      b,
+      d,
+      (t ?? 0) + 0.78,
+    ]),
+    ['bell', 990, 990, 0.5, 1.5],
+  ],
+  bridge: [
+    ['impact', 450, 340, 0.12],
+    ['air', 720, 490, 0.38, 0.08],
+  ],
+  crane: [
+    ['motor', 610, 870, 0.33],
+    ['motor', 860, 560, 0.25, 0.32],
+  ],
+  doors: [
+    ['air', 570, 1200, 0.4],
+    ['impact', 415, 330, 0.13, 0.36],
+  ],
+  generator: [
+    ['motor', 380, 730, 0.64],
+    ['air', 620, 1500, 0.5, 0.45],
+    ['bell', 990, 1320, 0.23, 0.58],
+  ],
+} satisfies Record<string, Note[]>;
 export type Sound = keyof typeof score;
-const pitches: Record<Mood, number> = {
-  sleepy: 220,
-  idle: 450,
-  happy: 680,
-  curious: 520,
-  surprised: 790,
-  dizzy: 350,
-  proud: 600,
-  worried: 310,
+export const pitches: Record<Mood, number> = {
+  sleepy: 580,
+  idle: 700,
+  happy: 920,
+  curious: 810,
+  surprised: 990,
+  dizzy: 780,
+  proud: 860,
+  worried: 650,
 };
-export function createSynth(make: () => AudioContext) {
-  let ctx: AudioContext | undefined,
-    settings = defaults;
-  const active = new Set<OscillatorNode>();
-  function unlock() {
-    try {
-      ctx ??= make();
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
-    } catch {
-      /* Audio is optional on shared devices. */
-    }
+
+// Offline measurements and live speakers use this same instrument and master bus.
+export function createGraph(ctx: BaseAudioContext) {
+  const master = ctx.createGain(),
+    limiter = ctx.createDynamicsCompressor();
+  master.gain.value = 0.8;
+  limiter.threshold.value = -4;
+  limiter.knee.value = 3;
+  limiter.ratio.value = 8;
+  master.connect(limiter);
+  limiter.connect(ctx.destination);
+  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate),
+    samples = noise.getChannelData(0);
+  let seed = 7631;
+  for (let i = 0; i < samples.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    samples[i] = seed / 2147483648 - 1;
   }
-  function tone(note: Note, volume: number, scale = 1) {
+  const active = new Set<AudioScheduledSourceNode>();
+  function tone(
+    [kind, from, to, length, delay = 0]: Note,
+    volume: number,
+    scale = 1,
+  ) {
     if (
-      !ctx ||
-      ctx.state !== 'running' ||
-      settings.muted ||
       volume <= 0 ||
-      active.size >= 12
+      active.size + (kind === 'impact' || kind === 'air' ? 3 : 2) > 32
     )
       return;
-    const [from, to, duration, wave, delay = 0] = note,
-      t = ctx.currentTime + delay;
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain();
-    osc.type = wave;
-    osc.frequency.setValueAtTime(from * scale, t);
-    osc.frequency.exponentialRampToValueAtTime(to * scale, t + duration);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.065 * volume + 0.0001, t + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    active.add(osc);
-    osc.onended = () => {
-      active.delete(osc);
-      osc.disconnect();
-      gain.disconnect();
-    };
-    osc.start(t);
-    osc.stop(t + duration + 0.002);
+    const at = ctx.currentTime + delay,
+      end = at + length;
+    function route(
+      source: AudioScheduledSourceNode,
+      weight: number,
+      filter?: BiquadFilterNode,
+    ) {
+      const gain = ctx.createGain(),
+        peak = (kind === 'voice' ? 0.25 : 0.31) * volume * weight;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(
+        peak,
+        at + Math.min(length * 0.2, 0.012),
+      );
+      gain.gain.setValueAtTime(peak, at + length * 0.7);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      if (filter) {
+        source.connect(filter);
+        filter.connect(gain);
+      } else source.connect(gain);
+      gain.connect(master);
+      active.add(source);
+      source.onended = () => {
+        active.delete(source);
+        source.disconnect();
+        filter?.disconnect();
+        gain.disconnect();
+      };
+      source.start(at);
+      source.stop(end + 0.002);
+    }
+    function oscillator(mult: number, weight: number, shape: OscillatorType) {
+      const osc = ctx.createOscillator();
+      osc.type = shape;
+      osc.frequency.setValueAtTime(from * mult * scale, at);
+      osc.frequency.exponentialRampToValueAtTime(to * mult * scale, end);
+      route(osc, weight);
+    }
+    if (kind === 'air' || kind === 'impact') {
+      const src = ctx.createBufferSource(),
+        filter = ctx.createBiquadFilter();
+      src.buffer = noise;
+      src.loop = true;
+      filter.type = 'bandpass';
+      filter.Q.value = 0.75;
+      filter.frequency.setValueAtTime(kind === 'impact' ? 1500 : from, at);
+      filter.frequency.exponentialRampToValueAtTime(
+        kind === 'impact' ? 850 : to,
+        end,
+      );
+      route(src, 1.55, filter);
+    }
+    oscillator(1, 1, kind === 'impact' ? 'triangle' : 'sine');
+    oscillator(1.0007, 0.92, 'triangle');
+  }
+  return {
+    event: (name: Sound, volume: number, scale = 1) => {
+      for (const n of score[name])
+        tone(n, name === 'generator' ? volume * 0.78 : volume, scale);
+    },
+    speech(line: string, mood: Mood, volume: number) {
+      const count = Math.min(6, line.match(/[aeiouy]+/gi)?.length ?? 1);
+      for (let i = 0; i < count; i++) {
+        const hz = pitches[mood] * (1 + (i % 3) * 0.06);
+        tone(
+          [
+            'voice',
+            hz,
+            hz * (mood === 'dizzy' ? 0.77 : 1.06),
+            0.068,
+            i * 0.087,
+          ],
+          volume,
+        );
+      }
+    },
+    stop() {
+      for (const node of active) node.stop();
+    },
+  };
+}
+export function createSynth(
+  make: () => AudioContext,
+  now = () => performance.now(),
+) {
+  let ctx: AudioContext | undefined,
+    graph: ReturnType<typeof createGraph> | undefined,
+    settings = defaults,
+    resuming = false;
+  const ready = new Set<() => void>();
+  let queue: { at: number; play: () => void }[] = [];
+  function flush() {
+    if (ctx?.state !== 'running') return;
+    ready.forEach((fn) => fn());
+    const pending = queue;
+    queue = [];
+    for (const item of pending) if (now() - item.at <= 150) item.play();
+  }
+  function unlock() {
+    try {
+      if (!ctx) {
+        ctx = make();
+        graph = createGraph(ctx);
+        ctx.addEventListener('statechange', flush);
+      }
+      if (ctx.state === 'running') flush();
+      else if (!resuming) {
+        resuming = true;
+        void ctx
+          .resume()
+          .then(flush, () => {})
+          .finally(() => {
+            resuming = false;
+          });
+      }
+    } catch {
+      /* Devices without Web Audio retain the visual experience. */
+    }
+  }
+  function request(play: () => void) {
+    if (settings.muted) return;
+    if (ctx?.state === 'running') play();
+    else {
+      queue = queue.filter((i) => now() - i.at <= 150).slice(-15);
+      queue.push({ at: now(), play });
+    }
   }
   return {
     unlock,
-    configure(next: Settings) {
-      settings = next;
-      if (next.muted) for (const osc of active) osc.stop();
+    onRunning(fn: () => void) {
+      ready.add(fn);
+      return () => {
+        ready.delete(fn);
+      };
     },
-    play(event: Sound, scale = 1) {
-      for (const note of score[event]) tone(note, settings.effects, scale);
+    running: () => ctx?.state === 'running',
+    configure(value: Settings) {
+      settings = value;
+      if (value.muted) {
+        queue = [];
+        graph?.stop();
+      }
+    },
+    play(name: Sound, scale = 1) {
+      request(() => graph?.event(name, settings.effects, scale));
     },
     speak(line: string, mood: Mood) {
-      const count = Math.min(6, line.match(/[aeiouy]+/gi)?.length ?? 1);
-      for (let i = 0; i < count; i++) {
-        const hz = pitches[mood] * (1 + (i % 3) * 0.09);
-        tone(
-          [hz, hz * (mood === 'dizzy' ? 0.65 : 1.1), 0.045, 'sine', i * 0.074],
-          settings.voice,
-        );
-      }
+      request(() => graph?.speech(line, mood, settings.voice));
     },
   };
 }
