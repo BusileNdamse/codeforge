@@ -59,7 +59,7 @@ The lab hangs above the clouds. Three working floors hold four machines each. A 
 | Deciding     | Decision City      | Choosing what to do                     |
 | Learning     | Learning Peaks     | Learning from examples                  |
 
-The first circuit fills as rooms come online. The boss clear completes it. The other six stay visible ahead of the player. Each circuit has a real technology example.
+The first circuit fills as rooms come online. The boss clear completes it. Five later circuits stay visible ahead of the player. Learning gains its first spark when the inventor finishes the snack lesson. Each circuit has a real technology example.
 
 ## Discoveries and real code
 
@@ -69,4 +69,14 @@ After the rover, the child can turn over their own plan and see its Python. A bl
 
 ## The first spark
 
-The island lights up floor by floor. Bolt recognises a battery and wonders how he knew. Instructions fills in, and Learning flickers once. Bolt receives the Gyro Spinner. Through the window he sees a glowing canyon in the distance. Reduced motion uses still scenes, and Skip ending leads straight to the earned reward.
+The island lights up floor by floor. Bolt recognises a battery and wonders how he knew. The inventor labels six objects. Bolt describes the features shared by the snacks, then tests his rule on three new objects. Two yellow batteries teach a rule that misses a blue battery. Adding that example teaches Bolt that batteries can have different colours. Other labels produce other guesses. Bolt takes responsibility for a wrong guess and offers to learn again.
+
+The Learning circuit gains a spark and the bay gains a face-recognition card. The Gyro Spinner fits into place. Through the window Loop Canyon glows. Field notes show the inventor what they actually did. They can save their certificate and take their own Python program home.
+
+## Playing Glitch
+
+Glitch is a small purple pixel gremlin. He enjoys a puzzle and wants to be found. His square ears poke out beside the plan. “Hehe! Good luck!” He changes the correct plan into the Fix it starter, then ducks behind the blocks. A successful fix pops him into a jar. “Nooo! You found me!” The jars in Bolt’s bay remember each different catch.
+
+## Reading a plan
+
+From the hallway onward, the inventor can choose Predict beside GO. They point to a tile before Bolt moves. Compare that mark to the end of his trail, even when the mission is incomplete. The first correct prediction in each room pays one crystal.
