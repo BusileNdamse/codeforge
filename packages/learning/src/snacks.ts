@@ -19,7 +19,7 @@ export function learnRule(examples: readonly Example[]): Rule {
   for (const { object, snack } of examples) {
     if (!snack) continue;
     if (!rule) {
-      rule = { ...object };
+      rule = { shape: object.shape, colour: object.colour, mark: object.mark };
       continue;
     }
     for (const feature of features)

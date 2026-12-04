@@ -1,6 +1,7 @@
 # Bolt's lab belongs to you. Try changing the calls under "# Your program".
 # Install Python from python.org. Open this file in IDLE and press F5.
 # In a terminal, try: python3 bolt_lab.py --text
+import atexit
 import sys
 
 ROOM = __ROOM__
@@ -14,6 +15,7 @@ waved = set()
 items = {(col, row): cell for row, line in enumerate(ROOM)
          for col, cell in enumerate(line) if cell in "bc"}
 steps = 0
+finished = False
 text_mode = "--text" in sys.argv
 
 if not text_mode:
@@ -53,6 +55,8 @@ def draw():
 
 
 def finish(message, failed=False):
+    global finished
+    finished = True
     print(message)
     if not text_mode:
         screen.title(message)
@@ -111,12 +115,22 @@ def drop(): action("drop")
 def wave(): action("wave")
 
 
+def show_unfinished():
+    if finished:
+        return
+    if "b" in items.values():
+        key = "collect_all_batteries"
+    elif cargo or any(ROOM[cy][cx] != "P" for (cx, cy), v in items.items() if v == "c"):
+        key = "deliver_all_crates"
+    else:
+        key = "reach" if [x, y] != TARGET else "wave_at"
+    print(MESSAGES[key])
+    if not text_mode:
+        screen.title(MESSAGES[key])
+        screen.exitonclick()
+
+
+atexit.register(show_unfinished)
 draw()
 # Your program
 __PROGRAM__
-
-if "b" in items.values():
-    finish(MESSAGES["collect_all_batteries"], True)
-if cargo or any(ROOM[cy][cx]!="P" for (cx,cy),v in items.items() if v=="c"):
-    finish(MESSAGES["deliver_all_crates"], True)
-finish(MESSAGES["reach" if [x,y]!=TARGET else "wave_at"], True)

@@ -41,3 +41,10 @@ describe('Find-S', () => {
         }
   });
 });
+
+it('learns only features, even when the tray supplies display metadata', () => {
+  const labelled = { ...objects[0]!, name: 'Yellow battery', truth: true };
+  expect(learnRule([{ object: labelled, snack: true }])).toEqual(objects[0]);
+  expect(describeRule(null)).toBe('nothing yet');
+  expect(describeRule({})).toBe('anything');
+});
