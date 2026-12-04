@@ -181,6 +181,21 @@ export function roomLight(
   y: number,
   light: number,
 ) {
+  const left = -l.ox / l.tile,
+    top = -l.oy / l.tile;
+  c.save();
+  if (light > 0) {
+    c.globalAlpha = light * 0.12;
+    c.fillStyle = '#ffd58a';
+    c.fillRect(left, top, l.width / l.tile, l.height / l.tile);
+  }
+  if (light < 1) {
+    c.globalCompositeOperation = 'saturation';
+    c.globalAlpha = (1 - light) * 0.88;
+    c.fillStyle = '#888';
+    c.fillRect(left, top, l.width / l.tile, l.height / l.tile);
+  }
+  c.restore();
   if (light >= 1) return;
   const g = c.createRadialGradient(
     x + 0.5,
@@ -190,8 +205,8 @@ export function roomLight(
     y + 0.5,
     1.75,
   );
-  g.addColorStop(0, 'rgba(15,29,60,0.04)');
-  g.addColorStop(1, 'rgba(13,29,62,.45)');
+  g.addColorStop(0, 'rgba(8,19,33,0.10)');
+  g.addColorStop(1, 'rgba(5,14,27,.59)');
   c.save();
   c.globalAlpha = 1 - light;
   c.fillStyle = g;
@@ -468,7 +483,11 @@ export function drawMachine(
     case 'greenhouse':
       box(-0.48, 0.16, 0.96, 0.22, 0.05, '#b97251');
       for (let i = 0; i < 3; i++) {
-        const x = -0.3 + i * 0.3 + (1 - progress) * 0.09,
+        const x =
+            -0.3 +
+            i * 0.3 +
+            (1 - progress) * 0.09 +
+            (live ? Math.sin(spin * 1.5 + i) * 0.035 : 0),
           y = -0.07 - progress * (0.22 + (i % 2) * 0.1);
         stroke([x, 0.17, x, y], live ? '#4eb26d' : steel, 0.055);
         stroke(
@@ -581,6 +600,22 @@ export function drawMachine(
           0.033,
         );
       break;
+  }
+  if (!live) {
+    // A split casing and a loose wire remain legible when animation is disabled.
+    stroke(
+      [-0.32, -0.24, -0.16, -0.11, -0.22, -0.03, -0.04, 0.12],
+      '#1b2024',
+      0.062,
+    );
+    stroke([0.3, 0.16, 0.34, 0.28, 0.26, 0.4], '#a28c75', 0.036);
+    for (let i = 0; i < 3; i++)
+      circle(
+        -0.43 + i * 0.2,
+        0.34 + Math.sin(spin + i) * 0.056,
+        0.021,
+        '#b3aea2',
+      );
   }
   c.restore();
 }
