@@ -7,7 +7,7 @@ import {
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { COMMANDS, simulate, type Timeline } from '../src';
-import { program } from './support';
+import { program, world } from './support';
 
 const worlds = fc.integer({ min: 1, max: 6 }).chain((width) =>
   fc
@@ -101,5 +101,29 @@ it('returns deterministic frames, outcomes and trails', () => {
       );
     }),
     { numRuns: 250 },
+  );
+});
+
+it('counts both enclosing ranges in order on each action', () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: 6 }),
+      fc.integer({ min: 1, max: 5 }),
+      (rows, cols) => {
+        const p = program(
+          `for i in range(${rows}):\n    for j in range(2, ${2 + cols * 2}, 2):\n        turn_left()\nwave()`,
+        );
+        const actions = simulate(p, world()).frames.filter(
+          (f) => f.kind === 'action',
+        );
+        const expected = Array.from({ length: rows * cols }, (_, i) => [
+          [Math.floor(i / cols) + 1, rows],
+          [(i % cols) + 1, cols],
+        ]);
+        expect(
+          actions.map((f) => f.loops.map((l) => [l.index, l.total])),
+        ).toEqual([...expected, []]);
+      },
+    ),
   );
 });

@@ -52,6 +52,7 @@ interface Props {
   mission?: LevelDefinition | undefined;
   guidePalette?: boolean;
   previewTurn?: (turn: string | undefined) => void;
+  counters?: ReadonlyMap<string | undefined, string>;
   allowRepeat: boolean;
   ghost: readonly ActionName[];
   hintPanel?: React.ReactNode;
@@ -64,6 +65,7 @@ interface Props {
   failure: string | undefined;
 }
 export const BlockEditor = memo(function BlockEditor({
+  counters,
   allowRepeat,
   python,
   mission,
@@ -462,6 +464,11 @@ export const BlockEditor = memo(function BlockEditor({
                     </span>{' '}
                     {b.type === 'repeat' ? 'repeat' : label(b)}
                   </button>
+                  {counters?.has(b.id) && (
+                    <strong className="loop-counter">
+                      {counters.get(b.id)}
+                    </strong>
+                  )}
                   {python && pythonLines && (
                     <button
                       className="python-line"

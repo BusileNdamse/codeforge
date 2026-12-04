@@ -684,7 +684,15 @@ export function LevelPlayer({
               mission={mission}
               previewTurn={previewTurn}
               guidePalette={mission?.order === 3 && !editor.h.doc.blocks.length}
-              allowRepeat={!mission}
+              allowRepeat={!mission || mission.features.includes('for')}
+              counters={
+                new Map(
+                  frame?.loops.map((loop) => [
+                    compiled.map.byLine.get(loop.span.line),
+                    loop.index + ' of ' + loop.total,
+                  ]),
+                )
+              }
               ghost={expanded === 4 ? partial : []}
               hintPanel={
                 mission &&
