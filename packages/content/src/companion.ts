@@ -57,6 +57,10 @@ export const shop = [
   item('propeller', 'Propeller', 'topper', 'propeller', 1, 'crystals'),
   item('gold', 'Golden shell', 'body', '#d39518', 2, 'crystals'),
   item('violet', 'Violet trail', 'trail', '#993fa6', 3, 'crystals'),
+  item('goggles', 'Explorer goggles', 'eyes', 'goggles', 35),
+  item('scarf', 'Canyon scarf', 'topper', 'scarf', 30),
+  item('desert', 'Desert-orange shell', 'body', '#d47437', 30),
+  item('whistle', 'Train-whistle topper', 'topper', 'whistle', 1, 'crystals'),
 ];
 export interface Companion {
   modules: ModuleId[];

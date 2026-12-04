@@ -7,11 +7,13 @@ import { actionError } from '../lib/actionError';
 export default function Certificate({
   name,
   skills,
+  loopSkills,
   look,
   back,
 }: {
   name: string;
   skills: string[];
+  loopSkills: string[];
   look: Look;
   back: () => void;
 }) {
@@ -23,10 +25,10 @@ export default function Certificate({
       c = canvas.getContext('2d');
     if (!c) return;
     c.fillStyle = '#fff3d5';
-    c.fillRect(0, 0, 1000, 780);
+    c.fillRect(0, 0, 1000, canvas.height);
     c.strokeStyle = '#317368';
     c.lineWidth = 10;
-    c.strokeRect(24, 24, 952, 732);
+    c.strokeRect(24, 24, 952, canvas.height - 48);
     c.fillStyle = '#25414b';
     c.font = 'bold 25px sans-serif';
     c.fillText('CODEFORGE   /   AWAKENING LAB', 65, 90);
@@ -47,7 +49,10 @@ export default function Certificate({
     }
     let y = 390;
     c.font = '26px sans-serif';
-    for (const skill of skills) {
+    for (const skill of [
+      ...skills,
+      ...(loopSkills.length ? ['Loop Canyon', ...loopSkills] : []),
+    ]) {
       let line = '';
       for (const word of skill.split(' ')) {
         if (c.measureText(line + ' ' + word).width > 835) {
@@ -70,7 +75,7 @@ export default function Certificate({
     return () => {
       active = false;
     };
-  }, [name, skills, look]);
+  }, [name, skills, look, loopSkills]);
   const share =
     file &&
     typeof navigator.canShare === 'function' &&
@@ -82,10 +87,12 @@ export default function Certificate({
         <h1>Inventor certificate</h1>
         <canvas
           width="1000"
-          height="780"
+          height={loopSkills.length ? 1030 : 780}
           ref={ref}
           role="img"
-          aria-label={name + '’s certificate. ' + skills.join(' ')}
+          aria-label={
+            name + '’s certificate. ' + [...skills, ...loopSkills].join(' ')
+          }
         />
         <div className="stage-buttons">
           <button

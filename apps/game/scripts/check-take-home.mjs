@@ -13,32 +13,34 @@ const server = await createServer({
 });
 try {
   const { takeHome } = await server.ssrLoadModule('/src/adventure/takeHome.ts');
-  const { awakeningLab } = await server.ssrLoadModule(
+  const { regions } = await server.ssrLoadModule(
     '/@fs/' +
       new URL('../../../packages/content/src/index.ts', import.meta.url)
         .pathname,
   );
-  const bosses = awakeningLab.filter((l) => l.boss);
-  assert.ok(bosses.length);
-  const file = join(folder, 'bolt_lab.py');
-  for (const source of [
-    ...bosses.map((l) => l.referenceSolution),
-    'turn_left()\nmove()',
-  ]) {
-    await writeFile(file, takeHome(source));
-    execFileSync('python3', ['-m', 'py_compile', file]);
-    const run = spawnSync('python3', [file, '--text'], { encoding: 'utf8' });
-    assert.ifError(run.error);
-    console.log(run.stdout);
-    const wall = source === 'turn_left()\nmove()';
-    assert.equal(run.status, wall ? 1 : 0);
-    assert.ok(
-      run.stdout.includes(
-        wall
-          ? "Line 2: A wall blocked Bolt's way! Check which way Bolt is facing."
-          : 'Bolt reached the generator! Power restored.',
-      ),
-    );
+  for (const levels of Object.values(regions)) {
+    const boss = levels.find((l) => l.boss);
+    assert.ok(boss);
+    const canyon = boss.region === 'loop-canyon';
+    const file = join(folder, canyon ? 'bolt_canyon.py' : 'bolt_lab.py');
+    for (const win of [true, false]) {
+      const source = win ? boss.referenceSolution : 'turn_left()\nmove()';
+      await writeFile(file, takeHome(source, boss));
+      execFileSync('python3', ['-m', 'py_compile', file]);
+      const run = spawnSync('python3', [file, '--text'], { encoding: 'utf8' });
+      assert.ifError(run.error);
+      console.log(run.stdout);
+      assert.equal(run.status, win ? 0 : 1);
+      assert.ok(
+        run.stdout.includes(
+          win
+            ? canyon
+              ? 'The Loop Line is running. All aboard!'
+              : 'Bolt reached the generator! Power restored.'
+            : "Line 2: A wall blocked Bolt's way! Check which way Bolt is facing.",
+        ),
+      );
+    }
   }
 } finally {
   await server.close();

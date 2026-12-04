@@ -135,6 +135,21 @@ export function drawCharacter(
     circle(0, 0, 0.029, '#ffefa1');
     c.restore();
   }
+  if (look?.eyes === 'goggles' && !back)
+    for (const x of sideView ? [0.19] : [-0.12, 0.12])
+      ring(x, -0.035, 0.09, gold, 0.027);
+  if (look?.topper === 'scarf') {
+    box(-0.2, 0.16, 0.4, 0.05, 0.02, '#b74f41');
+    stroke(
+      [-0.17, 0.18, -0.28, 0.25, -0.37, 0.24 + 0.035 * Math.sin(phase * 6)],
+      '#c85d48',
+      0.055,
+    );
+  }
+  if (look?.topper === 'whistle') {
+    box(0.09, -0.37, 0.07, 0.16, 0.02, gold);
+    box(0.055, -0.38, 0.14, 0.04, 0.015, dark);
+  }
   if (look?.eye) circle(0, -0.17, 0.027, gold);
   if (look?.topper === 'cap') box(-0.19, -0.26, 0.4, 0.07, 0.04, p.focus);
   if (look?.topper === 'leaf')

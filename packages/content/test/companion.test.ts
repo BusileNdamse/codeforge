@@ -54,5 +54,5 @@ it('weights each matching level once and marks unavailable skills', () => {
     null,
     null,
   ]);
-  expect(new Set(shop.map((i) => i.id)).size).toBe(13);
+  expect(new Set(shop.map((i) => i.id)).size).toBe(17);
 });
