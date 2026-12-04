@@ -25,7 +25,9 @@
     "screenshots:step07": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts companion-review.spec.ts",
     "screenshots:step08a": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts hook-review.spec.ts",
     "perf:step08b": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts boss-performance.spec.ts",
-    "screenshots:step08b": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts repair-review.spec.ts --workers=2"
+    "screenshots:step08b": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts repair-review.spec.ts --workers=2",
+    "perf:step08c": "pnpm --filter @codeforge/game exec vite build --mode benchmark --outDir .turbo/benchmark && CODEFORGE_PERF=1 pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts building-performance.spec.ts",
+    "screenshots:step08c": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts adventure-review.spec.ts --workers=2"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
