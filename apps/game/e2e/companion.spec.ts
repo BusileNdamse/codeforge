@@ -1,3 +1,4 @@
+import { executeSolution } from './region-support';
 import { chromium, expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -163,10 +164,25 @@ test('a database version change closes the connection and offers reload', async 
 test('boss installs the gyro ring and opens the Region 2 notice', async ({
   page,
 }) => {
+  test.setTimeout(65000);
   await seedLab(page);
   await brief(page, 12);
   await start(page);
-  await solve(page, 12);
+  await executeSolution(page, 12);
+  await button(page, 'Collect card').click({ timeout: 18000 });
+  for (const [scene, heading] of [
+    'Power restored!',
+    'A spark of learning',
+    'Instructions learned',
+    'Gyro Spinner installed!',
+    'Loop Canyon - coming soon',
+  ].entries()) {
+    const moment = page.locator('[data-ending="' + scene + '"]');
+    await expect(moment.getByRole('heading', { name: heading })).toBeVisible({
+      timeout: 7000,
+    });
+    if (scene === 1) await expect(moment).toContainText('Nobody told me!');
+  }
   await expect(page.getByText('+2 crystals for restoring power')).toBeVisible();
   await button(page, 'Power up the lab').click();
   await expect(

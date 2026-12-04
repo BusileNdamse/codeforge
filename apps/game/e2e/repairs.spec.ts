@@ -84,6 +84,7 @@ test('a populated version-two profile receives the new story once and keeps its 
   await button(page, 'Skip').click();
   await button(page, 'Map').click();
   await button(page, 'Settings').click();
+  await expect(page.getByLabel('Music', { exact: true })).toHaveValue('0.5');
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.8');
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.35');
   await expect(button(page, 'Unmute')).toBeVisible();

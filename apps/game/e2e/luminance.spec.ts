@@ -1,6 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
-import { openMap, brief, start, solve, button } from './region-support';
+import {
+  openMap,
+  brief,
+  start,
+  executeSolution,
+  discoveriesBeforeReward,
+  button,
+} from './region-support';
 async function pixels(page: Page) {
   return page.locator('.world-view canvas').evaluate((el) => {
     const c = el as HTMLCanvasElement,
@@ -36,7 +43,8 @@ test('all thirteen real rooms visibly recover colour and luminance', async ({
     await brief(page, i);
     await start(page);
     const before = await pixels(page);
-    await solve(page, i);
+    await executeSolution(page, i);
+    await discoveriesBeforeReward(page);
     await button(page, 'Try for more stars').click();
     const after = await pixels(page);
     const ratio = after.luminance / before.luminance;

@@ -76,7 +76,10 @@ export async function solve(page: Page, index: number, extra = '') {
   await expect(skip.or(result).or(button(page, 'Collect card'))).toBeVisible({
     timeout: 12000,
   });
-  if (await skip.isVisible()) await skip.click();
+  const reduced = await page.evaluate(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  if (!reduced && (await skip.isVisible())) await skip.click();
   await discoveriesBeforeReward(page);
   await expect(
     page.getByRole('heading', { name: 'Mission complete!' }),
