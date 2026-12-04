@@ -1,0 +1,266 @@
+.sky-page,
+.canyon-cinema {
+  min-height: 100vh;
+  background: linear-gradient(#394d69, #718b94 45%, #edb593);
+  color: #fff5d9;
+}
+.sky-page {
+  padding: 1rem;
+}
+.sky-page header,
+.sky-route {
+  max-width: 52rem;
+  margin: auto;
+}
+.sky-page header p {
+  margin: 0;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.sky-route {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+.sky-route:before {
+  content: '';
+  position: absolute;
+  left: 18%;
+  top: 5%;
+  height: 90%;
+  border-left: 3px dashed #ffe1a4;
+  transform: rotate(4deg);
+}
+.sky-route button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #283f50;
+  color: #fff4d7;
+  text-align: left;
+  padding: 0.4rem 0.8rem;
+}
+.sky-route button:nth-child(even) {
+  margin-left: 12%;
+}
+.sky-route button[aria-disabled='true'] {
+  background: #465461;
+}
+.sky-route button[aria-disabled='true'] svg {
+  opacity: 0.55;
+}
+.sky-island {
+  width: 5.5rem;
+  height: 3.5rem;
+  position: relative;
+  overflow: hidden;
+  border-radius: 40%;
+}
+.sky-island .island-sky {
+  position: static;
+  width: 100%;
+  height: 100%;
+}
+.sky-island b {
+  position: absolute;
+  inset: 0.4rem;
+  text-align: center;
+  font-size: 2rem;
+}
+.sky-route small,
+.stop-list small {
+  display: block;
+}
+.sky-route strong {
+  font-size: 1.2rem;
+}
+.canyon-map {
+  max-width: 65rem;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 1rem;
+}
+.railway {
+  width: 100%;
+  display: block;
+}
+.stop-list h2 {
+  font-size: 1rem;
+  margin: 1em 0 0.4em;
+}
+.stop-list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 0.7rem;
+  background: #fff3d9;
+  color: #382f35;
+  border: 1px solid #9b725d;
+  padding: 0.5rem 0.75rem;
+  min-height: 48px;
+}
+.stop-list button b {
+  color: #7d3b34;
+}
+.stop-list em {
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+.stop-list [aria-disabled='true'] {
+  background: #ded1bd;
+}
+.canyon-cinema {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+}
+.canyon-cinema > .island-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.canyon-cinema article {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem;
+  background: #223b49;
+  color: #fff3dc;
+  z-index: 1;
+}
+.canyon-cinema article canvas {
+  max-width: 20%;
+  height: auto !important;
+}
+.cinema-skip {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  right: 1rem;
+}
+.cinema-track,
+.airship,
+.sensor-glint {
+  position: absolute;
+  top: 20%;
+  left: 15%;
+  width: 70%;
+  max-height: 58%;
+}
+.cinema-track svg {
+  max-height: 53vh;
+}
+.airship {
+  animation: float-ship 4s ease-in-out infinite alternate;
+}
+.airship.scene-0 {
+  left: 4%;
+  top: 34%;
+}
+.airship.scene-2 {
+  left: 38%;
+  width: 45%;
+}
+.sensor-glint {
+  text-align: center;
+  font-size: 7rem;
+  color: #fff488;
+}
+.fold-plan {
+  width: 13rem;
+  margin: auto;
+}
+.fold-plan[data-fold='moves'] .block-node {
+  animation: gather 2.2s ease-in both;
+}
+.fold-plan .block-row,
+.glitch-plan .block-row {
+  min-height: 30px;
+  padding: 0.2rem 0.4rem;
+}
+.loop-counter {
+  color: #382714;
+  background: #ffe4a0;
+  border-radius: 1em;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.train {
+  offset-path: path('M180 46 A131 124 0 1 1 179.99 46');
+  animation: ride-track 12s linear infinite;
+}
+.lit-stop .turbine-blades {
+  animation: spin-turbine 3s linear infinite;
+}
+.repeat-teaching .point-hand {
+  position: static;
+  display: inline-block;
+}
+.repeat-teaching p {
+  position: relative;
+}
+@keyframes spin-turbine {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ride-track {
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes float-ship {
+  to {
+    transform: translate(5%, -8%) rotate(2deg);
+  }
+}
+@keyframes gather {
+  70% {
+    transform: none;
+  }
+  100% {
+    transform: scale(0.75) translateY(-40%);
+    opacity: 0.25;
+  }
+}
+@media (max-width: 740px) {
+  .canyon-map {
+    display: block;
+  }
+  .railway {
+    max-height: 42vh;
+  }
+  .canyon-map .stop-list {
+    padding: 0 0.6rem;
+  }
+  .sky-page header h1 {
+    margin: 0.3rem 0 0.6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .train,
+  .airship,
+  .lit-stop .turbine-blades,
+  .fold-plan[data-fold='moves'] .block-node {
+    animation: none;
+  }
+  .train {
+    transform: translate(180px, 46px);
+    offset-path: none;
+  }
+}

@@ -43,6 +43,10 @@ export const brainParts = [
   ],
 ] as const;
 export const discoveries = {
+  'can-01': ['washer', 'Washing machine', 'robots.washer'],
+  'can-04': ['welder', 'Factory robot arm', 'robots.welder'],
+  'can-09': ['cartoon', 'Animation', 'robots.cartoon'],
+  'can-boss': ['training', 'AI training', 'robots.training'],
   'lab-03': ['rover', 'Mars rover', 'robots.rover'],
   'lab-04': ['warehouse', 'Warehouse robot', 'robots.warehouse'],
   'lab-06': ['moth', 'Debugging', 'robots.moth'],
@@ -64,7 +68,7 @@ export const endingLines = [
   ],
   ['Instructions learned', 'One new connection flickers.'],
   ['Gyro Spinner installed!', 'New block: repeat'],
-  ['Loop Canyon - coming soon', 'Something’s out there. Let’s go!'],
+  ['Next stop: Loop Canyon', 'Something’s out there. Let’s go!'],
 ] as const;
 export const themes = {
   opening: {

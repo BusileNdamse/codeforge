@@ -3,12 +3,16 @@ import {
   discoveryMessages,
   discoveries,
   brainParts,
-  awakeningLab,
+  regions,
   themes,
 } from '../src';
 it('each discovery has a real mission and one or two short sentences', () => {
   for (const [id, [art, title]] of Object.entries(discoveries)) {
-    expect(awakeningLab.some((level) => level.id === id)).toBe(true);
+    expect(
+      Object.values(regions)
+        .flat()
+        .some((level) => level.id === id),
+    ).toBe(true);
     expect(art.length * title.length).toBeGreaterThan(0);
   }
   for (const copy of Object.values(discoveryMessages)) {

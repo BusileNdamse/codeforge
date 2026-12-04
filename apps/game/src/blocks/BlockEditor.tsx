@@ -54,7 +54,7 @@ interface Props {
   previewTurn?: (turn: string | undefined) => void;
   counters?: ReadonlyMap<string | undefined, string>;
   allowRepeat: boolean;
-  ghost: readonly ActionName[];
+  ghost: readonly (ActionName | 'repeat')[];
   hintPanel?: React.ReactNode;
   h: History;
   commit: (h: History) => void;
@@ -621,7 +621,11 @@ export const BlockEditor = memo(function BlockEditor({
               className="ghost-block"
               key={i}
               aria-label={'Copy ' + name.replace(/_/g, ' ')}
-              onClick={() => add(command(name, nextId))}
+              onClick={() =>
+                add(
+                  name === 'repeat' ? repeat(3, nextId) : command(name, nextId),
+                )
+              }
             >
               <BlockIcon name={name} /> {name.replace(/_/g, ' ')}
             </button>

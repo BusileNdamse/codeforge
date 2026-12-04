@@ -57,7 +57,9 @@ function initialEditor(source: string) {
 function fromExample(source: string) {
   const read = fromSource(source, nextId);
   return 'doc' in read
-    ? read.doc.blocks.flatMap((b) => (b.type === 'command' ? [b.name] : []))
+    ? read.doc.blocks.map((b) =>
+        b.type === 'command' ? b.name : ('repeat' as const),
+      )
     : [];
 }
 interface PlayerProps {
@@ -427,7 +429,7 @@ export function LevelPlayer({
     return 'doc' in read
       ? read.doc.blocks
           .slice(0, mission.hints[3].lines)
-          .flatMap((b) => (b.type === 'command' ? [b.name] : []))
+          .map((b) => (b.type === 'command' ? b.name : ('repeat' as const)))
       : [];
   }, [mission, hints]);
   const { x, y, facing } = world.robot;
@@ -443,7 +445,9 @@ export function LevelPlayer({
             : position
           : `Line ${frame?.span?.line ?? 1}. ${position}`
         : '';
-  const lesson = mission ? lessons[mission.order - 1] : undefined;
+  const lesson = mission
+    ? (mission.story ?? lessons[mission.order - 1])
+    : undefined;
   const reactionKey = feedback[0]?.messageKey ?? 'runtime_error';
   const battery =
     frame?.kind === 'action' &&
@@ -493,12 +497,16 @@ export function LevelPlayer({
     ? [predictionLine]
     : failed
       ? [
-          variants[variant % variants.length]!,
+          mission?.story
+            ? reactionKey === 'too_many_actions'
+              ? 'I kept going and going!'
+              : mission.story.failure
+            : variants[variant % variants.length]!,
           clues[reactionKey] ?? clues.runtime_error!,
         ]
       : battery
         ? [prompts.snack]
-        : mission?.order === 3 && editor.h.doc.blocks.length > 0
+        : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
           ? [prompts.go]
           : (lesson?.intro ?? []);
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
@@ -683,7 +691,9 @@ export function LevelPlayer({
               python={codeAvailable && codeVisible ? compiled : undefined}
               mission={mission}
               previewTurn={previewTurn}
-              guidePalette={mission?.order === 3 && !editor.h.doc.blocks.length}
+              guidePalette={
+                mission?.id === 'lab-03' && !editor.h.doc.blocks.length
+              }
               allowRepeat={!mission || mission.features.includes('for')}
               counters={
                 new Map(
@@ -835,7 +845,7 @@ export function LevelPlayer({
                   onClick={() => control({ type: playing ? 'PAUSE' : 'PLAY' })}
                 >
                   {playing ? 'Pause' : 'GO'}
-                  {mission.order === 3 && !invalid && !ran && <PointHand />}
+                  {mission.id === 'lab-03' && !invalid && !ran && <PointHand />}
                 </button>
               ) : (
                 <>

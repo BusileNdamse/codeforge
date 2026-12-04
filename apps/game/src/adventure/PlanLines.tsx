@@ -1,3 +1,4 @@
+import { PlanBlock } from '../blocks/PlanBlock';
 export function PlanLines({
   source,
   selected,
@@ -17,7 +18,7 @@ export function PlanLines({
         <div className="line-pair" key={i}>
           {paired && (
             <button aria-pressed={selected === i} onClick={() => select(i)}>
-              {line.trim().replace('()', '').replace(/_/g, ' ')}
+              <PlanBlock line={line} />
             </button>
           )}
           <button aria-pressed={selected === i} onClick={() => select(i)}>

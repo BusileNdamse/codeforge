@@ -22,7 +22,61 @@ function Illustration({ kind }: { kind: string }) {
         fill={kind === 'rover' ? '#ddb184' : '#aac1ab'}
       />
       <g stroke="#193b43" strokeWidth="4" strokeLinejoin="round">
-        {kind === 'city' ? (
+        {kind === 'washer' ? (
+          <g>
+            <rect x="108" y="25" width="99" height="98" rx="7" fill="#efe1ba" />
+            <circle cx="157" cy="81" r="29" fill="#649fa9" />
+            <path d="M140 84q13-25 34-6t-20 22" fill="#afddd6" />
+            <path d="M119 38h24m40 0h12" />
+          </g>
+        ) : kind === 'welder' ? (
+          <g>
+            <path d="M109 112h53l-7-16h-36z" fill="#eab56b" />
+            <path
+              d="M135 96l-17-48 56-18 22 39"
+              fill="none"
+              stroke="#d18d47"
+              strokeWidth="15"
+            />
+            {[
+              [118, 48],
+              [174, 30],
+              [196, 69],
+            ].map(([x, y]) => (
+              <circle key={x} cx={x} cy={y} r="8" fill="#6599a3" />
+            ))}
+            <path d="M198 81l7 12m-18-9-6 9" stroke="#ffe0a0" />
+          </g>
+        ) : kind === 'cartoon' ? (
+          <g>
+            {[0, 1, 2].map((i) => (
+              <g key={i} transform={'translate(' + (40 + i * 81) + ' 47)'}>
+                <rect width="76" height="59" fill="#ffe7b5" />
+                <circle
+                  cx={24 + i * 12}
+                  cy={34 - i * 7}
+                  r="10"
+                  fill="#ad6875"
+                />
+              </g>
+            ))}
+          </g>
+        ) : kind === 'training' ? (
+          <g>
+            {[0, 1, 2].map((i) => (
+              <g key={i}>
+                <path
+                  d={'M75 ' + (48 + i * 22) + 'L156 73 225 ' + (48 + i * 22)}
+                  fill="none"
+                  stroke="#e6d3a0"
+                />
+                <circle cx="75" cy={48 + i * 22} r="8" fill="#f5bd79" />
+                <circle cx="225" cy={48 + i * 22} r="8" fill="#90dcc6" />
+              </g>
+            ))}
+            <circle cx="156" cy="73" r="17" fill="#b695de" />
+          </g>
+        ) : kind === 'city' ? (
           <g>
             {[0, 1, 2, 3, 4, 5, 6].map((i) => (
               <g key={i}>

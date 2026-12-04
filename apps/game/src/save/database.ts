@@ -5,6 +5,9 @@ import type { Companion, Wallet } from '@codeforge/content';
 export interface SkillEvidence {
   lesson?: import('@codeforge/learning').LessonResult;
   bossSource?: string;
+  canyonSource?: string;
+  saving?: number;
+  nested?: boolean;
   longest?: number;
   python?: string[];
   predictions?: string[];

@@ -1,3 +1,4 @@
+import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
 import { defaults, type Settings } from './settings';
 import { newId } from '../lib/id';
 import {
@@ -8,6 +9,7 @@ import {
   shop,
   type Companion,
   type Rewards,
+  type LevelDefinition,
   type Wallet,
 } from '@codeforge/content';
 import type { IDBPDatabase } from 'idb';
@@ -71,9 +73,9 @@ function record(
   data: PlayerData,
   run: AttemptData,
   at: number,
+  level: LevelDefinition | undefined,
   override?: number,
 ): Rewards {
-  const level = awakeningLab.find((l) => l.id === run.levelId);
   if (!level) throw Error('Unknown level');
   let stars = override ?? 0;
   if (override === undefined) {
@@ -110,7 +112,21 @@ function record(
     skills.python = readCommands(skills.python, run.source);
   if (stars && run.source) {
     skills.longest = Math.max(skills.longest ?? 0, run.size ?? 0);
-    if (level.boss) skills.bossSource = run.source;
+    if (level.id === 'lab-boss') skills.bossSource = run.source;
+    if (level.region === 'loop-canyon') {
+      if (level.boss) skills.canyonSource = run.source;
+      let id = 0;
+      const parsed = fromSource(run.source, () => String(++id));
+      if ('doc' in parsed) {
+        const list = entries(parsed.doc);
+        skills.saving = Math.max(
+          skills.saving ?? 0,
+          unrolledSize(parsed.doc) - list.length,
+        );
+        if (list.some((e) => e.depth > 0 && e.block.type === 'repeat'))
+          skills.nested = true;
+      }
+    }
     if (level.starterSource && !skills.bugs?.includes(level.id))
       skills.bugs = [...(skills.bugs ?? []), level.id];
   }
@@ -265,26 +281,37 @@ export class Saves {
   }
   private async readSettings(id: string): Promise<Settings> {
     const store = this.db!.transaction('settings').store;
-    const [seen, muted, effects, voice, music, code, predict, offered] =
-      await Promise.all(
-        (
-          [
-            'openingVersion',
-            'muted',
-            'effects',
-            'voice',
-            'music',
-            'codeVisible',
-            'predict',
-            'predictionOfferSeen',
-          ] as const
-        ).map((k) => store.get([id, k])),
-      );
+    const [
+      seen,
+      muted,
+      effects,
+      voice,
+      music,
+      code,
+      predict,
+      offered,
+      journey,
+    ] = await Promise.all(
+      (
+        [
+          'openingVersion',
+          'muted',
+          'effects',
+          'voice',
+          'music',
+          'codeVisible',
+          'predict',
+          'predictionOfferSeen',
+          'journeySeen',
+        ] as const
+      ).map((k) => store.get([id, k])),
+    );
     return {
       openingVersion: typeof seen === 'number' ? seen : 0,
       muted: typeof muted === 'boolean' ? muted : defaults.muted,
       effects: typeof effects === 'number' ? effects : defaults.effects,
       music: typeof music === 'number' ? music : defaults.music,
+      journeySeen: journey === true,
       codeVisible: code === true,
       predict: predict === true,
       predictionOfferSeen: offered === true,
@@ -346,10 +373,20 @@ export class Saves {
       | { lesson: import('@codeforge/learning').LessonResult }
       | { python: string },
   ) {
+    const levels =
+      'run' in operation && operation.run.levelId.startsWith('can-')
+        ? (await import('@codeforge/content/loop-canyon')).loopCanyon
+        : awakeningLab;
     const at = Date.now();
     const apply = (data: PlayerData) => {
       if ('run' in operation)
-        return record(data, operation.run, at, operation.stars);
+        return record(
+          data,
+          operation.run,
+          at,
+          levels.find((l) => l.id === operation.run.levelId),
+          operation.stars,
+        );
       if ('item' in operation)
         changeLook(data, operation.item, operation.action);
       else if ('lesson' in operation)
