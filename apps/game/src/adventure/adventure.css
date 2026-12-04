@@ -239,13 +239,16 @@
 
 .adventure-page {
   min-height: 100vh;
-  display: grid;
-  place-content: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
   padding: 20px;
   background: linear-gradient(155deg, #193644, #3c6666 70%, #dfb583);
   color: #213b40;
 }
 .adventure-page article {
+  margin-block: auto;
+  flex-shrink: 0;
   background: #fff2d8;
   width: min(94vw, 660px);
   padding: clamp(16px, 4vw, 30px);

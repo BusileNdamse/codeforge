@@ -103,7 +103,19 @@ export default function Region({
   const [fromGallery, setGallery] = useState(false),
     [python, showPython] = useState(false),
     [solution, setSolution] = useState('');
-  const [first, setFirst] = useState(false);
+  const [first, setFirst] = useState(false),
+    [caught, setCaught] = useState(false);
+  useEffect(() => {
+    if (!caught) return;
+    const id = setTimeout(
+      () => {
+        setCaught(false);
+        won(true);
+      },
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 1200,
+    );
+    return () => clearTimeout(id);
+  }, [caught]);
   const level = levels[index]!;
   function showBrain(from: 'map' | 'bay') {
     brainFrom(from);
@@ -232,7 +244,10 @@ export default function Region({
         independent = !usedHints,
         stars = 1 + Number(efficient) + Number(independent);
       setAward({ efficient, independent, stars, paid });
-      if (lit) won(true);
+      if (lit && level.starterSource) {
+        sound('caught');
+        setCaught(true);
+      } else if (lit) won(true);
       else {
         beginRepair(performance.now());
         duckMusic(2.4);
@@ -454,7 +469,7 @@ export default function Region({
           <div
             className="mission-shell"
             hidden={!!interlude}
-            inert={!!interlude || winning || repairStart !== null}
+            inert={!!interlude || winning || caught || repairStart !== null}
             aria-hidden={winning || undefined}
           >
             {level.ui.mode === 'instant' ? (
@@ -498,7 +513,7 @@ export default function Region({
           </div>
         </RoomContext.Provider>
         {interlude}
-        {repairStart !== null && level.starterSource && (
+        {(caught || repairStart !== null) && level.starterSource && (
           <div role="status" className="bug-caught">
             <Gremlin jar />
             <strong>Bug caught!</strong>
@@ -521,7 +536,8 @@ export default function Region({
             }}
             retry={() => {
               won(false);
-              again((n) => n + 1);if(level.starterSource)show('glitch');
+              again((n) => n + 1);
+              if (level.starterSource) show('glitch');
             }}
             map={() => {
               won(false);
@@ -536,6 +552,10 @@ export default function Region({
     (c) => !levels.slice(0, index).some((l) => l.commands.includes(c)),
   );
 
+  function leaveMenu(action: () => void) {
+    setMenu(false);
+    action();
+  }
   if (screen === 'map')
     return (
       <main className="region map-page">
@@ -591,21 +611,26 @@ export default function Region({
           >
             Menu
           </button>
-          <div
-            className="region-actions"
-            id="map-menu"
-            data-open={menu}
-
-          >
-            <button onClick={onBack}>Back</button>
+          <div className="region-actions" id="map-menu" data-open={menu}>
+            <button onClick={() => leaveMenu(onBack)}>Back</button>
             {onWorkshop && (
-              <button onClick={onWorkshop}>Workshop (preview)</button>
+              <button onClick={() => leaveMenu(onWorkshop)}>
+                Workshop (preview)
+              </button>
             )}
-            <button onClick={() => show('bay')}>Bolt’s bay</button>
-            <button onClick={() => showBrain('map')}>Bolt’s brain</button>
-            <button onClick={onSwitch}>Switch player</button>
-            <button onClick={() => show('opening')}>Story</button>
-            <button onClick={() => show('settings')}>Settings</button>
+            <button onClick={() => leaveMenu(() => show('bay'))}>
+              Bolt’s bay
+            </button>
+            <button onClick={() => leaveMenu(() => showBrain('map'))}>
+              Bolt’s brain
+            </button>
+            <button onClick={() => leaveMenu(onSwitch)}>Switch player</button>
+            <button onClick={() => leaveMenu(() => show('opening'))}>
+              Story
+            </button>
+            <button onClick={() => leaveMenu(() => show('settings'))}>
+              Settings
+            </button>
           </div>
         </header>
         <Building

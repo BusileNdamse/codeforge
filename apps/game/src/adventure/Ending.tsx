@@ -83,9 +83,30 @@ export default function Ending({
                 spark={scene === 1}
               />
               {scene === 3 && (
-                <span className="gyro-fit" aria-hidden="true">
-                  ✥
-                </span>
+                <svg
+                  className="gyro-fit"
+                  aria-hidden="true"
+                  viewBox="0 0 64 64"
+                >
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    fill="#3c6060"
+                    stroke="#ffce72"
+                    strokeWidth="5"
+                  />
+                  <g fill="#face74">
+                    {[0, 120, 240].map((angle) => (
+                      <path
+                        key={angle}
+                        transform={'rotate(' + angle + ' 32 32)'}
+                        d="M30 28q-11-11-7-20 13-4 19 4l-8 17z"
+                      />
+                    ))}
+                  </g>
+                  <circle cx="32" cy="32" r="7" fill="#fff3b3" />
+                </svg>
               )}
             </div>
           )}

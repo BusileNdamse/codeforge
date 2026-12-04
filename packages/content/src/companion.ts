@@ -107,7 +107,9 @@ export function rewards(previous: number, stars: number, boss: boolean) {
     crystals: starCrystal + bossCrystals,
   };
 }
-export type Rewards = ReturnType<typeof rewards>;
+export type Rewards = ReturnType<typeof rewards> & {
+  predictionCrystal?: number;
+};
 export function skills(
   levels: readonly LevelDefinition[],
   best: Readonly<Partial<Record<string, number>>>,

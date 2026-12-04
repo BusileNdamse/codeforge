@@ -322,8 +322,10 @@
 }
 .gyro-fit {
   position: absolute;
-  top: 13%;
-  left: 58%;
+  width: 22%;
+  height: auto;
+  top: 59%;
+  left: 39%;
   color: #ffe173;
   font-size: 3rem;
   text-shadow: 1px 2px 2px #263d45;
@@ -380,4 +382,44 @@
   .ending-panorama {
     animation: lab-fade 0.25s;
   }
+}
+
+.payoff-ending.opening {
+  display: block;
+  padding: 0;
+}
+.payoff-ending .cinema {
+  width: 100%;
+  border-radius: 0;
+}
+.glitch-scene button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.region .map-primary {
+  background: #ffcb67;
+  border-color: #213e49;
+  box-shadow: 0 3px 0 #987037;
+}
+.payoff-ending[data-ending='0'] .ending-panorama {
+  inset: 0;
+}
+.payoff-ending .ending-panorama > .miniature {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 max(5vw, calc((100vw - 760px) / 2)) 18vh;
+}
+.payoff-ending .miniature .machine-window {
+  height: clamp(34px, 6vh, 56px);
+}
+.payoff-ending .miniature .roofline {
+  height: clamp(30px, 6vh, 54px);
 }

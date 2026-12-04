@@ -92,7 +92,7 @@ function record(
         : 0;
   }
   const old = data.levels.find((l) => l.levelId === level.id);
-  const paid = rewards(old?.bestStars ?? 0, stars, level.boss);
+  const paid: Rewards = rewards(old?.bestStars ?? 0, stars, level.boss);
   const skills = { ...data.profile.skills };
   data.profile.skills = skills;
   if (
@@ -104,6 +104,7 @@ function record(
   ) {
     skills.predictions = [...(skills.predictions ?? []), level.id];
     data.wallet.crystals++;
+    paid.predictionCrystal = 1;
   }
   if (run.readPython && run.source)
     skills.python = readCommands(skills.python, run.source);
@@ -143,6 +144,7 @@ function record(
     if (level.boss && !data.companion.modules.includes('gyro'))
       data.companion.modules.push('gyro');
   }
+  paid.crystals += paid.predictionCrystal ?? 0;
   return paid;
 }
 export type ShopAction = 'buy' | 'equip' | 'unequip';
@@ -415,8 +417,8 @@ export class Saves {
           persist = true;
         }
       }
+      await tx.objectStore('profiles').put(profile);
       await Promise.all([
-        tx.objectStore('profiles').put(profile),
         tx.objectStore('wallet').put(wallet),
         tx.objectStore('companion').put(companion),
         tx.done,

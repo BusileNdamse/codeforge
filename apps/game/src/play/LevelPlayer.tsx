@@ -120,6 +120,7 @@ export function LevelPlayer({
   const [picking, ask] = useState(false),
     [prediction, mark] = useState<{ x: number; y: number } | null>(null);
   const [predictionLine, sayPrediction] = useState('');
+  const [predictionPrize, showPrize] = useState(false);
   const eligible = !!mission && mission.order >= 4;
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
@@ -190,6 +191,7 @@ export function LevelPlayer({
     ask(false);
     mark(null);
     sayPrediction('');
+    showPrize(false);
     setTimeline(null);
     setErrors([]);
     send({ type: 'RESET' });
@@ -245,6 +247,7 @@ export function LevelPlayer({
       ) {
         ask(true);
         sayPrediction('');
+        showPrize(false);
         mark(null);
         return;
       }
@@ -273,6 +276,7 @@ export function LevelPlayer({
         ask(false);
         mark(null);
         sayPrediction('');
+        showPrize(false);
       }
       if (
         action.type === 'PLAY' &&
@@ -383,6 +387,9 @@ export function LevelPlayer({
     const attempt = receipt.current;
     if (!attempt) return;
     if (prediction) {
+      void attempt.paid.then((paid) => {
+        if (receipt.current === attempt) showPrize(!!paid?.predictionCrystal);
+      });
       const final = timeline.frames[timeline.frames.length - 1]!.state.robot;
       sayPrediction(
         final.x === prediction.x && final.y === prediction.y
@@ -586,6 +593,11 @@ export function LevelPlayer({
             finished={finished}
             announcement={announcement}
           />
+          {predictionPrize && (
+            <p className="prediction-prompt">
+              +1 crystal for predicting the stopping tile
+            </p>
+          )}
           {mission && <SpeechBubble mood={mood} lines={lines} look={look} />}
           {!mission && finished && (
             <section className="feedback" aria-label="Run feedback">
