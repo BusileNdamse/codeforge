@@ -97,11 +97,21 @@ export function createGraph(ctx: BaseAudioContext) {
   const master = ctx.createGain(),
     limiter = ctx.createDynamicsCompressor();
   master.gain.value = 0.8;
-  limiter.threshold.value = -4;
-  limiter.knee.value = 3;
-  limiter.ratio.value = 8;
+  limiter.threshold.value = -6;
+  limiter.knee.value = 0;
+  limiter.attack.value = 0.001;
+  limiter.ratio.value = 20;
   master.connect(limiter);
-  limiter.connect(ctx.destination);
+  // A compressor has finite attack time. Bound even its first transient.
+  const ceiling = ctx.createWaveShaper();
+  const curve = new Float32Array(4097);
+  for (let i = 0; i < curve.length; i++) {
+    const x = (2 * i) / (curve.length - 1) - 1;
+    curve[i] = Math.sign(x) * Math.min(Math.abs(x), 0.885);
+  }
+  ceiling.curve = curve;
+  limiter.connect(ceiling);
+  ceiling.connect(ctx.destination);
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate),
     samples = noise.getChannelData(0);
   let seed = 7631;
@@ -176,6 +186,7 @@ export function createGraph(ctx: BaseAudioContext) {
     oscillator(1.0007, 0.92, 'triangle');
   }
   return {
+    input: master,
     event: (name: Sound, volume: number, scale = 1) => {
       for (const n of score[name])
         tone(n, name === 'generator' ? volume * 0.78 : volume, scale);

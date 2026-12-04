@@ -25,8 +25,10 @@ function audio() {
     sampleRate: 24000,
     addEventListener: vi.fn(),
     resume: vi.fn(() => Promise.resolve()),
+    createWaveShaper: () => ({ connect: vi.fn() }),
     createDynamicsCompressor: () => ({
       threshold: param(),
+      attack: param(),
       knee: param(),
       ratio: param(),
       connect: vi.fn(),

@@ -225,8 +225,8 @@ test('record the first four missions, pump, bridge and generator with game audio
     await ctx.addInitScript(() => {
       // Tap the real master bus for the review soundtrack without modifying game code.
       // eslint-disable-next-line @typescript-eslint/unbound-method -- The recorder delegates to the native method using its original AudioContext receiver.
-      const original = AudioContext.prototype.createDynamicsCompressor;
-      AudioContext.prototype.createDynamicsCompressor = function () {
+      const original = AudioContext.prototype.createWaveShaper;
+      AudioContext.prototype.createWaveShaper = function () {
         const compressor = original.call(this);
         if (!window.repairAudio) {
           const destination = this.createMediaStreamDestination();
