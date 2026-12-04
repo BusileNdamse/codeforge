@@ -4,22 +4,30 @@ import { drawFace } from './Face';
 import { blinkDelay } from './expression';
 export function BoltPortrait({
   celebrate = false,
+  spark = false,
   look,
   mood = celebrate ? 'proud' : 'idle',
 }: {
   celebrate?: boolean;
+  spark?: boolean;
   look?: Look | undefined;
   mood?: Mood;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current!;
-    drawFace(canvas, mood, false, look);
+    drawFace(canvas, mood, false, look, spark);
     if (
       matchMedia('(prefers-reduced-motion: reduce)').matches ||
       mood === 'sleepy'
     )
       return;
+    if (spark) {
+      const flashes = [350, 530, 750, 1050].map((at, i) =>
+        setTimeout(() => drawFace(canvas, mood, false, look, i % 2 === 1), at),
+      );
+      return () => flashes.forEach(clearTimeout);
+    }
     let seed = 3,
       timer: ReturnType<typeof setTimeout>;
     function blink() {
@@ -31,7 +39,7 @@ export function BoltPortrait({
     }
     timer = setTimeout(blink, blinkDelay(seed));
     return () => clearTimeout(timer);
-  }, [look, mood]);
+  }, [look, mood, spark]);
   return (
     <canvas
       ref={ref}

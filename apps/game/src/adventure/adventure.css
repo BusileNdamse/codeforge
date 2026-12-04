@@ -443,18 +443,7 @@
   border-radius: 50%;
   animation: chest-light 1.3s infinite alternate;
 }
-.first-spark::before {
-  content: '';
-  position: absolute;
-  left: 32%;
-  right: 32%;
-  top: 43%;
-  height: 6%;
-  background: #c8a2ff;
-  mix-blend-mode: screen;
-  border-radius: 3px;
-  animation: chest-light 1.3s infinite alternate;
-}
+
 @keyframes chest-light {
   from {
     opacity: 0.15;
@@ -480,7 +469,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .first-spark::before,
   .first-spark::after,
   .spark-node circle,
   .ending .circuits circle[pathLength] {

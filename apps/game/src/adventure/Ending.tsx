@@ -44,6 +44,7 @@ export default function Ending({
           ) : (
             <div className={scene === 1 ? 'first-spark' : ''}>
               <BoltPortrait
+                spark={scene === 1}
                 celebrate
                 look={look}
                 mood={scene === 1 ? 'surprised' : 'proud'}

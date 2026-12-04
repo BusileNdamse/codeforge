@@ -13,12 +13,13 @@ export function drawCharacter(
   waving = false,
   phase = 0,
   powered = false,
+  learning = false,
 ) {
   const { box, circle, ring, stroke } = shapes(c);
   const body = look?.body ?? '#24978a',
     gold = '#ffbd55',
     dark = '#153840',
-    mint = '#acffe3';
+    mint = learning ? '#d8a4ff' : '#acffe3';
   const [lean, hand, eye] = expression[mood];
   if (look?.trail)
     for (let i = 0; i < 3; i++)
