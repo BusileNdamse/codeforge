@@ -39,7 +39,11 @@ export function Circuits({
             cx={x}
             cy={y}
             r="12"
-            fill={i === 0 && power > 0 ? '#f6c16f' : '#28444f'}
+            fill={
+              (i === 0 && power > 0) || (i === 6 && spark)
+                ? '#f6c16f'
+                : '#28444f'
+            }
             stroke="#ebd6a8"
             strokeWidth="2"
           />
@@ -60,7 +64,11 @@ export function Circuits({
             textAnchor="middle"
             fontSize="12"
             fontWeight="bold"
-            fill={i === 0 && power > 0 ? '#243943' : '#fff5df'}
+            fill={
+              (i === 0 && power > 0) || (i === 6 && spark)
+                ? '#243943'
+                : '#fff5df'
+            }
           >
             {i + 1}
           </text>
@@ -74,10 +82,16 @@ export default function Brain({
   learned,
   back,
   look,
+  teach,
+  skills,
+  spark = false,
 }: {
   power: number;
   learned: boolean;
   back: () => void;
+  teach: () => void;
+  skills: () => void;
+  spark?: boolean;
   look: Look;
 }) {
   const [selected, select] = useState<number | null>(null);
@@ -94,7 +108,9 @@ export default function Brain({
             With all of them, I can learn by myself. That’s AI!
           </p>
         </div>
-        <Circuits power={power} learned={learned} />
+        <Circuits power={power} learned={learned} spark={spark} />
+        <button onClick={skills}>What you can do now</button>
+        {learned && <button onClick={teach}>Teach Bolt again</button>}
         <ol className="skills-route">
           {brainParts.map(([name, region, skill, example], i) => (
             <li key={name}>
@@ -106,7 +122,9 @@ export default function Brain({
                 <span>{region}</span>
                 <em>
                   {i
-                    ? 'Ahead'
+                    ? i === 6 && spark
+                      ? 'First spark'
+                      : 'Ahead'
                     : learned
                       ? 'Learned'
                       : 'Learning now · ' + power + ' / 13'}
