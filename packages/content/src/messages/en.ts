@@ -1,4 +1,6 @@
+import { canyonMessages } from './canyon.en';
 export const en: Readonly<Record<string, string>> = {
+  ...canyonMessages,
   'lab-01.title': 'Wake up!',
   'lab-01.mission': 'Wave hello from the charging bay.',
   'lab-01.nudge': 'Look for a block that Bolt can do while standing still.',
