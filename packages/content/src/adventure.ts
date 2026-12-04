@@ -56,7 +56,7 @@ export const discoveries = {
   'lab-06': [
     'moth',
     'Debugging',
-    "The first computer 'bug' was a real moth stuck inside a machine! Now finding mistakes is called debugging.",
+    'Engineers once found a real moth inside a computer! Finding mistakes in a program is called debugging.',
   ],
   'lab-07': [
     'vacuum',
