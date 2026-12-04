@@ -42,6 +42,7 @@ for (const enforceRelease of [false, true])
             }
           };
         }
+        // eslint-disable-next-line @typescript-eslint/unbound-method -- Observe the real output using the original context receiver below.
         const original = AudioContext.prototype.createWaveShaper;
         AudioContext.prototype.createWaveShaper = function () {
           const output = original.call(this),

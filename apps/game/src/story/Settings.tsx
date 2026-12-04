@@ -47,8 +47,8 @@ export function Settings({
             Play test sound
           </button>
           {value.muted && <small>Unmute to test sound.</small>}
-          <p>No sound? Check your phone's volume and silent mode.</p>
         </details>
+        <p>No sound? Check your phone's volume and silent mode.</p>
         <button onClick={replay}>Replay opening</button>
         <button onClick={back}>Back to map</button>
       </section>

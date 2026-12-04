@@ -223,8 +223,8 @@ export function createSynth(
   const ready = new Set<() => void>();
   let queue: { at: number; play: () => void }[] = [];
   function flush() {
-    if (ctx?.state !== 'running') return;
     ready.forEach((fn) => fn());
+    if (ctx?.state !== 'running') return;
     const pending = queue;
     queue = [];
     for (const item of pending) if (now() - item.at <= 150) item.play();
