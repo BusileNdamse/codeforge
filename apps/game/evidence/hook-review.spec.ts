@@ -1,3 +1,4 @@
+import { discoveriesBeforeReward } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -51,6 +52,7 @@ for (const [device, width, height] of [
         await expect(button(page, 'wave')).toBeEnabled();
         await shot('first-wave');
         await button(page, 'wave').click();
+        await discoveriesBeforeReward(page);
         await expect(page.getByRole('dialog')).toBeVisible();
         console.log(
           device,
@@ -75,6 +77,7 @@ for (const [device, width, height] of [
           awakeningLab[2]!.referenceSolution.split('\n').slice(1).join('\n'),
         );
         await button(page, 'GO').click();
+        await discoveriesBeforeReward(page);
         await expect(page.getByRole('dialog')).toBeVisible();
         await expect(page.locator('.reward-summary output')).toHaveText(
           '+25 credits',

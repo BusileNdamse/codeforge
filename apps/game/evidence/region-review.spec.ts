@@ -1,3 +1,4 @@
+import { discoveriesBeforeReward } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -51,6 +52,7 @@ for (const [device, width, height] of [
         if (device === 'desktop')
           await page.evaluate(() => window.scrollTo(0, 100));
         await shot('player-mid-run');
+        await discoveriesBeforeReward(page);
         await expect(
           page.getByRole('img', { name: '2 of 3 stars' }),
         ).toBeVisible({ timeout: 12000 });

@@ -53,12 +53,31 @@ export async function executeSolution(page: Page, index: number, extra = '') {
     await button(page, 'GO').click();
   }
 }
+export async function discoveriesBeforeReward(page: Page) {
+  const card = button(page, 'Collect card'),
+    offer = button(page, 'Later'),
+    end = button(page, 'Skip ending'),
+    reward = page.getByRole('heading', { name: 'Mission complete!' });
+  for (let i = 0; i < 3; i++) {
+    await expect(card.or(offer).or(end).or(reward)).toBeVisible({
+      timeout: 18000,
+    });
+    if (await reward.isVisible()) return;
+    if (await card.isVisible()) await card.click();
+    else if (await offer.isVisible()) await offer.click();
+    else await end.click();
+  }
+  await expect(reward).toBeVisible();
+}
 export async function solve(page: Page, index: number, extra = '') {
   await executeSolution(page, index, extra);
   const skip = page.locator('.repair-skip'),
     result = page.getByRole('heading', { name: 'Mission complete!' });
-  await expect(skip.or(result)).toBeVisible({ timeout: 12000 });
+  await expect(skip.or(result).or(button(page, 'Collect card'))).toBeVisible({
+    timeout: 12000,
+  });
   if (await skip.isVisible()) await skip.click();
+  await discoveriesBeforeReward(page);
   await expect(
     page.getByRole('heading', { name: 'Mission complete!' }),
   ).toBeVisible({ timeout: 12000 });

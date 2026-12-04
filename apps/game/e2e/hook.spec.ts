@@ -1,7 +1,13 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { firstOpening, nextScene, greetings } from './hook-support';
-import { button, brief, start, build } from './region-support';
+import {
+  button,
+  brief,
+  start,
+  build,
+  discoveriesBeforeReward,
+} from './region-support';
 import { seedLab } from './save-support';
 import { awakeningLab } from '@codeforge/content';
 test.use({ viewport: { width: 390, height: 844 } });
@@ -47,6 +53,7 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   ).toBeVisible();
   await audit();
   await button(page, 'GO').press('Enter');
+  await discoveriesBeforeReward(page);
   await button(page, 'Next').press('Enter');
   await button(page, 'Add turn right').focus();
   await expect(page.locator('.world-view')).toHaveAttribute(
