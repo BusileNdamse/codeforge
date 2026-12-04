@@ -1,4 +1,5 @@
 import type { Settings } from './settings';
+import { defaults } from './settings';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Companion, Wallet } from '@codeforge/content';
 export interface Profile {
@@ -66,9 +67,25 @@ export async function openSaveDatabase(onUpdate: () => void) {
   const unavailable = new Promise<never>((_, reject) => {
     rejectBlocked = reject;
   });
-  const opening = openDB<Schema>('codeforge', upgrades.length, {
-    upgrade(db, oldVersion) {
+  const opening = openDB<Schema>('codeforge', 3, {
+    upgrade(db, oldVersion, _newVersion, tx) {
       for (const upgrade of upgrades.slice(oldVersion)) upgrade(db);
+      if (oldVersion === 2) {
+        const store = tx.objectStore('settings');
+        const migrate = async () => {
+          let cursor = await store.openCursor();
+          while (cursor) {
+            const field: string = cursor.key[1];
+            if (field === 'seenOpening') await cursor.delete();
+            else if (field === 'effects' && cursor.value === 0.55)
+              await cursor.update(defaults.effects);
+            else if (field === 'voice' && cursor.value === 0.4)
+              await cursor.update(defaults.voice);
+            cursor = await cursor.continue();
+          }
+        };
+        void migrate().catch(() => tx.abort());
+      }
     },
     blocked() {
       blocked = true;

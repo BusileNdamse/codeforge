@@ -14,7 +14,7 @@ const run = {
 } as const;
 it('migrates an empty database and commits concurrent clears only once', async () => {
   const saves = await openSaves(() => {});
-  expect(saves.db?.version).toBe(2);
+  expect(saves.db?.version).toBe(3);
   expect(Array.from(saves.db!.objectStoreNames)).toEqual([
     'attempts',
     'companion',
@@ -122,60 +122,73 @@ it('requests persistence only once across users and enforces four profiles', asy
   s.db!.close();
 });
 
-it('upgrades a populated v1 profile without losing its stars, wallet or robot', async () => {
-  const { openDB } = await import('idb');
-  const old = await openDB('codeforge', 1, {
-    upgrade(db) {
-      db.createObjectStore('profiles', { keyPath: 'id' });
-      db.createObjectStore('progress', {
-        keyPath: ['profileId', 'levelId'],
-      }).createIndex('profile', 'profileId');
-      const a = db.createObjectStore('attempts', { autoIncrement: true });
-      a.createIndex('profile', 'profileId');
-      a.createIndex('chronology', ['profileId', 'at']);
-      for (const name of ['wallet', 'companion'])
-        db.createObjectStore(name, { keyPath: 'profileId' });
-      db.createObjectStore('meta');
-    },
-  });
-  const id = 'existing';
-  await old.put('profiles', {
-    id,
-    nickname: 'Moon Otter',
-    colour: colours[0],
-    createdAt: 11,
-    lastPlayedAt: 20,
-  });
-  await old.put('progress', {
-    profileId: id,
-    levelId: 'lab-01',
-    bestStars: 3,
-    bestSize: 1,
-    firstSolvedAt: 15,
-    solvedAt: 20,
-    hintsUsedOnBest: 0,
-  });
-  await old.put('wallet', { profileId: id, credits: 25, crystals: 1 });
-  await old.put('companion', {
-    profileId: id,
-    modules: ['motor'],
-    equipped: {},
-    owned: ['coral'],
-  });
-  old.close();
-  const s = await openSaves(() => {}),
-    p = await s.select(id);
-  expect(p.get()['lab-01']).toBe(3);
-  expect(p.data.wallet.credits).toBe(25);
-  expect(p.data.companion.owned).toEqual(['coral']);
-  expect(p.settings.seenOpening).toBe(true);
-  await p.configure({ voice: 0.2, muted: true });
-  s.db!.close();
-  const reopened = await openSaves(() => {});
-  expect((await reopened.select(id)).settings).toMatchObject({
-    voice: 0.2,
-    muted: true,
-    seenOpening: true,
-  });
-  reopened.db!.close();
-});
+it.each([1, 2])(
+  'upgrades a populated v%i profile without losing its stars, wallet or robot',
+  async (version) => {
+    const { openDB } = await import('idb');
+    const old = await openDB('codeforge', version, {
+      upgrade(db) {
+        db.createObjectStore('profiles', { keyPath: 'id' });
+        db.createObjectStore('progress', {
+          keyPath: ['profileId', 'levelId'],
+        }).createIndex('profile', 'profileId');
+        const a = db.createObjectStore('attempts', { autoIncrement: true });
+        a.createIndex('profile', 'profileId');
+        a.createIndex('chronology', ['profileId', 'at']);
+        for (const name of ['wallet', 'companion'])
+          db.createObjectStore(name, { keyPath: 'profileId' });
+        db.createObjectStore('meta');
+        if (version === 2) db.createObjectStore('settings');
+      },
+    });
+    const id = 'existing';
+    await old.put('profiles', {
+      id,
+      nickname: 'Moon Otter',
+      colour: colours[0],
+      createdAt: 11,
+      lastPlayedAt: 20,
+    });
+    await old.put('progress', {
+      profileId: id,
+      levelId: 'lab-01',
+      bestStars: 3,
+      bestSize: 1,
+      firstSolvedAt: 15,
+      solvedAt: 20,
+      hintsUsedOnBest: 0,
+    });
+    await old.put('wallet', { profileId: id, credits: 25, crystals: 1 });
+    await old.put('companion', {
+      profileId: id,
+      modules: ['motor'],
+      equipped: {},
+      owned: ['coral'],
+    });
+    if (version === 2) {
+      await old.put('settings', true, [id, 'seenOpening']);
+      await old.put('settings', 0.55, [id, 'effects']);
+      await old.put('settings', 0.4, [id, 'voice']);
+    }
+    old.close();
+    const s = await openSaves(() => {}),
+      p = await s.select(id);
+    expect(p.get()['lab-01']).toBe(3);
+    expect(p.data.wallet.credits).toBe(25);
+    expect(p.data.companion.owned).toEqual(['coral']);
+    expect(p.settings).toMatchObject({
+      openingVersion: 0,
+      effects: 0.8,
+      voice: 0.7,
+    });
+    await p.configure({ voice: 0.2, muted: true });
+    s.db!.close();
+    const reopened = await openSaves(() => {});
+    expect((await reopened.select(id)).settings).toMatchObject({
+      voice: 0.2,
+      muted: true,
+      openingVersion: 0,
+    });
+    reopened.db!.close();
+  },
+);

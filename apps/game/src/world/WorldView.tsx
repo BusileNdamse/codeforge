@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { RoomContext, repairDuration } from './RoomContext';
 import { blinkDelay } from './expression';
 import { canvasPalette } from './bolt';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -50,6 +52,29 @@ export function WorldView({
     subscribeMotion,
     () => motionQuery().matches,
   );
+  const visit = useContext(RoomContext),
+    room = visit?.room,
+    repairStart = visit?.repairStart ?? null;
+  const [repairNow, frameTime] = useState(0);
+  useLayoutEffect(() => {
+    if (repairStart === null) return;
+    let handle = 0;
+    function draw(now: number) {
+      frameTime(now);
+      if (now - repairStart! < repairDuration(reduced))
+        handle = requestAnimationFrame(draw);
+    }
+    handle = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(handle);
+  }, [repairStart, reduced]);
+  const light = visit?.lit
+    ? 1
+    : repairStart === null
+      ? 0
+      : Math.min(
+          1,
+          Math.max(0, (repairNow - repairStart) / repairDuration(reduced)),
+        );
   const [idleTick, tick] = useState(0);
   const nextBlink = useRef({ seed: 2, at: 20 });
   useLayoutEffect(() => {
@@ -111,9 +136,10 @@ export function WorldView({
       ),
       initial,
       palette.current,
+      room,
     );
     terrain.current = layer;
-  }, [initial, size]);
+  }, [initial, size, room]);
   const frame = timeline?.frames[index],
     state = frame?.state ?? initial;
   useLayoutEffect(() => {
@@ -140,6 +166,14 @@ export function WorldView({
       ),
       {
         state,
+        room,
+        light,
+        reduced,
+        repairTime: reduced
+          ? 0
+          : repairStart !== null
+            ? Math.max(0, (repairNow - repairStart) / 1000)
+            : idleTick * 0.18,
         look,
         mood,
         turn,
@@ -160,6 +194,8 @@ export function WorldView({
     if (import.meta.env.MODE === 'benchmark' && (playing || finished)) {
       const end = performance.now();
       performance.measure('world-draw', { start, end });
+      if (room?.machine === 'generator' && repairStart !== null)
+        performance.measure('boss-repair-draw', { start, end });
       if (
         playing &&
         !reduced &&
@@ -170,6 +206,10 @@ export function WorldView({
     }
   }, [
     size,
+    room,
+    light,
+    repairStart,
+    repairNow,
     mood,
     turn,
     count,
@@ -189,6 +229,11 @@ export function WorldView({
   return (
     <div
       className="world-view"
+      data-machine={room?.machine}
+      data-light={room ? (light >= 1 ? 'lit' : 'dim') : undefined}
+      data-repair={
+        repairStart !== null ? (reduced ? 'crossfade' : 'animating') : undefined
+      }
       data-turn-preview={turn}
       data-tile={
         layoutWorld(

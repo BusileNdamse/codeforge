@@ -13,6 +13,7 @@ export const openingLines = [
   'Whoa! Hello!',
   "I'm Bolt.",
   "I only do what I'm told.",
+  "Teach me well and one day I'll learn by myself!",
   'Will you give me instructions?',
 ];
 export const lessons = [
@@ -22,7 +23,10 @@ export const lessons = [
     system: 'Wake light',
   },
   {
-    intro: ['That glowing ring is my charging pad.', 'Each move is one step!'],
+    intro: [
+      'That lightning mark is my charging pad.',
+      'Each move is one step!',
+    ],
     win: ['Two steps! My charger is humming.'],
     system: 'Charging pad',
   },
@@ -91,7 +95,7 @@ export const prompts = {
   snack: 'Snack! Mmm, electric.',
   yawn: 'Yaaawn…',
   waveHint: 'Which block can I do while standing still?',
-  moveHint: 'Count the spaces between me and my ring.',
+  moveHint: 'Count the spaces between me and my pad.',
 };
 export const reactions: Record<string, readonly [string, string, ...string[]]> =
   {
@@ -122,7 +126,7 @@ export const reactions: Record<string, readonly [string, string, ...string[]]> =
       'My step counter just beeped!',
     ],
     reach: [
-      'I stopped here. Where’s my ring?',
+      'I stopped here. Where’s my switch?',
       'Is my charging pad over there?',
       'You said move, so I moved!',
     ],

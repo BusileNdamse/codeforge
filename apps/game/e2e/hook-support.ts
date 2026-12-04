@@ -20,6 +20,6 @@ export async function nextScene(page: Page, scene: number) {
   );
 }
 export async function greetings(page: Page) {
-  for (let i = 0; i < 3; i++) await button(page, 'Continue').press('Enter');
+  for (let i = 0; i < 4; i++) await button(page, 'Continue').press('Enter');
   await expect(button(page, 'Yes!')).toBeVisible();
 }

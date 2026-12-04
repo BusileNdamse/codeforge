@@ -15,6 +15,61 @@ export const conceptTagSchema = z.enum([
 ]);
 export type ConceptTag = z.infer<typeof conceptTagSchema>;
 const key = z.string().min(1);
+export const roomSchema = z.strictObject({
+  theme: z.enum([
+    'lamplight',
+    'power bay',
+    'observatory',
+    'gallery',
+    'lift shaft',
+    'ventilation',
+    'waterworks',
+    'glasshouse',
+    'radio loft',
+    'ravine',
+    'gantry',
+    'workshop',
+    'core chamber',
+  ]),
+  machine: z.enum([
+    'lamp',
+    'charger',
+    'tower',
+    'hallway',
+    'lift',
+    'fan',
+    'pump',
+    'greenhouse',
+    'radio',
+    'bridge',
+    'crane',
+    'doors',
+    'generator',
+  ]),
+  props: z
+    .array(
+      z.enum([
+        'aerials',
+        'cables',
+        'ducts',
+        'girders',
+        'grilles',
+        'hazards',
+        'lamps',
+        'meter',
+        'pipes',
+        'planters',
+        'rails',
+        'tank',
+        'windows',
+        'workbench',
+      ]),
+    )
+    .min(1),
+  mount: z.tuple([z.int().nonnegative(), z.int().nonnegative()]),
+  socket: z.tuple([z.int().nonnegative(), z.int().nonnegative()]),
+});
+export type Room = z.infer<typeof roomSchema>;
 export const levelSchema = z.strictObject({
   id: levelIdSchema,
   region: levelIdSchema,
@@ -22,6 +77,7 @@ export const levelSchema = z.strictObject({
   boss: z.boolean(),
   titleKey: key,
   missionKey: key,
+  room: roomSchema,
   ui: z.strictObject({
     mode: z.enum(['instant', 'plan']),
     controls: z.array(

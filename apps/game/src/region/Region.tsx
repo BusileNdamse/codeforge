@@ -1,3 +1,7 @@
+import { RoomContext, repairDuration } from '../world/RoomContext';
+import { sound } from '../audio/audio';
+import { SoundChip } from '../audio/SoundChip';
+import { openingVersion } from '../save/settings';
 import {
   useCallback,
   useEffect,
@@ -12,7 +16,7 @@ import { lazy, Suspense } from 'react';
 import { InstantPlayer } from '../story/InstantPlayer';
 import { Win } from '../story/Win';
 import { Settings } from '../story/Settings';
-import { bindAudio, configureAudio } from '../audio/audio';
+import { configureAudio } from '../audio/audio';
 import { actionError } from '../lib/actionError';
 import '../story/story.css';
 const Opening = lazy(() => import('../story/Opening'));
@@ -63,7 +67,7 @@ export default function Region({
   onWorkshop?: () => void;
 }) {
   const [screen, show] = useState<Screen>(
-      store.settings.seenOpening ? 'map' : 'opening',
+      store.settings.openingVersion >= openingVersion ? 'map' : 'opening',
     ),
     [index, choose] = useState(0);
   const [award, setAward] = useState({
@@ -75,22 +79,41 @@ export default function Region({
   const [winning, won] = useState(false),
     [attempt, again] = useState(0),
     [error, notify] = useState('');
+  const [lit, setLit] = useState(false),
+    [repairStart, beginRepair] = useState<number | null>(null);
+  const skip = useRef<HTMLButtonElement>(null);
+  const finishRepair = useCallback(() => {
+    beginRepair(null);
+    setLit(true);
+    won(true);
+  }, []);
+  useEffect(() => {
+    if (repairStart === null) return;
+    skip.current?.focus();
+    const timer = setTimeout(
+      finishRepair,
+      repairDuration(matchMedia('(prefers-reduced-motion: reduce)').matches),
+    );
+    return () => clearTimeout(timer);
+  }, [repairStart, finishRepair]);
   const settings = useSyncExternalStore(store.subscribe, store.getSettings);
-  useEffect(bindAudio, []);
+
   useEffect(() => configureAudio(settings), [settings]);
   function change(patch: Partial<typeof settings>) {
     void store.configure(patch).catch((e) => notify(actionError(e)));
   }
   useEffect(() => {
-    if (screen === 'opening' && !settings.seenOpening)
+    if (screen === 'opening' && settings.openingVersion < openingVersion)
       void store
-        .configure({ seenOpening: true })
+        .configure({ openingVersion })
         .catch((e) => notify(actionError(e)));
-  }, [store, screen, settings.seenOpening]);
+  }, [store, screen, settings.openingVersion]);
   function enterFirst() {
     void store
-      .configure({ seenOpening: true })
+      .configure({ openingVersion })
       .then(() => {
+        setLit(!!store.get()[levels[0]!.id]);
+        beginRepair(null);
         choose(0);
         won(false);
         again((n) => n + 1);
@@ -135,6 +158,8 @@ export default function Region({
   function brief(i: number) {
     if (i < 0 || i >= levels.length || (i > 0 && !progress[levels[i - 1]!.id]))
       return;
+    setLit(!!progress[levels[i]!.id]);
+    beginRepair(null);
     choose(i);
     won(false);
     show(i < 5 ? 'player' : 'briefing');
@@ -145,9 +170,13 @@ export default function Region({
         independent = !usedHints,
         stars = 1 + Number(efficient) + Number(independent);
       setAward({ efficient, independent, stars, paid });
-      won(true);
+      if (lit) won(true);
+      else {
+        beginRepair(performance.now());
+        sound(level.room.machine === 'lift' ? 'elevator' : level.room.machine);
+      }
     },
-    [level],
+    [level, lit],
   );
   const notice = error && (
     <p role="alert" className="save-notice">
@@ -186,38 +215,45 @@ export default function Region({
     return (
       <>
         {notice}
-        <div
-          className="mission-shell"
-          inert={winning}
-          aria-hidden={winning || undefined}
-        >
-          {level.ui.mode === 'instant' ? (
-            <InstantPlayer
-              key={level.id + attempt}
-              {...shared}
-              level={level}
-              submit={submit}
-              solved={solved}
-            />
-          ) : (
-            <LevelPlayer
-              key={level.id + attempt}
-              {...shared}
-              level={config}
-              options={{
-                maxBlocks: level.blockLimit,
-                unlockedCommands: level.commands,
-              }}
-              unlocks={{
-                unlockedCommands: level.commands,
-                features: level.features,
-              }}
-              mission={level}
-              onAttempt={submit}
-              onSolved={solved}
-            />
-          )}
-        </div>
+        <RoomContext.Provider value={{ room: level.room, lit, repairStart }}>
+          <div
+            className="mission-shell"
+            inert={winning || repairStart !== null}
+            aria-hidden={winning || undefined}
+          >
+            {level.ui.mode === 'instant' ? (
+              <InstantPlayer
+                key={level.id + attempt}
+                {...shared}
+                level={level}
+                submit={submit}
+                solved={solved}
+              />
+            ) : (
+              <LevelPlayer
+                key={level.id + attempt}
+                {...shared}
+                level={config}
+                options={{
+                  maxBlocks: level.blockLimit,
+                  unlockedCommands: level.commands,
+                }}
+                unlocks={{
+                  unlockedCommands: level.commands,
+                  features: level.features,
+                }}
+                mission={level}
+                onAttempt={submit}
+                onSolved={solved}
+              />
+            )}
+          </div>
+        </RoomContext.Provider>
+        {repairStart !== null && (
+          <button ref={skip} className="repair-skip" onClick={finishRepair}>
+            <span>{lessons[index]!.system} powering up · Skip</span>
+          </button>
+        )}
         {winning && (
           <Win
             level={level}
@@ -269,12 +305,14 @@ export default function Region({
             />
           </div>
           <div className="region-actions">
+            <SoundChip />
             <button onClick={onBack}>Back</button>
             {onWorkshop && (
               <button onClick={onWorkshop}>Workshop (preview)</button>
             )}
             <button onClick={() => show('bay')}>Bolt’s bay</button>
             <button onClick={onSwitch}>Switch player</button>
+            <button onClick={() => show('opening')}>Story</button>
             <button onClick={() => show('settings')}>Settings</button>
           </div>
         </header>
@@ -348,16 +386,20 @@ export default function Region({
           <>
             <p className="mission-copy">{goal}</p>
             <div className="preview">
-              <WorldView
-                look={look}
-                initial={config.initial}
-                timeline={null}
-                index={0}
-                progress={1}
-                playing={false}
-                finished={false}
-                announcement=""
-              />
+              <RoomContext.Provider
+                value={{ room: level.room, lit, repairStart: null }}
+              >
+                <WorldView
+                  look={look}
+                  initial={config.initial}
+                  timeline={null}
+                  index={0}
+                  progress={1}
+                  playing={false}
+                  finished={false}
+                  announcement=""
+                />
+              </RoomContext.Provider>
             </div>
             {newCommands.map((c) => (
               <p className="new-command" key={c}>

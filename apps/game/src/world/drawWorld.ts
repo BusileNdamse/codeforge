@@ -1,3 +1,11 @@
+import {
+  drawRoomShell,
+  roomFloor,
+  drawSocket,
+  drawMachine,
+  roomLight,
+} from './rooms';
+import type { Room } from '@codeforge/content';
 import { drawBolt, shapes } from './bolt';
 import type { ItemKind, WorldState } from '@codeforge/engine';
 import type { Frame, TrailPoint } from '@codeforge/runner';
@@ -28,6 +36,10 @@ export function layoutWorld(
   };
 }
 export interface Scene {
+  room?: Room | undefined;
+  light?: number;
+  repairTime?: number;
+  reduced?: boolean;
   look?: import('@codeforge/content').Look | undefined;
   mood?: import('@codeforge/content').Mood | undefined;
   blink?: boolean;
@@ -60,19 +72,22 @@ export function drawTerrain(
   l: Layout,
   state: WorldState,
   p: Palette,
+  room?: Room,
 ) {
   startLayer(c, l);
   const { box, circle, stroke } = shapes(c);
+  if (room) drawRoomShell(c, l, state, room);
   for (const [y, row] of state.tiles.entries())
     for (let x = 0; x < row.length; x++) {
       const tile = row[x];
+      if (room && tile === '#') continue;
       box(
         x + 0.013,
         y + 0.013,
         0.974,
         0.974,
         0.064,
-        tile === '#' ? p.muted : p.paper,
+        tile === '#' ? p.muted : room ? roomFloor(room) : p.paper,
       );
       if (tile === '#') {
         box(x + 0.055, y + 0.065, 0.89, 0.78, 0.065, p.teal);
@@ -103,8 +118,16 @@ export function drawWorld(
   startLayer(c, l);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(terrain, 0, 0);
+  const shake =
+    s.room?.machine === 'generator' &&
+    !s.reduced &&
+    (s.light ?? 0) > 0 &&
+    (s.light ?? 0) < 1
+      ? Math.sin((s.repairTime ?? 0) * 48) * l.tile * 0.022
+      : 0;
+  c.drawImage(terrain, shake * l.dpr, 0);
   c.restore();
+  if (shake) c.translate(shake / l.tile, 0);
   const { box, circle, stroke, ring } = shapes(c);
   function item(kind: ItemKind, x: number, y: number, size = 1) {
     c.save();
@@ -134,7 +157,19 @@ export function drawWorld(
       0.07,
     );
   }
-  for (const goal of state.definition.goals) {
+  const rise =
+    s.room?.machine === 'lift' && !s.reduced
+      ? 0.13 * Math.sin(Math.PI * (s.light ?? 0))
+      : 0;
+  if (s.room) {
+    c.save();
+    c.translate(0, -rise);
+    drawSocket(c, s.room);
+    c.restore();
+    roomLight(c, l, s.bolt.x, s.bolt.y, s.light ?? 0);
+    drawMachine(c, s.room, s.light ?? 0, s.repairTime ?? 0, s.reduced ?? false);
+  }
+  for (const goal of s.room ? [] : state.definition.goals) {
     if (
       (goal.type !== 'reach' && goal.type !== 'wave') ||
       goal.x === undefined ||
@@ -178,6 +213,13 @@ export function drawWorld(
       i.kind === s.item.kind
     )
       continue;
+    if (
+      s.room?.machine === 'crane' &&
+      i.kind === 'crate' &&
+      state.status === 'success' &&
+      (s.light ?? 0) > 0.48
+    )
+      continue;
     item(i.kind, i.x, i.y);
     if (
       state.status === 'success' &&
@@ -189,7 +231,7 @@ export function drawWorld(
   const b = s.bolt,
     phase = s.motion ? Math.sin(Math.PI * s.progress) : 0;
   c.save();
-  c.translate(b.x + 0.5, b.y + 0.5);
+  c.translate(b.x + 0.5, b.y + 0.5 - rise);
   if (state.failure === 'bumped_wall')
     c.translate(phase * 0.075 * Math.sin(s.progress * Math.PI * 8), 0);
   c.save();
@@ -226,10 +268,14 @@ export function drawWorld(
     b.scale * (1 + (moving ? 0.1 * phase : 0)),
     b.scale * (1 - (moving ? 0.08 * phase : 0)),
   );
-  c.rotate(
-    (b.angle * Math.PI) / 180 +
-      (state.status === 'success' ? 0.15 * Math.sin(s.idlePhase ?? 0) : 0),
-  );
+  const turning =
+    s.frame?.kind === 'action' &&
+    (s.frame.action === 'turn_left' || s.frame.action === 'turn_right');
+  if (turning && s.motion) c.translate(0, -0.14 * phase);
+  c.rotate(state.status === 'success' ? 0.09 * Math.sin(s.idlePhase ?? 0) : 0);
+  const facing = (['E', 'S', 'W', 'N'] as const)[
+    (Math.round(b.angle / 90) + 4) % 4
+  ]!;
   drawBolt(
     c,
     p,
@@ -244,8 +290,11 @@ export function drawWorld(
           ? 'proud'
           : 'idle'),
     s.blink,
+    facing,
+    s.room?.machine === 'generator' && (s.light ?? 0) > 0.75,
   );
   if (s.turn) {
+    c.rotate((b.angle * Math.PI) / 180);
     const side = s.turn === 'turn_left' ? -1 : 1;
     c.beginPath();
     c.arc(0, 0, 0.43, 0, (side * Math.PI) / 2, side < 0);
@@ -273,7 +322,7 @@ export function drawWorld(
     c.fillText(String(s.count), l.ox + x * l.tile, l.oy + y * l.tile);
     c.restore();
   }
-  if (state.carrying && !s.item) item('crate', b.x - 0.23, b.y - 0.24, 0.42);
+  if (state.carrying && !s.item) item('crate', b.x, b.y - 0.54, 0.62);
   if (s.item) item(s.item.kind, s.item.x, s.item.y, s.item.scale);
   if (state.failure) {
     const orbit = s.idlePhase ?? 0;

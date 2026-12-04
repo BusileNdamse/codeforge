@@ -7,8 +7,9 @@ export default defineConfig({
   testDir: '.',
   webServer: [
     {
-      command: 'pnpm exec vite --host 127.0.0.1 --port 5173 --strictPort',
-      url: 'http://127.0.0.1:5173/',
+      command:
+        'pnpm exec vite --bypass-lock --host 127.0.0.1 --port 5179 --strictPort',
+      url: 'http://127.0.0.1:5179/',
       cwd: fileURLToPath(new URL('../', import.meta.url)),
     },
     {

@@ -1,3 +1,5 @@
+import { PointHand } from '../story/PointHand';
+import { SoundChip } from '../audio/SoundChip';
 import { useEffect, useRef, useState } from 'react';
 import { applyAction, createWorld, checkGoals } from '@codeforge/engine';
 import { COMMANDS, type Timeline } from '@codeforge/runner';
@@ -158,6 +160,7 @@ export function InstantPlayer({
         <header className="island-bar">
           <button onClick={onBack}>Map</button>
           <h1>{en[level.titleKey]}</h1>
+          <SoundChip />
           <button onClick={onMute} aria-pressed={muted}>
             {muted ? 'Unmute' : 'Mute'}
           </button>
@@ -194,11 +197,7 @@ export function InstantPlayer({
                 aria-label={command.name}
               >
                 <BlockIcon name={command.name} /> {command.name}
-                {!world.actionsUsed && (
-                  <span aria-hidden="true" className="point-hand">
-                    ☜
-                  </span>
-                )}
+                {!world.actionsUsed && <PointHand />}
               </button>
             ))}
           {world.failure && (

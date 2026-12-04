@@ -8,13 +8,13 @@ export async function clearFirst(page: Page) {
   await start(page);
   await solve(page, 0);
 }
-export async function seedLab(page: Page) {
+export async function seedLab(page: Page, omit: readonly string[] = []) {
   const setup = await page.context().newPage();
   await openMap(setup);
   await setup.evaluate(
     async (levels) => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const r = indexedDB.open('codeforge', 2);
+        const r = indexedDB.open('codeforge', 3);
         r.onsuccess = () => resolve(r.result);
         r.onerror = () =>
           reject(r.error ?? Error('Unable to open the test database'));
@@ -54,11 +54,20 @@ export async function seedLab(page: Page) {
         db.close();
       }
     },
-    awakeningLab.slice(0, 12).map((l) => ({ id: l.id, size: l.starTarget })),
+    awakeningLab
+      .slice(0, 12)
+      .filter((l) => !omit.includes(l.id))
+      .map((l) => ({ id: l.id, size: l.starTarget })),
   );
   await setup.close();
   await openMap(page);
-  await expect(page.getByText('12 of 13 missions solved')).toBeVisible();
+  await expect(
+    page.getByText(
+      12 -
+        omit.filter((id) => id !== 'lab-boss').length +
+        ' of 13 missions solved',
+    ),
+  ).toBeVisible();
 }
 export async function bay(page: Page) {
   await button(page, 'Bolt’s bay').click();

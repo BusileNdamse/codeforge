@@ -1,3 +1,5 @@
+import { PointHand } from '../story/PointHand';
+import { SoundChip } from '../audio/SoundChip';
 import { actionError } from '../lib/actionError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -449,6 +451,7 @@ export function LevelPlayer({
           <h1 className="mission-name" ref={heading} tabIndex={-1}>
             {level.name}
           </h1>
+          <SoundChip />
           <button onClick={onMute} aria-pressed={muted}>
             {muted ? 'Unmute' : 'Mute'}
           </button>
@@ -695,11 +698,7 @@ export function LevelPlayer({
                   onClick={() => control({ type: playing ? 'PAUSE' : 'PLAY' })}
                 >
                   {playing ? 'Pause' : 'GO'}
-                  {mission.order === 3 && !invalid && !ran && (
-                    <span className="point-hand" aria-hidden="true">
-                      ☜
-                    </span>
-                  )}
+                  {mission.order === 3 && !invalid && !ran && <PointHand />}
                 </button>
               ) : (
                 <>
@@ -739,11 +738,7 @@ export function LevelPlayer({
                 >
                   <span aria-hidden="true">▸</span>{' '}
                   {mission ? 'Step' : 'Step forward'}
-                  {mission?.order === 6 && !timeline && (
-                    <span className="point-hand" aria-hidden="true">
-                      ☜
-                    </span>
-                  )}
+                  {mission?.order === 6 && !timeline && <PointHand />}
                 </button>
               </>
             )}
