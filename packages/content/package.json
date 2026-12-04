@@ -1,6 +1,7 @@
 {
   "name": "@codeforge/content",
   "private": true,
+  "sideEffects": false,
   "version": "0.1.0",
   "type": "module",
   "exports": {

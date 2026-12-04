@@ -1,0 +1,145 @@
+import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { readFile } from 'node:fs/promises';
+import { loopCanyon } from '@codeforge/content/loop-canyon';
+import { button, brief, start, solve, mapAction } from './region-support';
+import { seedCanyon, island, canyonStop, buildLoop } from './canyon-support';
+
+const audit = async (page: Page) =>
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+test.use({ viewport: { width: 390, height: 844 } });
+test('the generator unlocks the sky route and the airship flies once', async ({
+  page,
+}) => {
+  test.setTimeout(100000);
+  await seedCanyon(page, 0, false);
+  await button(page, 'Sky map').click();
+  await expect(
+    page.getByRole('button', { name: /Loop Canyon/ }),
+  ).toBeDisabled();
+  await expect(page.getByText('Coming later', { exact: true })).toHaveCount(5);
+  await audit(page);
+  await page.getByRole('button', { name: /Forge Lab/ }).click();
+  await brief(page, 12);
+  await start(page);
+  await solve(page, 12);
+  await button(page, 'Map').click();
+  await island(page);
+  await expect(page.locator('[data-cinema=journey]')).toBeVisible();
+  await button(page, 'Skip journey').click();
+  await expect(page.locator('.canyon-map')).toBeVisible();
+  await audit(page);
+  await island(page);
+  await expect(
+    page.getByRole('heading', { name: 'Loop Canyon', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('[data-cinema]')).toHaveCount(0);
+  await page.reload();
+  await button(page, 'Play').click();
+  await expect(
+    page.getByRole('heading', { name: 'Loop Canyon', exact: true }),
+  ).toBeVisible();
+  await button(page, 'Sky map').click();
+  await page.getByRole('button', { name: /^Continue: Track joint/ }).click();
+  await expect(page.locator('[data-fold]')).toBeVisible();
+});
+test('build the first four canyon plans, watch the count and collect the loop lesson', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await seedCanyon(page, 0);
+  await island(page);
+  await button(page, 'Skip journey').click();
+  await canyonStop(page, 0);
+  await expect(page.locator('[data-fold=moves]')).toBeVisible();
+  await expect(page.locator('[data-fold=repeat]')).toBeVisible();
+  await audit(page);
+  await button(page, 'Build my loop').click();
+  for (let i = 0; i < 4; i++) {
+    await buildLoop(page, loopCanyon[i]!.referenceSolution);
+    await button(page, 'GO').click();
+    if (i === 0)
+      await expect(page.getByText('2 of 6', { exact: true })).toBeVisible();
+    if (i === 0 || i === 3)
+      await button(page, 'Collect card').click({ timeout: 30000 });
+    if (i === 0) {
+      await button(page, 'Show me!').click();
+      await expect(
+        page.getByText('range(6) means: do it 6 times!'),
+      ).toBeVisible();
+      await audit(page);
+      await button(page, 'Continue').click();
+    }
+    await expect(
+      page.getByRole('heading', { name: 'Mission complete!' }),
+    ).toBeVisible({ timeout: 30000 });
+    await button(page, i === 3 ? 'Map' : 'Next').click();
+  }
+});
+test('every canyon station has touch-sized tiles and each Glitch shows the actual starter blocks', async ({
+  page,
+}) => {
+  test.setTimeout(100000);
+  await seedCanyon(page, 13);
+  await island(page);
+  await button(page, 'Skip journey').click();
+  for (const [i, level] of loopCanyon.entries()) {
+    await canyonStop(page, i);
+    if (level.starterSource) {
+      await expect(page.locator('[data-glitch=changed] li')).toHaveCount(
+        level.starterSource.split('\n').length,
+      );
+      await expect(
+        page.locator('[data-glitch=changed] [data-icon=repeat]').first(),
+      ).toBeVisible();
+      await button(page, 'Skip Glitch').click();
+    }
+    await expect
+      .poll(async () =>
+        Number(await page.locator('.world-view').getAttribute('data-tile')),
+      )
+      .toBeGreaterThanOrEqual(36);
+    await button(page, 'Map').click();
+  }
+});
+test('nested counts, railway ending, earned saving and downloadable winning canyon Python', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await seedCanyon(page, 12);
+  await island(page);
+  await button(page, 'Skip journey').click();
+  await canyonStop(page, 12);
+  const source = loopCanyon[12]!.referenceSolution.replace(
+    'drop()\nwave()',
+    'wave()\ndrop()',
+  );
+  await buildLoop(page, source);
+  await button(page, 'GO').click();
+  await expect(page.locator('.loop-counter')).toHaveText(['2 of 4', '1 of 4'], {
+    timeout: 18000,
+  });
+  await button(page, 'Collect card').click({ timeout: 60000 });
+  await expect(page.locator('[data-cinema=ending]')).toBeVisible();
+  await button(page, 'Next moment').click();
+  await expect(page.locator('[data-train]')).toBeVisible();
+  await audit(page);
+  await button(page, 'Skip ending').click();
+  await button(page, 'Map').click();
+  await expect(page.locator('[data-train]')).toBeVisible();
+  await mapAction(page, 'Bolt’s brain');
+  await expect(
+    page.getByRole('button', { name: /Repeating.*Learned/ }),
+  ).toBeVisible();
+  await button(page, 'What you can do now').click();
+  await expect(
+    page.getByText('You can use loops: one repeat block replaced 19 blocks.'),
+  ).toBeVisible();
+  const pending = page.waitForEvent('download');
+  await button(page, 'Take home bolt_canyon.py').click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe('bolt_canyon.py');
+  expect(await readFile(await download.path(), 'utf8')).toContain(
+    '# Your program\n' + source,
+  );
+});
