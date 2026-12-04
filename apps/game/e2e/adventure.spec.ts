@@ -91,6 +91,13 @@ for (const [i, level] of awakeningLab.entries()) {
         await audit(page);
         await button(page, 'Skip ending').click();
       }
+      await expect(
+        page.getByRole('heading', { name: 'Mission complete!' }),
+      ).toBeVisible();
+      await expect(page.locator('.world-view')).toHaveAttribute(
+        'data-outcome',
+        'success',
+      );
       await button(page, 'Map').click();
       await brief(page, i);
       await start(page);

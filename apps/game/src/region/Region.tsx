@@ -293,8 +293,9 @@ export default function Region({
         </article>
       </main>
     );
+  let interlude: React.ReactNode = null;
   if (screen === 'card')
-    return (
+    interlude = (
       <Discovery
         id={viewCard}
         count={
@@ -314,8 +315,9 @@ export default function Region({
             })}
       />
     );
+  if (screen === 'card' && fromGallery) return interlude;
   if (screen === 'reveal')
-    return (
+    interlude = (
       <Reveal
         source={solution}
         done={reward}
@@ -327,7 +329,7 @@ export default function Region({
       />
     );
   if (screen === 'ending')
-    return <Ending done={reward} look={look} progress={progress} />;
+    interlude = <Ending done={reward} look={look} progress={progress} />;
   if (screen === 'restored' || screen === 'ceremony')
     return (
       <main className="region station-page">
@@ -360,7 +362,7 @@ export default function Region({
         gallery={() => show('gallery')}
       />
     );
-  if (screen === 'player') {
+  if (screen === 'player' || interlude) {
     const shared = {
       look,
       muted: settings.muted,
@@ -373,7 +375,8 @@ export default function Region({
         <RoomContext.Provider value={{ room: level.room, lit, repairStart }}>
           <div
             className="mission-shell"
-            inert={winning || repairStart !== null}
+            hidden={!!interlude}
+            inert={!!interlude || winning || repairStart !== null}
             aria-hidden={winning || undefined}
           >
             {level.ui.mode === 'instant' ? (
@@ -409,6 +412,7 @@ export default function Region({
             )}
           </div>
         </RoomContext.Provider>
+        {interlude}
         {repairStart !== null && (
           <button ref={skip} className="repair-skip" onClick={finishRepair}>
             <span>{lessons[index]!.system} powering up · Skip</span>
