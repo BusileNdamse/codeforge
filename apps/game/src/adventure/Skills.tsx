@@ -25,19 +25,18 @@ export default function Skills({
   const [cert, show] = useState(false),
     [error, fail] = useState('');
   const e = data.profile.skills;
-  const longest = Math.max(
-    e?.longest ?? 0,
-    ...data.levels
-      .filter((l) => !['lab-01', 'lab-02'].includes(l.levelId))
-      .map((l) => l.bestSize ?? 0),
-  );
+  const boss = data.levels.find((row) => row.levelId === 'lab-boss');
+  const winningSize =
+    e?.bossSource?.trim().split('\n').length ??
+    boss?.firstSize ??
+    boss?.bestSize;
   const skills = [
     [
-      longest > 0,
-      'You can write an algorithm: your longest saved plan had ' +
-        longest +
+      !!winningSize,
+      'You can write an algorithm: your winning plan restored the generator in ' +
+        winningSize +
         ' instructions.',
-      'Build a plan and run it.',
+      'Restore the generator with your plan.',
     ],
     [
       !!e?.python?.length,

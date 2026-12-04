@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PlanBlock } from '../blocks/PlanBlock';
 import { sound, speak } from '../audio/audio';
 export function Gremlin({ jar = false }: { jar?: boolean }) {
   return (
@@ -103,7 +104,7 @@ export function GlitchScene({
             )
             .map((row, i) => (
               <li key={i} data-edit={row.kind}>
-                {row.line}
+                <PlanBlock line={row.line} />
               </li>
             ))}
         </ol>

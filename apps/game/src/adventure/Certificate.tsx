@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Look } from '@codeforge/content';
 import { drawFace } from '../world/Face';
+import { writtenDate } from '../lib/writtenDate';
 import { download } from './Skills';
 import { actionError } from '../lib/actionError';
 export default function Certificate({
@@ -34,7 +35,7 @@ export default function Certificate({
     c.font = 'bold 48px sans-serif';
     c.fillText(name, 66, 266);
     c.font = '25px sans-serif';
-    c.fillText(new Date().toLocaleDateString(), 68, 315);
+    c.fillText(writtenDate(new Date()), 68, 315);
     const bolt = document.createElement('canvas');
     bolt.width = bolt.height = 240;
     document.body.appendChild(bolt);
