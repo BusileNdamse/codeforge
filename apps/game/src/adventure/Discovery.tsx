@@ -1,4 +1,8 @@
-import { discoveries, type DiscoveryKey } from '@codeforge/content';
+import {
+  discoveryMessages,
+  discoveries,
+  type DiscoveryKey,
+} from '@codeforge/content';
 function Illustration({ kind }: { kind: string }) {
   return (
     <svg className="discovery-art" aria-hidden="true" viewBox="0 0 320 145">
@@ -127,7 +131,8 @@ export default function Discovery({
   next?: () => void;
   back?: () => void;
 }) {
-  const [kind, title, copy] = discoveries[id];
+  const [kind, title, key] = discoveries[id];
+  const copy = discoveryMessages[key];
   return (
     <main className="adventure-page discovery" data-card={id}>
       <article>

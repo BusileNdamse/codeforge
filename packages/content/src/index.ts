@@ -8,3 +8,4 @@ export * from './companion';
 export * from './messages/bolt.en';
 
 export * from './adventure';
+export { discoveryMessages } from './messages/discoveries.en';

@@ -43,36 +43,12 @@ export const brainParts = [
   ],
 ] as const;
 export const discoveries = {
-  'lab-03': [
-    'rover',
-    'Mars rover',
-    'Rovers on Mars get a list of commands, then do them in order. Just like pressing GO!',
-  ],
-  'lab-04': [
-    'warehouse',
-    'Warehouse robot',
-    'Warehouse robots carry shelves using move and turn instructions.',
-  ],
-  'lab-06': [
-    'moth',
-    'Debugging',
-    'Engineers once found a real moth inside a computer! Finding mistakes in a program is called debugging.',
-  ],
-  'lab-07': [
-    'vacuum',
-    'Robot vacuum',
-    'Robot vacuums follow paths to pick up dirt.',
-  ],
-  'lab-11': [
-    'delivery',
-    'Delivery robot',
-    'Delivery robots carry parcels along a planned route.',
-  ],
-  'lab-boss': [
-    'city',
-    'City of lights',
-    'Your plan had {count} instructions. Real programs can have millions!',
-  ],
+  'lab-03': ['rover', 'Mars rover', 'robots.rover'],
+  'lab-04': ['warehouse', 'Warehouse robot', 'robots.warehouse'],
+  'lab-06': ['moth', 'Debugging', 'robots.moth'],
+  'lab-07': ['vacuum', 'Robot vacuum', 'robots.vacuum'],
+  'lab-11': ['delivery', 'Delivery robot', 'robots.delivery'],
+  'lab-boss': ['city', 'City of lights', 'robots.city'],
 } as const;
 export type DiscoveryKey = keyof typeof discoveries;
 export function hasDiscovery(id: string): id is DiscoveryKey {
