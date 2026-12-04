@@ -1,7 +1,7 @@
 import { BoltPortrait } from '../world/BoltPortrait';
 import { RoomContext, repairDuration } from '../world/RoomContext';
 import { sound, soundtrack, duckMusic } from '../audio/audio';
-import { SoundChip } from '../audio/SoundChip';
+
 import { openingVersion } from '../save/settings';
 import {
   useCallback,
@@ -470,7 +470,6 @@ export default function Region({
             />
           </div>
           <div className="region-actions">
-            <SoundChip />
             <button onClick={onBack}>Back</button>
             {onWorkshop && (
               <button onClick={onWorkshop}>Workshop (preview)</button>

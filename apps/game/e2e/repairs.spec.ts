@@ -88,7 +88,9 @@ test('a populated version-two profile receives the new story once and keeps its 
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.8');
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.35');
   await expect(button(page, 'Unmute')).toBeVisible();
-  await expect(button(page, 'Test sound')).toBeVisible();
+  await page.getByText('Sound diagnostics', { exact: true }).click();
+  await expect(page.getByText(/AudioContext: running/)).toBeVisible();
+  await expect(button(page, 'Play test sound')).toBeVisible();
 });
 for (const index of [1, 6, 9, 12]) {
   const level = awakeningLab[index]!;

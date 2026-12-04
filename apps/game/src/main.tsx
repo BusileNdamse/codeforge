@@ -1,3 +1,4 @@
+import { SoundChip } from './audio/SoundChip';
 import { bindAudio } from './audio/audio';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -12,6 +13,7 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing game mount point.');
 createRoot(root).render(
   <StrictMode>
+    <SoundChip />
     <App resumeLevels={resumeLevels} />
   </StrictMode>,
 );

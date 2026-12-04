@@ -218,8 +218,7 @@ export function createSynth(
 ) {
   let ctx: AudioContext | undefined,
     graph: ReturnType<typeof createGraph> | undefined,
-    settings = defaults,
-    resuming = false;
+    settings = defaults;
   const ready = new Set<() => void>();
   let queue: { at: number; play: () => void }[] = [];
   function flush() {
@@ -237,15 +236,7 @@ export function createSynth(
         ctx.addEventListener('statechange', flush);
       }
       if (ctx.state === 'running') flush();
-      else if (!resuming) {
-        resuming = true;
-        void ctx
-          .resume()
-          .then(flush, () => {})
-          .finally(() => {
-            resuming = false;
-          });
-      }
+      else void ctx.resume().then(flush, () => {});
     } catch {
       /* Devices without Web Audio retain the visual experience. */
     }
@@ -270,6 +261,8 @@ export function createSynth(
       ctx && graph && ctx.state === 'running'
         ? { ctx, input: graph.input }
         : undefined,
+    state: () => ctx?.state ?? 'unavailable',
+    sampleRate: () => ctx?.sampleRate,
     running: () => ctx?.state === 'running',
     configure(value: Settings) {
       settings = value;

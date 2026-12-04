@@ -1,5 +1,5 @@
 import { PointHand } from '../story/PointHand';
-import { SoundChip } from '../audio/SoundChip';
+
 import { actionError } from '../lib/actionError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -469,7 +469,7 @@ export function LevelPlayer({
               Code
             </button>
           )}
-          <SoundChip />
+
           <button onClick={onMute} aria-pressed={muted}>
             {muted ? 'Unmute' : 'Mute'}
           </button>
