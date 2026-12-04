@@ -26,6 +26,7 @@ export const score = {
   success: chord(660, 830, 990, 1320),
   star: chord(910),
   credit: chord(1520),
+  caught: chord(1420, 890, 1650),
   button: [['bell', 680, 620, 0.115]],
   boot: [
     ['motor', 420, 980, 0.48],

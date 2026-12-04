@@ -1,3 +1,4 @@
+import { Gremlin } from '../adventure/Glitch';
 import { PointHand } from '../story/PointHand';
 
 import { actionError } from '../lib/actionError';
@@ -73,6 +74,10 @@ interface PlayerProps {
   picker?: ReactNode;
   muted?: boolean;
   onMute?: () => void;
+  predictionEnabled?: boolean;
+  togglePrediction?: () => void;
+  offerPrediction?: boolean;
+  dismissOffer?: () => void;
   codeAvailable?: boolean;
   codeVisible?: boolean;
   toggleCode?: () => void;
@@ -105,9 +110,17 @@ export function LevelPlayer({
   codeAvailable,
   codeVisible,
   toggleCode,
+  predictionEnabled,
+  togglePrediction,
+  offerPrediction,
+  dismissOffer,
   onAttempt,
   look,
 }: PlayerProps) {
+  const [picking, ask] = useState(false),
+    [prediction, mark] = useState<{ x: number; y: number } | null>(null);
+  const [predictionLine, sayPrediction] = useState('');
+  const eligible = !!mission && mission.order >= 4;
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
   const reactionCounts = useRef(new Map<string, number>());
@@ -174,6 +187,9 @@ export function LevelPlayer({
     receipt.current = null;
     setSaveError('');
     markRun(false);
+    ask(false);
+    mark(null);
+    sayPrediction('');
     setTimeline(null);
     setErrors([]);
     send({ type: 'RESET' });
@@ -217,9 +233,25 @@ export function LevelPlayer({
     });
   }
   const control = useCallback(
-    (action: Control) => {
+    (action: Control, tile?: { x: number; y: number }) => {
       if (invalid && (action.type === 'PLAY' || action.type === 'STEP_FORWARD'))
         return;
+      if (
+        action.type === 'PLAY' &&
+        eligible &&
+        predictionEnabled &&
+        !tile &&
+        (!timeline || finished || !receipt.current)
+      ) {
+        ask(true);
+        sayPrediction('');
+        mark(null);
+        return;
+      }
+      if (tile) {
+        ask(false);
+        mark(tile);
+      }
       if (action.type === 'RESET' || (finished && action.type === 'PLAY'))
         counted.current = false;
       if (action.type === 'PLAY' && mission) {
@@ -236,7 +268,12 @@ export function LevelPlayer({
         run = simulate(result, level.definition);
         setTimeline(run);
       }
-      if (action.type === 'RESET') receipt.current = null;
+      if (action.type === 'RESET') {
+        receipt.current = null;
+        ask(false);
+        mark(null);
+        sayPrediction('');
+      }
       if (
         action.type === 'PLAY' &&
         run &&
@@ -258,6 +295,12 @@ export function LevelPlayer({
           outcome: run.outcome.kind,
           size: editor.h.doc.blocks.length,
           hintsUsed: hints,
+          source,
+          readPython: !!codeVisible,
+          predictionCorrect:
+            !!tile &&
+            run.frames[run.frames.length - 1]?.state.robot.x === tile.x &&
+            run.frames[run.frames.length - 1]?.state.robot.y === tile.y,
         };
         receipt.current = {
           hints,
@@ -284,6 +327,9 @@ export function LevelPlayer({
       onAttempt,
       hints,
       editor.h.doc.blocks.length,
+      eligible,
+      predictionEnabled,
+      codeVisible,
     ],
   );
   useEffect(() => {
@@ -336,6 +382,14 @@ export function LevelPlayer({
     counted.current = true;
     const attempt = receipt.current;
     if (!attempt) return;
+    if (prediction) {
+      const final = timeline.frames[timeline.frames.length - 1]!.state.robot;
+      sayPrediction(
+        final.x === prediction.x && final.y === prediction.y
+          ? 'You read my plan like a computer!'
+          : 'Let’s see where I really went!',
+      );
+    }
     if (timeline.outcome.kind === 'success') {
       const size = timeline.outcome.size;
       void attempt.paid.then((paid) => {
@@ -343,7 +397,7 @@ export function LevelPlayer({
           onSolved?.(size, attempt.hints > 0, paid, attempt.source);
       });
     } else countFailure((n) => n + 1);
-  }, [mission, timeline, onSolved]);
+  }, [mission, timeline, onSolved, prediction]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
     if (hints === 1 && !invalid) {
@@ -428,16 +482,18 @@ export function LevelPlayer({
                   ? 'idle'
                   : 'curious';
   const variants = reactions[reactionKey] ?? reactions.runtime_error!;
-  const lines = failed
-    ? [
-        variants[variant % variants.length]!,
-        clues[reactionKey] ?? clues.runtime_error!,
-      ]
-    : battery
-      ? [prompts.snack]
-      : mission?.order === 3 && editor.h.doc.blocks.length > 0
-        ? [prompts.go]
-        : (lesson?.intro ?? []);
+  const lines = predictionLine
+    ? [predictionLine]
+    : failed
+      ? [
+          variants[variant % variants.length]!,
+          clues[reactionKey] ?? clues.runtime_error!,
+        ]
+      : battery
+        ? [prompts.snack]
+        : mission?.order === 3 && editor.h.doc.blocks.length > 0
+          ? [prompts.go]
+          : (lesson?.intro ?? []);
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
   return (
@@ -510,7 +566,15 @@ export function LevelPlayer({
               {world.tiles[0]?.length} × {world.tiles.length}
             </span>
           </div>
+          {picking && (
+            <p className="prediction-prompt" role="status">
+              Where will I stop? Tap a tile!
+            </p>
+          )}
           <WorldView
+            picking={picking}
+            prediction={prediction}
+            onPick={(p) => control({ type: 'PLAY' }, p)}
             look={look}
             mood={mission ? mood : undefined}
             turn={!playing ? turn : undefined}
@@ -549,6 +613,11 @@ export function LevelPlayer({
         </section>
         <div className="program-scroll">
           <header className="work-heading">
+            {mission?.starterSource && (
+              <span className="hiding-glitch" aria-label="Glitch is hiding">
+                <Gremlin />
+              </span>
+            )}
             <div>
               {!mission && (
                 <h1 ref={heading} tabIndex={-1}>
@@ -716,7 +785,25 @@ export function LevelPlayer({
           )}
         </div>
         <section className="work-card transport" aria-label="Playback controls">
+          {offerPrediction && (
+            <p className="prediction-prompt">
+              Want to guess where I’ll stop before I go?{' '}
+              <button onClick={dismissOffer}>Got it</button>
+            </p>
+          )}
           <div className="transport-row">
+            {eligible && (
+              <button
+                aria-pressed={!!predictionEnabled}
+                onClick={() => {
+                  ask(false);
+                  mark(null);
+                  togglePrediction?.();
+                }}
+              >
+                Predict
+              </button>
+            )}
             {visible('go') &&
               (mission ? (
                 <button

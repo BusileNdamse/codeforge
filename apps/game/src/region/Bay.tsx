@@ -1,3 +1,4 @@
+import { Gremlin } from '../adventure/Glitch';
 import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
 import {
@@ -263,6 +264,20 @@ export function Bay({
               </section>
             ) : null}
             <div className="bay-card skills-card">
+              <section>
+                <h2>
+                  Bugs caught · {store.data.profile.skills?.bugs?.length ?? 0}
+                </h2>
+                {store.data.profile.skills?.bugs?.map((id) => (
+                  <span
+                    key={id}
+                    aria-label={'Caught Glitch in ' + id}
+                    role="img"
+                  >
+                    <Gremlin jar />
+                  </span>
+                ))}
+              </section>
               <Skills values={skills(awakeningLab, best)} />
             </div>
           </>

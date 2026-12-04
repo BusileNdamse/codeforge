@@ -31,6 +31,9 @@ export function WorldView({
   playing,
   finished,
   announcement,
+  picking = false,
+  prediction,
+  onPick,
 }: {
   mood?: import('@codeforge/content').Mood | undefined;
   turn?: string | undefined;
@@ -43,6 +46,9 @@ export function WorldView({
   playing: boolean;
   finished: boolean;
   announcement: string;
+  picking?: boolean;
+  prediction?: { x: number; y: number } | null;
+  onPick?: (p: { x: number; y: number }) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, dpr: 1 });
@@ -226,6 +232,17 @@ export function WorldView({
     finished,
   ]);
   const { x, y, facing } = state.robot;
+  const cols = state.tiles[0]!.length,
+    rows = state.tiles.length,
+    layout = layoutWorld(size.w, size.h, cols, rows, size.dpr);
+  const pickRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (picking)
+      pickRef.current
+        ?.querySelector<HTMLButtonElement>('button[data-start=true]')
+        ?.focus();
+  }, [picking]);
+
   return (
     <div
       className="world-view"
@@ -249,6 +266,67 @@ export function WorldView({
       data-bolt={[x, y, facing].join(',')}
       data-outcome={finished ? timeline?.outcome.kind : 'pending'}
     >
+      {picking && (
+        <div
+          className="pick-grid"
+          role="group"
+          aria-label="Choose a stopping tile"
+          ref={pickRef}
+          style={{
+            left: layout.ox,
+            top: layout.oy,
+            width: layout.tile * cols,
+            height: layout.tile * rows,
+            gridTemplateColumns: 'repeat(' + cols + ',1fr)',
+          }}
+        >
+          {Array.from({ length: cols * rows }, (_, i) => {
+            const col = i % cols,
+              row = Math.floor(i / cols);
+            return (
+              <button
+                key={i}
+                data-start={col === x && row === y}
+                aria-label={'Column ' + col + ', row ' + row}
+                onClick={() => onPick?.({ x: col, y: row })}
+                onKeyDown={(e) => {
+                  const dx =
+                      e.key === 'ArrowLeft'
+                        ? -1
+                        : e.key === 'ArrowRight'
+                          ? 1
+                          : 0,
+                    dy =
+                      e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+                  if (!dx && !dy) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const n =
+                    Math.min(rows - 1, Math.max(0, row + dy)) * cols +
+                    Math.min(cols - 1, Math.max(0, col + dx));
+                  pickRef.current?.querySelectorAll('button')[n]?.focus();
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+      {prediction && (
+        <span
+          className="predicted-tile"
+          aria-label={
+            'Prediction: column ' + prediction.x + ', row ' + prediction.y
+          }
+          style={{
+            left: layout.ox + prediction.x * layout.tile,
+            top: layout.oy + prediction.y * layout.tile,
+            width: layout.tile,
+            height: layout.tile,
+          }}
+        >
+          ⌖
+        </span>
+      )}
       <canvas
         ref={canvas}
         width={Math.round(size.w * size.dpr)}
