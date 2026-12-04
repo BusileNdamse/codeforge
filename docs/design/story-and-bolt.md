@@ -22,3 +22,23 @@ Bolt speaks in short bubbles of ten words or fewer. Let the child notice an outc
 | Worried   | Sloping lids            | Low antenna, hands held close |
 
 Keep Bolt recognisable from above and face-on. Let his eyes lead a turn. Keep speech, counting, instructions and results readable when motion and sound are off.
+
+## Bringing the lab back to life
+
+In a dark room Bolt leads the eye with a pool of light. His face, antenna, treads and carried equipment match the portrait. A camera, socket or delivery pad shows what needs his help. The inventor sees the repair before receiving the reward. Returning to a solved room shows the machine working.
+
+| Mission | Room         | Machine        | What changes                                                  |
+| ------- | ------------ | -------------- | ------------------------------------------------------------- |
+| 01      | Lamplight    | Wake light     | The bench lamp flickers on and warms the room.                |
+| 02      | Power bay    | Charging pad   | Sparks jump and the wall meter fills.                         |
+| 03      | Observatory  | Signal tower   | The camera receives Bolt’s wave and three radio rings spread. |
+| 04      | Gallery      | Hallway lights | Fixtures along the turn light in order.                       |
+| 05      | Lift shaft   | Lift           | The arrow glows and the platform rises and settles.           |
+| 06      | Ventilation  | Air vents      | The fan spins up and sweeps away dust.                        |
+| 07      | Waterworks   | Water pump     | Water passes through the pipes and rises in the tank.         |
+| 08      | Glasshouse   | Greenhouse     | Plants straighten, turn green and bloom.                      |
+| 09      | Radio loft   | Radio          | The dial lights and music rises from the desk.                |
+| 10      | Ravine       | Bridge         | Planks extend across the gap.                                 |
+| 11      | Gantry       | Crane          | The hook lowers, collects the crate and swings it away.       |
+| 12      | Workshop     | Workshop doors | Double doors slide open onto a warm interior.                 |
+| Boss    | Core chamber | Generator      | The wheel spins, cables flare, and the lab and Bolt light up. |
