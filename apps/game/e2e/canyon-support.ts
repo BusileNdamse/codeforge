@@ -18,9 +18,19 @@ export async function seedCanyon(
         req.onerror = () => no(req.error ?? Error('Database open failed'));
       });
       try {
-        const tx = db.transaction(['profiles', 'progress'], 'readwrite');
+        const tx = db.transaction(
+          ['profiles', 'progress', 'companion'],
+          'readwrite',
+        );
         const ids = tx.objectStore('profiles').getAllKeys();
         ids.onsuccess = () => {
+          if (levels.some((l) => l.id === 'lab-boss'))
+            tx.objectStore('companion').put({
+              profileId: ids.result[0],
+              modules: ['motor', 'gyro'],
+              owned: [],
+              equipped: {},
+            });
           for (const l of levels)
             tx.objectStore('progress').put({
               profileId: ids.result[0],

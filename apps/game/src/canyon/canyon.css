@@ -191,7 +191,6 @@
   white-space: nowrap;
 }
 .train {
-  offset-path: path('M180 46 A131 124 0 1 1 179.99 46');
   animation: ride-track 12s linear infinite;
 }
 .lit-stop .turbine-blades {
@@ -211,7 +210,7 @@
 }
 @keyframes ride-track {
   to {
-    offset-distance: 100%;
+    transform: rotate(360deg);
   }
 }
 @keyframes float-ship {
@@ -246,10 +245,6 @@
   .fold-plan[data-fold='moves'] > div {
     animation: none;
   }
-  .train {
-    transform: translate(180px, 46px);
-    offset-path: none;
-  }
 }
 
 .cinema-track .train {
@@ -257,12 +252,6 @@
   animation-iteration-count: 1;
   animation-fill-mode: forwards;
 }
-@supports not (offset-path: path('M0 0L1 1')) {
-  .train {
-    transform: translate(180px, 46px);
-  }
-}
-
 @media (max-width: 740px) {
   [data-loop-editor] .repeat > .block-row {
     flex-wrap: wrap;

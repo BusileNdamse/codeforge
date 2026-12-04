@@ -105,18 +105,27 @@ export function Railway({
         <path d="M25 6v4l3 2" stroke="#44343c" fill="none" />
       </g>
       {train && (
-        <g className="train" data-train="running">
-          <g>
-            <rect x="-13" y="-8" width="22" height="10" rx="3" fill="#234b51" />
-            <path d="M-10-8v-6h9v6m6 0v-5h4v5" fill="#ffd370" />
-            <circle cx="-7" cy="3" r="3.5" fill="#2a2734" />
-            <circle cx="5" cy="3" r="3.5" fill="#2a2734" />
-            {ride && (
-              <g fill="#81e6c8">
-                <rect x="-12" y="-20" width="12" height="9" rx="3" />
-                <path d="M-9-16h2m2 0h2" stroke="#203c43" />
-              </g>
-            )}
+        <g transform="translate(180 170) scale(1 0.946565)">
+          <g className="train" data-train="running">
+            <g transform="translate(0 -131)">
+              <rect
+                x="-13"
+                y="-8"
+                width="22"
+                height="10"
+                rx="3"
+                fill="#234b51"
+              />
+              <path d="M-10-8v-6h9v6m6 0v-5h4v5" fill="#ffd370" />
+              <circle cx="-7" cy="3" r="3.5" fill="#2a2734" />
+              <circle cx="5" cy="3" r="3.5" fill="#2a2734" />
+              {ride && (
+                <g fill="#81e6c8">
+                  <rect x="-12" y="-20" width="12" height="9" rx="3" />
+                  <path d="M-9-16h2m2 0h2" stroke="#203c43" />
+                </g>
+              )}
+            </g>
           </g>
         </g>
       )}

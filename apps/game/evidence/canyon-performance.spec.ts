@@ -18,11 +18,28 @@ test('the running railway and the largest canyon world meet the four millisecond
   await expect(page.locator('[data-train]')).toBeVisible();
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-  const paints: number[] = [];
-  cdp.on('Tracing.dataCollected', (event) => {
-    for (const e of event.value)
-      if (e.name === 'Paint' && e.ph === 'X' && typeof e.dur === 'number')
-        paints.push(e.dur / 1000);
+  const events: {
+    name: string;
+    at: number;
+    duration: number;
+    thread: string;
+  }[] = [];
+  cdp.on('Tracing.dataCollected', ({ value }) => {
+    for (const e of value) {
+      if (
+        (e.name === 'PrePaint' || e.name === 'Paint') &&
+        e.ph === 'X' &&
+        typeof e.ts === 'number' &&
+        typeof e.dur === 'number'
+      ) {
+        events.push({
+          name: String(e.name),
+          at: e.ts,
+          duration: e.dur,
+          thread: String(e.pid) + '/' + String(e.tid),
+        });
+      }
+    }
   });
   await cdp.send('Tracing.start', {
     categories: 'devtools.timeline',
@@ -34,6 +51,20 @@ test('the running railway and the largest canyon world meet the four millisecond
   );
   await cdp.send('Tracing.end');
   await stopped;
+  // Combine all layer paint intervals in a renderer frame, counting nested paints once.
+  const byThread = new Map<string, { end: number; micros: number }>();
+  const paints: number[] = [];
+  for (const e of events.sort((a, b) => a.at - b.at)) {
+    const frame = byThread.get(e.thread);
+    if (e.name === 'PrePaint') {
+      if (frame?.micros) paints.push(frame.micros / 1000);
+      byThread.set(e.thread, { end: 0, micros: 0 });
+    } else if (frame) {
+      const end = e.at + e.duration;
+      frame.micros += Math.max(0, end - Math.max(e.at, frame.end));
+      frame.end = Math.max(frame.end, end);
+    }
+  }
   await canyonStop(page, 12);
   await buildLoop(page, loopCanyon[12]!.referenceSolution);
   await page.evaluate(() => performance.clearMeasures());

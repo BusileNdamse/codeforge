@@ -138,8 +138,9 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
         clips.push([start, Date.now()]);
       };
       await expect(page.locator('[data-cinema=journey]')).toBeVisible();
-      await wait(6600);
-      await button(page, 'Skip journey').click();
+      const flight = Date.now();
+      await expect(page.locator('.canyon-map')).toBeVisible({ timeout: 26000 });
+      clips.push([flight, Date.now()]);
       await canyonStop(page, 0);
       await expect(page.locator('[data-fold]')).toBeVisible();
       await wait(4200);
@@ -153,7 +154,11 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
       await wait(4500);
       await button(page, 'Collect card').click({ timeout: 30000 });
       await expect(page.locator('[data-cinema=ending]')).toBeVisible();
-      await wait(10300);
+      const ride = Date.now();
+      await expect(
+        page.getByRole('heading', { name: 'Mission complete!' }),
+      ).toBeVisible({ timeout: 22000 });
+      clips.push([ride, Date.now()]);
     },
   );
 });

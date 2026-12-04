@@ -127,6 +127,12 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await button(page, 'Skip ending').click();
   await button(page, 'Map').click();
   await expect(page.locator('[data-train]')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.train')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.turbine-blades').first()).toHaveCSS(
+    'animation-name',
+    'none',
+  );
   await mapAction(page, 'Bolt’s brain');
   await expect(
     page.getByRole('button', { name: /Repeating.*Learned/ }),
