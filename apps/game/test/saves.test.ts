@@ -194,3 +194,10 @@ it.each([1, 2, 3])(
     reopened.db!.close();
   },
 );
+
+it('records a correct prediction once even on incomplete concurrent runs and isolates the evidence by player',async()=>{
+ const saves=await openSaves(()=>{}),p=await saves.create('Fox',colours[0]),q=await saves.create('Owl',colours[1]),store=await saves.select(p.id);
+ const attempt={...run,levelId:'lab-04',source:'wave()',outcome:'incomplete' as const,predictionCorrect:true};
+ await Promise.all([store.submit(attempt),store.submit(attempt)]);
+ const data=await saves.load(p.id);expect(data.wallet.crystals).toBe(1);expect(data.levels).toEqual([]);expect(data.profile.skills?.predictions).toEqual(['lab-04']);expect((await saves.load(q.id)).profile.skills).toBeUndefined();saves.db?.close();
+});

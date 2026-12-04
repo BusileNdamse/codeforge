@@ -83,6 +83,13 @@ export function appearance(c: Companion) {
   };
 }
 export type Look = ReturnType<typeof appearance>;
+export function predictionReward(
+  eligible: boolean,
+  correct: boolean,
+  alreadyEarned: boolean,
+) {
+  return eligible && correct && !alreadyEarned ? 1 : 0;
+}
 export function rewards(previous: number, stars: number, boss: boolean) {
   if (![previous, stars].every((n) => Number.isInteger(n) && n >= 0 && n <= 3))
     throw RangeError('Invalid star count');

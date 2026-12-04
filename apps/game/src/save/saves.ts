@@ -4,6 +4,7 @@ import {
   awakeningLab,
   newCompanion,
   rewards,
+  predictionReward,
   shop,
   type Companion,
   type Rewards,
@@ -28,7 +29,15 @@ export interface PlayerData {
   wallet: Wallet;
   companion: Companion;
 }
-type AttemptData = Pick<Attempt, 'levelId' | 'outcome' | 'size' | 'hintsUsed'>;
+type AttemptData = Pick<
+  Attempt,
+  'levelId' | 'outcome' | 'size' | 'hintsUsed'
+> & { source?: string; predictionCorrect?: boolean; readPython?: boolean };
+function readCommands(old: string[] | undefined, source: string) {
+  return [
+    ...new Set([...(old ?? []), ...(source.match(/\b[a-z_]+\(\)/g) ?? [])]),
+  ];
+}
 export type Submission = AttemptData & { size: number; hintsUsed: number };
 function fresh(profile: Profile): PlayerData {
   return {
@@ -84,6 +93,26 @@ function record(
   }
   const old = data.levels.find((l) => l.levelId === level.id);
   const paid = rewards(old?.bestStars ?? 0, stars, level.boss);
+  const skills = { ...data.profile.skills };
+  data.profile.skills = skills;
+  if (
+    predictionReward(
+      level.order >= 4,
+      !!run.predictionCorrect,
+      !!skills.predictions?.includes(level.id),
+    )
+  ) {
+    skills.predictions = [...(skills.predictions ?? []), level.id];
+    data.wallet.crystals++;
+  }
+  if (run.readPython && run.source)
+    skills.python = readCommands(skills.python, run.source);
+  if (stars && run.source) {
+    skills.longest = Math.max(skills.longest ?? 0, run.size ?? 0);
+    if (level.boss) skills.bossSource = run.source;
+    if (level.starterSource && !skills.bugs?.includes(level.id))
+      skills.bugs = [...(skills.bugs ?? []), level.id];
+  }
   if (stars) {
     const row: SavedLevel = {
       profileId: data.profile.id,
@@ -234,24 +263,29 @@ export class Saves {
   }
   private async readSettings(id: string): Promise<Settings> {
     const store = this.db!.transaction('settings').store;
-    const [seen, muted, effects, voice, music, code] = await Promise.all(
-      (
-        [
-          'openingVersion',
-          'muted',
-          'effects',
-          'voice',
-          'music',
-          'codeVisible',
-        ] as const
-      ).map((k) => store.get([id, k])),
-    );
+    const [seen, muted, effects, voice, music, code, predict, offered] =
+      await Promise.all(
+        (
+          [
+            'openingVersion',
+            'muted',
+            'effects',
+            'voice',
+            'music',
+            'codeVisible',
+            'predict',
+            'predictionOfferSeen',
+          ] as const
+        ).map((k) => store.get([id, k])),
+      );
     return {
       openingVersion: typeof seen === 'number' ? seen : 0,
       muted: typeof muted === 'boolean' ? muted : defaults.muted,
       effects: typeof effects === 'number' ? effects : defaults.effects,
       music: typeof music === 'number' ? music : defaults.music,
       codeVisible: code === true,
+      predict: predict === true,
+      predictionOfferSeen: offered === true,
       voice: typeof voice === 'number' ? voice : defaults.voice,
     };
   }
@@ -306,13 +340,26 @@ export class Saves {
     id: string,
     operation:
       | { run: AttemptData; stars?: number }
-      | { item: string; action: ShopAction },
+      | { item: string; action: ShopAction }
+      | { lesson: import('@codeforge/learning').LessonResult }
+      | { python: string },
   ) {
     const at = Date.now();
     const apply = (data: PlayerData) => {
       if ('run' in operation)
         return record(data, operation.run, at, operation.stars);
-      changeLook(data, operation.item, operation.action);
+      if ('item' in operation)
+        changeLook(data, operation.item, operation.action);
+      else if ('lesson' in operation)
+        data.profile.skills = {
+          ...data.profile.skills,
+          lesson: operation.lesson,
+        };
+      else
+        data.profile.skills = {
+          ...data.profile.skills,
+          python: readCommands(data.profile.skills?.python, operation.python),
+        };
       return rewards(0, 0, false);
     };
     if (!this.db) {
@@ -369,6 +416,7 @@ export class Saves {
         }
       }
       await Promise.all([
+        tx.objectStore('profiles').put(profile),
         tx.objectStore('wallet').put(wallet),
         tx.objectStore('companion').put(companion),
         tx.done,
@@ -459,6 +507,13 @@ export class IndexedDbProgressStore implements ProgressStore {
       { levelId, outcome: 'success', size: null, hintsUsed: null },
       stars,
     );
+  }
+  async evidence(
+    change:
+      | { lesson: import('@codeforge/learning').LessonResult }
+      | { python: string },
+  ) {
+    this.accept((await this.saves.update(this.data.profile.id, change)).data);
   }
   async shop(item: string, action: ShopAction) {
     this.accept(

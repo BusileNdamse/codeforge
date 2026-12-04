@@ -2,6 +2,8 @@ export const openingVersion = 1;
 export interface Settings {
   music: number;
   codeVisible: boolean;
+  predict: boolean;
+  predictionOfferSeen: boolean;
   muted: boolean;
   effects: number;
   voice: number;
@@ -10,6 +12,8 @@ export interface Settings {
 export const defaults: Settings = {
   music: 0.5,
   codeVisible: false,
+  predict: false,
+  predictionOfferSeen: false,
   muted: false,
   effects: 0.8,
   voice: 0.7,
