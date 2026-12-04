@@ -55,7 +55,8 @@ for (const [i, level] of awakeningLab.entries()) {
       await seedLab(page, [id]);
       await brief(page, i);
       await start(page);
-      await executeSolution(page, i);
+      const extra = id === 'lab-03' || level.boss ? 'wave()\n' : '';
+      await executeSolution(page, i, extra);
       const card = page.locator('[data-card="' + id + '"]');
       await expect(card).toBeVisible({ timeout: 16000 });
       await expect(card.getByRole('heading')).toHaveText(discoveries[id][1]);
@@ -63,14 +64,15 @@ for (const [i, level] of awakeningLab.entries()) {
       if (level.boss)
         await expect(card).toContainText(
           'Your plan had ' +
-            level.referenceSolution.trim().split('\n').length +
+            (1 + level.referenceSolution.trim().split('\n').length) +
             ' instructions.',
         );
       await button(page, 'Collect card').click();
       if (id === 'lab-03') {
         await button(page, 'Show me!').click();
         const pairs = page.locator('.line-pair');
-        await expect(pairs).toHaveCount(4);
+        await expect(pairs).toHaveCount(5);
+        await expect(pairs.first().locator('code')).toHaveText('wave()');
         await pairs.nth(3).locator('code').click();
         await expect(pairs.nth(3).locator('button').first()).toHaveAttribute(
           'aria-pressed',
@@ -102,6 +104,8 @@ for (const [i, level] of awakeningLab.entries()) {
       await button(page, 'Real robots').click();
       await button(page, discoveries[id][1]).click();
       await expect(card).toBeVisible();
+      if (level.boss)
+        await expect(card).toContainText('Your plan had 17 instructions.');
       await button(page, 'Back to gallery').click();
       await button(page, 'Back to bay').click();
       await button(page, 'Bolt’s brain').click();

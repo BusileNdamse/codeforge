@@ -33,6 +33,7 @@ for (const device of ['phone', 'desktop'] as const)
           animations: 'allow',
         });
       await openMap(page);
+      await expect(page.locator('.machine-window')).toHaveCount(13);
       await shot('map-fresh');
       const pairs: Pair[] = [];
       for (const [i, level] of awakeningLab.entries()) {
@@ -49,6 +50,11 @@ for (const device of ['phone', 'desktop'] as const)
           )
             await button(page, 'Code').click();
           await build(page, level.referenceSolution);
+          await page.locator('.python-line').first().click();
+          await expect(page.locator('.python-line').first()).toHaveAttribute(
+            'aria-pressed',
+            'true',
+          );
           await shot('code-toggle');
           await button(page, 'Clear').click();
           await button(page, 'Code').click();
@@ -64,6 +70,7 @@ for (const device of ['phone', 'desktop'] as const)
           await button(page, 'Collect card').click();
           if (i === 2) {
             await button(page, 'Show me!').click();
+            await expect(page.locator('.line-pair')).toHaveCount(4);
             await shot('python-reveal');
             await button(page, 'Continue').click();
           }
@@ -88,8 +95,14 @@ for (const device of ['phone', 'desktop'] as const)
         await button(page, 'Map').click();
         if (i === 6 || level.boss) {
           await page.waitForTimeout(1500);
+          if (level.boss) {
+            await page.locator('.core-room').scrollIntoViewIfNeeded();
+            await shot('map-basement');
+          }
+          await page.evaluate(() => window.scrollTo(0, 0));
           await shot(i === 6 ? 'map-half' : 'map-complete');
           await button(page, 'Bolt’s brain').click();
+          await expect(page.locator('.skills-route li')).toHaveCount(7);
           await shot(i === 6 ? 'brain-before' : 'brain-after');
           await button(page, 'Back').click();
         }
