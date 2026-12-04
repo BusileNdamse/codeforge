@@ -1,0 +1,114 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { Look } from '@codeforge/content';
+import { drawFace } from '../world/Face';
+import { download } from './Skills';
+import { actionError } from '../lib/actionError';
+export default function Certificate({
+  name,
+  skills,
+  look,
+  back,
+}: {
+  name: string;
+  skills: string[];
+  look: Look;
+  back: () => void;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null),
+    [file, set] = useState<File | null>(null),
+    [error, fail] = useState('');
+  useLayoutEffect(() => {
+    const canvas = ref.current!,
+      c = canvas.getContext('2d');
+    if (!c) return;
+    c.fillStyle = '#fff3d5';
+    c.fillRect(0, 0, 1000, 780);
+    c.strokeStyle = '#317368';
+    c.lineWidth = 10;
+    c.strokeRect(24, 24, 952, 732);
+    c.fillStyle = '#25414b';
+    c.font = 'bold 25px sans-serif';
+    c.fillText('CODEFORGE   /   AWAKENING LAB', 65, 90);
+    c.font = 'bold 58px Georgia';
+    c.fillText('Inventor certificate', 64, 184);
+    c.font = 'bold 48px sans-serif';
+    c.fillText(name, 66, 266);
+    c.font = '25px sans-serif';
+    c.fillText(new Date().toLocaleDateString(), 68, 315);
+    const bolt = document.createElement('canvas');
+    bolt.width = bolt.height = 240;
+    document.body.appendChild(bolt);
+    try {
+      drawFace(bolt, 'proud', false, look);
+      c.drawImage(bolt, 710, 74, 210, 210);
+    } finally {
+      bolt.remove();
+    }
+    let y = 390;
+    c.font = '26px sans-serif';
+    for (const skill of skills) {
+      let line = '';
+      for (const word of skill.split(' ')) {
+        if (c.measureText(line + ' ' + word).width > 835) {
+          c.fillText(line, 70, y);
+          y += 33;
+          line = '';
+        }
+        line += (line ? ' ' : '') + word;
+      }
+      c.fillText(line, 70, y);
+      y += 54;
+    }
+    let active = true;
+    canvas.toBlob((blob) => {
+      if (active && blob)
+        set(
+          new File([blob], 'codeforge-certificate.png', { type: 'image/png' }),
+        );
+    }, 'image/png');
+    return () => {
+      active = false;
+    };
+  }, [name, skills, look]);
+  const share =
+    file &&
+    typeof navigator.canShare === 'function' &&
+    typeof navigator.share === 'function' &&
+    navigator.canShare({ files: [file] });
+  return (
+    <main className="payoff-stage">
+      <div className="stage-content">
+        <h1>Inventor certificate</h1>
+        <canvas
+          width="1000"
+          height="780"
+          ref={ref}
+          role="img"
+          aria-label={name + '’s certificate. ' + skills.join(' ')}
+        />
+        <div className="stage-buttons">
+          <button
+            disabled={!file}
+            onClick={() => file && download(file, file.name)}
+          >
+            Save image
+          </button>
+          {share && (
+            <button
+              onClick={() =>
+                void navigator.share({ files: [file] }).catch((e: unknown) => {
+                  if (!(e instanceof DOMException && e.name === 'AbortError'))
+                    fail(actionError(e));
+                })
+              }
+            >
+              Share
+            </button>
+          )}
+          <button onClick={back}>Back to skills</button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </div>
+    </main>
+  );
+}

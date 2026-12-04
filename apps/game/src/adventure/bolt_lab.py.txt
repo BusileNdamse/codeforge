@@ -1,0 +1,122 @@
+# Bolt's lab belongs to you. Try changing the calls under "# Your program".
+# Install Python from python.org. Open this file in IDLE and press F5.
+# In a terminal, try: python3 bolt_lab.py --text
+import sys
+
+ROOM = __ROOM__
+START = __START__
+TARGET = __TARGET__
+MESSAGES = __MESSAGES__
+DIRECTIONS = "NESW"
+x, y, facing = START
+cargo = False
+waved = set()
+items = {(col, row): cell for row, line in enumerate(ROOM)
+         for col, cell in enumerate(line) if cell in "bc"}
+steps = 0
+text_mode = "--text" in sys.argv
+
+if not text_mode:
+    import time
+    import turtle
+    screen = turtle.Screen()
+    screen.title("Bolt's generator room")
+    screen.bgcolor("#203b49")
+    screen.setup(650, 480)
+    screen.tracer(0)
+    brush = turtle.Turtle(visible=False)
+    brush.penup()
+
+
+def draw():
+    if text_mode:
+        return
+    brush.clear()
+    for row, line in enumerate(ROOM):
+        for col, cell in enumerate(line):
+            brush.goto((col - len(line)/2) * 60, (len(ROOM)/2 - row) * 60)
+            brush.shape("square")
+            brush.shapesize(2.8)
+            brush.color({"#": "#426070", "o": "#132632", "P": "#96d7be"}.get(cell, "#eee1bd"))
+            brush.stamp()
+            if (col, row) in items:
+                brush.color("#614a23")
+                brush.write(items[col, row].upper(), align="center", font=("Arial", 16, "bold"))
+    brush.goto((x-len(ROOM[0])/2)*60, (len(ROOM)/2-y)*60)
+    brush.shape("turtle")
+    brush.shapesize(1.7)
+    brush.color("#ed923d" if not cargo else "#d07942")
+    brush.setheading((90 - DIRECTIONS.index(facing)*90) % 360)
+    brush.stamp()
+    screen.update()
+    time.sleep(0.23)
+
+
+def finish(message, failed=False):
+    print(message)
+    if not text_mode:
+        screen.title(message)
+        screen.exitonclick()
+    raise SystemExit(1 if failed else 0)
+
+
+def action(name):
+    global x, y, facing, cargo, steps
+    steps += 1
+    def fail(key):
+        finish(MESSAGES[key].format(line=steps), True)
+    if steps > __LIMIT__:
+        fail("too_many_actions")
+    if name == "move":
+        dx, dy = [(0,-1),(1,0),(0,1),(-1,0)][DIRECTIONS.index(facing)]
+        nx, ny = x+dx, y+dy
+        if not (0 <= ny < len(ROOM) and 0 <= nx < len(ROOM[ny])):
+            fail("left_the_map")
+        if ROOM[ny][nx] == "#":
+            fail("bumped_wall")
+        if ROOM[ny][nx] == "o":
+            fail("fell_in_hole")
+        x, y = nx, ny
+    elif name in ("turn_left", "turn_right"):
+        facing = DIRECTIONS[(DIRECTIONS.index(facing)+(1 if name=="turn_right" else -1))%4]
+    elif name == "wave":
+        waved.add((x,y))
+    elif name == "pick_up":
+        if (x,y) not in items:
+            fail("nothing_to_pick_up")
+        if items[x,y] == "c" and cargo:
+            fail("hands_full")
+        if items.pop((x,y)) == "c":
+            cargo = True
+    elif name == "drop":
+        if not cargo:
+            fail("nothing_to_drop")
+        if (x,y) in items:
+            fail("tile_occupied")
+        items[x,y] = "c"
+        cargo = False
+    print(f"{steps:2}. {name}() -> ({x}, {y}) {facing}")
+    draw()
+    if ("b" not in items.values() and not cargo
+        and all(ROOM[cy][cx]=="P" for (cx,cy),v in items.items() if v=="c")
+        and [x,y]==TARGET and (x,y) in waved):
+        finish("Bolt reached the generator! Power restored.")
+
+
+def move(): action("move")
+def turn_left(): action("turn_left")
+def turn_right(): action("turn_right")
+def pick_up(): action("pick_up")
+def drop(): action("drop")
+def wave(): action("wave")
+
+
+draw()
+# Your program
+__PROGRAM__
+
+if "b" in items.values():
+    finish(MESSAGES["collect_all_batteries"], True)
+if cargo or any(ROOM[cy][cx]!="P" for (cx,cy),v in items.items() if v=="c"):
+    finish(MESSAGES["deliver_all_crates"], True)
+finish(MESSAGES["reach" if [x,y]!=TARGET else "wave_at"], True)
