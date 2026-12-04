@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { openingLines, prompts, type Look } from '@codeforge/content';
 import { BoltPortrait } from '../world/BoltPortrait';
-import { sound, speak } from '../audio/audio';
+import { sound, speak, soundtrack } from '../audio/audio';
 import { Scenery } from './Scenery';
 const captions = [
   'Long ago, the Forge Lab went dark.',
@@ -39,6 +39,7 @@ export default function Opening({
     if (scene < 2) setScene(scene + 1);
     else if (scene === 2 && !awake) {
       wake(true);
+      soundtrack('opening', true);
       sound('boot');
       speak(prompts.yawn, 'sleepy');
     } else if (scene === 3 && line < openingLines.length - 1) say(line + 1);

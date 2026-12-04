@@ -28,14 +28,15 @@ test('a busy four-second mix stays below the master ceiling', async ({
       hold(0.52, () => bus.event('success', 1)),
       ...[0.58, 0.67, 0.78].map((t) => hold(t, () => bus.event('star', 1))),
     ];
-    const note = ctx.createOscillator(),
-      g = ctx.createGain();
-    note.frequency.value = 440;
-    g.gain.value = 0.18;
-    note.connect(g);
-    g.connect(bus.input);
-    note.start();
-    note.stop(3.96);
+    const musicPath = '/src/audio/music.ts';
+    const { scoreStep } = (await import(
+      /* @vite-ignore */ musicPath
+    )) as typeof import('../src/audio/music');
+    const backing = ctx.createGain();
+    backing.gain.value = 0.24;
+    backing.connect(bus.input);
+    for (let n = 0; (n * 30) / 138 < 3.9; n++)
+      scoreStep(ctx, backing, 'boss', n, (n * 30) / 138);
     const rendered = await ctx.startRendering();
     await Promise.all(events);
     let peak = 0,

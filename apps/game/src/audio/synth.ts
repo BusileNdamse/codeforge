@@ -266,6 +266,10 @@ export function createSynth(
         ready.delete(fn);
       };
     },
+    musicBus: () =>
+      ctx && graph && ctx.state === 'running'
+        ? { ctx, input: graph.input }
+        : undefined,
     running: () => ctx?.state === 'running',
     configure(value: Settings) {
       settings = value;
