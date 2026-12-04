@@ -1,3 +1,4 @@
+import { PointHand } from '../story/PointHand';
 import {
   Fragment,
   memo,
@@ -617,11 +618,7 @@ export const BlockEditor = memo(function BlockEditor({
               {c.name.replace(/_/g, ' ')}
             </button>
           ))}
-        {guidePalette && (
-          <span className="point-hand" aria-hidden="true">
-            ☜
-          </span>
-        )}
+        {guidePalette && <PointHand />}
         {allowRepeat && (
           <button
             className="loop-button"
