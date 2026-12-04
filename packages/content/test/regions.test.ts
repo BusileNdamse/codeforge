@@ -3,7 +3,7 @@ import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
 import { createWorld, applyAction } from '@codeforge/engine';
 import { COMMANDS, prepare, simulate } from '@codeforge/runner';
 import { programSize } from '@codeforge/lang';
-import { regions, en, levelSchema, type LevelDefinition } from '../src';
+import { regions, levelText, levelSchema, type LevelDefinition } from '../src';
 import {
   openingLines,
   lessons,
@@ -122,6 +122,23 @@ for (const levels of allRegions)
           Math.max(level.world.map.length, level.world.map[0]!.length),
         ).toBeLessThanOrEqual(9);
         expect(ref.some((b) => b.command === 'repeat')).toBe(true);
+        expect(level.concepts).toContain('loop.repeat');
+        expect(level.concepts.includes('loop.nested')).toBe(
+          entries(document(level.referenceSolution)).some(
+            (e) => e.depth > 0 && e.block.type === 'repeat',
+          ),
+        );
+        if (level.starterSource)
+          expect(level.concepts).toEqual(
+            expect.arrayContaining(['debug.find', 'debug.fix']),
+          );
+        for (const line of [
+          ...level.story!.intro,
+          ...level.story!.win,
+          level.story!.failure,
+        ])
+          expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
+
         if (!level.starterSource)
           expect(level.blockLimit).toBeLessThan(
             unrolledSize(document(level.referenceSolution)),
@@ -157,14 +174,14 @@ for (const levels of allRegions)
         nudge.textKey,
         example.textKey,
       ]) {
-        expect(en[key]).toBeTruthy();
-        expect(en[key]).not.toMatch(
+        expect(levelText(level, key)).toBeTruthy();
+        expect(levelText(level, key)).not.toMatch(
           /\b(inputs?|arguments?|expressions?|tokens?|operands?)\b/iu,
         );
       }
-      expect(en[level.missionKey]!.split(/\s+/u).length).toBeLessThanOrEqual(
-        15,
-      );
+      expect(
+        levelText(level, level.missionKey)!.split(/\s+/u).length,
+      ).toBeLessThanOrEqual(15);
       const pairs = (sequence: string[]) =>
         sequence.slice(1).map((v, i) => sequence[i] + '|' + v);
       const referencePairs = new Set(pairs(ref.map((b) => b.token)));

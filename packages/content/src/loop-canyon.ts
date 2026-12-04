@@ -1,7 +1,9 @@
 import type { LevelDefinition } from './level';
+import { canyonMessages } from './messages/canyon.en';
 export const loopCanyon: LevelDefinition[] = [
   {
     id: 'can-01',
+    messages: canyonMessages['can-01'],
     region: 'loop-canyon',
     order: 1,
     boss: false,
@@ -68,6 +70,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-02',
+    messages: canyonMessages['can-02'],
     region: 'loop-canyon',
     order: 2,
     boss: false,
@@ -134,6 +137,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-03',
+    messages: canyonMessages['can-03'],
     region: 'loop-canyon',
     order: 3,
     boss: false,
@@ -198,6 +202,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-04',
+    messages: canyonMessages['can-04'],
     region: 'loop-canyon',
     order: 4,
     boss: false,
@@ -265,6 +270,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-05',
+    messages: canyonMessages['can-05'],
     region: 'loop-canyon',
     order: 5,
     boss: false,
@@ -332,6 +338,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-06',
+    messages: canyonMessages['can-06'],
     region: 'loop-canyon',
     order: 6,
     boss: false,
@@ -397,6 +404,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-07',
+    messages: canyonMessages['can-07'],
     region: 'loop-canyon',
     order: 7,
     boss: false,
@@ -463,6 +471,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-08',
+    messages: canyonMessages['can-08'],
     region: 'loop-canyon',
     order: 8,
     boss: false,
@@ -528,6 +537,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-09',
+    messages: canyonMessages['can-09'],
     region: 'loop-canyon',
     order: 9,
     boss: false,
@@ -593,6 +603,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-10',
+    messages: canyonMessages['can-10'],
     region: 'loop-canyon',
     order: 10,
     boss: false,
@@ -658,6 +669,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-11',
+    messages: canyonMessages['can-11'],
     region: 'loop-canyon',
     order: 11,
     boss: false,
@@ -733,6 +745,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-12',
+    messages: canyonMessages['can-12'],
     region: 'loop-canyon',
     order: 12,
     boss: false,
@@ -798,6 +811,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-boss',
+    messages: canyonMessages['can-boss'],
     region: 'loop-canyon',
     order: 13,
     boss: true,

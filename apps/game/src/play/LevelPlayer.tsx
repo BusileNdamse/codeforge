@@ -12,7 +12,7 @@ import {
   type History,
   type Options,
 } from '@codeforge/blocks';
-import { BlockIcon } from '../blocks/BlockIcon';
+import { PlanBlock } from '../blocks/PlanBlock';
 import { BlockEditor } from '../blocks/BlockEditor';
 import { message, type LangError } from '@codeforge/lang';
 import {
@@ -29,7 +29,7 @@ import { WorldView } from '../world/WorldView';
 import { CodePanel, type Note } from '../workshop/CodePanel';
 import type { WorldDefinition, WorldState } from '@codeforge/engine';
 import {
-  en,
+  levelText,
   lessons,
   prompts,
   reactions,
@@ -53,14 +53,6 @@ function initialEditor(source: string) {
     h: history('doc' in result ? result.doc : { blocks: [] }),
     text: source,
   };
-}
-function fromExample(source: string) {
-  const read = fromSource(source, nextId);
-  return 'doc' in read
-    ? read.doc.blocks.map((b) =>
-        b.type === 'command' ? b.name : ('repeat' as const),
-      )
-    : [];
 }
 interface PlayerProps {
   level: {
@@ -694,6 +686,7 @@ export function LevelPlayer({
               guidePalette={
                 mission?.id === 'lab-03' && !editor.h.doc.blocks.length
               }
+              running={playing}
               allowRepeat={!mission || mission.features.includes('for')}
               counters={
                 new Map(
@@ -730,7 +723,9 @@ export function LevelPlayer({
                           ))}
                       </div>
                     )}
-                    {expanded === 1 && <p>{en[mission.hints[0].textKey]}</p>}
+                    {expanded === 1 && (
+                      <p>{levelText(mission, mission.hints[0].textKey)}</p>
+                    )}
                     {expanded === 2 && (
                       <p>
                         {finished
@@ -742,13 +737,15 @@ export function LevelPlayer({
                     )}
                     {expanded === 3 && (
                       <>
-                        <p>{en[mission.hints[2].textKey]}</p>
+                        <p>{levelText(mission, mission.hints[2].textKey)}</p>
                         <ol className="mini-blocks" aria-label="Example blocks">
-                          {fromExample(mission.hints[2].source).map((b, i) => (
-                            <li key={i}>
-                              <BlockIcon name={b} /> {b.replace(/_/g, ' ')}
-                            </li>
-                          ))}
+                          {mission.hints[2].source
+                            .split('\n')
+                            .map((line, i) => (
+                              <li key={i}>
+                                <PlanBlock line={line} />
+                              </li>
+                            ))}
                         </ol>
                       </>
                     )}

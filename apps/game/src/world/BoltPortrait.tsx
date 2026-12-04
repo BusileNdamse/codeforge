@@ -28,6 +28,21 @@ export function BoltPortrait({
       );
       return () => flashes.forEach(clearTimeout);
     }
+    if (look?.gyro) {
+      const start = performance.now();
+      const timer = setInterval(() => {
+        const elapsed = performance.now() - start;
+        drawFace(
+          canvas,
+          mood,
+          elapsed % 3500 < 120,
+          look,
+          false,
+          elapsed / 1600,
+        );
+      }, 125);
+      return () => clearInterval(timer);
+    }
     let seed = 3,
       timer: ReturnType<typeof setTimeout>;
     function blink() {

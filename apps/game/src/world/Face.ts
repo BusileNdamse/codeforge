@@ -7,6 +7,7 @@ export function drawFace(
   closed: boolean,
   look?: Look,
   spark = false,
+  phase = 0,
 ) {
   const c = canvas.getContext('2d');
   if (!c) return;
@@ -21,7 +22,7 @@ export function drawFace(
     look,
     'S',
     false,
-    0,
+    phase,
     spark,
     spark,
   );

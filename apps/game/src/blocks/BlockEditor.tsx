@@ -50,6 +50,7 @@ interface Props {
   planAction?: React.ReactNode;
   python?: ReturnType<typeof import('@codeforge/blocks').toSource> | undefined;
   mission?: LevelDefinition | undefined;
+  running?: boolean;
   guidePalette?: boolean;
   previewTurn?: (turn: string | undefined) => void;
   counters?: ReadonlyMap<string | undefined, string>;
@@ -66,6 +67,7 @@ interface Props {
 }
 export const BlockEditor = memo(function BlockEditor({
   counters,
+  running,
   allowRepeat,
   python,
   mission,
@@ -502,6 +504,9 @@ export const BlockEditor = memo(function BlockEditor({
                         −
                       </button>
                       <span>{b.times}</span>
+                      {mission?.id === 'can-01' &&
+                        b.body.length > 0 &&
+                        b.times < 6 && <PointHand />}
                       <button
                         aria-label="Increase repeat count"
                         disabled={b.times >= 20}
@@ -598,6 +603,8 @@ export const BlockEditor = memo(function BlockEditor({
       onBlurCapture={(e) => preview(e.relatedTarget)}
       onPointerDownCapture={(e) => preview(e.target)}
       onPointerUpCapture={() => preview(document.activeElement)}
+      data-loop-editor={mission?.features.includes('for') || undefined}
+      data-running={running || undefined}
       className="work-card block-editor"
       aria-label="Block editor"
     >
@@ -653,6 +660,10 @@ export const BlockEditor = memo(function BlockEditor({
                 <BlockIcon name={c.name} />
               </span>{' '}
               {c.name.replace(/_/g, ' ')}
+              {mission?.id === 'can-01' &&
+                c.name === 'move' &&
+                selected?.block.type === 'repeat' &&
+                !selected.block.body.length && <PointHand />}
             </button>
           ))}
         {guidePalette && <PointHand />}
@@ -663,6 +674,7 @@ export const BlockEditor = memo(function BlockEditor({
             aria-label="Add repeat"
           >
             <BlockIcon name="repeat" /> repeat
+            {mission?.id === 'can-01' && !list.length && <PointHand />}
           </button>
         )}
       </div>

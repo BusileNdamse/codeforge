@@ -25,6 +25,14 @@ export default function Cinema({
   look: Look;
 }) {
   const [scene, set] = useState(0);
+  const [rails, light] = useState(0);
+  useEffect(() => {
+    if (arrival || scene !== 0) return;
+    const timers = loopCanyon.map((_, i) =>
+      setTimeout(() => light(i + 1), i * 240),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [arrival, scene]);
   const [title, line] = (arrival ? journey : ending)[scene]!;
   useEffect(() => {
     speak(line!, 'curious');
@@ -45,6 +53,27 @@ export default function Cinema({
       data-scene={scene}
     >
       <Island canyon={!arrival || scene === 2} />
+      {arrival && scene === 0 && (
+        <svg className="dock" viewBox="0 0 200 75" aria-hidden="true">
+          <path d="M0 15h42v22h24v14h94v5H0z" fill="#4e5159" />
+          <path d="M4 22h10v8H4zm20 0h10v8H24z" fill="#ffdf89" />
+          <path d="M89 55v17m47-17v17" stroke="#704d44" strokeWidth="5" />
+        </svg>
+      )}
+      {arrival && scene === 2 && (
+        <svg className="distant-track" viewBox="0 0 150 50" aria-hidden="true">
+          <ellipse
+            cx="75"
+            cy="23"
+            rx="68"
+            ry="18"
+            fill="none"
+            stroke="#ffe6b0"
+            strokeWidth="5"
+            strokeDasharray="36 12"
+          />
+        </svg>
+      )}
       <button className="cinema-skip" onClick={done}>
         {arrival ? 'Skip journey' : 'Skip ending'}
       </button>
@@ -70,16 +99,20 @@ export default function Cinema({
             strokeWidth="3"
           />
           <path d="M47 86h73l-15 17H62z" fill="#60404a" />
-          <circle cx="69" cy="70" r="7" fill="#925b45" />
-          <path d="M59 86v-8q9-8 18 0v8" fill="#ffc960" />
-          <rect x="83" y="69" width="18" height="16" rx="5" fill="#69ceb4" />
-          <path d="M86 75h4m4 0h4" stroke="#24494b" />
+          <g className={scene === 0 ? 'boarding' : undefined}>
+            <circle cx="69" cy="70" r="7" fill="#925b45" />
+            <path d="M59 86v-8q9-8 18 0v8" fill="#ffc960" />
+            <rect x="83" y="69" width="18" height="16" rx="5" fill="#69ceb4" />
+            <path d="M86 75h4m4 0h4" stroke="#24494b" />
+          </g>
         </svg>
       ) : scene < 2 ? (
         <div className="cinema-track">
           <Railway
             progress={Object.fromEntries(
-              loopCanyon.slice(0, scene === 0 ? 8 : 13).map((l) => [l.id, 3]),
+              loopCanyon
+                .slice(0, scene === 0 ? rails : 13)
+                .map((l) => [l.id, 3]),
             )}
             train={scene === 1}
             ride

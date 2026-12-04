@@ -1,3 +1,4 @@
+import { en } from './messages/en';
 import { z } from 'zod';
 import { worldSchema } from '@codeforge/engine';
 import { levelIdSchema } from './id';
@@ -94,6 +95,7 @@ export const levelSchema = z.strictObject({
   titleKey: key,
   missionKey: key,
   room: roomSchema,
+  messages: z.record(z.string(), key).optional(),
   story: z
     .strictObject({
       system: key,
@@ -149,3 +151,7 @@ export const levelSchema = z.strictObject({
   referenceSolution: z.string().min(1),
 });
 export type LevelDefinition = z.output<typeof levelSchema>;
+
+export function levelText(level: LevelDefinition, key: string) {
+  return level.messages?.[key] ?? en[key];
+}

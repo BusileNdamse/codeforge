@@ -60,6 +60,7 @@ export function WorldView({
   );
   const visit = useContext(RoomContext),
     room = visit?.room,
+    painter = visit?.painter,
     repairStart = visit?.repairStart ?? null;
   const [repairNow, frameTime] = useState(0);
   useLayoutEffect(() => {
@@ -172,6 +173,7 @@ export function WorldView({
       ),
       {
         state,
+        painter,
         room,
         light,
         reduced,
@@ -211,6 +213,7 @@ export function WorldView({
         performance.measure('particle-draw', { start, end });
     }
   }, [
+    painter,
     size,
     room,
     light,

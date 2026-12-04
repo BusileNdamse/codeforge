@@ -1,6 +1,6 @@
 import type { Progress } from '../region/progress';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
-import { en } from '@codeforge/content';
+import { levelText } from '@codeforge/content';
 import './canyon.css';
 
 const stops = loopCanyon.map((_, i) => {
@@ -145,7 +145,7 @@ export default function CanyonMap({
               >
                 <b>{String(i + 1).padStart(2, '0')}</b>
                 <span>
-                  {en[level.titleKey]}
+                  {levelText(level, level.titleKey)}
                   <small>{level.story?.system}</small>
                 </span>
                 <em>

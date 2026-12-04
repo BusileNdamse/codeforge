@@ -291,6 +291,7 @@ export class Saves {
       predict,
       offered,
       journey,
+      inCanyon,
     ] = await Promise.all(
       (
         [
@@ -303,6 +304,7 @@ export class Saves {
           'predict',
           'predictionOfferSeen',
           'journeySeen',
+          'inCanyon',
         ] as const
       ).map((k) => store.get([id, k])),
     );
@@ -312,6 +314,7 @@ export class Saves {
       effects: typeof effects === 'number' ? effects : defaults.effects,
       music: typeof music === 'number' ? music : defaults.music,
       journeySeen: journey === true,
+      inCanyon: inCanyon === true,
       codeVisible: code === true,
       predict: predict === true,
       predictionOfferSeen: offered === true,

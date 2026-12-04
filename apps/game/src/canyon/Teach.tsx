@@ -26,7 +26,18 @@ export default function Teach({ done }: { done: () => void }) {
             </>
           ) : (
             Array.from({ length: 6 }, (_, i) => (
-              <PlanBlock key={i} line="move()" />
+              <div
+                key={i}
+                style={
+                  {
+                    transformOrigin: 'top',
+                    animationDelay: i * 25 + 'ms',
+                    '--fold-y': -i * 36 + 'px',
+                  } as React.CSSProperties
+                }
+              >
+                <PlanBlock line="move()" />
+              </div>
             ))
           )}
         </div>

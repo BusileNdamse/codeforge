@@ -53,6 +53,8 @@ export default function Certificate({
       ...skills,
       ...(loopSkills.length ? ['Loop Canyon', ...loopSkills] : []),
     ]) {
+      c.font =
+        skill === 'Loop Canyon' ? 'bold 32px Georgia' : '26px sans-serif';
       let line = '';
       for (const word of skill.split(' ')) {
         if (c.measureText(line + ' ' + word).width > 835) {

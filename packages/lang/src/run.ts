@@ -234,9 +234,9 @@ function* execute(
             context.loops = outer;
             if (flow?.kind === 'return') return flow;
             if (flow?.kind === 'break') break;
-            if (index === total) yield highlight(s.span);
+            if (index === total) highlight(s.span);
           }
-          if (!total) yield highlight(s.span);
+          if (!total) highlight(s.span);
           break;
         }
       }

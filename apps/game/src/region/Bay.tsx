@@ -16,6 +16,7 @@ import {
   shop,
   skills,
   type Item,
+  type LevelDefinition,
 } from '@codeforge/content';
 import type { IndexedDbProgressStore, ShopAction } from '../save/saves';
 import { BoltPortrait } from '../world/BoltPortrait';
@@ -110,11 +111,13 @@ function Skills({ values }: { values: ReturnType<typeof skills> }) {
   );
 }
 export function Bay({
+  canyonLevels,
   store,
   onBack,
   brain,
   gallery,
 }: {
+  canyonLevels?: readonly LevelDefinition[] | undefined;
   store: IndexedDbProgressStore;
   onBack: () => void;
   brain: () => void;
@@ -261,6 +264,13 @@ export function Bay({
                 <h2>What you learned</h2>
                 <h3>Program</h3>
                 <p>{lessons[2].win[0]}</p>
+                {best['can-01'] && (
+                  <>
+                    <h3>Loops</h3>
+                    <p>Doing something again without writing it again.</p>
+                    <p>Programmers call this a loop.</p>
+                  </>
+                )}
               </section>
             ) : null}
             <div className="bay-card skills-card">
@@ -278,7 +288,12 @@ export function Bay({
                   </span>
                 ))}
               </section>
-              <Skills values={skills(awakeningLab, best)} />
+              <Skills
+                values={skills(
+                  [...awakeningLab, ...(canyonLevels ?? [])],
+                  best,
+                )}
+              />
             </div>
           </>
         )}

@@ -7,75 +7,65 @@
 .sky-page {
   padding: 1rem;
 }
-.sky-page header,
-.sky-route {
-  max-width: 52rem;
-  margin: auto;
-}
-.sky-page header p {
-  margin: 0;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.sky-route {
-  position: relative;
-  display: grid;
-  gap: 8px;
-}
-.sky-route:before {
-  content: '';
-  position: absolute;
-  left: 18%;
-  top: 5%;
-  height: 90%;
-  border-left: 3px dashed #ffe1a4;
-  transform: rotate(4deg);
-}
-.sky-route button {
-  position: relative;
+
+.sky-page header {
   display: flex;
   align-items: center;
   gap: 1rem;
-  border: 0;
-  border-radius: 1rem;
-  background: #283f50;
-  color: #fff4d7;
-  text-align: left;
-  padding: 0.4rem 0.8rem;
+  justify-content: space-between;
+  max-width: 55rem;
+  margin: auto;
 }
-.sky-route button:nth-child(even) {
-  margin-left: 12%;
+.sky-page header h1 {
+  margin: 0;
 }
-.sky-route button[aria-disabled='true'] {
-  background: #465461;
-}
-.sky-route button[aria-disabled='true'] svg {
-  opacity: 0.55;
-}
-.sky-island {
-  width: 5.5rem;
-  height: 3.5rem;
+.sky-route {
+  max-width: 52rem;
+  height: calc(100vh - 6rem);
+  min-height: 43rem;
+  max-height: 56rem;
+  margin: auto;
   position: relative;
-  overflow: hidden;
-  border-radius: 40%;
 }
-.sky-island .island-sky {
-  position: static;
+.sky-chart {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
-.sky-island b {
+.sky-route button {
   position: absolute;
-  inset: 0.4rem;
-  text-align: center;
-  font-size: 2rem;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-width: 8rem;
+  color: #fff6e0;
 }
-.sky-route small,
+.sky-route button > svg {
+  height: clamp(42px, 7.7vh, 80px);
+  width: auto;
+  filter: drop-shadow(0px 5px 3px #30434d66);
+}
+.sky-route button[aria-disabled='true'] > svg {
+  opacity: 0.72;
+}
+.sky-route button > strong,
+.sky-route button > small {
+  background: #293e4e;
+  padding: 1px 8px;
+  border-radius: 4px;
+}
+.sky-route button > strong {
+  font-size: clamp(0.86rem, 2.7vw, 1.12rem);
+}
+.sky-route button > small {
+  font-size: 0.75rem;
+}
 .stop-list small {
   display: block;
-}
-.sky-route strong {
-  font-size: 1.2rem;
 }
 .canyon-map {
   max-width: 65rem;
@@ -184,7 +174,7 @@
   width: 13rem;
   margin: auto;
 }
-.fold-plan[data-fold='moves'] .block-node {
+.fold-plan[data-fold='moves'] > div {
   animation: gather 2.2s ease-in both;
 }
 .fold-plan .block-row,
@@ -234,7 +224,7 @@
     transform: none;
   }
   100% {
-    transform: scale(0.75) translateY(-40%);
+    transform: translateY(var(--fold-y)) scale(0.85);
     opacity: 0.25;
   }
 }
@@ -248,19 +238,81 @@
   .canyon-map .stop-list {
     padding: 0 0.6rem;
   }
-  .sky-page header h1 {
-    margin: 0.3rem 0 0.6rem;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .train,
   .airship,
   .lit-stop .turbine-blades,
-  .fold-plan[data-fold='moves'] .block-node {
+  .fold-plan[data-fold='moves'] > div {
     animation: none;
   }
   .train {
     transform: translate(180px, 46px);
     offset-path: none;
+  }
+}
+
+.cinema-track .train {
+  animation-duration: 4.6s;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+@supports not (offset-path: path('M0 0L1 1')) {
+  .train {
+    transform: translate(180px, 46px);
+  }
+}
+
+@media (max-width: 740px) {
+  [data-loop-editor] .repeat > .block-row {
+    flex-wrap: wrap;
+  }
+  [data-loop-editor] .repeat > .block-row .python-line {
+    order: 1;
+    flex-basis: 100%;
+    white-space: pre;
+    justify-content: flex-start;
+    min-height: 32px;
+  }
+  [data-loop-editor][data-running] .block-row .handle,
+  [data-loop-editor][data-running] .block-row .stepper {
+    display: none;
+  }
+  [data-loop-editor][data-running] .repeat > .block-row .python-line {
+    order: 0;
+    flex: 1 1 135px;
+    font-size: 0.75rem;
+  }
+  [data-loop-editor][data-running] .block-name {
+    flex: 0 0 auto;
+  }
+}
+
+.dock {
+  position: absolute;
+  width: 67%;
+  left: -12%;
+  top: 43%;
+}
+.distant-track {
+  position: absolute;
+  width: 38%;
+  left: 15%;
+  top: 48%;
+}
+.boarding {
+  animation: board-airship 2.5s ease-out both;
+}
+@keyframes board-airship {
+  from {
+    transform: translate(-36px, 3px);
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boarding {
+    animation: none;
   }
 }
