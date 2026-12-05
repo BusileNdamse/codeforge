@@ -42,8 +42,10 @@ const targets = ['chrome80', 'safari14', 'ios14'];
 export default defineConfig(({ mode }) => ({
   define: {
     'import.meta.env.VITE_BUILD': JSON.stringify({
-      version: JSON.parse(
-        readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+      version: (
+        JSON.parse(
+          readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+        ) as { version: string }
       ).version,
       sha: (
         process.env.CF_PAGES_COMMIT_SHA ??

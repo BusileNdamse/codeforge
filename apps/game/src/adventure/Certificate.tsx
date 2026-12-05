@@ -1,3 +1,4 @@
+import { buildLabel } from '../lib/build';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Look } from '@codeforge/content';
 import { drawFace } from '../world/Face';
@@ -67,6 +68,8 @@ export default function Certificate({
       c.fillText(line, 70, y);
       y += 54;
     }
+    c.font = '17px sans-serif';
+    c.fillText(buildLabel(), 68, canvas.height - 34);
     let active = true;
     canvas.toBlob((blob) => {
       if (active && blob)

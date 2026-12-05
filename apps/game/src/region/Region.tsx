@@ -37,7 +37,7 @@ import { createWorld } from '@codeforge/engine';
 import { LevelPlayer } from '../play/LevelPlayer';
 
 import { WorldView } from '../world/WorldView';
-import { activateWaitingUpdate } from '../offline-update';
+import { watchForUpdate } from '../offline-update';
 import type { IndexedDbProgressStore, Submission } from '../save/saves';
 import './region.css';
 import '../adventure/payoff.css';
@@ -107,6 +107,7 @@ export default function Region({
   const [firstInvite, invite] = useState(false),
     [dismissedQuiz, dismissQuiz] = useState(''),
     [dismissedFace, dismissFace] = useState('');
+  const [applyUpdate, setUpdate] = useState<() => void>();
   const [menu, setMenu] = useState(false),
     [offer, setOffer] = useState(false);
   const [award, setAward] = useState({
@@ -268,7 +269,10 @@ export default function Region({
           : title) + ' · CodeForge';
   }, [screen, title, mapName]);
   useEffect(
-    () => (screen === 'map' ? activateWaitingUpdate() : undefined),
+    () =>
+      screen === 'map'
+        ? watchForUpdate((fn) => setUpdate(() => fn))
+        : undefined,
     [screen],
   );
   useEffect(() => {
@@ -757,6 +761,7 @@ export default function Region({
                 ''}{' '}
             <BlockIcon name="executing" />
           </button>
+          {applyUpdate && <button onClick={applyUpdate}>Update game</button>}
           <button
             className="menu-trigger"
             aria-expanded={menu}
