@@ -1,0 +1,97 @@
+import { expect, test } from '@playwright/test';
+import { env } from 'node:process';
+import { awakeningLab } from '@codeforge/content';
+import { seedLab } from './save-support';
+import {
+  button,
+  brief,
+  start,
+  build,
+  discoveriesBeforeReward,
+  mapAction,
+} from './region-support';
+import { gate } from './playtest-support';
+test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+
+test('the hand sign, a longer working plan and its star explanation', async ({
+  page,
+}) => {
+  await seedLab(page, ['lab-03']);
+  await brief(page, 2);
+  await button(page, 'Add wave').click();
+  await button(page, 'GO').click();
+  const status = page.locator('.missing-goal');
+  await expect(status).toHaveText(
+    'Not finished yet: Bolt still needs to wave on the hand sign.',
+  );
+  await expect(status).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.goal-list [data-missing=true]')).toHaveCount(1);
+  if (env.CODEFORGE_PLAYTEST_EVIDENCE)
+    await page.screenshot({
+      path: '../../docs/screenshots/step-12-2/not-finished.png',
+    });
+  for (let i = 1; i < 8; i++) await button(page, 'Add wave').click();
+  await button(page, 'Keep building a longer plan').click();
+  await build(page, awakeningLab[2]!.referenceSolution);
+  await button(page, 'GO').click();
+  await discoveriesBeforeReward(page);
+  await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+  await expect(
+    page.getByText('Use 4 blocks or fewer to earn the short-plan star.'),
+  ).toBeVisible();
+});
+
+test('Step alone ticks goals and records a boss solve', async ({ page }) => {
+  await seedLab(page);
+  await brief(page, 12);
+  await start(page);
+  await build(page, awakeningLab[12]!.referenceSolution);
+  const step = button(page, 'Step');
+  const checklist = page.locator('.goal-list');
+  await expect(checklist.locator('[data-met=true]')).toHaveCount(0);
+  for (let i = 0; i < 7; i++) await step.click();
+  await expect(checklist.locator('[data-met=true]')).toHaveCount(1);
+  if (env.CODEFORGE_PLAYTEST_EVIDENCE)
+    await page.screenshot({
+      path: '../../docs/screenshots/step-12-2/mid-run.png',
+    });
+  for (let i = 7; i < 16; i++) await step.click();
+  await expect(page.locator('.completion-strip')).toBeInViewport({ ratio: 1 });
+  await discoveriesBeforeReward(page);
+  await expect(page.locator('.success-overlay .go')).toBeFocused();
+});
+
+test('the grown-up action copies and offers the selected player summary using the device share sheet', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: (text: string) => {
+          document.body.dataset.copied = text;
+          return Promise.resolve();
+        },
+      },
+    });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: ({ text }: { text: string }) => {
+        document.body.dataset.shared = text;
+        return Promise.resolve();
+      },
+    });
+  });
+  await seedLab(page);
+  await mapAction(page, 'Grown-up area');
+  await gate(page);
+  await expect(page.locator('body')).not.toHaveAttribute('data-shared', /.+/);
+  await button(page, 'Copy summary for WhatsApp').click();
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-copied',
+    /Bright Fox/,
+  );
+  expect(await page.locator('body').getAttribute('data-shared')).toBe(
+    await page.locator('body').getAttribute('data-copied'),
+  );
+});
