@@ -5,3 +5,6 @@ export function clamp01(value: number): number {
 }
 
 export * from './snacks';
+
+export * from './mastery';
+export * from './reviews';

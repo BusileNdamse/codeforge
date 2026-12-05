@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./practice": "./src/practice.ts",
     "./loop-canyon": "./src/loop-canyon.ts"
   },
   "scripts": {
@@ -23,6 +24,7 @@
     "fast-check": "4.11.0"
   },
   "dependencies": {
+    "@codeforge/learning": "workspace:*",
     "zod": "4.6.7",
     "@codeforge/engine": "workspace:*"
   }

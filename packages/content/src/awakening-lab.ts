@@ -171,6 +171,7 @@ export const awakeningLab: LevelDefinition[] = [
   },
   {
     id: 'lab-04',
+    easierVariant: 'lab-04-small',
     region: 'awakening-lab',
     order: 4,
     room: {
@@ -343,6 +344,7 @@ export const awakeningLab: LevelDefinition[] = [
   },
   {
     id: 'lab-07',
+    easierVariant: 'lab-07-small',
     region: 'awakening-lab',
     order: 7,
     room: {
@@ -398,6 +400,7 @@ export const awakeningLab: LevelDefinition[] = [
   },
   {
     id: 'lab-08',
+    easierVariant: 'lab-08-small',
     region: 'awakening-lab',
     order: 8,
     room: {
@@ -510,6 +513,7 @@ export const awakeningLab: LevelDefinition[] = [
   },
   {
     id: 'lab-10',
+    easierVariant: 'lab-10-small',
     region: 'awakening-lab',
     order: 10,
     room: {
@@ -568,6 +572,7 @@ export const awakeningLab: LevelDefinition[] = [
   },
   {
     id: 'lab-11',
+    easierVariant: 'lab-11-small',
     region: 'awakening-lab',
     order: 11,
     room: {
@@ -623,6 +628,7 @@ export const awakeningLab: LevelDefinition[] = [
   },
   {
     id: 'lab-12',
+    easierVariant: 'lab-12-small',
     region: 'awakening-lab',
     order: 12,
     room: {
@@ -681,6 +687,7 @@ export const awakeningLab: LevelDefinition[] = [
   },
   {
     id: 'lab-boss',
+    easierVariant: 'lab-boss-small',
     region: 'awakening-lab',
     order: 13,
     room: {

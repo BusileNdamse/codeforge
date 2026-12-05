@@ -202,6 +202,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-04',
+    easierVariant: 'can-04-small',
     messages: canyonMessages['can-04'],
     region: 'loop-canyon',
     order: 4,
@@ -338,6 +339,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-06',
+    easierVariant: 'can-06-small',
     messages: canyonMessages['can-06'],
     region: 'loop-canyon',
     order: 6,
@@ -537,6 +539,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-09',
+    easierVariant: 'can-09-small',
     messages: canyonMessages['can-09'],
     region: 'loop-canyon',
     order: 9,
@@ -603,6 +606,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-10',
+    easierVariant: 'can-10-small',
     messages: canyonMessages['can-10'],
     region: 'loop-canyon',
     order: 10,
@@ -745,6 +749,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-12',
+    easierVariant: 'can-12-small',
     messages: canyonMessages['can-12'],
     region: 'loop-canyon',
     order: 12,
@@ -811,6 +816,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-boss',
+    easierVariant: 'can-boss-small',
     messages: canyonMessages['can-boss'],
     region: 'loop-canyon',
     order: 13,
