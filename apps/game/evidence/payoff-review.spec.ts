@@ -72,7 +72,7 @@ for (const phone of [true, false])
       await seedLab(page, ['lab-06', 'lab-09', 'lab-12']);
       await brief(page, 3);
       await start(page);
-      await button(page, 'Predict').click();
+      await button(page, 'Guess').click();
       await button(page, 'Add move').click();
       await button(page, 'GO').click();
       await expect(page.locator('.pick-grid')).toBeVisible();
@@ -82,7 +82,7 @@ for (const phone of [true, false])
         page.getByText('You read my plan like a computer!'),
       ).toBeVisible();
       await shot('predict-after');
-      await button(page, 'Predict').click();
+      await button(page, 'Guess').click();
       await button(page, 'Map').click();
       for (const i of [5, 8, 11]) {
         await brief(page, i);
