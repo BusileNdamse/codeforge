@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { RoomContext, repairDuration } from '../world/RoomContext';
 import { sound, soundtrack, duckMusic } from '../audio/audio';
@@ -676,7 +677,8 @@ export default function Region({
                   levels.find((l) => !progress[l.id])?.story ??
                   lessons[levels.findIndex((l) => !progress[l.id])]!
                 ).system +
-                ' ▶'}
+                ''}{' '}
+            <BlockIcon name="executing" />
           </button>
           <button
             className="menu-trigger"

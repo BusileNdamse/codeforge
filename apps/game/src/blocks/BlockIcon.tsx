@@ -1,5 +1,21 @@
-import type { ActionName } from '@codeforge/blocks';
 const paths = {
+  star: 'm12 2 3 6.4 7 .9-5.1 5 1.2 7-6.1-3.4-6.2 3.4 1.2-7-5-5 7-.9z',
+  spark: 'm12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3z',
+  back: 'm13 5-7 7 7 7M6 12h15',
+  forward: 'm11 5 7 7-7 7M3 12h15',
+  reset: 'M4 11a8 8 0 1 1 2 7M4 4v7h7',
+  power: 'm14 2-9 12h6l-1 8 9-13h-7z',
+  grid: 'M3 3h18v18H3zM3 12h18M12 3v18',
+  target: 'M12 2v5m0 10v5M2 12h5m10 0h5M7 7h10v10H7z',
+  check: 'm3 12 6 6L21 5',
+  pause: 'M8 4v16M16 4v16',
+  trash: 'M4 6h16M8 6V3h8v3M6 6l1 15h10l1-15',
+  more: 'M4 12h1m6 0h1m6 0h1',
+  minus: 'M4 12h16',
+  plus: 'M4 12h16M12 4v16',
+  down: 'M12 3v17m-6-6 6 6 6-6',
+  eye: 'M2 12q10-16 20 0-10 16-20 0zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  outlineStar: 'm12 2 3 6.4 7 .9-5.1 5 1.2 7-6.1-3.4-6.2 3.4 1.2-7-5-5 7-.9z',
   move: 'M12 20V4m-6 6 6-6 6 6',
   turn_left: 'M18 20v-8a4 4 0 0 0-4-4H4m5-5L4 8l5 5',
   turn_right: 'M6 20v-8a4 4 0 0 1 4-4h10m-5-5 5 5-5 5',
@@ -11,11 +27,7 @@ const paths = {
   executing: 'M6 4l13 8-13 8z',
   handle: 'M8 6h.1M16 6h.1M8 12h.1M16 12h.1M8 18h.1M16 18h.1',
 };
-export function BlockIcon({
-  name,
-}: {
-  name: ActionName | 'repeat' | 'handle' | 'executing';
-}) {
+export function BlockIcon({ name }: { name: keyof typeof paths }) {
   return (
     <svg
       aria-hidden="true"
@@ -23,7 +35,7 @@ export function BlockIcon({
       width="19"
       height="19"
       viewBox="0 0 24 24"
-      fill={name === 'executing' ? 'currentColor' : 'none'}
+      fill={name === 'executing' || name === 'star' ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth={name === 'handle' ? 4 : 2}
       strokeLinecap="round"

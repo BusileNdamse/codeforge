@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import type { Progress } from '../region/progress';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { levelText } from '@codeforge/content';
@@ -158,11 +159,17 @@ export default function CanyonMap({
                   <small>{level.story?.system}</small>
                 </span>
                 <em>
-                  {locked
-                    ? 'Locked'
-                    : progress[level.id]
-                      ? '★'.repeat(progress[level.id]!)
-                      : 'Play'}
+                  {locked ? (
+                    'Locked'
+                  ) : progress[level.id] ? (
+                    <span aria-label={progress[level.id] + ' stars'}>
+                      {Array.from({ length: progress[level.id]! }, (_, i) => (
+                        <BlockIcon key={i} name="star" />
+                      ))}
+                    </span>
+                  ) : (
+                    'Play'
+                  )}
                 </em>
               </button>
             </div>

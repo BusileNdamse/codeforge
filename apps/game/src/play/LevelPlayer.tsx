@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { Gremlin } from '../adventure/Glitch';
 import { PointHand } from '../story/PointHand';
 
@@ -554,12 +555,15 @@ export function LevelPlayer({
         <div className="bar-inner">
           <strong>
             <span aria-hidden="true" className="brand-icon">
-              ϟ
+              <BlockIcon name="power" />
             </span>{' '}
             CodeForge
           </strong>
           <button onClick={onBack}>
-            <span aria-hidden="true">←</span> Levels
+            <span aria-hidden="true">
+              <BlockIcon name="back" />
+            </span>{' '}
+            Levels
           </button>
         </div>
       </div>
@@ -567,7 +571,10 @@ export function LevelPlayer({
         <section className="work-card board" aria-labelledby="world-name">
           <div className="card-head">
             <h2 id="world-name">
-              <span aria-hidden="true">▦</span> {level.name}
+              <span aria-hidden="true">
+                <BlockIcon name="grid" />
+              </span>{' '}
+              {level.name}
             </h2>
             <span className="meta">
               {world.tiles[0]?.length} × {world.tiles.length}
@@ -602,7 +609,11 @@ export function LevelPlayer({
           {!mission && finished && (
             <section className="feedback" aria-label="Run feedback">
               <span aria-hidden="true">
-                {timeline?.outcome.kind === 'success' ? '✓' : '!'}
+                {timeline?.outcome.kind === 'success' ? (
+                  <BlockIcon name="check" />
+                ) : (
+                  '!'
+                )}
               </span>
               <div>
                 {feedback.map((f, i) => (
@@ -614,7 +625,10 @@ export function LevelPlayer({
           {!mission && (
             <div className="board-foot">
               <span>
-                <b aria-hidden="true">⌖</b> ({x}, {y}) · {direction[facing]}
+                <b aria-hidden="true">
+                  <BlockIcon name="target" />
+                </b>{' '}
+                ({x}, {y}) · {direction[facing]}
               </span>
               <span>
                 {world.actionsUsed}{' '}
@@ -853,7 +867,9 @@ export function LevelPlayer({
                     onClick={() => control({ type: 'PLAY' })}
                     disabled={playing || invalid}
                   >
-                    <span aria-hidden="true">▶</span>{' '}
+                    <span aria-hidden="true">
+                      <BlockIcon name="executing" />
+                    </span>{' '}
                     {finished ? 'Replay' : timeline ? 'Play' : 'Run'}
                   </button>
                   <button
@@ -861,7 +877,10 @@ export function LevelPlayer({
                     onClick={() => control({ type: 'PAUSE' })}
                     disabled={!playing}
                   >
-                    <span aria-hidden="true">Ⅱ</span> Pause
+                    <span aria-hidden="true">
+                      <BlockIcon name="pause" />
+                    </span>{' '}
+                    Pause
                   </button>
                 </>
               ))}
@@ -873,14 +892,19 @@ export function LevelPlayer({
                     onClick={() => control({ type: 'STEP_BACK' })}
                     disabled={!state.frameIndex}
                   >
-                    <span aria-hidden="true">◂</span> Step back
+                    <span aria-hidden="true">
+                      <BlockIcon name="back" />
+                    </span>{' '}
+                    Step back
                   </button>
                 )}
                 <button
                   onClick={() => control({ type: 'STEP_FORWARD' })}
                   disabled={finished || invalid}
                 >
-                  <span aria-hidden="true">▸</span>{' '}
+                  <span aria-hidden="true">
+                    <BlockIcon name="forward" />
+                  </span>{' '}
                   {mission ? 'Step' : 'Step forward'}
                   {mission?.order === 6 && !timeline && <PointHand />}
                 </button>
@@ -891,12 +915,17 @@ export function LevelPlayer({
                 onClick={() => control({ type: 'RESET' })}
                 disabled={!timeline}
               >
-                <span aria-hidden="true">↺</span> Reset
+                <span aria-hidden="true">
+                  <BlockIcon name="reset" />
+                </span>{' '}
+                Reset
               </button>
             )}
             {visible('speed') && (
               <label className="speed">
-                <span>ϟ Speed</span>
+                <span>
+                  <BlockIcon name="power" /> Speed
+                </span>
                 <select
                   aria-label="Playback speed"
                   value={state.speed}
@@ -918,7 +947,9 @@ export function LevelPlayer({
           </div>
           {visible('timeline') && (
             <label className="scrub">
-              <span>↔ Timeline</span>
+              <span>
+                <BlockIcon name="forward" /> Timeline
+              </span>
               <input
                 type="range"
                 aria-label="Timeline"

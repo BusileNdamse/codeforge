@@ -453,7 +453,9 @@
   }
 }
 .wake-target.booting::after {
-  content: '✦　✧　✦';
+  content: '';
+  background: radial-gradient(circle, #ffe29a 18%, transparent 23%) 0 0/18px
+    18px;
   position: absolute;
   left: 4%;
   right: 4%;

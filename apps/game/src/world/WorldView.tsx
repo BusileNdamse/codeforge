@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { useContext } from 'react';
 import { RoomContext, repairDuration } from './RoomContext';
 import { blinkDelay } from './expression';
@@ -327,7 +328,7 @@ export function WorldView({
             height: layout.tile,
           }}
         >
-          ⌖
+          <BlockIcon name="target" />
         </span>
       )}
       <canvas

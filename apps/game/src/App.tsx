@@ -1,3 +1,4 @@
+import { BlockIcon } from './blocks/BlockIcon';
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { BoltPortrait } from './world/BoltPortrait';
 import { Button } from '@codeforge/ui';
@@ -35,7 +36,10 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
             you.
           </p>
           <Button onClick={() => show('region')}>
-            Play <span aria-hidden="true">→</span>
+            Play{' '}
+            <span aria-hidden="true">
+              <BlockIcon name="forward" />
+            </span>
           </Button>
         </div>
       </main>

@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useState } from 'react';
 import { Island } from '../adventure/Building';
 import { Railway } from './Railway';
@@ -120,7 +121,7 @@ export default function Cinema({
         </div>
       ) : (
         <div className="sensor-glint" aria-hidden="true">
-          ◉
+          <BlockIcon name="eye" />
         </div>
       )}
       <article>

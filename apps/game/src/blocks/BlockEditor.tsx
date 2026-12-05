@@ -501,7 +501,7 @@ export const BlockEditor = memo(function BlockEditor({
                           apply(setTimes(doc, b.id, b.times - 1), b.id)
                         }
                       >
-                        −
+                        <BlockIcon name="minus" />
                       </button>
                       <span>{b.times}</span>
                       {mission?.id === 'can-01' &&
@@ -514,7 +514,7 @@ export const BlockEditor = memo(function BlockEditor({
                           apply(setTimes(doc, b.id, b.times + 1), b.id)
                         }
                       >
-                        +
+                        <BlockIcon name="plus" />
                       </button>
                     </div>
                   )}
@@ -684,12 +684,12 @@ export const BlockEditor = memo(function BlockEditor({
         {python && <span className="python-caption">Python</span>}
         {(!mission || mission.ui.controls.includes('undo')) && (
           <button disabled={!h.past.length} onClick={() => update(undo(h))}>
-            ↶ Undo
+            <BlockIcon name="reset" /> Undo
           </button>
         )}
         {!mission && (
           <button disabled={!h.future.length} onClick={() => update(redo(h))}>
-            ↷ Redo
+            <BlockIcon name="forward" /> Redo
           </button>
         )}
         {(!mission || mission.ui.controls.includes('clear')) && (
@@ -721,7 +721,7 @@ export const BlockEditor = memo(function BlockEditor({
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
-            …
+            <BlockIcon name="more" />
           </button>
         )}
         {(!mission || (selected && more)) && (
@@ -730,7 +730,7 @@ export const BlockEditor = memo(function BlockEditor({
               disabled={!selected || selected.index === 0}
               onClick={() => selected && shift(selected, -1)}
             >
-              ↑ Move up
+              <BlockIcon name="move" /> Move up
             </button>
             <button
               disabled={
@@ -743,7 +743,7 @@ export const BlockEditor = memo(function BlockEditor({
               }
               onClick={() => selected && shift(selected, 1)}
             >
-              ↓ Move down
+              <BlockIcon name="down" /> Move down
             </button>
             <button
               disabled={!selected}
@@ -762,7 +762,7 @@ export const BlockEditor = memo(function BlockEditor({
           disabled={!selected && !drag}
           onClick={() => selected && discard(selected)}
         >
-          ⌫ Trash
+          <BlockIcon name="trash" /> Trash
         </button>
       </div>
       {drag &&

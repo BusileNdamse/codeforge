@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { useState } from 'react';
 import { COMMANDS, type PrepareOptions } from '@codeforge/runner';
 import { levels } from './worlds';
@@ -18,7 +19,10 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
       picker={
         <label className="picker">
           <span>
-            <span aria-hidden="true">▦ </span>Practice world
+            <span aria-hidden="true">
+              <BlockIcon name="grid" />{' '}
+            </span>
+            Practice world
           </span>
           <select
             value={choice}
