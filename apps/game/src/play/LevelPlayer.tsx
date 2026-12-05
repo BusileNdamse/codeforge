@@ -1,3 +1,6 @@
+import goalText from '../i18n/english/Goals.json';
+import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
+import { missingGoal } from './goals';
 import englishCopy from '../i18n/english/LevelPlayer.json';
 import { display, message } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
@@ -114,7 +117,7 @@ function feedbackText(entry: Feedback, mode: 'blocks' | 'text') {
 }
 export function LevelPlayer({
   level,
-  options,
+  options: shortOptions,
   unlocks,
   onBack,
   picker,
@@ -135,6 +138,14 @@ export function LevelPlayer({
   onAttempt,
   look,
 }: PlayerProps) {
+  const [longPlan, allowLongPlan] = useState(false);
+  const options = useMemo(
+    () =>
+      longPlan && mission
+        ? { unlockedCommands: mission.commands }
+        : shortOptions,
+    [longPlan, shortOptions, mission],
+  );
   const [picking, ask] = useState(false),
     [prediction, mark] = useState<{ x: number; y: number } | null>(null);
   const [predictionLine, sayPrediction] = useState('');
@@ -149,7 +160,7 @@ export function LevelPlayer({
   const [ran, markRun] = useState(false);
   const [expanded, expand] = useState(0);
   const receipt = useRef<{
-    paid: Promise<import('@codeforge/content').Rewards | null>;
+    claim: () => Promise<import('@codeforge/content').Rewards | null>;
     hints: number;
     source: string;
   } | null>(null);
@@ -304,7 +315,10 @@ export function LevelPlayer({
       }
       if (action.type === 'RESET' || (finished && action.type === 'PLAY'))
         counted.current = false;
-      if (action.type === 'PLAY' && mission) {
+      if (
+        (action.type === 'PLAY' || action.type === 'STEP_FORWARD') &&
+        mission
+      ) {
         sound('go');
         markRun(true);
       }
@@ -326,7 +340,7 @@ export function LevelPlayer({
         showPrize(false);
       }
       if (
-        action.type === 'PLAY' &&
+        (action.type === 'PLAY' || action.type === 'STEP_FORWARD') &&
         run &&
         mission &&
         onAttempt &&
@@ -343,6 +357,11 @@ export function LevelPlayer({
         }
         const submission = {
           levelId: mission.id,
+          ...(run.outcome.kind !== 'success' && {
+            reason:
+              missingGoal(run.frames[run.frames.length - 1]!.state) ??
+              run.outcome.kind,
+          }),
           outcome: run.outcome.kind,
           size:
             run.outcome.kind === 'success'
@@ -356,16 +375,19 @@ export function LevelPlayer({
             run.frames[run.frames.length - 1]?.state.robot.x === tile.x &&
             run.frames[run.frames.length - 1]?.state.robot.y === tile.y,
         };
-        receipt.current = {
-          hints,
-          source,
-          paid: Promise.resolve()
+        let payment:
+          Promise<import('@codeforge/content').Rewards | null> | undefined;
+        const claim = () =>
+          (payment ??= Promise.resolve()
             .then(() => onAttempt(submission))
             .catch((error: unknown) => {
+              payment = undefined;
               setSaveError(actionError(error));
               return null;
-            }),
-        };
+            }));
+        receipt.current = { hints, source, claim };
+        if (action.type === 'PLAY' && run.outcome.kind !== 'success')
+          void claim();
       }
       send(action, run);
     },
@@ -437,8 +459,9 @@ export function LevelPlayer({
     counted.current = true;
     const attempt = receipt.current;
     if (!attempt) return;
+    const payment = attempt.claim();
     if (prediction) {
-      void attempt.paid.then((paid) => {
+      void payment.then((paid) => {
         if (receipt.current === attempt) showPrize(!!paid?.predictionCrystal);
       });
       const final = timeline.frames[timeline.frames.length - 1]!.state.robot;
@@ -450,7 +473,7 @@ export function LevelPlayer({
     }
     if (timeline.outcome.kind === 'success') {
       const size = timeline.outcome.size;
-      void attempt.paid.then((paid) => {
+      void payment.then((paid) => {
         if (paid && receipt.current === attempt)
           onSolved?.(size, attempt.hints > 0, paid, attempt.source);
       });
@@ -607,6 +630,15 @@ export function LevelPlayer({
           {display(saveError)}
         </p>
       )}
+      {saveError && finished && timeline?.outcome.kind === 'success' && (
+        <CompletedSaveRetry
+          next={() => {
+            setSaveError('');
+            counted.current = false;
+            finishRun();
+          }}
+        />
+      )}
       {finished && <RunFinished onFinish={finishRun} />}
       {mission && (
         <header className="mission-bar">
@@ -632,7 +664,7 @@ export function LevelPlayer({
             {muted ? message(englishCopy.unmute) : message(englishCopy.mute)}
           </button>
           <button
-            className={failures === 2 && !hints ? 'hint-pulse' : undefined}
+            className={failures === 2 && hints < 4 ? 'hint-pulse' : undefined}
             onClick={() => {
               if (hints < 4) nextHint();
               document
@@ -650,7 +682,7 @@ export function LevelPlayer({
       )}
       {mission && (
         <div className="mission-goal">
-          {display(level.goal)}
+          <Goals world={world} audible={ran} failed={!!failed} />
           <Speaker text={level.goal} disabled={playing} />
         </div>
       )}
@@ -712,11 +744,16 @@ export function LevelPlayer({
             <SpeechBubble
               silent={playing}
               mood={mood}
-              lines={lines}
+              lines={
+                failed && failures >= 2 && hints < 4
+                  ? [...lines, goalText.hint]
+                  : lines
+              }
               look={look}
             />
           )}
-          {smaller && failures >= 2 && !declined && (
+          {mission && failed && <MissingGoal world={world} />}
+          {smaller && failures >= 3 && !declined && (
             <section className="smaller-offer">
               <strong>
                 {message(englishCopy.wantToPractiseOnASmallerVersionFirst)}
@@ -970,7 +1007,7 @@ export function LevelPlayer({
                       {hints < 4 && (
                         <button
                           className={
-                            failures === 2 && hints === 0
+                            failures === 2 && hints < 4
                               ? 'hint-pulse'
                               : undefined
                           }
@@ -989,6 +1026,9 @@ export function LevelPlayer({
               commit={commit}
               nextId={nextId}
               options={options}
+              extendPlan={
+                mission && !longPlan ? () => allowLongPlan(true) : undefined
+              }
               demonstrating={!!fold}
               problems={fold ? [] : problems}
               active={

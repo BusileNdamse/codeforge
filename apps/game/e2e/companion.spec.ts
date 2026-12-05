@@ -206,7 +206,7 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
   await page.clock.resume();
   await button(page, 'Continue to reward').click();
   await expect(page.getByText('+2 crystals for restoring power')).toBeVisible();
-  await button(page, 'Power up the lab').click();
+  await button(page, 'Next').click();
   await expect(
     page.getByRole('heading', { name: 'Power restored!' }),
   ).toBeVisible();

@@ -47,5 +47,21 @@
   "whatIsLeftRight": "What is {left} × {right}? ",
   "duration": "{minutes} min {seconds} sec",
   "lessonCount": "{count} examples · {rule}",
-  "corrected": "corrected"
+  "corrected": "corrected",
+  "copySummary": "Copy summary for WhatsApp",
+  "summaryTitle": "CodeForge playtest · {nickname}",
+  "stats": "{levels} levels solved · {stars} stars · {time} active",
+  "attemptRow": "{level} · {outcome} · hints: {hints}",
+  "feedbackRow": "{level} · {score}/5 · {comment}",
+  "recent": "Recent attempts (newest first)",
+  "completed": "Finished",
+  "incomplete": "Not finished",
+  "worldFailure": "Stopped on the board",
+  "runtimeError": "Program stopped",
+  "unknown": "Not recorded",
+  "noFeedback": "No feedback yet",
+  "copiedSummary": "Summary copied.",
+  "manualCopy": "Select the summary and copy it.",
+  "summaryLabel": "Player summary",
+  "shared": "Summary shared."
 }

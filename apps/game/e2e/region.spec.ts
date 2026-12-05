@@ -128,7 +128,7 @@ test('hints highlight an incomplete run, copy ghost blocks and cost the independ
   await button(page, 'Hint 1').click();
   await expect(page.locator('.mini-blocks')).toHaveCount(0);
   await expect(
-    page.getByText('Where are Bolt’s feet when the hand goes up?'),
+    page.getByText('Is Bolt standing on the hand sign?'),
   ).toBeVisible();
   await button(page, 'Hint 3').click();
   await expect(page.locator('.mini-blocks')).toBeVisible();

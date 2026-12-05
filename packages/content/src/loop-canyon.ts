@@ -287,7 +287,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Crossing gate',
-      intro: ['Glitch counted the gap as a sleeper!'],
+      intro: ['Glitch counted the hole as a tile!'],
       win: ['Phew! That gate swings again.'],
       failure: 'I kept going and going!',
     },
@@ -356,7 +356,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Water tower',
-      intro: ['I smell snacks around that rock.'],
+      intro: ['Move once before the repeat. Then go around the rock.'],
       win: ['Four corners! The tank is full.'],
       failure: 'Which corner still has a snack?',
     },
@@ -422,7 +422,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Points switch',
-      intro: ['One last bend after the sleepers!'],
+      intro: ['One last bend after the straight track!'],
       win: ['The points picked a new track!'],
       failure: 'Did my turn happen too soon?',
     },
@@ -557,7 +557,10 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Platform lights',
-      intro: ['One row there and one row back!'],
+      intro: [
+        'Make one repeat for a row.',
+        'Put it inside a repeat for both rows.',
+      ],
       win: ['Both platforms glow! I could dance.'],
       failure: 'Where does the next row begin?',
     },

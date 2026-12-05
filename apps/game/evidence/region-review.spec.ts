@@ -67,7 +67,7 @@ for (const [device, width, height] of [
         await shot('map-part-complete');
         await brief(page, i + 1);
       } else if (level.boss) {
-        await button(page, 'Power up the lab').click();
+        await button(page, 'Next').click();
         await expect(
           page.getByRole('heading', { name: 'Power restored!' }),
         ).toBeVisible();

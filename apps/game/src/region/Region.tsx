@@ -23,6 +23,7 @@ import {
 import { Bay } from './Bay';
 import { lazy, Suspense } from 'react';
 import { InstantPlayer } from '../story/InstantPlayer';
+import winText from '../i18n/english/Win.json';
 import { Win, type Award } from '../story/Win';
 import { Settings } from '../story/Settings';
 
@@ -198,7 +199,7 @@ export default function Region({
     show('player');
     won(true);
   }, []);
-  const skip = useRef<HTMLButtonElement>(null);
+  const nextComplete = useRef<HTMLButtonElement>(null);
   const finishRepair = useCallback(() => {
     beginRepair(null);
     setLit(true);
@@ -210,7 +211,7 @@ export default function Region({
   }, [first, level]);
   useEffect(() => {
     if (repairStart === null) return;
-    skip.current?.focus();
+    nextComplete.current?.focus({ preventScroll: true });
     const timer = setTimeout(
       finishRepair,
       repairDuration(matchMedia('(prefers-reduced-motion: reduce)').matches),
@@ -381,6 +382,21 @@ export default function Region({
     const id = setTimeout(() => markReturn(null), 1800);
     return () => clearTimeout(id);
   }, [screen, returning]);
+  const beforeReward =
+    caught ||
+    repairStart !== null ||
+    (['card', 'ending', 'train', 'reveal'].includes(screen) && !fromGallery);
+  useLayoutEffect(() => {
+    if (beforeReward) nextComplete.current?.focus({ preventScroll: true });
+  }, [beforeReward, screen]);
+  function advanceMission() {
+    beginRepair(null);
+    setCaught(false);
+    won(false);
+    if (level.id === 'can-boss') show('map');
+    else if (level.boss) show('restored');
+    else brief(index + 1);
+  }
   function brief(i: number) {
     if (i < 0 || i >= levels.length || (i > 0 && !progress[levels[i - 1]!.id]))
       return;
@@ -789,8 +805,22 @@ export default function Region({
             )}
           </div>
         </RoomContext.Provider>
+        {beforeReward && !winning && (
+          <div className={interlude ? 'completion-sequence' : undefined}>
+            <section
+              className="completion-strip"
+              aria-label={message(winText.missionComplete)}
+            >
+              <strong role="status">{message(winText.missionComplete)}</strong>
+              <button ref={nextComplete} onClick={advanceMission}>
+                {message(winText.next)}
+              </button>
+            </section>
+            {interlude && <div className="completion-story">{interlude}</div>}
+          </div>
+        )}
         {practiceView}
-        {interlude}
+        {!beforeReward && interlude}
         {(caught || repairStart !== null) && level.starterSource && (
           <div role="status" className="bug-caught">
             <Gremlin jar />
@@ -799,7 +829,7 @@ export default function Region({
           </div>
         )}
         {repairStart !== null && (
-          <button ref={skip} className="repair-skip" onClick={finishRepair}>
+          <button className="repair-skip" onClick={finishRepair}>
             <span>
               {message(englishCopy.valuePoweringUpSkip, {
                 value: display((level.story ?? lessons[index]!).system),
@@ -829,12 +859,7 @@ export default function Region({
             }
             level={level}
             award={award}
-            next={() => {
-              won(false);
-              if (level.id === 'can-boss') show('map');
-              else if (level.boss) show('restored');
-              else brief(index + 1);
-            }}
+            next={advanceMission}
             retry={() => {
               won(false);
               setEpisode(newEpisode());

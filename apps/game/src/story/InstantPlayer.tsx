@@ -1,3 +1,5 @@
+import { Goals, MissingGoal, CompletedSaveRetry } from '../play/GoalChecklist';
+import { missingGoal } from '../play/goals';
 import englishCopy from '../i18n/english/InstantPlayer.json';
 import { display, message, presentation } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
@@ -50,6 +52,7 @@ export function InstantPlayer({
   const [hint, hintOpen] = useState(false),
     [error, notify] = useState(''),
     [busy, lock] = useState(false);
+  const [retryCommand, setRetryCommand] = useState<(typeof actions)[number]>();
   const [showHint, setShowHint] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -68,6 +71,7 @@ export function InstantPlayer({
     if (busy || world.status !== 'running') return;
     const name = command.name;
     lock(true);
+    setRetryCommand(undefined);
     setShowHint(false);
     notify('');
     const action = command.mapping;
@@ -137,6 +141,9 @@ export function InstantPlayer({
         submit({
           levelId: level.id,
           outcome: run.outcome.kind,
+          ...(!success && {
+            reason: missingGoal(next.state) ?? run.outcome.kind,
+          }),
           size,
           hintsUsed: Number(hint),
         }),
@@ -148,6 +155,7 @@ export function InstantPlayer({
     } catch (e) {
       if (mounted.current) {
         notify(actionError(e));
+        if (success) setRetryCommand(command);
         setWorld(world);
         previous(world);
         setTimeline(null);
@@ -176,7 +184,15 @@ export function InstantPlayer({
             {muted ? message(englishCopy.unmute) : message(englishCopy.mute)}
           </button>
         </header>
+        {retryCommand && (
+          <CompletedSaveRetry next={() => void tap(retryCommand)} />
+        )}
         {error && <p role="alert">{display(error)}</p>}
+        <Goals
+          world={world}
+          failed={!!world.actionsUsed && world.status !== 'success'}
+          audible={true}
+        />
         <div className="instant-board">
           <WorldView
             look={look}
@@ -190,6 +206,9 @@ export function InstantPlayer({
             announcement=""
             count={level.order === 2 ? world.actionsUsed : undefined}
           />
+          {!!world.actionsUsed && world.status !== 'success' && (
+            <MissingGoal world={world} />
+          )}
           <SpeechBubble
             silent={busy}
             automatic={!showHint}

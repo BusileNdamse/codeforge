@@ -1,3 +1,4 @@
+import goalText from '../i18n/english/Goals.json';
 import common from '../i18n/english/Common.json';
 import englishCopy from '../i18n/english/Win.json';
 import { display, message } from '../i18n/messages';
@@ -38,10 +39,10 @@ export function Win({
   const [quiet] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
-  const [card, showCard] = useState(quiet);
+
   useEffect(() => {
-    if (card) first.current?.focus();
-  }, [card]);
+    first.current?.focus({ preventScroll: true });
+  }, []);
   const line = level.story ?? lessons[level.order - 1]!;
   useEffect(() => {
     sound('success');
@@ -49,7 +50,7 @@ export function Win({
     const timers = Array.from({ length: award.stars }, (_, i) =>
       setTimeout(() => sound('star', 1 + i * 0.19), 240 + i * 180),
     );
-    if (!quiet) timers.push(setTimeout(() => showCard(true), 750));
+
     if (award.paid.credits)
       for (let i = 0; i < 4; i++)
         timers.push(
@@ -88,27 +89,31 @@ export function Win({
           aria-hidden="true"
         />
       )}
-      {!card && (
-        <div className="flying-stars" aria-hidden="true">
-          {Array.from({ length: award.stars }, (_, i) => (
-            <span key={i} style={{ animationDelay: i * 0.15 + 's' }}>
-              <BlockIcon name="star" />
-            </span>
-          ))}
-        </div>
-      )}
-      {card && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="win-title"
-          className="success-overlay"
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="win-title"
+        className="success-overlay"
+      >
+        <p className="system-on">
+          <BlockIcon name="spark" />
+          {message(englishCopy.valueOnline, { value: display(line.system) })}
+        </p>
+        <h2 id="win-title">{message(englishCopy.missionComplete)}</h2>
+        <button
+          ref={first}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab' && e.shiftKey) {
+              e.preventDefault();
+              last.current?.focus();
+            }
+          }}
+          className="go"
+          onClick={next}
         >
-          <p className="system-on">
-            <BlockIcon name="spark" />
-            {message(englishCopy.valueOnline, { value: display(line.system) })}
-          </p>
-          <h2 id="win-title">{message(englishCopy.missionComplete)}</h2>
+          {message(englishCopy.next)}
+        </button>
+        <div className="reward-details">
           <div
             className="award-stars"
             role="img"
@@ -159,24 +164,10 @@ export function Win({
               </li>
             ))}
           </ul>
+          {!award.efficient && (
+            <p>{message(goalText.earn, { count: level.starTarget })}</p>
+          )}
           <RewardSummary paid={award.paid} />
-          <button
-            ref={first}
-            onKeyDown={(e) => {
-              if (e.key === 'Tab' && e.shiftKey) {
-                e.preventDefault();
-                last.current?.focus();
-              }
-            }}
-            className="go"
-            onClick={next}
-          >
-            {level.id === 'can-boss'
-              ? message(englishCopy.rideTheLoopLine)
-              : level.boss
-                ? message(englishCopy.powerUpTheLab)
-                : message(englishCopy.next)}
-          </button>
           {invite}
           <div>
             <button onClick={retry}>
@@ -196,7 +187,7 @@ export function Win({
             </button>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

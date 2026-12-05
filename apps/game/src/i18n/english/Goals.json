@@ -1,0 +1,20 @@
+{
+  "goals": "Mission goals",
+  "reach": "Reach the glow",
+  "wave": "Wave hello",
+  "sign": "Wave on the sign",
+  "collect_all_batteries": "Get every battery",
+  "deliver_all_crates": "Deliver each crate",
+  "missingReach": "Not finished yet: {robot} still needs to reach the glow.",
+  "missingWave": "Not finished yet: {robot} still needs to wave hello.",
+  "missingSign": "Not finished yet: {robot} still needs to wave on the hand sign.",
+  "missingBattery": "Not finished yet: {robot} still needs to get every battery.",
+  "missingCrate": "Not finished yet: {robot} still needs to drop each crate on a striped pad.",
+  "met": "Done",
+  "todo": "Still to do",
+  "hint": "Want a clue? Tap the hint button.",
+  "longer": "Keep building a longer plan",
+  "room": "The short plan is full. You can keep building.",
+  "earn": "Use {count} blocks or fewer to earn the short-plan star.",
+  "saveAgain": "Your plan worked. Tap Next to try saving it again."
+}

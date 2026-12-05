@@ -159,7 +159,7 @@ test('installed local voice reads after chirps, stays quiet during runs and repl
   expect((await utterances(page)).at(-1)).toMatchObject({
     rate: 0.9,
     lang: 'en-ZA',
-    text: 'New trick! Build me a list of blocks.',
+    text: 'New trick! Build me a list of blocks. Try the moves first. Add a wave last.',
   });
   await capture(page, 'speaker-bubble');
   await button(page, 'Add move').click();

@@ -218,6 +218,7 @@ html[data-text-size='extra'] .hint-panel {
     min-width: 0;
   }
   html[data-text-size='extra'] .mission-goal {
+    padding-block: 1px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -277,4 +278,51 @@ th,
 code,
 pre {
   hyphens: none;
+}
+
+@media (max-width: 740px) {
+  html[data-text-size='extra'] .mission-player .mission-bar {
+    padding-block: 1px;
+    row-gap: 1px;
+  }
+  html[data-text-size='extra'] .mission-player .edit-bar {
+    padding-block: 1px;
+  }
+  html[data-text-size='extra'] .mission-player .board .bolt-speech {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  html[data-text-size='extra'] .board .bolt-speech .speech-text {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  html[data-text-size='extra'] .board .bolt-speech .bolt-portrait {
+    grid-area: 1 / 1;
+  }
+  html[data-text-size='extra'] .board .bolt-speech .read-speaker {
+    grid-area: 2 / 1;
+  }
+}
+
+@media (max-width: 740px) and (max-height: 500px) and (orientation: landscape) {
+  .workshop.mission-player {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .mission-player .work-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-areas: 'world editor' 'transport transport';
+    align-items: start;
+  }
+  .mission-player .program-scroll {
+    grid-area: editor;
+    overflow: visible;
+  }
+  .mission-player .transport {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
 }

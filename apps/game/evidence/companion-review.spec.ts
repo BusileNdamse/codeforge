@@ -58,7 +58,7 @@ for (const [device, width, height] of [
       await solve(page, i);
       if (!i) await shot('results-rewards');
       if (level.boss) {
-        await button(page, 'Power up the lab').click();
+        await button(page, 'Next').click();
         await expect(
           page.getByRole('heading', { name: 'Power restored!' }),
         ).toBeVisible();
