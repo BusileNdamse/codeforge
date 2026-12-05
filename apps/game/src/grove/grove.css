@@ -88,3 +88,91 @@
   color: #1b393b;
   background: #f7eed6;
 }
+
+.grove-bed {
+  width: 4em;
+  flex: none;
+  max-width: 36%;
+  height: auto;
+}
+.grove-map li button {
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  padding: 0.5em;
+}
+.grove-map li small {
+  display: block;
+  font-weight: normal;
+}
+.grove-map li[data-lit='true'] button {
+  background: #fff2c9;
+  border-color: #bc9148;
+}
+.grove-story {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  background: #173e35;
+  color: #fff3d6;
+  padding: 1rem;
+}
+.grove-story article {
+  max-width: 34rem;
+  width: 100%;
+  text-align: center;
+}
+.grove-story .world-canvas,
+.grove-story canvas:not(.bolt-portrait) {
+  width: 100%;
+  height: clamp(10rem, 36vh, 20rem);
+}
+.grove-story article > .grove-bed {
+  width: 16rem;
+  max-width: 80%;
+}
+.grove-story button {
+  padding: 0.5em 1em;
+  min-height: 48px;
+  margin: 0.25em;
+  color: #203d36;
+  background: #fff1ca;
+}
+@keyframes grove-bloom {
+  to {
+    filter: drop-shadow(0 0 5px #ffcf68);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grove-ending .grove-bed {
+    animation: grove-bloom 2s ease-in-out infinite alternate;
+  }
+}
+
+.grove-repaired {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 700;
+}
+
+.grove-map header button,
+.grove-map > button,
+.grove-story button {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0.55em 1em;
+  border: 2px solid #c59850;
+  border-radius: 0.65em;
+  font: inherit;
+  font-weight: 700;
+  color: #193e37;
+  background: #fff2d2;
+}
+.grove-map header button:focus-visible,
+.grove-map > button:focus-visible,
+.grove-story button:focus-visible {
+  outline: 3px solid #ffe098;
+  outline-offset: 3px;
+}

@@ -150,7 +150,13 @@ export function drawCharacter(
     box(0.09, -0.37, 0.07, 0.16, 0.02, gold);
     box(0.055, -0.38, 0.14, 0.04, 0.015, dark);
   }
-  if (look?.eye) circle(0, -0.17, 0.027, gold);
+  if (look?.eye) {
+    const x = sideView ? 0.18 : 0.1;
+    circle(x, -0.13, 0.086, dark);
+    ring(x, -0.13, 0.071, gold, 0.024);
+    circle(x, -0.13, 0.049, '#55d3d5');
+    circle(x - 0.016, -0.15, 0.016, '#f4ffff');
+  }
   if (look?.topper === 'cap') box(-0.19, -0.26, 0.4, 0.07, 0.04, p.focus);
   if (look?.topper === 'leaf')
     stroke(

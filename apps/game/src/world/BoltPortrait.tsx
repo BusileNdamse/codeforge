@@ -1,3 +1,4 @@
+import grove from '../i18n/english/Grove.json';
 import englishCopy from '../i18n/english/BoltPortrait.json';
 import { message } from '../i18n/messages';
 import { useLayoutEffect, useRef } from 'react';
@@ -70,7 +71,12 @@ export function BoltPortrait({
         action: message(
           celebrate ? englishCopy.robotWavesHello : englishCopy.portrait,
         ),
-        accessory: look?.gyro ? message(englishCopy.withTheGyroSpinner) : '',
+        accessory: [
+          look?.gyro && message(englishCopy.withTheGyroSpinner),
+          look?.eye && message(grove.eyeLabel),
+        ]
+          .filter(Boolean)
+          .join(' '),
         mood: message(mood),
       })}
     />

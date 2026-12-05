@@ -12,7 +12,7 @@ const captions = [
   englishCopy.everyMachineFellAsleepExceptOne,
   englishCopy.tapRobotToWakeHimUp,
 ];
-function Caption({ line }: { line: string }) {
+export function Caption({ line }: { line: string }) {
   const [length, setLength] = useState(() =>
     matchMedia('(prefers-reduced-motion: reduce)').matches ? line.length : 0,
   );
