@@ -112,7 +112,7 @@ export const levelSchema = z
     ui: z.strictObject({
       mode: z.enum(['instant', 'plan']),
       controls: z.array(
-        z.enum(['go', 'clear', 'undo', 'step', 'speed', 'timeline', 'reset']),
+        z.enum(['go', 'clear', 'undo', 'step', 'speed', 'timeline', 'reset', 'predict']),
       ),
     }),
     concepts: z.array(conceptTagSchema).min(1),
@@ -138,6 +138,7 @@ export const levelSchema = z
         ]),
       )
       .min(1),
+    pattern: z.object({blocks:z.array(z.string()).min(1), count:z.int().positive()}).optional(),
     features: z.array(
       z.enum([
         'for',

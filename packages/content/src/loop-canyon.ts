@@ -18,14 +18,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Track joint',
-      intro: ['Six moves? That’s a lot of blocks.'],
+      intro: ["Repeat my steps."],
       win: ['Clickety-clack! The rails fit together.'],
       failure: 'Hmm. Shall we count that stretch again?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "step", "speed"],
     },
+    pattern: {"blocks": ["move"], "count": 6},
     concepts: ['loop.repeat'],
     world: {
       schemaVersion: 1,
@@ -85,14 +86,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Signal lamp',
-      intro: ['Can that signal see my hand?'],
+      intro: ["Wave after the last step."],
       win: ['Green light! It saw my wave.'],
       failure: 'My wheels expected another corner.',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "predict", "speed"],
     },
+    pattern: {"blocks": ["move"], "count": 3},
     concepts: ['loop.repeat'],
     world: {
       schemaVersion: 1,
@@ -152,14 +154,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Ridge turbine',
-      intro: ['A whole row of snacks for me?'],
+      intro: ["Grab each battery."],
       win: ['All charged! Feel that breeze!'],
       failure: 'Is that snack inside my repeat?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "speed"],
     },
+    pattern: {"blocks": ["move", "pick_up"], "count": 3},
     concepts: ['loop.repeat', 'loop.pattern'],
     world: {
       schemaVersion: 1,
@@ -218,14 +221,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Cable car',
-      intro: ['My wheels can climb those ledges!'],
+      intro: ["Climb the stairs."],
       win: ['The cable car reached the top!'],
       failure: 'Which way am I facing now?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "step", "speed"],
     },
+    pattern: {"blocks": ["move", "turn_left", "move", "turn_right"], "count": 3},
     concepts: ['loop.repeat', 'loop.pattern'],
     world: {
       schemaVersion: 1,
@@ -287,14 +291,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Crossing gate',
-      intro: ['Glitch counted the hole as a tile!'],
+      intro: ["Stop before the hole."],
       win: ['Phew! That gate swings again.'],
       failure: 'I kept going and going!',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "step", "speed"],
     },
+    pattern: {"blocks": ["move"], "count": 2},
     concepts: ['loop.repeat', 'loop.pattern', 'debug.find', 'debug.fix'],
     world: {
       schemaVersion: 1,
@@ -356,14 +361,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Water tower',
-      intro: ['Move once before the repeat. Then go around the rock.'],
+      intro: ["Turn at each corner."],
       win: ['Four corners! The tank is full.'],
       failure: 'Which corner still has a snack?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "speed"],
     },
+    pattern: {"blocks": ["move", "move", "pick_up", "turn_right"], "count": 4},
     concepts: ['loop.repeat', 'loop.pattern'],
     world: {
       schemaVersion: 1,
@@ -422,14 +428,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Points switch',
-      intro: ['One last bend after the straight track!'],
+      intro: ["Turn after the repeat."],
       win: ['The points picked a new track!'],
       failure: 'Did my turn happen too soon?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "predict", "speed"],
     },
+    pattern: {"blocks": ["move"], "count": 3},
     concepts: ['loop.repeat', 'loop.pattern'],
     world: {
       schemaVersion: 1,
@@ -490,14 +497,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Crystal cave',
-      intro: ['My grabber keeps grabbing air!'],
+      intro: ["Grab after the repeat."],
       win: ['Look! The whole cave sparkles.'],
       failure: 'My grabber woke up too early!',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "step", "speed"],
     },
+    pattern: {"blocks": ["move"], "count": 3},
     concepts: ['loop.repeat', 'loop.pattern', 'debug.find', 'debug.fix'],
     world: {
       schemaVersion: 1,
@@ -557,17 +565,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Platform lights',
-      intro: [
-        'Make one repeat for a row.',
-        'Put it inside a repeat for both rows.',
-      ],
+      intro: ["Repeat a whole row."],
       win: ['Both platforms glow! I could dance.'],
       failure: 'Where does the next row begin?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "step", "speed"],
     },
+    pattern: {"blocks": ["repeat", "turn_right", "move", "turn_right"], "count": 2},
     concepts: ['loop.repeat', 'loop.pattern', 'loop.nested'],
     world: {
       schemaVersion: 1,
@@ -627,14 +633,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Freight lift',
-      intro: ['Freight duty! Where is my first crate?'],
+      intro: ["Take each box to stripes."],
       win: ['Every parcel has a platform!'],
-      failure: 'Which pad needs this crate?',
+      failure: 'Which stripes needs this box?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "speed"],
     },
+    pattern: {"blocks": ["move", "pick_up", "move", "drop"], "count": 3},
     concepts: ['loop.repeat', 'loop.pattern'],
     world: {
       schemaVersion: 1,
@@ -694,14 +701,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Lookout beacon',
-      intro: ['My little repeat feels a step short.'],
+      intro: ["Fix the smaller repeat."],
       win: ['That beacon can see for miles!'],
       failure: 'Was that little repeat too short?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "step", "speed"],
     },
+    pattern: {"blocks": ["repeat", "turn_right"], "count": 2},
     concepts: [
       'loop.repeat',
       'loop.pattern',
@@ -771,14 +779,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Rim dynamo',
-      intro: ['So many lights. Can we nest the steps?'],
+      intro: ["Grab batteries around the track."],
       win: ['Every ridge light is twinkling!'],
       failure: 'Which side still has lights?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "speed"],
     },
+    pattern: {"blocks": ["repeat", "turn_right"], "count": 4},
     concepts: ['loop.repeat', 'loop.pattern', 'loop.nested'],
     world: {
       schemaVersion: 1,
@@ -838,14 +847,15 @@ export const loopCanyon: LevelDefinition[] = [
     },
     story: {
       system: 'Station clock',
-      intro: ['Can we send the first train round?'],
+      intro: ["Send the train around."],
       win: ['All aboard! Our Loop Line lives!'],
       failure: 'Can the station clock see me?',
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'clear', 'undo', 'step', 'reset', 'speed', 'timeline'],
+      controls: ["go", "undo", "clear", "step", "predict", "speed"],
     },
+    pattern: {"blocks": ["repeat", "pick_up", "turn_right"], "count": 4},
     concepts: ['loop.repeat', 'loop.pattern', 'loop.nested'],
     world: {
       schemaVersion: 1,
