@@ -66,6 +66,7 @@ interface PlayerProps {
   options: Options;
   unlocks: PrepareOptions;
   onBack: () => void;
+  teachRepeat?: boolean;
   picker?: ReactNode;
   muted?: boolean;
   onMute?: () => void;
@@ -98,6 +99,7 @@ export function LevelPlayer({
   unlocks,
   onBack,
   picker,
+  teachRepeat,
   mission,
   muted,
   onMute,
@@ -136,7 +138,24 @@ export function LevelPlayer({
     [],
   );
   const counted = useRef(false);
-  const [editor, setEditor] = useState(() => initialEditor(level.source));
+  const [fold, setFold] = useState<'moves' | 'repeat' | undefined>(
+    teachRepeat ? 'moves' : undefined,
+  );
+  const [moreControls, setMoreControls] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [editor, setEditor] = useState(() =>
+    initialEditor(
+      teachRepeat ? Array(6).fill('move()').join('\n') : level.source,
+    ),
+  );
+  useEffect(() => {
+    if (fold !== 'moves') return;
+    const timer = setTimeout(() => {
+      setEditor(initialEditor('for i in range(6):\n    move()'));
+      setFold('repeat');
+    }, 2600);
+    return () => clearTimeout(timer);
+  }, [fold]);
   const [saveError, setSaveError] = useState('');
   const [modeNote, setModeNote] = useState(''),
     [showPython, setShowPython] = useState(false);
@@ -486,22 +505,28 @@ export function LevelPlayer({
                   ? 'idle'
                   : 'curious';
   const variants = reactions[reactionKey] ?? reactions.runtime_error!;
-  const lines = predictionLine
-    ? [predictionLine]
-    : failed
-      ? [
-          mission?.story
-            ? reactionKey === 'too_many_actions'
-              ? 'I kept going and going!'
-              : mission.story.failure
-            : variants[variant % variants.length]!,
-          clues[reactionKey] ?? clues.runtime_error!,
-        ]
-      : battery
-        ? [prompts.snack]
-        : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
-          ? [prompts.go]
-          : (lesson?.intro ?? []);
+  const lines = fold
+    ? [
+        fold === 'moves'
+          ? "Six moves? That's a lot of blocks. Watch this!"
+          : 'One repeat holds all six moves!',
+      ]
+    : predictionLine
+      ? [predictionLine]
+      : failed
+        ? [
+            mission?.story
+              ? reactionKey === 'too_many_actions'
+                ? 'I kept going and going!'
+                : mission.story.failure
+              : variants[variant % variants.length]!,
+            clues[reactionKey] ?? clues.runtime_error!,
+          ]
+        : battery
+          ? [prompts.snack]
+          : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
+            ? [prompts.go]
+            : (lesson?.intro ?? []);
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
   return (
@@ -511,6 +536,7 @@ export function LevelPlayer({
         (blocks ? ' blocks-mode' : '') +
         (mission ? ' mission-player' : '')
       }
+      data-fold={fold}
     >
       {saveError && (
         <p className="save-notice" role="alert">
@@ -712,77 +738,94 @@ export function LevelPlayer({
               }
               ghost={expanded === 4 ? partial : []}
               hintPanel={
-                mission &&
-                hints > 0 && (
-                  <section className="hint-panel" aria-label="Hints">
-                    <strong>
-                      Solve it in {mission.starTarget}{' '}
-                      {mission.starTarget === 1 ? 'block' : 'blocks'} for a
-                      star.
-                    </strong>
-                    {hints === 1 && (
-                      <p>
-                        Hints are free! The third star is for solving without
-                        them.
-                      </p>
-                    )}
-                    {hints > 1 && (
-                      <div className="hint-chips">
-                        {Array.from({ length: hints }, (_, i) => i + 1)
-                          .filter((n) => n !== expanded)
-                          .map((n) => (
-                            <button key={n} onClick={() => expand(n)}>
-                              Hint {n}
-                            </button>
-                          ))}
-                      </div>
-                    )}
-                    {expanded === 1 && (
-                      <p>{levelText(mission, mission.hints[0].textKey)}</p>
-                    )}
-                    {expanded === 2 && (
-                      <p>
-                        {finished
-                          ? feedback
-                              .map((f) => feedbackText(f, 'blocks'))
-                              .join(' ')
-                          : 'Run your blocks to see where Bolt stops.'}
-                      </p>
-                    )}
-                    {expanded === 3 && (
-                      <>
-                        <p>{levelText(mission, mission.hints[2].textKey)}</p>
-                        <ol className="mini-blocks" aria-label="Example blocks">
-                          {mission.hints[2].source
-                            .split('\n')
-                            .map((line, i) => (
-                              <li key={i}>
-                                <PlanBlock line={line} />
-                              </li>
+                fold ? (
+                  <div className="repeat-guide">
+                    <button
+                      disabled={fold === 'moves'}
+                      onClick={() => {
+                        setEditor(initialEditor(''));
+                        setFold(undefined);
+                      }}
+                    >
+                      Build my loop
+                    </button>
+                  </div>
+                ) : (
+                  mission &&
+                  hints > 0 && (
+                    <section className="hint-panel" aria-label="Hints">
+                      <strong>
+                        Solve it in {mission.starTarget}{' '}
+                        {mission.starTarget === 1 ? 'block' : 'blocks'} for a
+                        star.
+                      </strong>
+                      {hints === 1 && (
+                        <p>
+                          Hints are free! The third star is for solving without
+                          them.
+                        </p>
+                      )}
+                      {hints > 1 && (
+                        <div className="hint-chips">
+                          {Array.from({ length: hints }, (_, i) => i + 1)
+                            .filter((n) => n !== expanded)
+                            .map((n) => (
+                              <button key={n} onClick={() => expand(n)}>
+                                Hint {n}
+                              </button>
                             ))}
-                        </ol>
-                      </>
-                    )}
-                    {expanded === 4 && (
-                      <p>
-                        {partial.length
-                          ? 'Tap a faded block to copy it.'
-                          : 'Try choosing the first block yourself.'}
-                      </p>
-                    )}
-                    {hints < 4 && (
-                      <button
-                        className={
-                          failures === 2 && hints === 0
-                            ? 'hint-pulse'
-                            : undefined
-                        }
-                        onClick={nextHint}
-                      >
-                        {hints === 0 ? 'Need a hint?' : 'Next hint'}
-                      </button>
-                    )}
-                  </section>
+                        </div>
+                      )}
+                      {expanded === 1 && (
+                        <p>{levelText(mission, mission.hints[0].textKey)}</p>
+                      )}
+                      {expanded === 2 && (
+                        <p>
+                          {finished
+                            ? feedback
+                                .map((f) => feedbackText(f, 'blocks'))
+                                .join(' ')
+                            : 'Run your blocks to see where Bolt stops.'}
+                        </p>
+                      )}
+                      {expanded === 3 && (
+                        <>
+                          <p>{levelText(mission, mission.hints[2].textKey)}</p>
+                          <ol
+                            className="mini-blocks"
+                            aria-label="Example blocks"
+                          >
+                            {mission.hints[2].source
+                              .split('\n')
+                              .map((line, i) => (
+                                <li key={i}>
+                                  <PlanBlock line={line} />
+                                </li>
+                              ))}
+                          </ol>
+                        </>
+                      )}
+                      {expanded === 4 && (
+                        <p>
+                          {partial.length
+                            ? 'Tap a faded block to copy it.'
+                            : 'Try choosing the first block yourself.'}
+                        </p>
+                      )}
+                      {hints < 4 && (
+                        <button
+                          className={
+                            failures === 2 && hints === 0
+                              ? 'hint-pulse'
+                              : undefined
+                          }
+                          onClick={nextHint}
+                        >
+                          {hints === 0 ? 'Need a hint?' : 'Next hint'}
+                        </button>
+                      )}
+                    </section>
+                  )
                 )
               }
               h={editor.h}
@@ -832,7 +875,7 @@ export function LevelPlayer({
               <button onClick={dismissOffer}>Got it</button>
             </p>
           )}
-          <div className="transport-row">
+          <div className="transport-row" data-more={moreControls}>
             {eligible && (
               <button
                 aria-pressed={!!predictionEnabled}
@@ -910,43 +953,71 @@ export function LevelPlayer({
                 </button>
               </>
             )}
-            {visible('reset') && (
-              <button
-                onClick={() => control({ type: 'RESET' })}
-                disabled={!timeline}
-              >
-                <span aria-hidden="true">
-                  <BlockIcon name="reset" />
-                </span>{' '}
-                Reset
-              </button>
-            )}
-            {visible('speed') && (
-              <label className="speed">
-                <span>
-                  <BlockIcon name="power" /> Speed
-                </span>
-                <select
-                  aria-label="Playback speed"
-                  value={state.speed}
-                  onChange={(e) =>
-                    send({
-                      type: 'SET_SPEED',
-                      speed: Number(e.target.value) as Speed,
-                    })
-                  }
+            {mission &&
+              (visible('speed') || visible('reset') || visible('timeline')) && (
+                <button
+                  className="more-controls"
+                  aria-expanded={moreControls}
+                  onClick={() => setMoreControls(!moreControls)}
                 >
-                  {speeds.map((v) => (
-                    <option key={v} value={v}>
-                      {v === 0.5 ? '½' : v}×
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+                  More
+                </button>
+              )}
+            <div className="transport-extra">
+              {visible('reset') && (
+                <button
+                  onClick={() => control({ type: 'RESET' })}
+                  disabled={!timeline}
+                >
+                  <span aria-hidden="true">
+                    <BlockIcon name="reset" />
+                  </span>{' '}
+                  Reset
+                </button>
+              )}
+              {visible('speed') && (
+                <label className="speed">
+                  <span>
+                    <BlockIcon name="power" /> Speed
+                  </span>
+                  <select
+                    aria-label="Playback speed"
+                    value={state.speed}
+                    onChange={(e) =>
+                      send({
+                        type: 'SET_SPEED',
+                        speed: Number(e.target.value) as Speed,
+                      })
+                    }
+                  >
+                    {speeds.map((v) => (
+                      <option key={v} value={v}>
+                        {v === 0.5 ? '½' : v}×
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {mission && visible('timeline') && (
+                <button
+                  className="timeline-choice"
+                  disabled={!timeline || playing}
+                  aria-pressed={showTimeline}
+                  onClick={() => {
+                    setShowTimeline(!showTimeline);
+                    setMoreControls(false);
+                  }}
+                >
+                  Timeline
+                </button>
+              )}
+            </div>
           </div>
           {visible('timeline') && (
-            <label className="scrub">
+            <label
+              className="scrub"
+              data-open={!!timeline && !playing && showTimeline}
+            >
               <span>
                 <BlockIcon name="forward" /> Timeline
               </span>

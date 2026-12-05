@@ -54,11 +54,9 @@ const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
 const Sky = lazy(() => import('../canyon/Sky'));
 const CanyonMap = lazy(() => import('../canyon/Railway'));
 const Cinema = lazy(() => import('../canyon/Cinema'));
-const Teach = lazy(() => import('../canyon/Teach'));
 type Screen =
   | 'sky'
   | 'journey'
-  | 'teach'
   | 'train'
   | 'skills'
   | 'lesson'
@@ -96,10 +94,10 @@ export default function Region({
   const levels = canyonPack?.loopCanyon ?? awakeningLab;
   const canyon = levels[0]!.region === 'loop-canyon';
   const mapName = canyon ? 'Loop Canyon' : 'Awakening Lab';
+  const startPlayer = useCallback(() => show('player'), []);
   const arrive = useCallback(() => show('map'), []);
   const [menu, setMenu] = useState(false),
     [offer, setOffer] = useState(false);
-  const startPlayer = useCallback(() => show('player'), []);
   const [award, setAward] = useState({
     efficient: false,
     independent: false,
@@ -282,9 +280,7 @@ export default function Region({
       canyon
         ? levels[i]!.starterSource
           ? 'briefing'
-          : i === 0 && !progress['can-01']
-            ? 'teach'
-            : 'player'
+          : 'player'
         : i < 5
           ? 'player'
           : 'briefing',
@@ -359,7 +355,6 @@ export default function Region({
       </>
     );
   if (screen === 'journey') return <Cinema arrival done={arrive} look={look} />;
-  if (screen === 'teach') return <Teach done={startPlayer} />;
   if (screen === 'glitch')
     return (
       <GlitchScene
@@ -561,6 +556,7 @@ export default function Region({
                   unlockedCommands: level.commands,
                   features: level.features,
                 }}
+                teachRepeat={level.id === 'can-01' && !lit}
                 mission={level}
                 offerPrediction={offer}
                 dismissOffer={() => setOffer(false)}
