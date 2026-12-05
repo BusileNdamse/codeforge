@@ -1,3 +1,4 @@
+import { advanceTo, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { executeSolution } from './region-support';
 import { chromium, expect, test } from '@playwright/test';
@@ -166,12 +167,15 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
   page,
 }) => {
   test.setTimeout(65000);
+  await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await seedLab(page);
   await brief(page, 12);
   await start(page);
   await executeSolution(page, 12);
-  await button(page, 'Collect card').click({ timeout: 18000 });
+  await expect(button(page, 'Collect card')).toBeVisible({ timeout: 18000 });
+  await holdClock(page);
+  await button(page, 'Collect card').click();
   for (const [scene, heading] of [
     'Power restored!',
     'A spark of learning',
@@ -180,6 +184,7 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
     'Next stop: Loop Canyon',
   ].entries()) {
     const moment = page.locator('[data-ending="' + scene + '"]');
+    await advanceTo(page, moment);
     await expect(moment.getByRole('heading', { name: heading })).toBeVisible({
       timeout: 7000,
     });
@@ -191,9 +196,14 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
       );
     if (scene === 1) await expect(moment).toContainText('Nobody told me!');
   }
+  await advanceTo(
+    page,
+    page.getByRole('heading', { name: 'What you can do now' }),
+  );
   await expect(
     page.getByRole('heading', { name: 'What you can do now' }),
   ).toBeVisible({ timeout: 7000 });
+  await page.clock.resume();
   await button(page, 'Continue to reward').click();
   await expect(page.getByText('+2 crystals for restoring power')).toBeVisible();
   await button(page, 'Power up the lab').click();

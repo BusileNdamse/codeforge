@@ -27,18 +27,28 @@ export async function quiz(
     await expect(
       page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 6'),
     ).toBeVisible();
+    await noEmoji(page);
+    if (i === 0) {
+      const bolt = button(page, 'Tile A2').getByRole('img', {
+        name: 'Bolt facing right',
+      });
+      await expect(bolt).toBeVisible();
+      await expect(bolt).toHaveCSS('width', '40px');
+      await expect(bolt).toHaveCSS('height', '40px');
+    }
     await visit('quiz-' + (i + 1));
     for (const label of buttons) await button(page, label).click();
   }
   await expect(
     page.getByRole('heading', { name: 'Quiz finisher' }),
   ).toBeVisible();
+  await noEmoji(page);
   await visit('badge');
   await button(page, 'Continue').click();
 }
 export async function noEmoji(page: Page) {
   expect(await page.locator('body').innerText()).not.toMatch(
-    /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/u,
+    /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3\u2190-\u21FF]/u,
   );
 }
 
@@ -61,7 +71,7 @@ export async function watchScreenText(page: Page) {
       requestAnimationFrame(() => {
         queued = false;
         const symbol = document.body?.innerText.match(
-          /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/u,
+          /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3\u2190-\u21FF]/u,
         );
         if (symbol) void window.recordEmoji(document.title + ' ' + symbol[0]);
       });

@@ -1,3 +1,4 @@
+import { advanceTo, holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -13,6 +14,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test('three missions earn stars and unlock the next tile; locked stops cannot open', async ({
   page,
 }) => {
+  await page.clock.install();
   await openMap(page);
   const rectangles = await page.locator('.room-door').evaluateAll((tiles) =>
     tiles.map((tile) => {
@@ -52,10 +54,14 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
     const seq = [['wave'], ['move', 'move'], ['move', 'move', 'move', 'wave']][
       i
     ]!;
-    for (const cmd of seq)
+    for (const [j, cmd] of seq.entries()) {
+      if (j === seq.length - 1) await holdClock(page);
       await button(page, (i < 2 ? '' : 'Add ') + cmd).tap();
+    }
     if (i === 2) await button(page, 'GO').tap();
+    await advanceTo(page, page.locator('.repair-skip'));
     await page.locator('.repair-skip').tap();
+    await page.clock.resume();
     await discoveriesBeforeReward(page);
     await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
     await button(page, 'Map').tap();

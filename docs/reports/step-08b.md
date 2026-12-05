@@ -226,7 +226,7 @@ All 62 PNGs use their named viewport (phone 390 × 844, desktop 1280 × 800). Ea
 | success                | [phone-success.png](../screenshots/step-08b/phone-success.png)             | [desktop-success.png](../screenshots/step-08b/desktop-success.png)             |
 | settings               | [phone-settings.png](../screenshots/step-08b/phone-settings.png)           | [desktop-settings.png](../screenshots/step-08b/desktop-settings.png)           |
 
-The phone recording follows a fresh player from the opening through lab-04, then shows the pump, bridge and generator repairs. The audio track comes from the live game’s compressor output. A decoded-track volume check measured −14.7 dB mean and 0.0 dB maximum across overlapping gameplay cues and Opus encoding. The individual event measurements appear in section 2. VP9 video and Opus audio, 60.4 seconds, 8,792,863 bytes. [repairs.webm](../screenshots/step-08b/repairs.webm)
+The phone recording follows a fresh player from the opening through lab-04, then shows the pump, bridge and generator repairs. The audio track comes from the live game’s compressor output. A decoded-track volume check measured −14.7 dB mean and 0.0 dB maximum across overlapping gameplay cues and Opus encoding. The individual event measurements appear in section 2. VP9 video and Opus audio, 60.4 seconds, 8,792,863 bytes. [repairs.webm](https://github.com/BusileNdamse/codeforge/blob/ed91fb28db1956a305e97c50fee11ba034508c9b/docs/screenshots/step-08b/repairs.webm)
 
 ## 11. Deviations from this prompt, and why
 

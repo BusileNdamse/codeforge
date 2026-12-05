@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { canvasPalette, drawBolt } from '../world/bolt';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { PlanBlock } from '../blocks/PlanBlock';
 import type { Answer } from '../save/database';
@@ -8,6 +9,37 @@ import { actionError } from '../lib/actionError';
 import './playtest.css';
 export type Stage = 'opening' | 'lab-boss' | 'can-boss';
 const cells = ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3'];
+function QuizBolt() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const canvas = ref.current!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(80, 0, 0, 80, 40, 40);
+    ctx.clearRect(-0.5, -0.5, 1, 1);
+    drawBolt(
+      ctx,
+      canvasPalette(canvas),
+      false,
+      0,
+      false,
+      undefined,
+      'idle',
+      false,
+      'E',
+    );
+  }, []);
+  return (
+    <canvas
+      ref={ref}
+      width={80}
+      height={80}
+      style={{ width: 40, height: 40 }}
+      role="img"
+      aria-label="Bolt facing right"
+    />
+  );
+}
 function PictureGrid({
   start,
   target,
@@ -22,7 +54,7 @@ function PictureGrid({
       {cells.map((cell) => {
         const inside =
           cell === start ? (
-            <BlockIcon name="forward" />
+            <QuizBolt />
           ) : cell === target ? (
             <BlockIcon name="power" />
           ) : (

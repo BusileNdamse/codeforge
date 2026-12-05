@@ -1,3 +1,4 @@
+import { holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import { openMap, button, brief } from './region-support';
 import { cp, mkdtemp, appendFile, rm } from 'node:fs/promises';
@@ -40,6 +41,7 @@ test('active sessions pause when hidden and after two idle minutes', async ({
       });
       document.dispatchEvent(new Event('visibilitychange'));
     }, hidden);
+  await holdClock(page);
   await page.clock.fastForward(10000);
   await vis(true);
   const before = await total();

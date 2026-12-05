@@ -78,15 +78,18 @@ export async function discoveriesBeforeReward(page: Page) {
 }
 export async function solve(page: Page, index: number, extra = '') {
   await executeSolution(page, index, extra);
-  const skip = page.locator('.repair-skip'),
-    result = page.getByRole('heading', { name: 'Mission complete!' });
-  await expect(skip.or(result).or(button(page, 'Collect card'))).toBeVisible({
-    timeout: 12000,
-  });
-  const reduced = await page.evaluate(
-    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  // A replay can go straight to its reward. Sample and activate an optional
+  // repair skip in the same frame so it cannot disappear between two actions.
+  await page.waitForFunction(
+    () => {
+      const skip = document.querySelector<HTMLButtonElement>('.repair-skip');
+      if (skip && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        skip.click();
+      return !!skip || !!document.querySelector('.win-shade, [data-card]');
+    },
+    undefined,
+    { polling: 'raf', timeout: 12000 },
   );
-  if (!reduced && (await skip.isVisible())) await skip.click();
   await discoveriesBeforeReward(page);
   await expect(
     page.getByRole('heading', { name: 'Mission complete!' }),

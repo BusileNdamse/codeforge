@@ -1,3 +1,4 @@
+import { auditHeldScene, advanceTo, holdClock } from './playback-support';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
@@ -80,26 +81,36 @@ for (const i of [5, 8, 11])
   test(
     'Glitch edits ' + awakeningLab[i]!.id + ' and goes into a jar',
     async ({ page }) => {
+      await page.clock.install();
       const level = awakeningLab[i]!;
       await seedLab(page, [level.id]);
       await brief(page, i);
+      await expect(button(page, 'Start')).toBeVisible();
+      await holdClock(page);
       await button(page, 'Start').click();
       await expect(page.locator('.glitch-plan li')).toHaveText(
         level.referenceSolution
           .split('\n')
           .map((line) => line.replace('()', '').replace(/_/g, ' ')),
       );
+      await page.clock.runFor(1350);
       await expect(page.locator('[data-glitch=changed] li')).toHaveText(
         level
           .starterSource!.split('\n')
           .map((line) => line.replace('()', '').replace(/_/g, ' ')),
       );
-      if (i === 5) await audit(page);
+      if (i === 5)
+        await auditHeldScene(page, page.locator('[data-glitch=changed]'));
+      await page.clock.resume();
       await expect(page.locator('.hiding-glitch')).toBeAttached();
+      await holdClock(page);
       await executeSolution(page, i);
-      await expect(page.getByText('Bug caught!', { exact: true })).toBeVisible({
-        timeout: 13000,
-      });
+      await advanceTo(
+        page,
+        page.getByText('Bug caught!', { exact: true }),
+        13000,
+      );
+      await page.clock.resume();
       await discoveriesBeforeReward(page);
       await button(page, 'Map').click();
       await mapAction(page, 'Bolt’s bay');
@@ -112,6 +123,7 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   page,
 }) => {
   test.setTimeout(100000);
+  await page.clock.install();
   await page.addInitScript(() => {
     Object.defineProperty(window, 'SpeechSynthesisUtterance', {
       configurable: true,
@@ -135,16 +147,18 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   await brief(page, 12);
   await start(page);
   await executeSolution(page, 12, 'wave()\n');
-  await button(page, 'Collect card').click({ timeout: 20000 });
-  await expect(page.locator('[data-ending="0"]')).toBeVisible();
-  await audit(page);
+  await expect(button(page, 'Collect card')).toBeVisible({ timeout: 20000 });
+  await holdClock(page);
+  await button(page, 'Collect card').click();
+  await advanceTo(page, page.locator('[data-ending="0"]'));
+  await auditHeldScene(page, page.locator('[data-ending="0"]'));
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-ending="1"]')).toContainText(
     'Nobody told me!',
   );
   await button(page, 'Next moment').click();
-  await expect(page.locator('[data-lesson=intro] h1')).toBeVisible();
-  await audit(page);
+  await advanceTo(page, page.locator('[data-lesson=intro] h1'));
+  await auditHeldScene(page, page.locator('[data-lesson=intro]'));
   await teach(page);
   await expect(page.locator('html')).toHaveAttribute(
     'data-spoken',
@@ -154,6 +168,7 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-ending="4"]')).toContainText('Loop Canyon');
   await button(page, 'Continue').click();
+  await page.clock.resume();
   await expect(page.locator('.proof-list')).toContainText('17 instructions');
   await expect(page.locator('.proof-list')).toContainText('7 examples');
   await audit(page);

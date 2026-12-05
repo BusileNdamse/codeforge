@@ -1,3 +1,4 @@
+import { auditHeldScene, advanceTo, holdClock } from './playback-support';
 import { quiz } from './playtest-support';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -8,6 +9,9 @@ import { seedCanyon, island, canyonStop, buildLoop } from './canyon-support';
 
 const audit = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+test.beforeEach(async ({ page }) => {
+  await page.clock.install();
+});
 test.use({ viewport: { width: 390, height: 844 } });
 test('the generator unlocks the sky route and the airship flies once', async ({
   page,
@@ -25,9 +29,11 @@ test('the generator unlocks the sky route and the airship flies once', async ({
   await start(page);
   await solve(page, 12);
   await button(page, 'Map').click();
+  await holdClock(page);
   await island(page);
-  await expect(page.locator('[data-cinema=journey]')).toBeVisible();
+  await advanceTo(page, page.locator('[data-cinema=journey]'));
   await button(page, 'Skip journey').click();
+  await page.clock.resume();
   await expect(page.locator('.canyon-map')).toBeVisible();
   await audit(page);
   await island(page);
@@ -51,9 +57,12 @@ test('build the first four canyon plans, watch the count and collect the loop le
   await seedCanyon(page, 0);
   await island(page);
   await button(page, 'Skip journey').click();
+  await holdClock(page);
   await canyonStop(page, 0);
-  await expect(page.locator('[data-fold=moves]')).toBeVisible();
+  await advanceTo(page, page.locator('[data-fold=moves]'));
+  await page.clock.runFor(2600);
   await expect(page.locator('[data-fold=repeat]')).toBeVisible();
+  await page.clock.resume();
   await audit(page);
   await button(page, 'Build my loop').click();
   for (let i = 0; i < 4; i++) {
@@ -98,8 +107,10 @@ test('every canyon station has touch-sized tiles and each Glitch shows the actua
   await island(page);
   await button(page, 'Skip journey').click();
   for (const [i, level] of loopCanyon.entries()) {
+    if (level.starterSource) await holdClock(page);
     await canyonStop(page, i);
     if (level.starterSource) {
+      await advanceTo(page, page.locator('[data-glitch=changed]'));
       await expect(page.locator('[data-glitch=changed] li')).toHaveCount(
         level.starterSource.split('\n').length,
       );
@@ -107,6 +118,7 @@ test('every canyon station has touch-sized tiles and each Glitch shows the actua
         page.locator('[data-glitch=changed] [data-icon=repeat]').first(),
       ).toBeVisible();
       await button(page, 'Skip Glitch').click();
+      await page.clock.resume();
     }
     await expect
       .poll(async () =>
@@ -129,16 +141,33 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
     'wave()\ndrop()',
   );
   await buildLoop(page, source);
-  await button(page, 'GO').click();
-  await expect(page.locator('.loop-counter')).toHaveText(['2 of 4', '1 of 4'], {
-    timeout: 18000,
-  });
+  await Promise.all([
+    page.waitForFunction(
+      () => {
+        const counts = Array.from(document.querySelectorAll('.loop-counter'));
+        return (
+          counts.length === 2 &&
+          counts.every(
+            (el, i) =>
+              el.textContent === ['2 of 4', '1 of 4'][i] &&
+              el.getBoundingClientRect().height > 0,
+          )
+        );
+      },
+      undefined,
+      { polling: 'raf', timeout: 18000 },
+    ),
+    button(page, 'GO').click(),
+  ]);
+  await expect(button(page, 'Collect card')).toBeVisible({ timeout: 60000 });
+  await holdClock(page);
   await button(page, 'Collect card').click({ timeout: 60000 });
-  await expect(page.locator('[data-cinema=ending]')).toBeVisible();
+  await advanceTo(page, page.locator('[data-cinema=ending]'));
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-train]')).toBeVisible();
-  await audit(page);
+  await auditHeldScene(page, page.locator('[data-cinema=ending] [data-train]'));
   await button(page, 'Skip ending').click();
+  await page.clock.resume();
   await quiz(page, false);
   await expect(button(page, "Tell us how it's going")).toBeVisible();
   await button(page, 'Map').click();

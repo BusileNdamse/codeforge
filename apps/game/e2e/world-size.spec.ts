@@ -5,6 +5,7 @@ test('all 13 lab worlds have touch-sized tiles at 390 by 844', async ({
   page,
 }) => {
   test.setTimeout(90000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   await openMap(page);
   await brief(page, 0);

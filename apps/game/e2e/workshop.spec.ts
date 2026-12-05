@@ -1,3 +1,4 @@
+import { holdClock } from './playback-support';
 import { openMap, brief, start, solve, button } from './region-support';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -108,6 +109,7 @@ test('reduced motion finishes and stops scheduling animation frames', async ({
 test('keyboard alone opens the Workshop, runs, pauses, steps and resets', async ({
   page,
 }) => {
+  await page.clock.install();
   await openMap(page, 'http://127.0.0.1:5179/');
   await page.goto('http://127.0.0.1:5179/');
   await expect(page.getByRole('heading', { name: 'CodeForge' })).toBeVisible();
@@ -132,6 +134,7 @@ test('keyboard alone opens the Workshop, runs, pauses, steps and resets', async 
   await expect(
     page.getByRole('heading', { name: 'Workshop', exact: true }),
   ).toBeFocused();
+  await holdClock(page);
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
   await page.keyboard.press('Space');

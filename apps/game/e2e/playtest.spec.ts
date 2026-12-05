@@ -6,6 +6,9 @@ import { firstOpening } from './hook-support';
 import { seedLab } from './save-support';
 import { gate, quiz, noEmoji } from './playtest-support';
 import type { Saves } from '../src/save/saves';
+// ISO timestamps are reserved for machine fields. Human labels can use a written month.
+const numericDate =
+  /\b(?:\d{1,2}\/\d{1,2}\b|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?!\d)/;
 type Results = Awaited<ReturnType<Saves['results']>>;
 test.use({
   baseURL: 'https://127.0.0.1:4174',
@@ -70,6 +73,7 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   await expect(
     page.getByRole('table', { name: 'Skills checks' }),
   ).toContainText('6 / 6');
+  expect(await page.locator('main').innerText()).not.toMatch(numericDate);
   await button(page, 'Device check').click();
   await audit();
   await button(page, 'Play test sound').click();
@@ -78,6 +82,9 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   await expect(page.getByLabel('Device report')).toHaveValue(
     /Average frame .*worst frame .*average draw/,
     { timeout: 12000 },
+  );
+  expect(await page.getByLabel('Device report').inputValue()).not.toMatch(
+    numericDate,
   );
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await button(page, 'Copy report').click();
@@ -92,7 +99,9 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   const json = page.waitForEvent('download');
   await button(page, 'Export JSON').click();
   const jf = await json;
-  expect(jf.suggestedFilename()).toMatch(/\d{4}-\d\d-\d\d-v0\.1\.0\.json$/);
+  expect(jf.suggestedFilename()).toMatch(
+    /\d{1,2} [A-Z][a-z]+ \d{4}-v0\.1\.0\.json$/,
+  );
   const data = JSON.parse(
     await readFile(await jf.path(), 'utf8'),
   ) as Results & { build: { version: string; sha: string; date: string } };
@@ -105,6 +114,11 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
         answer: data.skillsChecks[0]?.answers[0],
       }),
   );
+  const { date, ...buildFields } = data.build;
+  expect(new Date(date).toISOString()).toBe(date);
+  expect(JSON.stringify({ ...data, build: buildFields })).not.toMatch(
+    numericDate,
+  );
   expect(data.build.sha).toMatch(/^[a-f0-9]{8}$/);
   expect(data.profiles[0]?.nickname).toBe('Bright Fox');
   expect(data.skillsChecks[0]?.answers).toHaveLength(6);
@@ -114,9 +128,17 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   const csv = page.waitForEvent('download');
   await button(page, 'Export attempts CSV').click();
   const cf = await csv;
-  expect(await readFile(await cf.path(), 'utf8')).toContain(
-    '"Bright Fox","lab-01"',
-  );
+  expect(cf.suggestedFilename()).not.toMatch(numericDate);
+  expect(jf.suggestedFilename()).not.toMatch(numericDate);
+  const csvText = await readFile(await cf.path(), 'utf8');
+  for (const row of csvText.split('\r\n').slice(1)) {
+    const cells = row.slice(1, -1).split('","');
+    for (const [i, cell] of cells.entries()) {
+      if (i === 2 || i === 5) expect(new Date(cell).toISOString()).toBe(cell);
+      else expect(cell).not.toMatch(numericDate);
+    }
+  }
+  expect(csvText).toContain('"Bright Fox","lab-01"');
   await expect
     .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
     .toBe(true);
@@ -184,7 +206,7 @@ test('shared-device tables and exports keep each nickname’s measurements toget
               'readwrite',
             ),
             id = 'seeded-owl',
-            now = Date.now();
+            now = new Date(2026, 11, 5, 12).getTime();
           tx.objectStore('profiles').put({
             id,
             nickname: 'Owl',
@@ -242,7 +264,7 @@ test('shared-device tables and exports keep each nickname’s measurements toget
             at: now,
             text: 'More trains',
             levelId: 'can-01',
-            build: 'test',
+            build: '0.1.0 · deadbeef · 2026-12-05T12:00:00.000Z',
           });
           tx.oncomplete = () => {
             db.close();
@@ -259,6 +281,7 @@ test('shared-device tables and exports keep each nickname’s measurements toget
     .selectOption('seeded-owl');
   for (const [name, result] of [
     ['Total', '1 min 30 sec'],
+    ['5 December 2026', '1 min 30 sec'],
     ['Awakening Lab', '2'],
     ['Hints used in recorded attempts', '2'],
     ['Correct predictions in recorded attempts', '1'],
@@ -287,5 +310,6 @@ test('shared-device tables and exports keep each nickname’s measurements toget
     'Bright Fox',
     'Owl',
   ]);
+  expect(data.feedback[0]?.build).toBe('0.1.0 · deadbeef · 5 December 2026');
   expect(data.feedback[0]?.profileId).toBe('seeded-owl');
 });

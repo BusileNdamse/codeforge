@@ -1,3 +1,4 @@
+import { advanceTo, holdClock } from '../e2e/playback-support';
 import { discoveriesBeforeReward } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -18,10 +19,11 @@ for (const [device, width, height] of [
   test(device + ' Awakening Lab journey', async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const dir = resolve('../../docs/screenshots/step-06');
+    const dir = resolve('../../evidence/step-06');
     await mkdir(dir, { recursive: true });
     const shot = (scene: string) =>
       page.screenshot({ path: resolve(dir, device + '-' + scene + '.png') });
+    await page.clock.install();
     await openMap(page);
     await shot('map-fresh');
     await brief(page, 0);
@@ -44,14 +46,16 @@ for (const [device, width, height] of [
         await shot('hint-ghost');
         await button(page, 'Clear').click();
         await build(page, level.referenceSolution);
+        await holdClock(page);
         await button(page, 'GO').click();
-        await expect(page.locator('.world-view')).toHaveAttribute(
-          'data-frame-index',
-          '3',
+        await advanceTo(
+          page,
+          page.locator('.world-view[data-frame-index="3"]'),
         );
         if (device === 'desktop')
           await page.evaluate(() => window.scrollTo(0, 100));
         await shot('player-mid-run');
+        await page.clock.resume();
         await discoveriesBeforeReward(page);
         await expect(
           page.getByRole('img', { name: '2 of 3 stars' }),

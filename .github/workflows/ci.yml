@@ -13,6 +13,13 @@ jobs:
           package-manager-cache: false
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
+      - name: Check committed screenshot sizes
+        run: |
+          oversized=$(find docs/screenshots -type f -name '*.png' -size +300000c)
+          if [ -n "$oversized" ]; then
+            echo "$oversized"
+            exit 1
+          fi
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
@@ -23,6 +30,10 @@ jobs:
       - run: pnpm test:python
       - run: pnpm build
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -33,4 +44,4 @@ jobs:
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @codeforge/game exec playwright install --with-deps --only-shell chromium
-      - run: pnpm test:browser
+      - run: pnpm test:browser --shard=${{ matrix.shard }}/4

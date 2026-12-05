@@ -1,7 +1,8 @@
+import { writtenDate } from '../lib/writtenDate';
 import { useEffect, useState } from 'react';
 import type { Saves, IndexedDbProgressStore } from '../save/saves';
 import { download as saveFile } from '../lib/download';
-import { build, buildLabel } from '../lib/build';
+import { build, buildLabel, writtenFeedbackBuild } from '../lib/build';
 import { actionError } from '../lib/actionError';
 import './playtest.css';
 type Results = Awaited<ReturnType<Saves['results']>>;
@@ -51,9 +52,9 @@ function download(content: string, ext: 'json' | 'csv') {
     'codeforge-' +
       build.sha +
       '-built-' +
-      build.date.replace(/[:.]/g, '-') +
+      writtenDate(new Date(build.date)) +
       '-' +
-      new Date().toISOString().slice(0, 10) +
+      writtenDate(new Date()) +
       '-v' +
       build.version +
       '.' +
@@ -63,7 +64,11 @@ function download(content: string, ext: 'json' | 'csv') {
 function exportResults(data: Results, ext: 'json' | 'csv') {
   const names = new Map(data.profiles.map((p) => [p.id, p.nickname]));
   if (ext === 'json') {
-    download(JSON.stringify({ build, ...data }, null, 2), ext);
+    const feedback = data.feedback.map((note) => ({
+      ...note,
+      build: writtenFeedbackBuild(note.build),
+    }));
+    download(JSON.stringify({ build, ...data, feedback }, null, 2), ext);
     return;
   }
   const rows = [
@@ -173,7 +178,7 @@ export default function Grown({
     sessions = data?.sessions.filter((v) => v.profileId === id) ?? [],
     days = new Map<string, number>();
   for (const s of sessions) {
-    const day = new Date(s.start).toLocaleDateString();
+    const day = writtenDate(new Date(s.start));
     days.set(day, (days.get(day) ?? 0) + s.activeMs);
   }
   const duration = (ms: number) =>

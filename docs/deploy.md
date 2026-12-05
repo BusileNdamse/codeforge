@@ -13,3 +13,9 @@
 - Reopen the same URL in airplane mode after the worker is active. Check the profile, room and audio. Restore connectivity.
 - After the next deployment, return to the map and check that the updated build appears with the saved stars.
 - Export the throwaway results. Open the JSON and CSV locally and check the nickname, build and attempt. Delete the test profile before the child arrives.
+
+## Screenshot and video evidence
+
+Open **Actions → Evidence**, select the run for your commit and download **playtest-evidence** under **Artifacts**. Pull requests that change `apps/game/**` trigger this workflow. Use **Run workflow** to capture another revision. The current playtest capture includes phone and desktop screenshots and the phone playthrough with game audio.
+
+Run `pnpm screenshots:step10` locally to reproduce the bundle in `evidence/step-10/`. The historical capture scripts also write under `evidence/`. Git ignores generated captures and all WebM recordings. Keep any deliberately curated PNG at or below 300,000 bytes.

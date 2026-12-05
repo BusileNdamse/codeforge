@@ -2,6 +2,20 @@ import { defineConfig } from '@playwright/test';
 const origin = 'http://127.0.0.1:4173';
 export default defineConfig({
   testDir: './e2e',
+  workers: process.env.CI ? 2 : 4,
+  projects: [
+    {
+      name: 'isolated',
+      fullyParallel: true,
+      testIgnore: /session-update\.spec/,
+    },
+    {
+      name: 'stateful',
+      workers: 1,
+      fullyParallel: false,
+      testMatch: /session-update\.spec/,
+    },
+  ],
   use: {
     baseURL: origin,
     browserName: 'chromium',

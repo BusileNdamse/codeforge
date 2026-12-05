@@ -306,7 +306,7 @@ The captures are 390 × 844 on phone and 1280 × 800 on desktop.
 | [phone-teaching-moves.png](../screenshots/step-10/phone-teaching-moves.png)       | [desktop-teaching-moves.png](../screenshots/step-10/desktop-teaching-moves.png)       |
 | [phone-teaching-repeat.png](../screenshots/step-10/phone-teaching-repeat.png)     | [desktop-teaching-repeat.png](../screenshots/step-10/desktop-teaching-repeat.png)     |
 
-The 24.16-second film contains the in-editor fold, nested execution and the canyon train ending. It has a 390 × 844 VP9 picture and stereo 48 kHz Opus game audio. [playtest-build.webm](../screenshots/step-10/playtest-build.webm)
+The 24.16-second film contains the in-editor fold, nested execution and the canyon train ending. It has a 390 × 844 VP9 picture and stereo 48 kHz Opus game audio. [playtest-build.webm](https://github.com/BusileNdamse/codeforge/blob/ed91fb28db1956a305e97c50fee11ba034508c9b/docs/screenshots/step-10/playtest-build.webm)
 
 ## 12. Deviations from this prompt, and why
 

@@ -8,3 +8,5 @@ test-results/
 .DS_Store
 * 2.*
 *.tsbuildinfo
+*.webm
+/evidence/

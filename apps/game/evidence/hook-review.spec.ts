@@ -1,3 +1,4 @@
+import { holdClock } from '../e2e/playback-support';
 import { mapAction } from '../e2e/region-support';
 import { discoveriesBeforeReward } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
@@ -5,9 +6,14 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { button, build } from '../e2e/region-support';
-import { firstOpening, nextScene, greetings } from '../e2e/hook-support';
+import {
+  completeCaption,
+  firstOpening,
+  nextScene,
+  greetings,
+} from '../e2e/hook-support';
 import { awakeningLab, moods } from '@codeforge/content';
-const dir = resolve('../../docs/screenshots/step-08a');
+const dir = resolve('../../evidence/step-08a');
 for (const [device, width, height] of [
   ['phone', 390, 844],
   ['desktop', 1280, 800],
@@ -30,7 +36,9 @@ for (const [device, width, height] of [
         });
       };
       try {
+        await page.clock.install();
         await firstOpening(page);
+        await holdClock(page);
         for (const [i, name] of [
           'island',
           'sleeping-lab',
@@ -41,13 +49,12 @@ for (const [device, width, height] of [
             'data-scene',
             String(i + 1),
           );
-          await expect(page.locator('.narration h1 [aria-hidden]')).toHaveText(
-            await page.locator('.narration .sr-only').innerText(),
-          );
+          await completeCaption(page);
           await shot(name);
-          if (i < 3) await nextScene(page, i);
+          if (i < 3) await nextScene(page, i, true);
         }
         await greetings(page);
+        await page.clock.resume();
         const yesTime = Date.now();
         await button(page, 'Yes!').click();
         await expect(button(page, 'wave')).toBeEnabled();

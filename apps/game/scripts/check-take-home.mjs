@@ -25,7 +25,11 @@ try {
     const file = join(folder, canyon ? 'bolt_canyon.py' : 'bolt_lab.py');
     for (const win of [true, false]) {
       const source = win ? boss.referenceSolution : 'turn_left()\nmove()';
-      await writeFile(file, takeHome(source, boss));
+      const program = takeHome(source, boss);
+      const [heading] = program.split('\n', 1);
+      // The first comment is shown to families when they open the exported file.
+      assert.match(heading, /^# CodeForge .* · \d{1,2} [^\s]+ \d{4}$/u);
+      await writeFile(file, program);
       execFileSync('python3', ['-m', 'py_compile', file]);
       const run = spawnSync('python3', [file, '--text'], { encoding: 'utf8' });
       assert.ifError(run.error);

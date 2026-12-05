@@ -1,3 +1,4 @@
+import { auditHeldScene, advanceTo, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -17,6 +18,7 @@ const audit = async (page: Page) =>
 test('the cutaway exposes thirteen ordered keyboard stops, guards locked rooms and lights a returned room', async ({
   page,
 }) => {
+  await page.clock.install();
   await openMap(page);
   const rooms = page.locator('.floor-grid button');
   await expect(rooms).toHaveCount(13);
@@ -28,16 +30,21 @@ test('the cutaway exposes thirteen ordered keyboard stops, guards locked rooms a
   await expect(rooms.nth(1)).toHaveAccessibleName(/Charging pad Locked/i);
   await page.keyboard.press('Enter');
   await expect(page.locator('.floor-grid')).toBeVisible();
+  await holdClock(page);
   await rooms.first().focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.entering')).toBeVisible();
+  await page.clock.resume();
   await start(page);
   await solve(page, 0);
+  await holdClock(page);
   await button(page, 'Map').click();
+  await advanceTo(page, page.locator('.just-lit'));
   await expect(page.locator('.just-lit')).toHaveAttribute(
     'data-state',
     'repaired',
   );
+  await page.clock.resume();
   await expect(page.getByText('Lab power: 1 / 13')).toBeVisible();
   await mapAction(page, 'Bolt’s brain');
   await expect(page.getByText('Learning now · 1 / 13')).toBeVisible();
@@ -52,6 +59,7 @@ for (const [i, level] of awakeningLab.entries()) {
     id + ' unlocks its illustrated card once and keeps it in the bay',
     async ({ page }) => {
       test.setTimeout(80000);
+      await page.clock.install();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await seedLab(page, [id]);
       await brief(page, i);
@@ -68,6 +76,7 @@ for (const [i, level] of awakeningLab.entries()) {
             (1 + level.referenceSolution.trim().split('\n').length) +
             ' instructions.',
         );
+      if (level.boss) await holdClock(page);
       await button(page, 'Collect card').click();
       if (id === 'lab-03') {
         await button(page, 'Show me!').click();
@@ -88,9 +97,10 @@ for (const [i, level] of awakeningLab.entries()) {
         await button(page, 'Continue').click();
       }
       if (level.boss) {
-        await expect(page.locator('[data-ending="0"]')).toBeVisible();
-        await audit(page);
+        await advanceTo(page, page.locator('[data-ending="0"]'));
+        await auditHeldScene(page, page.locator('[data-ending="0"]'));
         await button(page, 'Skip ending').click();
+        await page.clock.resume();
       }
       await expect(
         page.getByRole('heading', { name: 'Mission complete!' }),
@@ -135,10 +145,13 @@ for (const [i, level] of awakeningLab.entries()) {
           'aria-selected',
           'true',
         );
+        await holdClock(page);
         await button(page, 'GO').click();
-        await expect(
+        await advanceTo(
+          page,
           page.locator('.executing .python-line[aria-pressed=true]'),
-        ).toBeVisible();
+        );
+        await page.clock.resume();
         await button(page, 'Code').click();
         await expect(button(page, 'Code')).toHaveAttribute(
           'aria-pressed',
@@ -185,7 +198,19 @@ test('the soundtrack waits for a gesture, changes theme, ducks and remembers its
   await brief(page, 0);
   await start(page);
   await expect.poll(async () => (await status()).theme).toBe('level');
-  await button(page, 'wave').click();
-  await expect.poll(async () => (await status()).ducked).toBe(true);
-  await expect.poll(async () => (await status()).gain).toBeLessThan(0.5);
+  await Promise.all([
+    page.waitForFunction(
+      async () => {
+        const path = '/src/audio/audio.ts';
+        const { musicStatus } = (await import(
+          /* @vite-ignore */ path
+        )) as typeof import('../src/audio/audio');
+        const { ducked, gain } = musicStatus();
+        return ducked && gain < 0.5;
+      },
+      undefined,
+      { polling: 'raf', timeout: 5000 },
+    ),
+    button(page, 'wave').click(),
+  ]);
 });
