@@ -20,6 +20,8 @@ import {
 import { allCommands, byName, readQuery, type CommandName } from './commands';
 import type { Prepared } from './prepare';
 export type Frame = {
+  readonly worldNumber?: number;
+  readonly transition?: boolean;
   readonly loops: LoopStack;
   readonly index: number;
   readonly state: WorldState;
@@ -45,13 +47,16 @@ export type Outcome =
   | {
       kind: 'world_failure';
       reason: FailureReason;
+      exhaustedWhile?: true;
       span: Span;
       actionsUsed: number;
     }
   | { kind: 'incomplete'; unmetGoals: readonly Goal[]; actionsUsed: number }
-  | { kind: 'runtime_error'; error: LangError };
+  | { kind: 'runtime_error'; error: LangError; exhaustedWhile?: true };
 export type TrailPoint = Position & { readonly frameIndex: number };
 export interface Timeline {
+  readonly variantResults?: readonly Outcome[];
+  readonly failedWorld?: number;
   readonly frames: readonly Frame[];
   readonly outcome: Outcome;
   readonly trail: readonly TrailPoint[];
@@ -100,7 +105,14 @@ export function simulate(
         });
       case 'error':
         return end(
-          { kind: 'runtime_error', error: step.error },
+          {
+            kind: 'runtime_error',
+            error: step.error,
+            ...(run.inWhile &&
+              step.error.messageKey === 'too_many_steps' && {
+                exhaustedWhile: true,
+              }),
+          },
           step.error.span,
         );
       case 'statement':
@@ -149,6 +161,10 @@ export function simulate(
             {
               kind: 'world_failure',
               reason: state.failure,
+              ...(run.inWhile &&
+                state.failure === 'too_many_actions' && {
+                  exhaustedWhile: true,
+                }),
               span,
               actionsUsed: state.actionsUsed,
             },
@@ -167,4 +183,48 @@ export function simulate(
       }
     }
   }
+}
+
+// World numbers match the one-based labels in the player and exported attempts.
+export function simulateVariants(
+  prepared: Prepared,
+  worlds: readonly WorldDefinition[],
+  options: SimulateOptions = {},
+): Timeline {
+  if (!worlds.length || worlds.length > 4)
+    throw new RangeError('Expected one to four worlds');
+  const frames: Frame[] = [],
+    trail: TrailPoint[] = [],
+    variantResults: Outcome[] = [];
+  let failedWorld: number | undefined;
+  let actionsUsed = 0;
+  for (const [i, world] of worlds.entries()) {
+    const run = simulate(prepared, world, options);
+    const offset = frames.length;
+    const worldNumber = i + 1;
+    variantResults.push(run.outcome);
+    if (failedWorld !== undefined) continue;
+    if (run.outcome.kind === 'success') actionsUsed += run.outcome.actionsUsed;
+    else failedWorld = worldNumber;
+    for (const frame of run.frames)
+      frames.push({
+        ...frame,
+        index: offset + frame.index,
+        worldNumber,
+        ...(frame.kind === 'end' &&
+          run.outcome.kind === 'success' &&
+          i < worlds.length - 1 && { transition: true }),
+      });
+    for (const point of run.trail)
+      trail.push({ ...point, frameIndex: point.frameIndex + offset });
+  }
+  return {
+    frames,
+    trail,
+    variantResults,
+    ...(failedWorld && { failedWorld }),
+    outcome: failedWorld
+      ? variantResults[failedWorld - 1]!
+      : { kind: 'success', actionsUsed, size: prepared.size },
+  };
 }
