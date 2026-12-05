@@ -14,7 +14,7 @@ import {
   start,
   executeSolution,
 } from '../e2e/region-support';
-import { firstOpening, nextScene } from '../e2e/hook-support';
+import { completeCaption, firstOpening, nextScene } from '../e2e/hook-support';
 test.describe.configure({ mode: 'parallel' });
 const dir = resolve('../../evidence/step-08b');
 const sizeOf = {
@@ -179,18 +179,12 @@ test('record the first four missions, pump, bridge and generator with game audio
       await firstOpening(page);
       await holdClock(page);
       for (let scene = 0; scene < 3; scene++) {
-        await page.clock.runFor(1200);
-        await expect(page.locator('.narration h1 [aria-hidden]')).toHaveText(
-          await page.locator('.narration .sr-only').innerText(),
-        );
+        await completeCaption(page);
         await page.waitForTimeout(650);
         await nextScene(page, scene, true);
       }
       for (let i = 0; i < 4; i++) {
-        await page.clock.runFor(1200);
-        await expect(page.locator('.narration h1 [aria-hidden]')).toHaveText(
-          await page.locator('.narration .sr-only').innerText(),
-        );
+        await completeCaption(page);
         await page.waitForTimeout(550);
         await button(page, 'Continue').click();
       }

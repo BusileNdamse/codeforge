@@ -6,7 +6,12 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { button, build } from '../e2e/region-support';
-import { firstOpening, nextScene, greetings } from '../e2e/hook-support';
+import {
+  completeCaption,
+  firstOpening,
+  nextScene,
+  greetings,
+} from '../e2e/hook-support';
 import { awakeningLab, moods } from '@codeforge/content';
 const dir = resolve('../../evidence/step-08a');
 for (const [device, width, height] of [
@@ -44,10 +49,7 @@ for (const [device, width, height] of [
             'data-scene',
             String(i + 1),
           );
-          await page.clock.runFor(1200);
-          await expect(page.locator('.narration h1 [aria-hidden]')).toHaveText(
-            await page.locator('.narration .sr-only').innerText(),
-          );
+          await completeCaption(page);
           await shot(name);
           if (i < 3) await nextScene(page, i, true);
         }
