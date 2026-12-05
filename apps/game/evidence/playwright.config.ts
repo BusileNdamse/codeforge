@@ -4,6 +4,7 @@ import { env } from 'node:process';
 import base from '../playwright.config';
 export default defineConfig({
   ...base,
+  projects: [{}],
   testDir: '.',
   webServer: [
     {
