@@ -188,7 +188,9 @@ for (const [width, height] of [
           await solve(page, i);
           const reward = page.locator('.success-overlay'),
             next = reward.getByRole('button', { name: 'Next', exact: true });
-          await expect(reward.locator('h2')).toHaveCSS('hyphens', 'none');
+          await expect(reward.locator('#win-title')).toBeVisible();
+          for (const heading of await reward.getByRole('heading').all())
+            await expect(heading).toHaveCSS('hyphens', 'none');
           await expect(reward).toBeInViewport({ ratio: 1 });
           await expect(next).toBeFocused();
           await expect(next).toBeInViewport({ ratio: 1 });
