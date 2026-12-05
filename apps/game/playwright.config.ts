@@ -28,11 +28,6 @@ export default defineConfig({
   },
   webServer: [
     {
-      command:
-        'pnpm exec vite build --mode preview --outDir .turbo/grove-preview && pnpm exec vite preview --outDir .turbo/grove-preview --host 127.0.0.1 --port 5180 --strictPort',
-      url: 'http://127.0.0.1:5180/',
-    },
-    {
       command: 'node scripts/serve-static.mjs',
       url: origin,
     },

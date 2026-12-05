@@ -23,7 +23,7 @@ describe('Sensor Grove', () => {
         unlockedCommands: l.commands,
       });
       if (!p.ok) throw Error(JSON.stringify(p.errors));
-      expect(simulateVariants(p, l.variants!).outcome.kind).toBe('success');
+      expect(simulateVariants(p, l.variants).outcome.kind).toBe('success');
     },
   );
   it('makes an empty pickup and a missed battery visible on the paired paths', () => {
@@ -141,7 +141,7 @@ describe('Sensor Grove', () => {
 });
 
 // Exhaust all shared action sequences, merging equivalent pairs of board states.
-// A solved board stays solved while the second world continues playing.
+// Continue acting on every board, even after it has passed its glow.
 it.each(sensorGrove.slice(1))(
   '$id requires observing the world, even if the child backtracks',
   (level) => {

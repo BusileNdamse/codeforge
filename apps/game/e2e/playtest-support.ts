@@ -22,10 +22,12 @@ export async function quiz(
     [b ? 'turn_right()' : 'turn_left()'],
     [b ? '8' : '6'],
     ['It may miss the new battery'],
+    [b ? 'move()' : 'turn_right()'],
+    [b ? 'When it finds a battery' : 'When it reaches the glow'],
   ];
   for (const [i, buttons] of responses.entries()) {
     await expect(
-      page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 6'),
+      page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 8'),
     ).toBeVisible();
     await noEmoji(page);
     if (i === 0) {

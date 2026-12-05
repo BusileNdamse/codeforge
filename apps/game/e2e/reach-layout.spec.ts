@@ -36,7 +36,7 @@ for (const font of ['default', 'wide']) {
         await button(page, label).click();
       await named(page, 'Skip').click();
       await named(page, 'Quiz for {robot}').click();
-      for (let n = 0; n < 6; n++) {
+      for (let n = 0; n < 8; n++) {
         await checkScreen(page, '.playtest h1');
         if (font === 'wide')
           await expect(page.locator('.playtest h1')).toHaveCSS(
