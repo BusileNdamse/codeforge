@@ -101,7 +101,7 @@ export interface Schema extends DBSchema {
   };
   wallet: { key: string; value: Wallet & { profileId: string } };
   companion: { key: string; value: Companion & { profileId: string } };
-  settings: { key: [string, keyof Settings]; value: boolean | number };
+  settings: { key: [string, keyof Settings]; value: boolean | number | string };
   meta: { key: string; value: boolean };
 }
 // Freeze the v5 curriculum here so future level edits do not alter old earned cards.

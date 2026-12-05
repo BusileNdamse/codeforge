@@ -1,3 +1,5 @@
+import { configureReading, read } from './narration';
+import { message } from '../i18n/messages';
 import { synth, type Sound } from './synth';
 import { defaults } from '../save/settings';
 import type { Theme, Mood } from '@codeforge/content';
@@ -85,6 +87,7 @@ export function bindAudio() {
 }
 export function configureAudio(value: Parameters<typeof synth.configure>[0]) {
   prefs = value;
+  configureReading(value);
   synth.configure(value);
   syncMusic();
 }
@@ -95,6 +98,7 @@ export const voiceVolume = () => (prefs.muted ? 0 : prefs.voice);
 export function speak(line: string, mood: Mood) {
   if (prefs.voice > 0 && !prefs.muted) duckMusic(0.65);
   synth.speak(line, mood);
+  read(message(line), duckMusic, 550);
 }
 export function testSound() {
   synth.unlock();

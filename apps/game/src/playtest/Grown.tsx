@@ -1,3 +1,4 @@
+import { coverage, languageNames } from '../i18n/messages';
 import { concepts } from '@codeforge/learning';
 import { freshLearning } from '../save/learning';
 import { GrownLearning } from '../learning/GrownLearning';
@@ -217,6 +218,8 @@ export default function Grown({
     <main className="playtest">
       <article>
         <h1>Playtest overview</h1>
+        <p>The robot name stays on this device, like the nickname.</p>
+        <section><h2>Translation progress</h2><ul>{(['en','xh','af'] as const).map(l=><li key={l}>{languageNames[l]} · {coverage[l]}%</li>)}</ul></section>
         <button onClick={device}>Device check</button>
         <button onClick={back}>Back to map</button>
         {data && (

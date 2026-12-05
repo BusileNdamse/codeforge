@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import { useState } from 'react';
 import type { IndexedDbProgressStore } from '../save/saves';
 import { newId } from '../lib/id';
@@ -38,7 +39,7 @@ export default function Feedback({
   }
   return (
     <main className="playtest">
-      <article>
+      <article><Speaker />
         <h1>Tell us how it's going</h1>
         <p>How do you feel about playing today?</p>
         <div className="feedback-faces">

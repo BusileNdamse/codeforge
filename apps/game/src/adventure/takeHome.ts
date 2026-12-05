@@ -1,3 +1,4 @@
+import { message } from '../i18n/messages';
 import { buildLabel } from '../lib/build';
 import { awakeningLab } from '@codeforge/content';
 import { en } from '@codeforge/runner';
@@ -9,6 +10,7 @@ export function takeHome(
   const { map, robot, goals, maxActions } = boss.world;
   const target = goals.find((g) => g.type === 'reach')!;
   const values: Record<string, string> = {
+    COMMENT: message("{robot}’s adventure belongs to you. Try changing the last lines to make a new plan."),
     ROOM: JSON.stringify(map),
     START: JSON.stringify([robot.x, robot.y, robot.facing]),
     TARGET: JSON.stringify([target.x, target.y]),
@@ -32,8 +34,8 @@ export function takeHome(
     buildLabel() +
     '\n' +
     template.replace(
-      /__(ROOM|START|TARGET|MESSAGES|LIMIT|TITLE|WIN|FILE|PROGRAM)__/g,
-      (_, key: string) => values[key]!,
+      /__(COMMENT|ROOM|START|TARGET|MESSAGES|LIMIT|TITLE|WIN|FILE|PROGRAM)__/g,
+      (_, key: string) => key === 'WIN' || key === 'TITLE' ? JSON.stringify(message(values[key]!)) : values[key]!,
     )
   );
 }

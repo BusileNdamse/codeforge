@@ -22,7 +22,7 @@ import { lazy, Suspense } from 'react';
 import { InstantPlayer } from '../story/InstantPlayer';
 import { Win, type Award } from '../story/Win';
 import { Settings } from '../story/Settings';
-import { configureAudio } from '../audio/audio';
+
 import { actionError } from '../lib/actionError';
 import '../story/story.css';
 const Opening = lazy(() => import('../story/Opening'));
@@ -216,7 +216,7 @@ export default function Region({
   }, [repairStart, finishRepair]);
   const settings = useSyncExternalStore(store.subscribe, store.getSettings);
 
-  useEffect(() => configureAudio(settings), [settings]);
+
   function change(patch: Partial<typeof settings>) {
     void store.configure(patch).catch((e) => notify(actionError(e)));
   }

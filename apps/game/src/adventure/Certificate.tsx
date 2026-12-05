@@ -1,3 +1,4 @@
+import { message } from '../i18n/messages';
 import { buildLabel } from '../lib/build';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Look } from '@codeforge/content';
@@ -39,6 +40,7 @@ export default function Certificate({
     c.fillText(name, 66, 266);
     c.font = '25px sans-serif';
     c.fillText(writtenDate(new Date()), 68, 315);
+    c.fillText(message('Robot companion: {robot}'), 68, 352);
     const bolt = document.createElement('canvas');
     bolt.width = bolt.height = 240;
     document.body.appendChild(bolt);
@@ -57,7 +59,7 @@ export default function Certificate({
       c.font =
         skill === 'Loop Canyon' ? 'bold 32px Georgia' : '26px sans-serif';
       let line = '';
-      for (const word of skill.split(' ')) {
+      for (const word of message(skill).split(' ')) {
         if (c.measureText(line + ' ' + word).width > 835) {
           c.fillText(line, 70, y);
           y += 33;
@@ -96,7 +98,7 @@ export default function Certificate({
           ref={ref}
           role="img"
           aria-label={
-            name + '’s certificate. ' + [...skills, ...loopSkills].join(' ')
+            message('{name}’s certificate. Robot companion: {robot}. ', {name}) + [...skills, ...loopSkills].join(' ')
           }
         />
         <div className="stage-buttons">

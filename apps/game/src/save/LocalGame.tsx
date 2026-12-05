@@ -1,10 +1,14 @@
+import { applyPresentation } from '../i18n/messages';
+import { defaults, type Settings } from './settings';
+import { configureAudio } from '../audio/audio';
+import { stopReading } from '../audio/narration';
 import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
 import {
   lazy,
   Suspense,
   useCallback,
-  useEffect,
+  useEffect, useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -105,6 +109,18 @@ function DeletePlayer({
     </>
   );
 }
+function ProfileRegion(props: React.ComponentProps<typeof Region>) {
+  const settings = useSyncExternalStore(props.store.subscribe, props.store.getSettings);
+  const [applied, ready] = useState<Settings>();
+  useLayoutEffect(() => {
+    let active = true;
+    configureAudio(settings);
+    void applyPresentation(settings).then(() => { if (active) ready(settings); });
+    return () => { active = false; stopReading(); };
+  }, [settings]);
+  useLayoutEffect(() => () => { configureAudio(defaults); void applyPresentation(defaults); }, []);
+  return applied ? <Region {...props} /> : null;
+}
 export default function LocalGame({ onBack }: { onBack: () => void }) {
   const [saves, setSaves] = useState<Saves>(),
     [profiles, list] = useState<Profile[]>([]),
@@ -176,7 +192,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     );
   if (screen === 'region' && active)
     body = (
-      <Region
+      <ProfileRegion
         store={active}
         onSwitch={switchPlayer}
         onBack={onBack}

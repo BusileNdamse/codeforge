@@ -42,7 +42,7 @@
   padding: 18px;
   color: #fff6dd;
   background: linear-gradient(#102537ee, transparent);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
   letter-spacing: 0.06em;
 }
@@ -55,7 +55,7 @@
 .island-settings button,
 .hook-button,
 .success-overlay button {
-  font: 700 16px var(--font-body);
+  font: 700 1rem var(--font-body);
   min-height: 48px;
   cursor: pointer;
   border-radius: 14px;
@@ -78,7 +78,7 @@
   min-height: 130px;
 }
 .narration h1 {
-  font: 800 clamp(24px, 4vw, 42px)/1.1 var(--font-display);
+  font: 800 clamp(1.5rem, 4vw, 2.625rem)/1.1 var(--font-display);
   letter-spacing: -0.035em;
 }
 .opening .story-go,
@@ -134,7 +134,7 @@
   padding: 3px 7px;
   margin: 2px 0;
   font-weight: 750;
-  font-size: clamp(15px, 2.3vw, 20px);
+  font-size: clamp(0.9375rem, 2.3vw, 1.25rem);
   line-height: 1.2;
 }
 .island-settings section {
@@ -178,7 +178,7 @@
     background: #163341;
   }
   .scene-head {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .narration h1 {
     min-height: 2.3em;
@@ -260,21 +260,21 @@
   gap: 10px;
 }
 .island-bar h1 {
-  font-size: clamp(22px, 4vw, 42px);
+  font-size: clamp(1.375rem, 4vw, 2.625rem);
   letter-spacing: -0.04em;
 }
 .instant-actions {
   justify-content: center;
 }
 .instant-player .instant-command {
-  font-size: 24px;
+  font-size: 1.5rem;
   min-width: 144px;
   position: relative;
   text-transform: capitalize;
 }
 .point-hand {
   display: inline-block;
-  font-size: 25px;
+  font-size: 1.5625rem;
   margin-left: 9px;
 }
 .instant-player {
@@ -316,7 +316,7 @@
   pointer-events: none;
 }
 .success-overlay h2 {
-  font: 900 34px var(--font-display);
+  font: 900 2.125rem var(--font-display);
   letter-spacing: -0.05em;
   margin: 4px;
 }
@@ -327,17 +327,17 @@
   display: block;
   width: 100%;
   margin: 8px 0;
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 .system-on {
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: bold;
   color: #23615a;
 }
 .award-stars {
-  font-size: 44px;
+  font-size: 2.75rem;
   line-height: 1.1;
   color: #9a5706;
 }
@@ -350,7 +350,7 @@
   justify-content: center;
   flex-wrap: wrap;
   padding: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 @media (prefers-reduced-motion: no-preference) {
   .award-stars span {
@@ -399,7 +399,7 @@
   padding-top: 8px;
 }
 .mission-player .go-command {
-  font-size: 22px;
+  font-size: 1.375rem;
   min-width: 100px;
 }
 .mission-player .block-editor {
@@ -415,7 +415,7 @@
   margin: 0;
 }
 .mission-player .work-heading h1 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 @media (pointer: coarse) {
   .mission-player .more-block {
@@ -460,7 +460,7 @@
   left: 4%;
   right: 4%;
   top: 6%;
-  font-size: 32px;
+  font-size: 2rem;
   letter-spacing: 0.18em;
   color: #ffcd67;
   text-shadow: 0 0 8px #fff4c8;
@@ -502,10 +502,10 @@
   text-align: center;
   margin: 0;
   padding: 5px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .restored-system {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--teal);
 }
@@ -533,7 +533,7 @@
   right: 0;
   top: 38%;
   text-align: center;
-  font-size: 54px;
+  font-size: 3.375rem;
   color: #ffcb55;
   text-shadow: 0 3px #563810;
 }
@@ -542,7 +542,7 @@
   animation: star-in 0.35s backwards;
 }
 .mission-bar .mission-name {
-  font: 800 clamp(16px, 3vw, 25px)/1.1 var(--font-display);
+  font: 800 clamp(1rem, 3vw, 1.5625rem)/1.1 var(--font-display);
   text-align: center;
   letter-spacing: -0.03em;
   flex: 1;
@@ -573,7 +573,7 @@
   border: 2px solid #adcbc3;
   border-radius: 20px;
   padding: 10px 17px;
-  font: 700 16px var(--font-body);
+  font: 700 1rem var(--font-body);
 }
 .win-shade {
   background: rgba(0, 0, 0, 0.55);
@@ -628,12 +628,12 @@
   padding: 3px 5px;
 }
 .python-line code {
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .python-line small {
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .workshop .block-node.executing .python-line,
 .workshop .python-line[aria-pressed='true'] {
@@ -642,7 +642,7 @@
 }
 .python-caption {
   font-weight: bold;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: #245458;
 }
 
@@ -754,7 +754,7 @@
   .mission-player .python-line code {
     white-space: pre;
     overflow-wrap: normal;
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 15px;
   }
 }
@@ -806,7 +806,7 @@
   .mission-player .transport-row > button[aria-pressed] {
     flex-grow: 1.35;
     padding: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .mission-player .transport-row > button svg[data-icon] {
     display: none;

@@ -1,3 +1,5 @@
+import { useLayoutEffect } from 'react';
+import { planRunning } from '../audio/narration';
 import { PointHand } from '../story/PointHand';
 
 import { useEffect, useRef, useState } from 'react';
@@ -55,6 +57,7 @@ export function InstantPlayer({
     };
   }, []);
   const { state, progress, send } = usePlayback(timeline);
+  useLayoutEffect(() => {planRunning(state.status === 'playing'); return () => planRunning(false);}, [state.status === 'playing']);
   const lesson = lessons[level.order - 1]!;
   async function tap(command: (typeof actions)[number]) {
     if (busy || world.status !== 'running') return;
@@ -182,7 +185,7 @@ export function InstantPlayer({
             announcement=""
             count={level.order === 2 ? world.actionsUsed : undefined}
           />
-          <SpeechBubble
+          <SpeechBubble silent={busy} automatic={!showHint}
             lines={lines}
             mood={world.actionsUsed ? 'happy' : 'curious'}
             look={look}

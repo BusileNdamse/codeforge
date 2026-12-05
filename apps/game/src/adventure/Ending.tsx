@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import { lazy, useEffect, useState } from 'react';
 import { endingLines, type Look } from '@codeforge/content';
 import { Building, Island } from './Building';
@@ -112,7 +113,7 @@ export default function Ending({
             </div>
           )}
         </div>
-        <div className="ending-caption">
+        <div className="ending-caption"><Speaker />
           <h1>{lines[0]}</h1>
           {lines.slice(1).map((l) => (
             <p key={l}>{l}</p>

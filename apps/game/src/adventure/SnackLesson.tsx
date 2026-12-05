@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import { useEffect, useState } from 'react';
 import {
   describeRule,
@@ -9,7 +10,7 @@ import {
 } from '@codeforge/learning';
 import { discoveryMessages, type Look } from '@codeforge/content';
 import { BoltPortrait } from '../world/BoltPortrait';
-import { sound, speak, voiceVolume, duckMusic } from '../audio/audio';
+import { sound, speak } from '../audio/audio';
 import { Circuits } from './Brain';
 import { actionError } from '../lib/actionError';
 type Specimen = SnackObject & { name: string; truth: boolean };
@@ -178,33 +179,6 @@ export default function SnackLesson({
                     ? 'My guesses are only as good as my examples.'
                     : 'Before, YOU wrote my instructions.';
   useEffect(() => {
-    const engine = window.speechSynthesis;
-    // Opening the local voice list early lets Android initialise its offline voices.
-    if (step === 'intro') engine?.getVoices();
-    if (
-      step === 'guess' &&
-      engine &&
-      typeof SpeechSynthesisUtterance === 'function' &&
-      voiceVolume() > 0
-    ) {
-      const voice = engine
-        .getVoices()
-        .find((v) => v.localService && /^en(?:-|$)/i.test(v.lang));
-      if (voice) {
-        const phrase = new SpeechSynthesisUtterance(line);
-        phrase.voice = voice;
-        phrase.volume = voiceVolume();
-        phrase.rate = 0.95;
-        phrase.pitch = 1.12;
-        phrase.onerror = () => speak(line, 'curious');
-        duckMusic(line.length > 15 ? 2.4 : 1);
-        engine.speak(phrase);
-        return () => {
-          phrase.onerror = null;
-          engine.cancel();
-        };
-      }
-    }
     speak(
       line,
       step === 'truth' && guessed !== item.truth ? 'surprised' : 'curious',
@@ -245,7 +219,7 @@ export default function SnackLesson({
       <div className="stage-tools">
         <button onClick={skip}>Skip lesson</button>
       </div>
-      <div className="stage-content">
+      <div className="stage-content"><Speaker />
         <p className="stage-kicker">Bolt’s learning lab</p>
         <h1>
           {step === 'train'

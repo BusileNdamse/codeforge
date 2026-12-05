@@ -1,3 +1,4 @@
+import {validRobotName} from '../save/settings';
 import { Gremlin } from '../adventure/Glitch';
 import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
@@ -122,6 +123,17 @@ export function Bay({
   gallery: () => void;
 }) {
   useSyncExternalStore(store.subscribe, store.get);
+  const settings = useSyncExternalStore(store.subscribe, store.getSettings);
+  const [renaming, rename] = useState(false);
+  const [draft, setDraft] = useState(settings.robotName);
+  async function saveName(name: string) {
+    const cleaned = name.normalize('NFC').trim();
+    if (!validRobotName(cleaned)) { notify('Use 1 to 12 letters, spaces or hyphens.'); return; }
+    pending(true);
+    try { await store.configure({ robotName: cleaned }); rename(false); notify(''); }
+    catch (e) { notify(actionError(e)); }
+    finally { pending(false); }
+  }
   const { wallet, companion } = store.data;
   const [shopping, shopOpen] = useState(false),
     [item, preview] = useState<Item>(shop[0]!),
@@ -184,6 +196,12 @@ export function Bay({
           aria-label={shopping ? 'Item preview' : 'Companion'}
         >
           <BoltPortrait look={look} />
+          {!shopping && (renaming ? <form onSubmit={e => { e.preventDefault(); void saveName(draft); }}>
+            <label>Robot name<input autoComplete="off" value={draft} onChange={e => setDraft(e.target.value)} /></label>
+            <button disabled={busy}>Save name</button>
+            <button disabled={busy} type="button" onClick={() => void saveName('Bolt')}>Restore default name</button>
+            <button type="button" onClick={() => {rename(false);notify('');}}>Cancel</button>
+          </form> : <button onClick={() => {setDraft(settings.robotName);rename(true);}}>Rename</button>)}
           <p className="wallet">
             {wallet.credits} credits · {wallet.crystals}{' '}
             {wallet.crystals === 1 ? 'crystal' : 'crystals'}

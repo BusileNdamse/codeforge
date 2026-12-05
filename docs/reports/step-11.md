@@ -18,7 +18,7 @@ A solve with zero or one unsuccessful run and zero or one hint yields one correc
 | ----------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | lab-04            | Solves after one incomplete run and the first nudge                                    | Sequence and turning each rise from 0.2000 to 0.6000.                                                                                                                   |
 | lab-05            | Solves independently                                                                   | Turning rises from 0.6000 to 0.8903. Its first review becomes due in two days.                                                                                          |
-| lab-06            | Watches Glitch’s unchanged starter twice, then swaps the turn and solves without hints | Turning rises from 0.8903 to 0.9773. Finding and fixing a bug each rise from 0.2000 to 0.6000. The two demonstrations supply no unsuccessful runs (Step 12 correction). |
+| lab-06            | Watches Glitch’s unchanged starter twice, then swaps the turn and solves without hints | Turning rises from 0.8903 to 0.9774. Finding and fixing a bug each rise from 0.2000 to 0.6000. The two demonstrations supply no unsuccessful runs (Step 12 correction). |
 
 ## 4. Maintenance missions
 

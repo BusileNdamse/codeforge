@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useRef, useState } from 'react';
 import { openingLines, prompts, type Look } from '@codeforge/content';
@@ -123,7 +124,7 @@ export default function Opening({
         ) : null}
         <div className="narration">
           <div role="status" aria-atomic="true">
-            <Caption key={text} line={text} />
+            <Speaker text={text} /><Caption key={text} line={text} />
           </div>
           {scene !== 2 && (
             <button ref={next} className="story-go" onClick={advance}>

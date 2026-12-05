@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import { bugInstructions, type BugKind } from '@codeforge/content';
 import { PointHand } from '../story/PointHand';
 import { useEffect, useState } from 'react';
@@ -101,7 +102,7 @@ export function GlitchScene({
       <div className="stage-content">
         <p className="stage-kicker">Fix it</p>
         <h1>Glitch messed with my plan!</h1>
-        <Gremlin />
+        <Speaker text={swapped ? bugInstructions[kind] : "Hehe! Good luck!"} /><Gremlin />
         <ol className="glitch-plan">
           {planEdits(correct, starter)
             .filter((row) =>

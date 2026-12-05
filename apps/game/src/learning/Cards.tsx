@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import type { Concept } from '@codeforge/learning';
 import { cards } from './conceptCards';
 export default function Cards({
@@ -14,7 +15,7 @@ export default function Cards({
       {tags.map((c) => {
         const [name, sentence, blocks, word] = cards[c];
         return (
-          <article key={c}>
+          <article key={c}><Speaker />
             <h3>{name}</h3>
             <p>{sentence}</p>
             <ol aria-label="Block example">

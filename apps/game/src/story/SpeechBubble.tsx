@@ -1,23 +1,27 @@
+import { Speaker } from '../audio/Speaker';
+import { message } from '../i18n/messages';
 import { useEffect } from 'react';
 import type { Mood, Look } from '@codeforge/content';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { speak } from '../audio/audio';
 export function SpeechBubble({
-  lines,
+  lines, silent = false, automatic = true,
   mood = 'curious',
   look,
 }: {
+  automatic?: boolean;
+  silent?:boolean;
   lines: readonly string[];
   mood?: Mood;
   look?: Look | undefined;
 }) {
-  const words = lines.join(' ');
+  const words = lines.map(line => message(line)).join(' ');
   useEffect(() => {
-    speak(words, mood);
-  }, [words, mood]);
+    if (!silent && automatic) speak(words, mood);
+  }, [words, mood, silent, automatic]);
   return (
     <div className="bolt-speech" data-mood={mood}>
-      <BoltPortrait mood={mood} look={look} />
+      <Speaker disabled={silent} text={words} /><BoltPortrait mood={mood} look={look} />
       <div
         className="speech-text"
         role="status"

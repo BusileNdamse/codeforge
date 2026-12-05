@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import { canvasPalette, drawBolt } from '../world/bolt';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -152,7 +153,7 @@ export default function Quiz({
     target = b ? 'B1' : 'B3';
   return (
     <main className="playtest">
-      <article>
+      <article><Speaker />
         {n === 6 ? (
           <>
             <BlockIcon name="star" />

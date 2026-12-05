@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Island } from '../adventure/Building';
 import { CanyonRide } from './CanyonRide';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
+import { Speaker } from '../audio/Speaker';
 import { sound, speak } from '../audio/audio';
 import { BoltPortrait } from '../world/BoltPortrait';
 import type { Look } from '@codeforge/content';
@@ -115,7 +116,7 @@ export default function Cinema({
         <BoltPortrait look={look} mood="curious" />
         <div>
           <h1>{title}</h1>
-          <p>{line}</p>
+          <p>{line}</p><Speaker text={line}/>
           <button onClick={() => (scene === 2 ? done() : set(scene + 1))}>
             {scene === 2 ? 'Continue' : 'Next moment'}
           </button>

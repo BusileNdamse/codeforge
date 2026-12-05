@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -115,7 +116,7 @@ export function Win({
               </span>
             ))}
           </div>
-          <div role="status">
+          <div role="status"><Speaker />
             {line.win.map((l) => (
               <p key={l}>{l}</p>
             ))}

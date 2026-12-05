@@ -1,3 +1,4 @@
+import { presentation } from '../i18n/messages';
 import { PointHand } from '../story/PointHand';
 import {
   Fragment,
@@ -492,6 +493,7 @@ export const BlockEditor = memo(function BlockEditor({
                       />
                     </span>{' '}
                     {b.type === 'repeat' ? 'repeat' : label(b)}
+                    {!python && presentation().locale !== 'en' && <code className="command-caption">{b.type === 'repeat' ? 'for i in range('+b.times+'):' : b.name+'()'}</code>}
                   </button>
                   {counters?.has(b.id) && (
                     <strong className="loop-counter">
@@ -748,6 +750,7 @@ export const BlockEditor = memo(function BlockEditor({
                 <BlockIcon name={c.name} />
               </span>{' '}
               {c.name.replace(/_/g, ' ')}
+              {presentation().locale !== 'en' && <code className="command-caption">{c.name+'()'}</code>}
               {mission?.id === 'can-01' &&
                 c.name === 'move' &&
                 selected?.block.type === 'repeat' &&

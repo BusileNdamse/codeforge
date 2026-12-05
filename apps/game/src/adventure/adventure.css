@@ -7,11 +7,11 @@
   margin: 0 0 10px;
 }
 .map-page h1 {
-  font-size: clamp(28px, 3vw, 48px);
+  font-size: clamp(1.75rem, 3vw, 3rem);
   margin: 2px 0;
 }
 .map-page .station {
-  font-size: 12px;
+  font-size: 0.75rem;
   margin: 0;
 }
 .map-page .region-actions {
@@ -91,7 +91,7 @@
   line-height: 1.1;
 }
 .room-door strong {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .machine-window {
   width: 100%;
@@ -99,7 +99,7 @@
   object-fit: cover;
 }
 .room-status {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 650;
   display: flex;
   align-items: center;
@@ -194,7 +194,7 @@
     gap: 5px;
   }
   .map-page .region-actions button {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .forge-island {
     padding: 26px 4% 50px;
@@ -262,10 +262,10 @@
   margin: 0.5em 0;
 }
 .adventure-page h1 {
-  font-size: clamp(27px, 4vw, 46px);
+  font-size: clamp(1.6875rem, 4vw, 2.875rem);
 }
 .adventure-page p {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.4;
 }
 .adventure-page button,
@@ -310,14 +310,14 @@
 }
 .skills-route button span,
 .skills-route em {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .skills-route em {
   margin-left: auto;
 }
 .skills-route li p {
   margin: 2px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .skills-route .example {
   color: #17554e;
@@ -339,7 +339,7 @@
   color: #193b43;
 }
 .plan-lines h2 {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .line-pair {
   display: flex;
@@ -349,7 +349,7 @@
 .line-pair button {
   flex: 1;
   text-align: left;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .line-pair [aria-pressed='true'] {
   background: #174f51;
@@ -484,7 +484,7 @@
   padding: 12px max(12px, calc((100vw - 1160px) / 2)) 16px;
 }
 .region.map-page h1 {
-  font-size: clamp(32px, 3.8vw, 52px);
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
   margin: 2px 0;
 }
 .forge-island {

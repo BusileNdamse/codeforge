@@ -1,3 +1,4 @@
+import { Speaker } from '../audio/Speaker';
 import {
   discoveryMessages,
   discoveries,
@@ -229,7 +230,7 @@ export default function Discovery({
   const copy = discoveryMessages[key];
   return (
     <main className="adventure-page discovery" data-card={id}>
-      <article>
+      <article><Speaker />
         <p className="eyebrow">Real robots do this</p>
         <h1>{title}</h1>
         <Illustration kind={kind} />

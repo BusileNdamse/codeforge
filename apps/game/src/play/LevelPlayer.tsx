@@ -1,3 +1,6 @@
+import { useLayoutEffect } from 'react';
+import { planRunning } from '../audio/narration';
+import { Speaker } from '../audio/Speaker';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { Gremlin } from '../adventure/Glitch';
 import { PointHand } from '../story/PointHand';
@@ -186,6 +189,8 @@ export function LevelPlayer({
   useEffect(() => heading.current?.focus(), []);
   const finished = state.status === 'finished',
     playing = state.status === 'playing';
+  useLayoutEffect(() => {planRunning(playing); return () => planRunning(false);}, [playing]);
+
   const frame = timeline?.frames[state.frameIndex],
     world = frame?.state ?? level.initial;
   const feedback = useMemo(
@@ -608,7 +613,7 @@ export function LevelPlayer({
           </button>
         </header>
       )}
-      {mission && <p className="mission-goal">{level.goal}</p>}
+      {mission && <div className="mission-goal">{level.goal}<Speaker text={level.goal} disabled={playing}/></div>}
       <div className="work-bar">
         <div className="bar-inner">
           <strong>
@@ -663,7 +668,7 @@ export function LevelPlayer({
               +1 crystal for predicting the stopping tile
             </p>
           )}
-          {mission && <SpeechBubble mood={mood} lines={lines} look={look} />}
+          {mission && <SpeechBubble silent={playing} mood={mood} lines={lines} look={look} />}
           {smaller && failures >= 2 && !declined && (
             <section className="smaller-offer">
               <strong>Want to practise on a smaller version first?</strong>
@@ -808,7 +813,7 @@ export function LevelPlayer({
                 ) : (
                   mission &&
                   hints > 0 && (
-                    <section className="hint-panel" aria-label="Hints">
+                    <section className="hint-panel" aria-label="Hints"><Speaker disabled={playing}/>
                       <strong>
                         {mission.kind ? 'Try a plan with' : 'Solve it in'}{' '}
                         {mission.starTarget}{' '}
