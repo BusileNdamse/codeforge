@@ -128,6 +128,8 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   const csv = page.waitForEvent('download');
   await button(page, 'Export attempts CSV').click();
   const cf = await csv;
+  expect(cf.suggestedFilename()).not.toMatch(numericDate);
+  expect(jf.suggestedFilename()).not.toMatch(numericDate);
   const csvText = await readFile(await cf.path(), 'utf8');
   for (const row of csvText.split('\r\n').slice(1)) {
     const cells = row.slice(1, -1).split('","');
@@ -262,7 +264,7 @@ test('shared-device tables and exports keep each nickname’s measurements toget
             at: now,
             text: 'More trains',
             levelId: 'can-01',
-            build: 'test',
+            build: '0.1.0 · deadbeef · 2026-12-05T12:00:00.000Z',
           });
           tx.oncomplete = () => {
             db.close();
@@ -308,5 +310,6 @@ test('shared-device tables and exports keep each nickname’s measurements toget
     'Bright Fox',
     'Owl',
   ]);
+  expect(data.feedback[0]?.build).toBe('0.1.0 · deadbeef · 5 December 2026');
   expect(data.feedback[0]?.profileId).toBe('seeded-owl');
 });
