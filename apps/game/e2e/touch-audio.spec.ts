@@ -73,7 +73,13 @@ for (const enforceRelease of [false, true])
         'running',
         { timeout: 2500 },
       );
-      for (const name of ['New player', 'Bright Fox', 'Create player', 'Skip'])
+      for (const name of [
+        'New player',
+        'Bright Fox',
+        'Create player',
+        'Skip',
+        "Let's go!",
+      ])
         await button(page, name).tap();
       await button(page, 'wave').tap();
       await expect

@@ -51,7 +51,6 @@ function Fixture() {
     <h1>Finished</h1>
   ) : (
     <LevelPlayer
-      codeAvailable
       codeVisible={code}
       toggleCode={() => setCode(!code)}
       level={config}

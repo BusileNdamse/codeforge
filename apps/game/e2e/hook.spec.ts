@@ -32,8 +32,9 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   await page.clock.resume();
   const startTime = Date.now();
   await button(page, 'Yes!').press('Enter');
+  await start(page);
   await expect(
-    page.getByRole('status').filter({ hasText: 'Tap the wave block!' }),
+    page.getByRole('status').filter({ hasText: 'Tap wave to say hello.' }),
   ).toBeVisible();
   await expect(page.getByRole('tree')).toHaveCount(0);
   await button(page, 'wave').press('Enter');
@@ -43,6 +44,7 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   await expect(page.locator('.confetti')).toHaveCount(0);
   await audit();
   await button(page, 'Next').press('Enter');
+  await start(page);
   await audit();
   await button(page, 'move').press('Enter');
   await expect(page.getByText('One!', { exact: true })).toBeVisible();
@@ -50,17 +52,15 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   await button(page, 'move').press('Enter');
   await expect(page.getByText('Two!', { exact: true })).toBeVisible();
   await button(page, 'Next').press('Enter');
-  await expect(
-    page.getByText('New trick! Build me a list of blocks.'),
-  ).toBeVisible();
+  await start(page);
+  await expect(page.getByText('Walk to the ring. Wave there.')).toBeVisible();
   await build(page, awakeningLab[2]!.referenceSolution);
-  await expect(
-    page.getByText("Press GO and I'll do them all, in order!"),
-  ).toBeVisible();
+  await expect(page.getByText('Walk to the ring. Wave there.')).toBeVisible();
   await audit();
   await button(page, 'GO').press('Enter');
   await discoveriesBeforeReward(page);
   await button(page, 'Next').press('Enter');
+  await start(page);
   await button(page, 'Add turn right').focus();
   await expect(page.locator('.world-view')).toHaveAttribute(
     'data-turn-preview',
@@ -94,6 +94,7 @@ test('Skip works in every scene and settings replay and volumes survive reload',
     }
     await button(page, 'Skip').click();
     await page.clock.resume();
+    await start(page);
     await expect(button(page, 'wave')).toBeVisible();
     await button(page, 'Map').click();
   }
@@ -125,10 +126,12 @@ test('each mission exposes its authored controls and instant hints change stars'
   for (const [i, l] of awakeningLab.entries()) {
     await brief(page, i);
     if (i === 5) {
-      await expect(button(page, 'Start')).toBeVisible();
+      await expect(button(page, "Let's go!")).toBeVisible();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     }
     await start(page);
+    if (l.ui.controls.includes('clear') && !l.starterSource)
+      await button(page, 'Add move').click();
     if (l.ui.controls.includes('reset')) await button(page, 'More').click();
     for (const [key, label] of [
       ['go', 'GO'],
@@ -143,10 +146,12 @@ test('each mission exposes its authored controls and instant hints change stars'
       });
       await expect(b).toHaveCount(l.ui.controls.includes(key) ? 1 : 0);
     }
-    await expect(page.getByLabel('Playback speed')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: /Playback speed/ }),
+    ).toHaveCount(l.ui.controls.includes('speed') ? 1 : 0);
     await expect(page.getByLabel('Timeline')).toHaveCount(0);
     if (!i) {
-      await button(page, 'Need a hint?').click();
+      await button(page, 'Hint').click();
       await button(page, 'wave').click();
       await expect(
         page.getByRole('img', { name: '2 of 3 stars' }),

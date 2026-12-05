@@ -27,7 +27,7 @@ test('the cutaway exposes thirteen ordered keyboard stops, guards locked rooms a
   await rooms.nth(0).focus();
   await page.keyboard.press('Tab');
   await expect(rooms.nth(1)).toBeFocused();
-  await expect(rooms.nth(1)).toHaveAccessibleName(/Charging pad Locked/i);
+  await expect(rooms.nth(1)).toHaveAccessibleName(/Charging light Locked/i);
   await page.keyboard.press('Enter');
   await expect(page.locator('.floor-grid')).toBeVisible();
   await holdClock(page);
@@ -133,10 +133,7 @@ for (const [i, level] of awakeningLab.entries()) {
         await openMap(page);
         await brief(page, 3);
         await start(page);
-        await expect(button(page, 'Code')).toHaveAttribute(
-          'aria-pressed',
-          'true',
-        );
+        await expect(page.locator('.mission-python')).toBeVisible();
         await button(page, 'Add move').click();
         await expect(page.locator('.python-line code')).toHaveText('move()');
         await button(page, 'Add turn right').click();
@@ -149,21 +146,15 @@ for (const [i, level] of awakeningLab.entries()) {
         await button(page, 'GO').click();
         await advanceTo(
           page,
-          page.locator('.executing .python-line[aria-pressed=true]'),
+          page.locator('.mission-python .python-line[aria-current=step]'),
         );
         await page.clock.resume();
-        await button(page, 'Code').click();
-        await expect(button(page, 'Code')).toHaveAttribute(
-          'aria-pressed',
-          'false',
-        );
+        await button(page, 'Close').click();
+        await expect(page.locator('.mission-python')).toHaveCount(0);
         await openMap(page);
         await brief(page, 3);
         await start(page);
-        await expect(button(page, 'Code')).toHaveAttribute(
-          'aria-pressed',
-          'false',
-        );
+        await expect(page.locator('.mission-python')).toHaveCount(0);
       }
     },
   );

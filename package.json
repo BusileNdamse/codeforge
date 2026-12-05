@@ -33,6 +33,7 @@
     "screenshots:step08d": "pnpm --filter @codeforge/game build && pnpm --filter @codeforge/game exec playwright test -c evidence/playwright.config.ts payoff-review.spec.ts --workers=2",
     "screenshots:step11": "pnpm --filter @codeforge/game exec vite build --outDir .turbo/learning-review && CODEFORGE_LEARNING_EVIDENCE=1 pnpm --filter @codeforge/game exec playwright test -c evidence/learning.config.ts",
     "screenshots:step10": "pnpm --filter @codeforge/game exec vite build --outDir .turbo/canyon-review && CODEFORGE_STEP=10 pnpm --filter @codeforge/game exec playwright test -c evidence/canyon.config.ts canyon-review.spec.ts playtest-review.spec.ts --workers=2",
+    "screenshots:step14a": "pnpm --filter @codeforge/game build && CODEFORGE_14A_EVIDENCE=1 pnpm --filter @codeforge/game exec playwright test --project=isolated mission-evidence.spec.ts",
     "screenshots:step12": "pnpm --filter @codeforge/game exec vite build --mode test --outDir .turbo/reach-review && CODEFORGE_REACH_EVIDENCE=1 pnpm --filter @codeforge/game exec playwright test -c evidence/reach.config.ts"
   },
   "devDependencies": {

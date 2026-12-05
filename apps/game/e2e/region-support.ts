@@ -1,9 +1,21 @@
 import { expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 export const button = (page: Page, name: string) =>
-  page.getByRole('button', { name, exact: true });
+  name === 'Add pick up'
+    ? page.getByRole('button', { name: /^Add (Grab|pick up)$/i })
+    : name === 'Hint'
+      ? page.getByRole('button', { name: /^Hint \d+$/ })
+      : name === 'Map'
+        ? page.getByRole('button', { name: /^(Map|Back to the map)$/ })
+        : page.getByRole('button', { name, exact: true });
+export async function showPython(page: Page) {
+  await button(page, 'Settings').click();
+  await page.getByRole('switch', { name: 'Show Python' }).click();
+}
 export async function mapAction(page: Page, name: string) {
-  const target = button(page, name);
+  const target = button(page, name).and(
+    page.locator('button:not(.play-header button)'),
+  );
   await target.or(button(page, 'Menu')).first().waitFor();
   if (!(await target.isVisible()) && (await button(page, 'Menu').isVisible()))
     await button(page, 'Menu').click();
@@ -37,12 +49,15 @@ export async function brief(page: Page, index: number) {
 }
 export async function start(page: Page) {
   await expect(
-    page.locator('.mission-player,.instant-player').or(button(page, 'Start')),
+    page
+      .locator('.mission-player,.instant-player')
+      .or(button(page, "Let's go!")),
   ).toBeVisible();
-  if (await button(page, 'Start').isVisible())
-    await button(page, 'Start').click();
+  if (await button(page, "Let's go!").isVisible())
+    await button(page, "Let's go!").click();
 }
 export async function build(page: Page, source: string) {
+  await start(page);
   for (const line of source.trim().split('\n'))
     await button(
       page,
@@ -50,6 +65,7 @@ export async function build(page: Page, source: string) {
     ).click();
 }
 export async function executeSolution(page: Page, index: number, extra = '') {
+  await start(page);
   const level = awakeningLab[index]!;
   if (level.starterSource) await button(page, 'Clear').click();
   if (level.ui.mode === 'instant') {

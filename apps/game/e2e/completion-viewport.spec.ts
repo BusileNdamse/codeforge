@@ -3,6 +3,7 @@ import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import {
   openMap,
+  start,
   mapAction,
   button,
   brief,
@@ -44,22 +45,20 @@ for (const [width, height] of [
         } else await brief(page, 0);
         for (const level of canyon ? loopCanyon : awakeningLab)
           await test.step(level.id, async () => {
-            if (level.starterSource || (!canyon && level.order >= 6))
-              await button(page, 'Start').click();
+            if (!canyon || level.order !== 1) await start(page);
             if (level.starterSource) {
               await button(page, 'Skip Glitch').click();
               await button(page, 'Clear').click();
             }
             if (level.id === 'can-01') {
-              await page.clock.fastForward(3100);
-              await button(page, 'Build my loop').click();
+              await expect(button(page, 'Add repeat')).toBeVisible();
             }
             if (level.id === 'lab-03' || level.id === 'can-05') {
               await button(page, 'Add wave').click();
               await button(page, 'GO').click();
               await page.clock.fastForward(1500);
               const missing = page.locator('.missing-goal');
-              await expect(missing).toContainText('wave on the hand sign');
+              await expect(missing).toContainText('Wave at the ring');
               await expect(missing).toBeInViewport({ ratio: 1 });
               await expect(
                 page.locator('.goal-list [data-missing=true]'),

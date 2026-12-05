@@ -1,3 +1,4 @@
+import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
 import { conditionLabel, conditionCode, sensorIcons } from './conditions';
 import {
@@ -60,7 +61,17 @@ const label = (b: Block) =>
 type Destination = Path | 'trash';
 import type { LevelDefinition } from '@codeforge/content';
 import { sound } from '../audio/audio';
+const tileWords = {
+  move: play.move,
+  turn_left: play.left,
+  turn_right: play.right,
+  pick_up: play.grab,
+  drop: play.drop,
+  wave: play.hello,
+};
 interface Props {
+  closePython?: (() => void) | undefined;
+  completedIds?: ReadonlySet<string | undefined>;
   extendPlan?: (() => void) | undefined;
   addedIds?: ReadonlySet<string> | undefined;
   planAction?: React.ReactNode;
@@ -83,6 +94,8 @@ interface Props {
   failure: string | undefined;
 }
 export const BlockEditor = memo(function BlockEditor({
+  completedIds,
+  closePython,
   extendPlan,
   addedIds,
   counters,
@@ -144,6 +157,7 @@ export const BlockEditor = memo(function BlockEditor({
     setInsertion(undefined);
     select(id);
     focus(id);
+    setMore(true);
     if (
       mission?.starterSource ||
       (byId.get(id) && isCondition(byId.get(id)!.block))
@@ -219,6 +233,7 @@ export const BlockEditor = memo(function BlockEditor({
     update(record(h, edit.doc));
   }
   function add(b: Block) {
+    setMore(false);
     setSwapId(undefined);
     apply(insertAt(doc, cursor, b, options), b.id);
   }
@@ -432,6 +447,7 @@ export const BlockEditor = memo(function BlockEditor({
     }
   }
   const renderGap = (parent: string | null, index: number) => {
+    if (mission && !drag && list.length) return null;
     // Keep the list geometry fixed while a pointer is choosing a destination.
     const origin = drag ? dragOrigin : cursor;
     const path = drag && over && over !== 'trash' ? over : origin;
@@ -454,7 +470,9 @@ export const BlockEditor = memo(function BlockEditor({
           data-parent={parent ?? ''}
           data-drop-index={index}
         >
-          <span>{message(englishCopy.dropHere)}</span>
+          <span className={mission && !drag ? 'sr-only' : undefined}>
+            {message(englishCopy.dropHere)}
+          </span>
         </div>
       </div>
     );
@@ -508,6 +526,7 @@ export const BlockEditor = memo(function BlockEditor({
                   'block-node ' +
                   b.type +
                   (chosen ? ' chosen' : '') +
+                  (chosen && more ? ' editing-block' : '') +
                   (current ? ' executing' : '') +
                   (current && failure ? ' failed' : '')
                 }
@@ -518,6 +537,8 @@ export const BlockEditor = memo(function BlockEditor({
                   data-added={addedIds?.has(b.id) || undefined}
                   style={{ '--block-depth': e.depth } as React.CSSProperties}
                   data-row={b.id}
+                  data-kind={b.type === 'command' ? b.name : b.type}
+                  data-done={completedIds?.has(b.id)}
                   role="treeitem"
                   data-turn={
                     b.type === 'command' && b.name.startsWith('turn_')
@@ -525,7 +546,7 @@ export const BlockEditor = memo(function BlockEditor({
                       : undefined
                   }
                   data-id={b.id}
-                  aria-label={python ? undefined : spoken}
+                  aria-label={python && !mission ? undefined : spoken}
                   aria-expanded={b.type !== 'command' ? true : undefined}
                   aria-selected={chosen}
                   aria-current={current ? 'step' : undefined}
@@ -537,6 +558,7 @@ export const BlockEditor = memo(function BlockEditor({
                   onFocus={(event) => {
                     if (event.target === event.currentTarget) {
                       select(b.id);
+                      if (mission) setMore(true);
                     }
                   }}
                 >
@@ -562,9 +584,13 @@ export const BlockEditor = memo(function BlockEditor({
                         }
                       />
                     </span>{' '}
-                    {b.type === 'repeat'
-                      ? message(englishCopy.repeat)
-                      : display(label(b))}
+                    {mission && !isCondition(b) ? (
+                      <span className="sr-only">{label(b)}</span>
+                    ) : b.type === 'repeat' ? (
+                      message(englishCopy.repeat)
+                    ) : (
+                      display(label(b))
+                    )}
                     {!python && presentation().locale !== 'en' && (
                       <code className="command-caption"> {codeCaption}</code>
                     )}
@@ -575,7 +601,7 @@ export const BlockEditor = memo(function BlockEditor({
                       <strong className="loop-counter">{counter}</strong>
                     </>
                   )}
-                  {python && pythonLines && (
+                  {python && !mission && pythonLines && (
                     <button
                       className="python-line"
                       aria-pressed={current || chosen}
@@ -606,7 +632,11 @@ export const BlockEditor = memo(function BlockEditor({
                       >
                         <BlockIcon name="minus" />
                       </button>
-                      <span> {b.times} </span>
+                      <span>
+                        {' '}
+                        {mission ? '×' : ''}
+                        {b.times}{' '}
+                      </span>
                       {mission?.id === 'can-01' &&
                         b.body.length > 0 &&
                         b.times < 6 && <PointHand />}
@@ -695,7 +725,7 @@ export const BlockEditor = memo(function BlockEditor({
                   <div role="group" className="repeat-body">
                     <div className="else-label">
                       <strong>{message(grove.else)}</strong>
-                      {python && (
+                      {python && !mission && (
                         <span className="else-python">
                           <small>{python.map.byId.get(elsePath(b.id))}</small>
                           <code>
@@ -733,464 +763,544 @@ export const BlockEditor = memo(function BlockEditor({
     );
   }
   return (
-    <section
-      onFocusCapture={(e) => preview(e.target)}
-      onBlurCapture={(e) => preview(e.relatedTarget)}
-      onPointerDownCapture={(e) => preview(e.target)}
-      onPointerUpCapture={() => preview(document.activeElement)}
-      data-loop-editor={mission?.features.includes('for') || undefined}
-      data-running={running || undefined}
-      className="work-card block-editor"
-      aria-label={message(englishCopy.blockEditor)}
-    >
-      {!mission && (
-        <div className="card-head">
-          <h2>{message(englishCopy.blocks)}</h2>
-          <span className="meta">
-            {blockCount(doc)}
-            {options.maxBlocks !== undefined
-              ? display(' / ' + options.maxBlocks)
-              : ''}{' '}
-            {message(englishCopy.blocks2)}
-          </span>
-        </div>
-      )}
-      {swapping && (
-        <section
-          ref={swapPanel}
-          className="swap-picker"
-          aria-label={message(englishCopy.swapFor)}
-        >
-          <strong>{message(englishCopy.swapFor)}</strong>
-          {isCondition(swapping.block) &&
-            (() => {
-              const b = swapping.block;
-              const updateCondition = (
-                patch: Parameters<typeof changeCondition>[2],
-              ) => {
-                apply(changeCondition(doc, b.id, patch, options), b.id, true);
-                setSwapId(undefined);
-              };
-              return (
-                <>
-                  <strong>{message(grove.sensor)}</strong>
-                  {COMMANDS.filter((c) => c.kind === 'query')
-                    .filter(
-                      (c) =>
-                        !options.unlockedCommands ||
-                        options.unlockedCommands.includes(c.name),
-                    )
-                    .map((s) => (
-                      <button
-                        key={s.name}
-                        aria-pressed={b.sensor === s.name}
-                        onClick={() => updateCondition({ sensor: s.name })}
-                      >
-                        <BlockIcon name={sensorIcons[s.name]} />
-                        {message(grove[s.name])}
-                      </button>
-                    ))}
-                  {mission?.conditionBlocks?.includes('not') && (
-                    <button
-                      aria-pressed={b.negated}
-                      onClick={() => updateCondition({ negated: !b.negated })}
-                    >
-                      {message(grove.not)}
-                    </button>
-                  )}
-                  {b.otherwise && (
-                    <button
-                      onClick={() =>
-                        updateCondition({
-                          body: b.otherwise!,
-                          otherwise: b.body,
-                        })
-                      }
-                    >
-                      {message(grove.swap)}
-                    </button>
-                  )}
-                </>
-              );
-            })()}
-          {swapping.block.type === 'repeat' &&
-            [swapping.block.times - 1, swapping.block.times + 1]
-              .filter((n) => n >= 1 && n <= 20)
-              .map((n) => (
-                <button
-                  key={n}
-                  onKeyDown={closePickerOnEscape}
-                  onClick={() => {
-                    apply(
-                      setTimes(doc, swapping.block.id, n),
-                      swapping.block.id,
-                      true,
-                    );
-                    setSwapId(undefined);
-                  }}
-                >
-                  {message(englishCopy.repeatNTimes, { n })}
-                  {presentation().locale !== 'en' && (
-                    <code className="command-caption">
-                      {' for i in range(' + n + '):'}
-                    </code>
-                  )}
-                </button>
-              ))}
-          {[
-            ...actions
-              .filter(
-                (c) =>
-                  !options.unlockedCommands ||
-                  options.unlockedCommands.includes(c.name),
-              )
-              .map((c) => c.name),
-            ...(allowRepeat ? ['repeat' as const] : []),
-          ].map((name) => (
-            <button
-              onKeyDown={closePickerOnEscape}
-              key={name}
-              onClick={() => {
-                apply(
-                  swapBlock(doc, swapping.block.id, name, options),
-                  swapping.block.id,
-                  true,
-                );
-                setSwapId(undefined);
-              }}
-            >
-              <BlockIcon name={name} /> {display(name.replace(/_/g, ' '))}
-              {presentation().locale !== 'en' && (
-                <code className="command-caption">
-                  {' '}
-                  {name === 'repeat' ? 'for i in range(3):' : name + '()'}
-                </code>
-              )}
-            </button>
-          ))}
-          <button
-            onKeyDown={closePickerOnEscape}
-            onClick={() => {
-              setSwapId(undefined);
-              focus(swapping.block.id);
-            }}
+    <>
+      <section
+        onFocusCapture={(e) => preview(e.target)}
+        onBlurCapture={(e) => preview(e.relatedTarget)}
+        onPointerDownCapture={(e) => preview(e.target)}
+        onPointerUpCapture={() => preview(document.activeElement)}
+        data-loop-editor={mission?.features.includes('for') || undefined}
+        data-running={running || undefined}
+        className="work-card block-editor"
+        aria-label={message(englishCopy.blockEditor)}
+      >
+        {!mission && (
+          <div className="card-head">
+            <h2>{message(englishCopy.blocks)}</h2>
+            <span className="meta">
+              {blockCount(doc)}
+              {options.maxBlocks !== undefined
+                ? display(' / ' + options.maxBlocks)
+                : ''}{' '}
+              {message(englishCopy.blocks2)}
+            </span>
+          </div>
+        )}
+        {swapping && (
+          <section
+            ref={swapPanel}
+            className="swap-picker"
+            aria-label={message(englishCopy.swapFor)}
           >
-            {message(englishCopy.cancel)}
-          </button>
-        </section>
-      )}
-      {hintPanel}
-      {ghost.length > 0 && (
-        <div className="ghosts">
-          {ghost.map((b, i) => {
-            const name =
-              b.type === 'command'
-                ? b.name
-                : b.type === 'repeat'
-                  ? 'repeat'
-                  : 'eye';
-            const caption = isCondition(b)
-              ? conditionLabel(b)
-              : message(name.replace(/_/g, ' '));
-            const code =
-              b.type === 'command'
-                ? b.name + '()'
-                : b.type === 'repeat'
-                  ? 'for i in range(' + b.times + '):'
-                  : conditionCode(b);
-            return (
+            <strong>{message(englishCopy.swapFor)}</strong>
+            {isCondition(swapping.block) &&
+              (() => {
+                const b = swapping.block;
+                const updateCondition = (
+                  patch: Parameters<typeof changeCondition>[2],
+                ) => {
+                  apply(changeCondition(doc, b.id, patch, options), b.id, true);
+                  setSwapId(undefined);
+                };
+                return (
+                  <>
+                    <strong>{message(grove.sensor)}</strong>
+                    {COMMANDS.filter((c) => c.kind === 'query')
+                      .filter(
+                        (c) =>
+                          !options.unlockedCommands ||
+                          options.unlockedCommands.includes(c.name),
+                      )
+                      .map((s) => (
+                        <button
+                          key={s.name}
+                          aria-pressed={b.sensor === s.name}
+                          onClick={() => updateCondition({ sensor: s.name })}
+                        >
+                          <BlockIcon name={sensorIcons[s.name]} />
+                          {message(grove[s.name])}
+                        </button>
+                      ))}
+                    {mission?.conditionBlocks?.includes('not') && (
+                      <button
+                        aria-pressed={b.negated}
+                        onClick={() => updateCondition({ negated: !b.negated })}
+                      >
+                        {message(grove.not)}
+                      </button>
+                    )}
+                    {b.otherwise && (
+                      <button
+                        onClick={() =>
+                          updateCondition({
+                            body: b.otherwise!,
+                            otherwise: b.body,
+                          })
+                        }
+                      >
+                        {message(grove.swap)}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+            {swapping.block.type === 'repeat' &&
+              [swapping.block.times - 1, swapping.block.times + 1]
+                .filter((n) => n >= 1 && n <= 20)
+                .map((n) => (
+                  <button
+                    key={n}
+                    onKeyDown={closePickerOnEscape}
+                    onClick={() => {
+                      apply(
+                        setTimes(doc, swapping.block.id, n),
+                        swapping.block.id,
+                        true,
+                      );
+                      setSwapId(undefined);
+                    }}
+                  >
+                    {message(englishCopy.repeatNTimes, { n })}
+                    {presentation().locale !== 'en' && (
+                      <code className="command-caption">
+                        {' for i in range(' + n + '):'}
+                      </code>
+                    )}
+                  </button>
+                ))}
+            {[
+              ...actions
+                .filter(
+                  (c) =>
+                    !options.unlockedCommands ||
+                    options.unlockedCommands.includes(c.name),
+                )
+                .map((c) => c.name),
+              ...(allowRepeat ? ['repeat' as const] : []),
+            ].map((name) => (
               <button
-                className="ghost-block"
-                key={i}
-                aria-label={message(englishCopy.copyValue, {
-                  value:
-                    caption +
-                    (presentation().locale !== 'en' ? ' ' + code : ''),
-                })}
-                onClick={() =>
-                  add(
-                    b.type === 'command'
-                      ? command(b.name, nextId)
-                      : b.type === 'repeat'
-                        ? repeat(b.times, nextId)
-                        : {
-                            ...condition(
-                              b.type,
-                              b.sensor,
-                              nextId,
-                              !!b.otherwise,
-                            ),
-                            negated: b.negated,
-                          },
-                  )
-                }
+                onKeyDown={closePickerOnEscape}
+                key={name}
+                onClick={() => {
+                  apply(
+                    swapBlock(doc, swapping.block.id, name, options),
+                    swapping.block.id,
+                    true,
+                  );
+                  setSwapId(undefined);
+                }}
               >
-                <BlockIcon name={name} /> {caption}
+                <BlockIcon name={name} /> {display(name.replace(/_/g, ' '))}
                 {presentation().locale !== 'en' && (
-                  <code className="command-caption"> {code}</code>
+                  <code className="command-caption">
+                    {' '}
+                    {name === 'repeat' ? 'for i in range(3):' : name + '()'}
+                  </code>
                 )}
               </button>
-            );
-          })}
-        </div>
-      )}
-      <div
-        inert={demonstrating}
-        className="palette"
-        aria-label={message(englishCopy.blockPalette)}
-      >
-        {actions
-          .filter(
-            (c) =>
-              !options.unlockedCommands ||
-              options.unlockedCommands.includes(c.name),
-          )
-          .map((c) => (
+            ))}
             <button
-              key={c.name}
-              data-turn={c.name.startsWith('turn_') ? c.name : undefined}
-              aria-label={message(englishCopy.addValue, {
-                value:
-                  message(c.name.replace(/_/g, ' ')) +
-                  (presentation().locale !== 'en' ? ' ' + c.name + '()' : ''),
-              })}
+              onKeyDown={closePickerOnEscape}
               onClick={() => {
-                if (mission) sound('add');
-                add(command(c.name, nextId));
+                setSwapId(undefined);
+                focus(swapping.block.id);
               }}
             >
-              <span aria-hidden="true">
-                <BlockIcon name={c.name} />
-              </span>{' '}
-              {display(c.name.replace(/_/g, ' '))}
-              {presentation().locale !== 'en' && (
-                <code className="command-caption"> {c.name + '()'}</code>
-              )}
-              {mission?.id === 'can-01' &&
-                c.name === 'move' &&
-                selected?.block.type === 'repeat' &&
-                !selected.block.body.length && <PointHand />}
+              {message(englishCopy.cancel)}
             </button>
-          ))}
-        {mission?.conditionBlocks?.map((kind) =>
-          kind === 'not' ? null : (
-            <button
-              key={kind}
-              onClick={() =>
-                add(
-                  condition(
-                    kind === 'while' ? 'while' : 'if',
-                    kind === 'if' ? 'on_battery' : 'path_clear',
-                    nextId,
-                    kind === 'ifElse',
-                  ),
-                )
-              }
-              aria-label={message(englishCopy.addValue, {
-                value: message(grove[kind]),
-              })}
-            >
-              <BlockIcon name="eye" />
-              {message(grove[kind])}
-            </button>
-          ),
+          </section>
         )}
-        {guidePalette && <PointHand />}
-        {allowRepeat && (
-          <button
-            className="loop-button"
-            onClick={() => add(repeat(3, nextId))}
-            aria-label={
-              presentation().locale === 'en'
-                ? message(englishCopy.addRepeat)
-                : message(englishCopy.addValue, {
-                    value: message(englishCopy.repeat3) + ' for i in range(3):',
-                  })
-            }
-          >
-            <BlockIcon name="repeat" />
-            {message(englishCopy.repeat3)}
-            {presentation().locale !== 'en' && (
-              <code className="command-caption"> for i in range(3):</code>
-            )}
-            {mission?.id === 'can-01' && !list.length && <PointHand />}
-          </button>
+        {hintPanel}
+        {ghost.length > 0 && (
+          <div className="ghosts">
+            {ghost.map((b, i) => {
+              const name =
+                b.type === 'command'
+                  ? b.name
+                  : b.type === 'repeat'
+                    ? 'repeat'
+                    : 'eye';
+              const caption = isCondition(b)
+                ? conditionLabel(b)
+                : message(name.replace(/_/g, ' '));
+              const code =
+                b.type === 'command'
+                  ? b.name + '()'
+                  : b.type === 'repeat'
+                    ? 'for i in range(' + b.times + '):'
+                    : conditionCode(b);
+              return (
+                <button
+                  className="ghost-block"
+                  key={i}
+                  aria-label={message(englishCopy.copyValue, {
+                    value:
+                      caption +
+                      (presentation().locale !== 'en' ? ' ' + code : ''),
+                  })}
+                  onClick={() =>
+                    add(
+                      b.type === 'command'
+                        ? command(b.name, nextId)
+                        : b.type === 'repeat'
+                          ? repeat(b.times, nextId)
+                          : {
+                              ...condition(
+                                b.type,
+                                b.sensor,
+                                nextId,
+                                !!b.otherwise,
+                              ),
+                              negated: b.negated,
+                            },
+                    )
+                  }
+                >
+                  <BlockIcon name={name} /> {caption}
+                  {presentation().locale !== 'en' && (
+                    <code className="command-caption"> {code}</code>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         )}
-      </div>
-      <div inert={demonstrating} className="edit-bar">
-        {mission ? (
-          <h2>
-            {message(englishCopy.robotSPlan)}
-            {mission.starterSource && !h.past.length && <PointHand />}
-          </h2>
-        ) : (
-          <h3>{message(englishCopy.program)}</h3>
-        )}
-        {planAction}
-        {python && (
-          <span className="python-caption">{message(englishCopy.python)}</span>
-        )}
-        {(!mission || mission.ui.controls.includes('undo')) && (
-          <button disabled={!h.past.length} onClick={() => update(undo(h))}>
-            <BlockIcon name="reset" />
-            {message(englishCopy.undo)}
-          </button>
-        )}
-        {!mission && (
-          <button disabled={!h.future.length} onClick={() => update(redo(h))}>
-            <BlockIcon name="forward" />
-            {message(englishCopy.redo)}
-          </button>
-        )}
-        {(!mission || mission.ui.controls.includes('clear')) && (
-          <button
-            disabled={!list.length}
-            onClick={() => {
-              select(null);
-              update(record(h, { blocks: [] }));
-            }}
-          >
-            {message(englishCopy.clear)}
-          </button>
-        )}
-      </div>
-      <div
-        inert={demonstrating}
-        data-python={!!python}
-        className={'block-tree' + (drag ? ' dragging' : '')}
-        role="tree"
-        aria-label={message(englishCopy.programBlocks)}
-        ref={tree}
-        tabIndex={list.length ? -1 : 0}
-      >
-        {children(doc.blocks, null, '')}
-      </div>
-      {branch && branchBlock && (
         <div
-          className="branch-tools"
-          role="group"
-          aria-label={conditionLabel(branchBlock)}
+          inert={demonstrating}
+          className="palette"
+          aria-label={message(englishCopy.blockPalette)}
         >
-          <button
-            className="branch-slot"
-            aria-pressed={insertion?.parent === branchBlock.id}
-            onClick={() =>
-              setInsertion({
-                parent: branchBlock.id,
-                index: branchBlock.body.length,
-              })
-            }
+          {actions
+            .filter(
+              (c) =>
+                !options.unlockedCommands ||
+                options.unlockedCommands.includes(c.name),
+            )
+            .map((c) => (
+              <button
+                key={c.name}
+                data-kind={c.name}
+                data-turn={c.name.startsWith('turn_') ? c.name : undefined}
+                aria-label={message(englishCopy.addValue, {
+                  value:
+                    (mission && c.name === 'pick_up'
+                      ? message(play.grab)
+                      : message(c.name.replace(/_/g, ' '))) +
+                    (presentation().locale !== 'en' ? ' ' + c.name + '()' : ''),
+                })}
+                onClick={() => {
+                  if (mission) sound('add');
+                  add(command(c.name, nextId));
+                }}
+              >
+                <span aria-hidden="true">
+                  <BlockIcon name={c.name} />
+                </span>{' '}
+                {mission
+                  ? message(tileWords[c.name])
+                  : display(c.name.replace(/_/g, ' '))}
+                {presentation().locale !== 'en' && (
+                  <code className="command-caption"> {c.name + '()'}</code>
+                )}
+                {mission?.id === 'can-01' &&
+                  c.name === 'move' &&
+                  selected?.block.type === 'repeat' &&
+                  !selected.block.body.length && <PointHand />}
+              </button>
+            ))}
+          {mission?.conditionBlocks?.map((kind) =>
+            kind === 'not' ? null : (
+              <button
+                key={kind}
+                data-kind="sensor"
+                onClick={() =>
+                  add(
+                    condition(
+                      kind === 'while' ? 'while' : 'if',
+                      kind === 'if' ? 'on_battery' : 'path_clear',
+                      nextId,
+                      kind === 'ifElse',
+                    ),
+                  )
+                }
+                aria-label={message(englishCopy.addValue, {
+                  value: message(grove[kind]),
+                })}
+              >
+                <BlockIcon name="eye" />
+                {message(grove[kind])}
+              </button>
+            ),
+          )}
+          {guidePalette && <PointHand />}
+          {allowRepeat && (
+            <button
+              className="loop-button"
+              onClick={() => add(repeat(3, nextId))}
+              aria-label={
+                presentation().locale === 'en'
+                  ? message(englishCopy.addRepeat)
+                  : message(englishCopy.addValue, {
+                      value:
+                        message(englishCopy.repeat3) + ' for i in range(3):',
+                    })
+              }
+            >
+              <BlockIcon name="repeat" />
+              {message(mission ? englishCopy.repeat : englishCopy.repeat3)}
+              {presentation().locale !== 'en' && (
+                <code className="command-caption"> for i in range(3):</code>
+              )}
+              {mission?.id === 'can-01' && !list.length && <PointHand />}
+            </button>
+          )}
+        </div>
+        <div inert={demonstrating} className="edit-bar">
+          {mission ? (
+            <h2 className="sr-only">
+              {message(englishCopy.robotSPlan)}
+              {mission.starterSource && !h.past.length && <PointHand />}
+            </h2>
+          ) : (
+            <h3>{message(englishCopy.program)}</h3>
+          )}
+          {planAction}
+          {python && !mission && (
+            <span className="python-caption">
+              {message(englishCopy.python)}
+            </span>
+          )}
+          {!mission && (
+            <button disabled={!h.past.length} onClick={() => update(undo(h))}>
+              <BlockIcon name="reset" />
+              {message(englishCopy.undo)}
+            </button>
+          )}
+          {!mission && (
+            <button disabled={!h.future.length} onClick={() => update(redo(h))}>
+              <BlockIcon name="forward" />
+              {message(englishCopy.redo)}
+            </button>
+          )}
+          {(!mission || mission.ui.controls.includes('clear')) && (
+            <button
+              className="clear-plan"
+              aria-label={message(englishCopy.clear)}
+              disabled={!list.length}
+              onClick={() => {
+                select(null);
+                update(record(h, { blocks: [] }));
+              }}
+            >
+              {mission ? (
+                <BlockIcon name="trash" />
+              ) : (
+                message(englishCopy.clear)
+              )}
+            </button>
+          )}
+        </div>
+        <div className={mission ? 'plan-lane' : undefined}>
+          <div
+            inert={demonstrating}
+            data-python={!!python && !mission}
+            className={'block-tree' + (drag ? ' dragging' : '')}
+            role="tree"
+            aria-label={message(englishCopy.programBlocks)}
+            ref={tree}
+            tabIndex={list.length ? -1 : 0}
           >
-            {message(grove.yes)}
-          </button>
-          {branchBlock.otherwise && (
+            {children(doc.blocks, null, '')}
+          </div>
+          {mission && (
+            <button
+              className="append-slot"
+              aria-label={message(play.slot)}
+              onClick={() => {
+                select(null);
+                setMore(false);
+                setSwapId(undefined);
+                setInsertion({ parent: null, index: doc.blocks.length });
+                tree.current
+                  ?.closest('.block-editor')
+                  ?.querySelector<HTMLButtonElement>('.palette button')
+                  ?.focus();
+              }}
+            >
+              <BlockIcon name="plus" />
+            </button>
+          )}
+        </div>
+        {branch && branchBlock && (
+          <div
+            className="branch-tools"
+            role="group"
+            aria-label={conditionLabel(branchBlock)}
+          >
             <button
               className="branch-slot"
-              aria-pressed={insertion?.parent === elsePath(branchBlock.id)}
+              aria-pressed={insertion?.parent === branchBlock.id}
               onClick={() =>
                 setInsertion({
-                  parent: elsePath(branchBlock.id),
-                  index: branchBlock.otherwise!.length,
+                  parent: branchBlock.id,
+                  index: branchBlock.body.length,
                 })
               }
             >
-              {message(grove.no)}
+              {message(grove.yes)}
+            </button>
+            {branchBlock.otherwise && (
+              <button
+                className="branch-slot"
+                aria-pressed={insertion?.parent === elsePath(branchBlock.id)}
+                onClick={() =>
+                  setInsertion({
+                    parent: elsePath(branchBlock.id),
+                    index: branchBlock.otherwise!.length,
+                  })
+                }
+              >
+                {message(grove.no)}
+              </button>
+            )}
+            <button
+              className="branch-slot"
+              onClick={() =>
+                setInsertion({ parent: branch.parent, index: branch.index + 1 })
+              }
+            >
+              {message(grove.after)}
+            </button>
+          </div>
+        )}
+        <div
+          inert={demonstrating}
+          className="block-tools"
+          data-open={!mission || (!!selected && more) || !!drag}
+        >
+          {mission && selected && !more && (
+            <button
+              className="more-block"
+              aria-label={message(englishCopy.moreBlockActions)}
+              aria-expanded={more}
+              onClick={() => setMore(!more)}
+            >
+              <BlockIcon name="more" />
             </button>
           )}
+          {(!mission || (selected && more)) && (
+            <>
+              <button
+                disabled={!selected || selected.index === 0}
+                onClick={() => selected && shift(selected, -1)}
+              >
+                <BlockIcon name="move" />
+                {message(mission ? play.slideLeft : englishCopy.moveUp)}
+              </button>
+              <button
+                disabled={
+                  !selected ||
+                  !list.some(
+                    (e) =>
+                      e.parent === selected.parent &&
+                      e.index === selected.index + 1,
+                  )
+                }
+                onClick={() => selected && shift(selected, 1)}
+              >
+                <BlockIcon name="down" />
+                {message(mission ? play.slideRight : englishCopy.moveDown)}
+              </button>
+              <button
+                disabled={!selected}
+                onClick={() =>
+                  selected &&
+                  apply(duplicate(doc, selected.block.id, nextId, options))
+                }
+              >
+                {message(englishCopy.duplicate)}
+              </button>
+            </>
+          )}
           <button
-            className="branch-slot"
-            onClick={() =>
-              setInsertion({ parent: branch.parent, index: branch.index + 1 })
-            }
+            data-trash=""
+            className={over === 'trash' ? 'trash over' : 'trash'}
+            disabled={!selected && !drag}
+            onClick={() => selected && discard(selected)}
           >
-            {message(grove.after)}
+            <BlockIcon name="trash" />
+            {message(englishCopy.trash)}
           </button>
         </div>
-      )}
-      <div inert={demonstrating} className="block-tools">
-        {mission && selected && (
-          <button
-            className="more-block"
-            aria-label={message(englishCopy.moreBlockActions)}
-            aria-expanded={more}
-            onClick={() => setMore(!more)}
-          >
-            <BlockIcon name="more" />
-          </button>
-        )}
-        {(!mission || (selected && more)) && (
-          <>
+        {drag &&
+          matchMedia('(max-width:740px)').matches &&
+          document.querySelector('.transport') &&
+          createPortal(
             <button
-              disabled={!selected || selected.index === 0}
-              onClick={() => selected && shift(selected, -1)}
+              className={'drag-trash' + (over === 'trash' ? ' over' : '')}
+              data-trash=""
+              onClick={() => dropAt(drag, 'trash')}
             >
-              <BlockIcon name="move" />
-              {message(englishCopy.moveUp)}
-            </button>
-            <button
-              disabled={
-                !selected ||
-                !list.some(
-                  (e) =>
-                    e.parent === selected.parent &&
-                    e.index === selected.index + 1,
-                )
-              }
-              onClick={() => selected && shift(selected, 1)}
-            >
-              <BlockIcon name="down" />
-              {message(englishCopy.moveDown)}
-            </button>
-            <button
-              disabled={!selected}
-              onClick={() =>
-                selected &&
-                apply(duplicate(doc, selected.block.id, nextId, options))
-              }
-            >
-              {message(englishCopy.duplicate)}
-            </button>
-          </>
-        )}
-        <button
-          data-trash=""
-          className={over === 'trash' ? 'trash over' : 'trash'}
-          disabled={!selected && !drag}
-          onClick={() => selected && discard(selected)}
-        >
-          <BlockIcon name="trash" />
-          {message(englishCopy.trash)}
-        </button>
-      </div>
-      {drag &&
-        matchMedia('(max-width:740px)').matches &&
-        document.querySelector('.transport') &&
-        createPortal(
-          <button
-            className={'drag-trash' + (over === 'trash' ? ' over' : '')}
-            data-trash=""
-            onClick={() => dropAt(drag, 'trash')}
-          >
-            {message(englishCopy.dropInTrash)}
-          </button>,
-          document.querySelector('.transport')!,
-        )}
-      <div aria-live="polite" className="block-notice">
-        {display(notice)}
-        {extendPlan &&
-          blockCount(doc) +
-            Number(!!mission?.conditionBlocks?.includes('ifElse')) >=
-            (options.maxBlocks ?? Infinity) && (
-            <button
-              onClick={() => {
-                setNotice('');
-                extendPlan();
-              }}
-            >
-              {message(goalText.longer)}
-            </button>
+              {message(englishCopy.dropInTrash)}
+            </button>,
+            document.querySelector('.transport')!,
           )}
-      </div>
-    </section>
+        <div aria-live="polite" className="block-notice">
+          {display(notice)}
+          {extendPlan &&
+            (h.past.length > 0 || notice) &&
+            blockCount(doc) +
+              Number(!!mission?.conditionBlocks?.includes('ifElse')) >=
+              (options.maxBlocks ?? Infinity) && (
+              <button
+                onClick={() => {
+                  setNotice('');
+                  extendPlan();
+                }}
+              >
+                {message(goalText.longer)}
+              </button>
+            )}
+        </div>
+      </section>
+      {mission && python && (
+        <section
+          className="mission-python"
+          aria-label={message(englishCopy.python)}
+        >
+          <header>
+            <strong>{message(englishCopy.python)}</strong>
+            <button onClick={closePython} aria-label={message(play.close)}>
+              {message(play.close)}
+            </button>
+          </header>
+          {pythonLines?.map((line, i) => {
+            const mapped = python.map.byLine.get(i + 1);
+            const id = mapped?.replace(/:else$/, '');
+            return (
+              <button
+                className={
+                  'python-line' +
+                  (line.trim() === 'else:' ? ' else-python' : '')
+                }
+                key={i}
+                aria-pressed={!!id && (active === id || selection === id)}
+                aria-current={active === id && id ? 'step' : undefined}
+                onClick={() => {
+                  if (id) {
+                    select(id);
+                    setMore(true);
+                    setInsertion(undefined);
+                  }
+                }}
+              >
+                <small>{i + 1}</small>
+                <code>{line}</code>
+              </button>
+            );
+          })}
+        </section>
+      )}
+    </>
   );
 });

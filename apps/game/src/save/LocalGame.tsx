@@ -1,3 +1,4 @@
+import { PlayPreferences } from '../play/PlayHeader';
 import { passedForAccess } from '../region/progress';
 import englishCopy from '../i18n/english/LocalGame.json';
 import {
@@ -161,7 +162,21 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
     },
     [],
   );
-  return applied ? <Region {...props} /> : null;
+  const [error, setError] = useState('');
+  return applied ? (
+    <PlayPreferences.Provider
+      value={{
+        value: settings,
+        change: (patch) =>
+          void props.store
+            .configure(patch)
+            .catch((e) => setError(actionError(e))),
+      }}
+    >
+      {error && <p role="alert">{display(error)}</p>}
+      <Region {...props} />
+    </PlayPreferences.Provider>
+  ) : null;
 }
 export default function LocalGame({ onBack }: { onBack: () => void }) {
   const [saves, setSaves] = useState<Saves>(),

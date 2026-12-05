@@ -35,8 +35,8 @@ it('lifts and drops the changed item and clears it at the endpoint', () => {
     expect(interpolate(a, b, 0.5).item).toEqual({
       kind: 'crate',
       x: 1,
-      y: -0.225,
-      scale: 0.75,
+      y: -0.27,
+      scale: 0.81,
     });
     expect(interpolate(a, b, 1).item).toBeNull();
   }

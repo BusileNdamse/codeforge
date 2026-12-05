@@ -74,6 +74,7 @@ it('shares only the selected nickname, retains feedback and trims the oldest att
   data.feedback.push(
     { ...data.feedback[0]!, at: 22 },
     { ...data.feedback[0]!, at: 23 },
+    { ...data.feedback[0]!, at: 24 },
   );
   text = playerSummary(data, id);
   expect(text.length).toBeLessThanOrEqual(2000);

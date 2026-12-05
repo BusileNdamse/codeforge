@@ -1,14 +1,13 @@
 export const bugInstructions = {
-  sensor: 'Glitch chose the wrong eye check. Tap the block to change it!',
-  negation: 'Glitch mixed up yes and no. Check the not switch!',
-  branches: 'Glitch mixed up the two paths. Swap the branches!',
-  whileStop: 'Glitch set the wrong stopping rule. Change the eye check!',
-  wrong: 'Glitch swapped one of my blocks. Tap it to change it!',
-  missing: 'Glitch took one of my blocks away. Can you put it back?',
-  extra: 'Glitch sneaked an extra block in. Can you find it?',
-  count: 'Glitch changed a number. Check how many times I repeat!',
-  placement:
-    'Glitch moved a block into the wrong place. Inside or outside the loop?',
+  sensor: 'Change the eye check.',
+  negation: 'Switch yes and no.',
+  branches: 'Swap the two paths.',
+  whileStop: 'Change when I stop.',
+  wrong: 'Tap the wrong block. Swap it!',
+  missing: 'Add the missing block.',
+  extra: 'Remove the extra block.',
+  count: 'Change the repeat number.',
+  placement: 'Move the block outside.',
 } as const;
 export type BugKind = keyof typeof bugInstructions;
 export function watchingBug(

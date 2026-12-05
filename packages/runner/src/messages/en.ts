@@ -3,13 +3,13 @@ export const en = {
   describe_move: player('Move one tile forward.'),
   describe_turn_left: player('Turn left without moving.'),
   describe_turn_right: player('Turn right without moving.'),
-  describe_pick_up: player('Collect a battery or lift a crate on this tile.'),
-  describe_drop: player('Put the crate down on this tile.'),
+  describe_pick_up: player('Collect a battery or lift a box on this tile.'),
+  describe_drop: player('Put the box down on this tile.'),
   describe_wave: player('Wave from this tile.'),
   describe_path_clear: player('Is the tile ahead safe to enter?'),
   describe_on_battery: player('Is there a battery on this tile?'),
-  describe_on_crate: player('Is there a crate on this tile?'),
-  describe_carrying_crate: player('Is {robot} holding a crate?'),
+  describe_on_crate: player('Is there a box on this tile?'),
+  describe_carrying_crate: player('Is {robot} holding a box?'),
   describe_at_goal: player('Is {robot} on a marked reach or wave tile?'),
   success: player('You did it! {robot} used {n} blocks.'),
   success_one: player('You did it! {robot} used 1 block.'),
@@ -26,7 +26,7 @@ export const en = {
     'Line {line}: There’s nothing here for {robot} to pick up. Check the tile under {robot}.',
   ),
   hands_full: player(
-    'Line {line}: {robot} is already holding a crate. Look at {robot}’s cargo.',
+    'Line {line}: {robot} is already holding a box. Look at {robot}’s cargo.',
   ),
   nothing_to_drop: player(
     'Line {line}: {robot}’s hands are empty. Check where {robot} last picked something up.',
@@ -42,7 +42,7 @@ export const en = {
   ),
   reach: player('{robot} stopped outside the ring. Look for the glowing tile.'),
   deliver_all_crates: player(
-    'A crate is away from its pad. Look for the striped tile.',
+    'A box is away from the stripes. Look for the striped tile.',
   ),
   wave: player('{robot} hasn’t waved yet. Check the blocks {robot} ran.'),
   wave_at: player(

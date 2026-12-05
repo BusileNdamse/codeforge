@@ -1,4 +1,4 @@
-import { Speaker } from '../audio/Speaker';
+import { MissionCard } from '../play/MissionCard';
 import englishCopy from '../i18n/english/Region.json';
 import { display, message } from '../i18n/messages';
 import { dueConcepts, pickPuzzle, type Concept } from '@codeforge/learning';
@@ -46,7 +46,6 @@ import {
 import { createWorld } from '@codeforge/engine';
 import { LevelPlayer } from '../play/LevelPlayer';
 
-import { WorldView } from '../world/WorldView';
 import { watchForUpdate } from '../offline-update';
 import type { IndexedDbProgressStore, Submission } from '../save/saves';
 import './region.css';
@@ -128,8 +127,7 @@ export default function Region({
     [dismissedQuiz, dismissQuiz] = useState(''),
     [dismissedFace, dismissFace] = useState('');
   const [applyUpdate, setUpdate] = useState<() => void>();
-  const [menu, setMenu] = useState(false),
-    [offer, setOffer] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [award, setAward] = useState<Award>({
     efficient: false,
     independent: false,
@@ -260,7 +258,7 @@ export default function Region({
         choose(0);
         won(false);
         again((n) => n + 1);
-        show('player');
+        show('briefing');
       })
       .catch((e) => notify(actionError(e)));
   }
@@ -428,24 +426,13 @@ export default function Region({
     )
       return;
     setMenu(false);
-    const suggest = !canyon && i === 3 && !settings.predictionOfferSeen;
-    setOffer(suggest);
-    if (suggest) change({ predictionOfferSeen: true });
     markReturn(null);
     setLit(!!progress[levels[i]!.id]);
     beginRepair(null);
     setEpisode(newEpisode());
     choose(i);
     won(false);
-    show(
-      canyon
-        ? levels[i]!.starterSource
-          ? 'briefing'
-          : 'player'
-        : i < 5
-          ? 'player'
-          : 'briefing',
-    );
+    show('briefing');
   }
   const solved = useCallback(
     (size: number, usedHints: boolean, paid: Rewards, source = '') => {
@@ -803,7 +790,6 @@ export default function Region({
                 key={level.id + attempt}
                 {...shared}
                 level={level}
-                invite={invitation}
                 submit={submit}
                 solved={solved}
               />
@@ -824,16 +810,14 @@ export default function Region({
                 {...(level.easierVariant && {
                   smaller: () => void openPractice(level.easierVariant),
                 })}
-                teachRepeat={level.id === 'can-01' && !lit}
+
                 mission={level}
-                offerPrediction={offer}
-                dismissOffer={() => setOffer(false)}
+
                 predictionEnabled={settings.predict}
                 togglePrediction={() => {
-                  setOffer(false);
                   change({ predict: !settings.predict });
                 }}
-                codeAvailable={passedForAccess(progress, grant, 'lab-03')}
+
                 codeVisible={settings.codeVisible}
                 toggleCode={() =>
                   change({ codeVisible: !settings.codeVisible })
@@ -903,7 +887,7 @@ export default function Region({
               won(false);
               setEpisode(newEpisode());
               again((n) => n + 1);
-              if (level.starterSource) show('glitch');
+              show('briefing');
             }}
             map={() => {
               won(false);
@@ -914,10 +898,6 @@ export default function Region({
       </>
     );
   }
-  const newCommands = level.commands.filter(
-    (c) => !levels.slice(0, index).some((l) => l.commands.includes(c)),
-  );
-
   function leaveMenu(action: () => void) {
     setMenu(false);
     action();
@@ -1077,72 +1057,13 @@ export default function Region({
       </main>
     );
   return (
-    <main className="region station-page">
-      <article className="station-card">
-        <p className="station">
-          {level.boss
-            ? message(englishCopy.bossMission)
-            : message(englishCopy.missionValue, {
-                value: String(level.order).padStart(2, '0'),
-              })}{' '}
-          · {display(mapName)}
-        </p>
-        <h1 ref={heading} tabIndex={-1}>
-          {display(title)}
-        </h1>
-        {screen === 'briefing' && (
-          <>
-            <div className="mission-copy">
-              {display(goal)}
-              <Speaker text={goal} />
-            </div>
-            <div className="preview">
-              <RoomContext.Provider
-                value={{
-                  painter: canyonPack?.canyonMachine,
-                  room: level.room,
-                  lit,
-                  repairStart: null,
-                }}
-              >
-                <WorldView
-                  look={look}
-                  initial={config.initial}
-                  timeline={null}
-                  index={0}
-                  progress={1}
-                  playing={false}
-                  finished={false}
-                  announcement=""
-                />
-              </RoomContext.Provider>
-            </div>
-            {newCommands.map((c) => (
-              <p className="new-command" key={c}>
-                {message(englishCopy.newValue, {
-                  value: display(c.replace(/_/g, ' ')),
-                })}
-              </p>
-            ))}
-            {level.starterSource && (
-              <p className="bug-note">
-                {message(englishCopy.glitchMessedWithMyPlanCanYouFixIt)}
-              </p>
-            )}
-            <div className="region-actions">
-              <button
-                className="go"
-                onClick={() => show(level.starterSource ? 'glitch' : 'player')}
-              >
-                {message(englishCopy.start)}
-              </button>
-              <button onClick={() => show('map')}>
-                {message(englishCopy.map)}
-              </button>
-            </div>
-          </>
-        )}
-      </article>
-    </main>
+    <MissionCard
+      level={level}
+      look={look}
+      back={() => show('map')}
+      start={() => show(level.starterSource ? 'glitch' : 'player')}
+    >
+      {level.ui.mode === 'instant' && invitation}
+    </MissionCard>
   );
 }

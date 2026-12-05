@@ -75,6 +75,8 @@ for (const [id, kind] of [
         'data-outcome',
         /incomplete|world_failure/,
       );
+      await expect(page.locator('.board-toast')).toContainText('Not yet:');
+      await button(page, 'Try again').click();
       await expect(page.locator('.bolt-speech')).toContainText(
         bugInstructions[kind],
       );
@@ -105,7 +107,7 @@ test('watching twice then repairing preserves three stars and produces a correct
       'world_failure',
     );
     await expect(page.locator('.hint-pulse')).toHaveCount(0);
-    await expect(button(page, 'Try smaller version')).toHaveCount(0);
+    await expect(button(page, 'Try an easier one')).toHaveCount(0);
   }
   await button(page, 'Select turn right').click();
   await page
@@ -159,7 +161,7 @@ test('installed local voice reads after chirps, stays quiet during runs and repl
   expect((await utterances(page)).at(-1)).toMatchObject({
     rate: 0.9,
     lang: 'en-ZA',
-    text: 'New trick! Build me a list of blocks. Try the moves first. Add a wave last.',
+    text: 'Walk to the ring. Wave there.',
   });
   await capture(page, 'speaker-bubble');
   await button(page, 'Add move').click();
@@ -348,15 +350,12 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
     await page
       .locator('[data-level="' + awakeningLab[i]!.id + '"] button')
       .click();
+    await page.locator('.card-start').click();
     if (i < 2) {
       for (let j = 0; j < i + 1; j++)
         await page.locator('.instant-command').click();
       await page.locator('.success-overlay .go').click();
-      if (i === 0) {
-        await page.locator('.island-bar button').first().click();
-      } else {
-        await page.locator('.mission-bar button').first().click();
-      }
+      await page.locator('.mission-card header button').click();
     } else {
       const palette = page.locator('.palette button');
       for (let j = 0; j < 3; j++) await palette.first().click();

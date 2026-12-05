@@ -97,7 +97,7 @@ test('extra blocks earn two stars and an efficient replay improves the best scor
   await button(page, 'Map').click();
   await expect(page.locator('[data-level=lab-04]')).toContainText('Replay');
 });
-test('hints highlight an incomplete run, copy ghost blocks and cost the independent star', async ({
+test('hints point to the missing goal, place a first block and cost the independent star', async ({
   page,
 }) => {
   await reachBriefing(page, 2);
@@ -108,33 +108,19 @@ test('hints highlight an incomplete run, copy ghost blocks and cost the independ
     'data-outcome',
     'incomplete',
   );
-  await button(page, 'GO').click();
-  await expect(button(page, 'Need a hint?')).toHaveClass(/hint-pulse/);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(button(page, 'Need a hint?')).toHaveCSS(
-    'animation-name',
-    'none',
+  await button(page, 'Show me where').click();
+  await expect(page.locator('.target-pulse')).toHaveCount(2);
+  await button(page, 'Try again').click();
+  await button(page, 'Hint').click();
+  await expect(page.locator('.speech-text')).toContainText('ring');
+  await button(page, 'Next hint').click();
+  await expect(page.locator('.speech-text')).toContainText(/move/i);
+  await button(page, 'Next hint').click();
+  await expect(page.locator('[data-row]').first()).toHaveAttribute(
+    'data-kind',
+    'move',
   );
-  await button(page, 'Need a hint?').click();
-  await button(page, 'Next hint').click();
-  await expect(page.locator('.failed .block-note')).toHaveText(
-    'Bolt hasn’t waved on the marked tile. Look for the hand sign.',
-  );
-  await button(page, 'Next hint').click();
-  await expect(page.locator('.mini-blocks li')).toHaveText(['wave', 'move']);
-  await expect(
-    page.locator('.hint-panel pre, .mini-blocks button'),
-  ).toHaveCount(0);
-  await button(page, 'Hint 1').click();
-  await expect(page.locator('.mini-blocks')).toHaveCount(0);
-  await expect(
-    page.getByText('Is Bolt standing on the hand sign?'),
-  ).toBeVisible();
-  await button(page, 'Hint 3').click();
-  await expect(page.locator('.mini-blocks')).toBeVisible();
-  await button(page, 'Next hint').click();
-  await button(page, 'Clear').click();
-  await button(page, 'Copy move').first().click();
+  await button(page, 'Done').click();
   await button(page, 'Add move').click();
   await button(page, 'Add move').click();
   await button(page, 'Add wave').click();
@@ -146,24 +132,20 @@ test('hints highlight an incomplete run, copy ghost blocks and cost the independ
 test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   test.setTimeout(60000);
   await reachBriefing(page, 5);
-  await expect(
-    page.getByText('Glitch messed with my plan! Can you fix it?'),
-  ).toBeVisible();
+  await expect(page.getByText('I changed a block. Find it!')).toBeVisible();
   await start(page);
   await expect(page.locator('[data-row]')).toHaveCount(4);
   await button(page, 'GO').click();
   await expect(page.locator('.failed')).toContainText('wall');
-  const speech = page.locator('.bolt-speech[data-mood=dizzy]');
-  await expect(speech).toContainText(
-    'Glitch swapped one of my blocks. Tap it to change it!',
+  const toast = page.locator('.board-toast');
+  await expect(toast).toContainText('Not yet:');
+  await button(page, 'Try again').click();
+  await expect(page.locator('.speech-text')).toHaveText(
+    'Tap the wrong block. Swap it!',
   );
-  await expect(page.locator('.hint-pulse')).toHaveCount(0);
   await button(page, 'GO').click();
-  await expect(speech).toContainText(
-    'Glitch swapped one of my blocks. Tap it to change it!',
-  );
-  await expect(page.locator('.hint-pulse')).toHaveCount(0);
-  await expect(button(page, 'Try smaller version')).toHaveCount(0);
+  await expect(toast).toBeVisible();
+  await expect(button(page, 'Try an easier one')).toHaveCount(0);
   await button(page, 'Select turn right').click();
   await page.keyboard.press('Delete');
   await button(page, 'Select move').first().click();
@@ -181,7 +163,7 @@ test('map, briefing, player, hints and results pass axe', async ({ page }) => {
   await audit();
   await start(page);
   await audit();
-  await button(page, 'Need a hint?').click();
+  await button(page, 'Hint').click();
   await audit();
   await solve(page, 0);
   await audit();
@@ -197,18 +179,19 @@ test('the level palette and hard limit constrain every insertion', async ({
   await expect(page.locator('.block-notice')).toContainText('full');
 });
 
-test('the second hint can show a stopping block before the first run', async ({
+test('before the first run the second hint names moves and the third places a block', async ({
   page,
 }) => {
   await reachBriefing(page, 2);
   await start(page);
   await button(page, 'Add move').click();
-  await button(page, 'Need a hint?').click();
+  await button(page, 'Hint').click();
   await button(page, 'Next hint').click();
-  await expect(
-    page.locator('.failed [aria-current=step]'),
-  ).toHaveAccessibleName(/^move,/);
-  await expect(page.locator('.failed .block-note')).toHaveText(
-    'Bolt hasn’t waved on the marked tile. Look for the hand sign.',
+  await expect(page.locator('.speech-text')).toContainText(/move/i);
+  await expect(page.locator('[data-row]')).toHaveCount(1);
+  await button(page, 'Next hint').click();
+  await expect(page.locator('[data-row]').first()).toHaveAttribute(
+    'data-kind',
+    'move',
   );
 });

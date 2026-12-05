@@ -1,3 +1,4 @@
+import { showPython } from './region-support';
 import { readFile } from 'node:fs/promises';
 import { env } from 'node:process';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -87,6 +88,7 @@ test('gated shortcut opens each region and its story, marks exports and restores
   await expect(page.locator('.grove-map li button:enabled')).toHaveCount(1);
   await photo(page, 'map-after');
   await page.locator('[data-level="grove-01"] button').click();
+  await button(page, "Let's go!").click();
   await button(page, 'Add move').click();
   await button(page, 'GO').click();
   await expect(page.locator('.missing-goal')).toBeVisible();
@@ -206,7 +208,7 @@ test('nested Canyon and Grove Python use a shared number and source column on ph
     'for i in range(3):\n    for i in range(3):\n        move()',
   );
   for (let i = 0; i < 7; i++) await button(page, 'Add move').click();
-  await button(page, 'Code').filter({ visible: true }).click();
+  await showPython(page);
   await expect(page.locator('.python-line small').last()).toHaveText('10');
   for (const width of [390, 1080]) {
     await page.setViewportSize({ width, height: 920 });
@@ -221,7 +223,7 @@ test('nested Canyon and Grove Python use a shared number and source column on ph
   await button(page, 'Add inside else').click();
   await button(page, 'Add turn right').click();
   // The fixture exercises the production editor with every conditional enabled.
-  await button(page, 'Code').filter({ visible: true }).click();
+  await showPython(page);
   await expect(page.locator('.else-python code')).toHaveText('    else:');
   for (const width of [1080, 360]) {
     await page.setViewportSize({ width, height: 920 });

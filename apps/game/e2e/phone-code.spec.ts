@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { seedCanyon, canyonStop, buildLoop, island } from './canyon-support';
-import { button, brief, start, build } from './region-support';
+import { button, brief, start, build, showPython } from './region-support';
 test.use({ viewport: { width: 390, height: 844 } });
-test('every editable reference shows unwrapped Python beneath each block and both bosses fit five rows', async ({
+test('every editable reference opens aligned Python and both boss plans keep the board and GO in view', async ({
   page,
 }) => {
   test.setTimeout(180000);
@@ -26,9 +26,8 @@ test('every editable reference shows unwrapped Python beneath each block and bot
       if (l.starterSource) await button(page, 'Clear').click();
       if (region) await buildLoop(page, l.referenceSolution);
       else await build(page, l.referenceSolution);
-      const toggle = button(page, 'Code');
-      if ((await toggle.getAttribute('aria-pressed')) !== 'true')
-        await toggle.click();
+      if (!(await page.locator('.mission-python').isVisible()))
+        await showPython(page);
       const lines = page.locator('.python-line code');
       await expect(lines).toHaveText(
         l.referenceSolution.split('\n').map((s) => s.trim()),
@@ -39,24 +38,22 @@ test('every editable reference shows unwrapped Python beneath each block and bot
           nodes.every((n) => {
             const range = document.createRange();
             range.selectNodeContents(n);
-            const label = n
-                .closest('.block-row')!
-                .querySelector('.block-name')!
-                .getBoundingClientRect(),
-              rect = range.getBoundingClientRect();
+            const rect = range.getBoundingClientRect();
             return (
               range.getClientRects().length === 1 &&
-              rect.top >= label.bottom - 1 &&
+              rect.left >=
+                n.parentElement!.querySelector('small')!.getBoundingClientRect()
+                  .right &&
               rect.right <= innerWidth
             );
           }),
         ),
         l.id,
       ).toBe(true);
+      await button(page, 'Close').click();
+      await expect(page.locator('.mission-python')).toHaveCount(0);
       if (l.boss) {
-        await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-        await page.locator('.block-tree').evaluate((tree) => {
+        await page.locator('.plan-lane').evaluate((tree) => {
           const area = tree.closest('.program-scroll')!;
           area.scrollTop +=
             tree.getBoundingClientRect().top - area.getBoundingClientRect().top;
@@ -77,17 +74,17 @@ test('every editable reference shows unwrapped Python beneath each block and bot
           ratio: 1,
         });
         await expect(button(page, 'GO')).toBeInViewport({ ratio: 1 });
-        const rects = await Promise.all(
-          ['Predict', 'GO', 'Step', 'More'].map((s) =>
-            button(page, s).boundingBox(),
-          ),
-        );
-        expect(new Set(rects.map((r) => Math.round(r!.y))).size).toBe(1);
-        expect(rects[1]!.width).toBeGreaterThan(rects[0]!.width);
-        await button(page, 'More').click();
-        await expect(button(page, 'Reset')).toBeVisible();
-        if (region)
-          await expect(page.getByLabel('Playback speed')).toBeVisible();
+        const go = await button(page, 'GO').boundingBox();
+        expect(go!.height).toBeGreaterThanOrEqual(64);
+        for (const control of ['Undo', 'Step', 'Playback speed']) {
+          const rect = await (
+            control === 'Playback speed'
+              ? page.getByRole('button', { name: /Playback speed/ })
+              : button(page, control)
+          ).boundingBox();
+          expect(rect!.width).toBeGreaterThanOrEqual(48);
+          expect(rect!.y).toBeLessThan(go!.y + go!.height);
+        }
       }
       await button(page, 'Map').click();
     }

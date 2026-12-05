@@ -18,76 +18,67 @@ export const openingLines = [
 ];
 export const lessons = [
   {
-    intro: ['Can you tell me to wave?', 'Tap the wave block!'],
+    intro: ['Tap wave to say hello.'],
     win: ['I waved! That was your first instruction!'],
     system: 'Wake light',
   },
   {
-    intro: [
-      'That lightning mark is my charging pad.',
-      'Each move is one step!',
-    ],
+    intro: ['Move to my light.'],
     win: ['Two steps! My charger is humming.'],
-    system: 'Charging pad',
+    system: 'Charging light',
   },
   {
-    intro: [
-      'New trick! Build me a list of blocks.',
-      'Try the moves first. Add a wave last.',
-    ],
+    intro: ['Walk to the ring. Wave there.'],
     win: ['A list of instructions is called a program.', 'You just wrote one!'],
     system: 'Signal tower',
   },
   {
-    intro: ['Turning means I spin on the spot.', 'MY left and MY right!'],
+    intro: ['Turn toward the light.'],
     win: ['I turned the corner! Hello, hallway lights!'],
     system: 'Hallway lights',
   },
   {
-    intro: ['Which way should my nose point?'],
+    intro: ['Take the left turn.'],
     win: ['Left turn! The lift is awake!'],
     system: 'Lift',
   },
   {
-    intro: [
-      'Bugs like to hide.',
-      'Press Step to watch me one block at a time!',
-    ],
+    intro: ['Fix my turn.'],
     win: ['You fixed my route! The fan spins again.'],
     system: 'Air vents',
   },
   {
-    intro: ['I smell a battery. Snack time?'],
+    intro: ['Pick up my battery.'],
     win: ['Slurp! The pump is running!'],
     system: 'Water pump',
   },
   {
-    intro: ['Two snacks? Best day ever!'],
+    intro: ['Pick up both batteries.'],
     win: ['Both batteries! The greenhouse lights are on.'],
     system: 'Greenhouse',
   },
   {
-    intro: ['My plan stops a little early.'],
+    intro: ['Fix my battery plan.'],
     win: ['One more step woke the radio!'],
     system: 'Radio',
   },
   {
-    intro: ['Gulp. Can we go around that hole?'],
+    intro: ['Go around the hole.'],
     win: ['Solid ground! The bridge is ready.'],
     system: 'Bridge',
   },
   {
-    intro: ['Shall we deliver that crate?'],
+    intro: ['Put the box on stripes.'],
     win: ['Delivery complete! The crane is awake.'],
     system: 'Crane',
   },
   {
-    intro: ['My crate went round the wrong corner.'],
+    intro: ['Fix my box delivery.'],
     win: ['Nice repair! The workshop doors opened.'],
     system: 'Workshop doors',
   },
   {
-    intro: ['First, get the nearest battery.'],
+    intro: ['Batteries go in my tummy.', 'The box goes on the stripes!'],
     win: ['We did it! Beep-boop!'],
     system: 'Generator',
   },
@@ -98,7 +89,7 @@ export const prompts = {
   snack: 'Snack! Mmm, electric.',
   yawn: 'Yaaawn…',
   waveHint: 'Which block can I do while standing still?',
-  moveHint: 'Count the spaces between me and my pad.',
+  moveHint: 'Count the spaces between me and my light.',
 };
 export const reactions: Record<string, readonly [string, string, ...string[]]> =
   {
@@ -114,12 +105,9 @@ export const reactions: Record<string, readonly [string, string, ...string[]]> =
     nothing_to_pick_up: ['I grabbed... air?', 'Hmm. Invisible snack?'],
     hands_full: [
       'My arms are already full!',
-      'Two crates? I only have two hands!',
+      'Two boxes? I only have two hands!',
     ],
-    nothing_to_drop: [
-      'I dropped… absolutely nothing!',
-      'Where did my crate go?',
-    ],
+    nothing_to_drop: ['I dropped… absolutely nothing!', 'Where did my box go?'],
     tile_occupied: [
       'Oops! This spot has company.',
       'Someone parked something here!',
@@ -130,7 +118,7 @@ export const reactions: Record<string, readonly [string, string, ...string[]]> =
     ],
     reach: [
       'I stopped here. Where’s my switch?',
-      'Is my charging pad over there?',
+      'Is my light over there?',
       'You said move, so I moved!',
     ],
     collect_all_batteries: [
@@ -138,8 +126,8 @@ export const reactions: Record<string, readonly [string, string, ...string[]]> =
       'Another battery is blinking!',
     ],
     deliver_all_crates: [
-      'That crate is waiting for a ride!',
-      'Which pad needs my delivery?',
+      'That box is waiting for a ride!',
+      'Where are the stripes?',
     ],
     wave: ['My waving arm is ready!', 'Did somebody order a wave?'],
     wave_at: ['Hello? Is this my waving spot?', 'Where should I say hello?'],
@@ -156,7 +144,7 @@ export const clues: Record<string, string> = {
   too_many_actions: 'Check how far I travelled.',
   reach: 'Look for my glowing tile.',
   collect_all_batteries: 'Look for lightning marks on the floor.',
-  deliver_all_crates: 'Can you spot the striped pad?',
+  deliver_all_crates: 'Can you spot the stripes?',
   wave: 'Check the blocks I ran.',
   wave_at: 'Look for the hand sign.',
   runtime_error: 'Look at the highlighted block.',

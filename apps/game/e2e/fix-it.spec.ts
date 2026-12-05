@@ -51,15 +51,12 @@ for (const canyon of [false, true])
         'data-outcome',
         /world_failure|incomplete/,
       );
-      await expect(
-        page.getByText(
-          'Glitch hid a wrong block in my plan. Try changing one, not adding more!',
-        ),
-      ).toBeVisible();
+      await expect(page.getByText('Swap the wrong block.')).toBeVisible();
       await expect(page.locator('[data-added=true]')).toHaveCount(1);
       await captureLearning(page, 'hint-' + (canyon ? 'canyon' : 'lab'));
       await button(page, 'Undo').click();
       if (canyon) {
+        await row.focus();
         await row.getByRole('button', { name: 'Drag pick up' }).focus();
         await page.keyboard.press('Space');
         await page.keyboard.press('ArrowLeft');

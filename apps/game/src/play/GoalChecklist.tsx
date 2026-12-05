@@ -1,3 +1,4 @@
+import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { checkGoals, type WorldState } from '@codeforge/engine';
@@ -12,10 +13,12 @@ export function Goals({
   world,
   failed,
   audible,
+  point,
 }: {
   world: WorldState;
   failed: boolean;
   audible: boolean;
+  point?: (goal: import('@codeforge/engine').Goal) => void;
 }) {
   const goals = useMemo(() => checkGoals(world.definition, world), [world]);
   const previous = useRef(goals);
@@ -33,12 +36,28 @@ export function Goals({
       aria-label={message(copy.goals)}
     >
       {goals.map(({ goal, met }, i) => (
-        <li key={i} data-met={met} data-missing={failed && !met}>
-          <BlockIcon name={met ? 'check' : goalCopy(goal).icon} />
-          <span className="sr-only">
-            {message(met ? copy.met : copy.todo)}.{' '}
-          </span>
-          {message(goalCopy(goal).label)}
+        <li
+          key={i}
+          data-goal={goal.type}
+          data-met={met}
+          data-missing={failed && !met}
+        >
+          <button
+            type="button"
+            onClick={() => point?.(goal)}
+            title={message(goalCopy(goal).label)}
+          >
+            <BlockIcon name={met ? 'check' : goalCopy(goal).icon} />
+            <span className="sr-only">
+              {message(met ? copy.met : copy.todo)}.{' '}
+            </span>
+            {goal.type === 'collect_all_batteries'
+              ? world.batteriesCollected +
+                ' / ' +
+                (world.batteriesCollected +
+                  world.items.filter((i) => i.kind === 'battery').length)
+              : message(goalCopy(goal).label)}
+          </button>
         </li>
       ))}
     </ul>
@@ -63,12 +82,14 @@ export function MissingGoal({
   }, [line, world]);
   return line ? (
     <p ref={ref} className="missing-goal" role="status">
-      {worldNumber
-        ? message(grove.worldReason, {
-            number: worldNumber,
-            reason: message(line),
-          })
-        : message(line)}
+      {message(play.again, {
+        goal: worldNumber
+          ? message(grove.worldReason, {
+              number: worldNumber,
+              reason: message(line),
+            })
+          : message(line),
+      })}
     </p>
   ) : null;
 }
