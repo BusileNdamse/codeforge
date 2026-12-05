@@ -1,3 +1,4 @@
+import { writtenDate } from '../lib/writtenDate';
 import { useEffect, useState } from 'react';
 import type { Saves, IndexedDbProgressStore } from '../save/saves';
 import { download as saveFile } from '../lib/download';
@@ -51,9 +52,9 @@ function download(content: string, ext: 'json' | 'csv') {
     'codeforge-' +
       build.sha +
       '-built-' +
-      build.date.replace(/[:.]/g, '-') +
+      writtenDate(new Date(build.date)) +
       '-' +
-      new Date().toISOString().slice(0, 10) +
+      writtenDate(new Date()) +
       '-v' +
       build.version +
       '.' +
@@ -173,7 +174,7 @@ export default function Grown({
     sessions = data?.sessions.filter((v) => v.profileId === id) ?? [],
     days = new Map<string, number>();
   for (const s of sessions) {
-    const day = new Date(s.start).toLocaleDateString();
+    const day = writtenDate(new Date(s.start));
     days.set(day, (days.get(day) ?? 0) + s.activeMs);
   }
   const duration = (ms: number) =>
