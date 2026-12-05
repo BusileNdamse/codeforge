@@ -207,7 +207,12 @@ const evidence = async (page: Page, name: string) => {
     !env.CODEFORGE_WIDE_FONT
   )
     await page.screenshot({
-      path: '../../docs/screenshots/step-13b/' + name + '.png',
+      path:
+        (['world-strip', 'world-two'].includes(name)
+          ? '../../evidence/step-13b/'
+          : '../../docs/screenshots/step-13b/') +
+        name +
+        '.png',
     });
 };
 test('world preview, ordered playback, second-world failure and condition Python pass axe', async ({
