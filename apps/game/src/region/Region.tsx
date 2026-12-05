@@ -515,6 +515,7 @@ export default function Region({
       <>
         {notice}
         <Settings
+          canyonUnlocked={!!progress['lab-boss']}
           value={settings}
           change={change}
           replay={() => show('opening')}

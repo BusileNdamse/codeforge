@@ -131,20 +131,27 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
     props.store.subscribe,
     props.store.getSettings,
   );
-  const [applied, ready] = useState<Settings>();
+  const canyonUnlocked = !!useSyncExternalStore(
+    props.store.subscribe,
+    props.store.get,
+  )['lab-boss'];
+  const [applied, ready] = useState<{
+    settings: Settings;
+    canyonUnlocked: boolean;
+  }>();
   useLayoutEffect(() => {
     let active = true;
-    void applyPresentation(settings).then(() => {
+    void applyPresentation(settings, canyonUnlocked).then(() => {
       if (active) {
         configureAudio({ ...settings, locale: presentation().locale });
-        ready(settings);
+        ready({ settings, canyonUnlocked });
       }
     });
     return () => {
       active = false;
       stopReading();
     };
-  }, [settings]);
+  }, [settings, canyonUnlocked]);
   useEffect(
     () => () => {
       configureAudio(defaults);

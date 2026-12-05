@@ -1,6 +1,6 @@
 # Translating CodeForge
 
-Use the CSV for your language. English is the reference. isiXhosa and Afrikaans are waiting for fluent human translators. Work in the translation column and keep the key, English text, context, maximum length and placeholder columns intact. Save as UTF-8 CSV.
+Start with P1. It covers Awakening Lab and core player screens. Then translate P2 for Loop Canyon and later gameplay. P3 covers grown-up tools, exports and rare diagnostics. Shared messages take the earliest priority where they appear. Use the CSV for your language. English is the reference. isiXhosa and Afrikaans are waiting for fluent human translators. Work in the translation column and keep the key, priority, English text, context, maximum length and placeholder columns intact. Save as UTF-8 CSV.
 
 Write for a child aged 8–14 reading on a phone. Use short, friendly sentences and familiar words. The robot is curious, sometimes surprised, and happy to try again. It speaks in the first person. Keep `{robot}` wherever the game inserts the name chosen by the child. Move named parameters to suit the sentence and retain all of them. Keep punctuation and intentional spacing around short labels in mind. The size limit applies to the text with its placeholders.
 
@@ -13,6 +13,6 @@ python3 tooling/translations.py import xh docs/translation/xh.csv
 pnpm dev
 ```
 
-Open the local game with `?previewLanguage=xh` or `?previewLanguage=af` and select a player. Visit the level player, hints, quiz, grown-up area and robot bay. Try Extra large on a phone. The preview can show unfinished work. A production build offers a language when at least 95% of its messages have translations. A missing entry uses English. The grown-up area lists coverage for each language.
+Open the local game with `?previewLanguage=xh` or `?previewLanguage=af` and select a player. Visit the level player, hints, quiz, grown-up area and robot bay. Try Extra large on a phone. The preview can show unfinished work. A production build offers a language when every P1 message is translated. After the player unlocks Loop Canyon, both P1 and P2 must be complete. A missing entry uses English. The grown-up area lists coverage for each priority and language.
 
 After changes to the English messages, run `python3 tooling/translations.py export` to refresh all three kits from the catalogues. Import existing human work first. Import rejects unknown keys, stale English, missing or changed placeholders, altered Python commands and entries beyond the maximum length before writing the catalogue.

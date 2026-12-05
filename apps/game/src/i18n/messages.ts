@@ -1,3 +1,5 @@
+import { pseudo } from './pseudo';
+export { pseudo } from './pseudo';
 import { defaults, type Language, type Settings } from '../save/settings';
 import coverage from './coverage.json';
 export { coverage };
@@ -8,8 +10,11 @@ export const languageNames = {
   'en-XA': 'Pseudo-English',
 };
 export const preview = import.meta.env.DEV || import.meta.env.MODE === 'test';
-export function available(locale: Language) {
-  return locale === 'en-XA' ? preview : coverage[locale] >= 95;
+export function available(locale: Language, canyonUnlocked = false) {
+  return locale === 'en-XA'
+    ? preview
+    : coverage[locale].P1 === 100 &&
+        (!canyonUnlocked || coverage[locale].P2 === 100);
 }
 let locale: Language = 'en',
   robot = defaults.robotName;
@@ -18,7 +23,10 @@ export function presentation() {
   return { locale, robot };
 }
 let currentRequest = 0;
-export async function applyPresentation(prefs: Settings) {
+export async function applyPresentation(
+  prefs: Settings,
+  canyonUnlocked = false,
+) {
   const generation = ++currentRequest;
   const request = preview
     ? new URLSearchParams(location.search).get('previewLanguage')
@@ -26,7 +34,7 @@ export async function applyPresentation(prefs: Settings) {
   const next =
     request === 'xh' || request === 'af' || request === 'en-XA'
       ? request
-      : available(prefs.locale)
+      : available(prefs.locale, canyonUnlocked)
         ? prefs.locale
         : 'en';
   const table =
@@ -43,38 +51,6 @@ export async function applyPresentation(prefs: Settings) {
   document.documentElement.lang = locale;
   document.documentElement.dataset.textSize = prefs.textSize;
   document.documentElement.dataset.easyRead = String(prefs.easyRead);
-}
-const accents: Record<string, string> = {
-  a: 'á',
-  e: 'ë',
-  i: 'ï',
-  o: 'ö',
-  u: 'ü',
-  A: 'Á',
-  E: 'Ë',
-  I: 'Ï',
-  O: 'Ö',
-  U: 'Ü',
-};
-export function pseudo(message: string) {
-  const parts = message.split(
-    /(for \w+ in range\((?:\d+|\{\w+\})\):|\b[a-z_]+\((?:\d+)?\)|\{\w+\})/g,
-  );
-  let totalLetters = 0,
-    inserted = 0;
-  const expanded = parts.map((part, index) =>
-    index % 2
-      ? part
-      : part.replace(/[a-z]+/gi, (word) => {
-          const accented = word.replace(/[aeiou]/gi, (c) => accents[c]!);
-          totalLetters += word.length;
-          const target = Math.ceil(totalLetters * 0.35);
-          const suffix = accented.slice(-1).repeat(target - inserted);
-          inserted = target;
-          return accented + suffix;
-        }),
-  );
-  return '[' + expanded.join('') + ']';
 }
 export function message(
   english: string,

@@ -8,10 +8,51 @@ const server = await createServer({
   logLevel: 'silent',
 });
 const records = new Map();
+// Shared wording takes the earliest priority of all its uses.
+function priorityOf(key) {
+  if (
+    /^ui\.(Grown|GrownLearning|Device|Audio|TakeHome)\./.test(key) ||
+    /^ui\.Settings\.(audioContextState|audioState|offlineWorker|active|inactive|widthHeight|soundDiagnostics|appValue)/.test(
+      key,
+    ) ||
+    /^ui\.Common\.(learning|nearly|mastered)$/.test(key) ||
+    /^(blockFeedback|feedback)\.(runtime_help|runtime_error|call_depth|zero_division|number_limit|value_type)/.test(
+      key,
+    )
+  )
+    return 'P3';
+  if (
+    /^(?:can-|gallery\.can-|review-(repeat|nested|pattern)|concept\.loop\.|reflection\.1\.)/.test(
+      key,
+    ) ||
+    /^realRobots\.robots\.(washer|welder|training|cartoon)$/.test(key) ||
+    /^ui\.(Cinema|Railway)\./.test(key) ||
+    /^ui\.LevelPlayer\.(loopProgress|buildMyLoop|oneRepeat|sixMoves)/.test(
+      key,
+    ) ||
+    /^ui\.Region\.(aStretchOfTrack|trackRepaired|travelToLoopCanyon)/.test(
+      key,
+    ) ||
+    /^ui\.Skills\.(saving|takeHomeBoltCanyonPy|youCanNestLoops)/.test(key) ||
+    /^ui\.Sky\.boardTheAirship$/.test(key) ||
+    /^ui\.PythonPlan\.(rangeValue|loops|doingSomethingAgain|programmersCall)/.test(
+      key,
+    ) ||
+    /^ui\.Cards\.programmersCallThisALoop$/.test(key) ||
+    /^ui\.Win\.rideTheLoopLine$/.test(key) ||
+    /^ui\.Brain\.learningNowRepeating13$/.test(key) ||
+    /^story\.bugInstructions\.(count|placement)$/.test(key)
+  )
+    return 'P2';
+  return 'P1';
+}
 function add(key, english, context) {
   if (typeof english !== 'string') return;
   const text = english.replace(/\bBolt\b/g, '{robot}');
-  if (!records.has(text)) records.set(text, { key, text, context });
+  const priority = priorityOf(key);
+  const previous = records.get(text);
+  if (!previous) records.set(text, { key, text, context, priority });
+  else if (priority < previous.priority) previous.priority = priority;
 }
 function collect(key, data, context) {
   if (typeof data === 'string') add(key, data, context);

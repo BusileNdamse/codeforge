@@ -43,3 +43,43 @@ with open(sys.argv[1],newline="") as source:
     await rm(tmp, { recursive: true, force: true });
   }
 });
+
+test('importing each priority recalculates coverage independently', async () => {
+  const tmp = await mkdtemp(join(tmpdir(), 'codeforge-priorities-'));
+  try {
+    const csvFile = join(tmp, 'sample.csv');
+    for (const priority of ['P1', 'P2', 'P3'] as const) {
+      execFileSync('python3', [
+        '-c',
+        `import csv,sys
+with open(sys.argv[1],newline="") as source, open(sys.argv[2],"w",newline="") as target:
+ reader=csv.DictReader(source)
+ writer=csv.DictWriter(target,fieldnames=reader.fieldnames)
+ writer.writeheader()
+ writer.writerows(row for row in reader if row["priority"]==sys.argv[3])`,
+        resolve('../../docs/translation/en.csv'),
+        csvFile,
+        priority,
+      ]);
+      execFileSync('python3', [
+        resolve('../../tooling/translations.py'),
+        'import',
+        'af',
+        csvFile,
+        '--output',
+        tmp,
+      ]);
+      const scores = JSON.parse(
+        await readFile(join(tmp, 'coverage.json'), 'utf8'),
+      ) as Record<'af' | 'xh', Record<'P1' | 'P2' | 'P3', number>>;
+      expect(scores.af).toEqual({
+        P1: 100,
+        P2: priority === 'P1' ? 0 : 100,
+        P3: priority === 'P3' ? 100 : 0,
+      });
+      expect(scores.xh).toEqual({ P1: 0, P2: 0, P3: 0 });
+    }
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});

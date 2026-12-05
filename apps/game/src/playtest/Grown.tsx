@@ -237,7 +237,10 @@ export default function Grown({
           <ul>
             {(['en', 'xh', 'af'] as const).map((l) => (
               <li key={l}>
-                {languageNames[l]} · {coverage[l]}%
+                {languageNames[l]} ·{' '}
+                {Object.entries(coverage[l])
+                  .map(([priority, percent]) => priority + ' ' + percent + '%')
+                  .join(' · ')}
               </li>
             ))}
           </ul>
