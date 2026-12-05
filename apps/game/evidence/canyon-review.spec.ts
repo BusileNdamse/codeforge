@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { noEmoji } from '../e2e/playtest-support';
+import { watchScreenText, noEmoji } from '../e2e/playtest-support';
 import { mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -20,6 +20,7 @@ for (const device of ['phone', 'desktop']) {
     device + ' follows every stop from the dock to the station clock',
     async ({ page }) => {
       test.setTimeout(360000);
+      const scanned = await watchScreenText(page);
       await mkdir(dir, { recursive: true });
       const phone = device === 'phone';
       await page.setViewportSize(
@@ -158,6 +159,7 @@ for (const device of ['phone', 'desktop']) {
       await shot('certificate');
       await contactSheet(page, pairs, phone, 'Loop Canyon');
       await shot('rooms');
+      scanned();
     },
   );
 }

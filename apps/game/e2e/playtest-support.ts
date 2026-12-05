@@ -41,3 +41,36 @@ export async function noEmoji(page: Page) {
     /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/u,
   );
 }
+
+// Check text as capture journeys navigate between screens, including transient interludes.
+declare global {
+  interface Window {
+    recordEmoji: (text: string) => Promise<void>;
+  }
+}
+export async function watchScreenText(page: Page) {
+  const findings = new Set<string>();
+  await page.exposeFunction('recordEmoji', (value: string) => {
+    findings.add(value);
+  });
+  await page.addInitScript(() => {
+    let queued = false;
+    const observer = new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const symbol = document.body?.innerText.match(
+          /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/u,
+        );
+        if (symbol) void window.recordEmoji(document.title + ' ' + symbol[0]);
+      });
+    });
+    observer.observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  return () => expect([...findings]).toEqual([]);
+}

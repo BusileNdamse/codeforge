@@ -3,12 +3,13 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { firstOpening } from '../e2e/hook-support';
 import { mapAction, button } from '../e2e/region-support';
-import { gate, quiz, noEmoji } from '../e2e/playtest-support';
+import { gate, quiz, watchScreenText, noEmoji } from '../e2e/playtest-support';
 const dir = resolve('../../docs/screenshots/step-10');
 for (const phone of [true, false])
   test(
     (phone ? 'phone' : 'desktop') + ' playtest screens',
     async ({ page }) => {
+      const scanned = await watchScreenText(page);
       await mkdir(dir, { recursive: true });
       await page.setViewportSize(
         phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
@@ -46,5 +47,6 @@ for (const phone of [true, false])
       );
       await button(page, 'Copy report').scrollIntoViewIfNeeded();
       await shot('device-check');
+      scanned();
     },
   );

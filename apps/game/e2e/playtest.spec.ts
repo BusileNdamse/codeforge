@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { button, mapAction, brief, start, solve } from './region-support';
 import { firstOpening } from './hook-support';
 import { seedLab } from './save-support';
@@ -21,15 +21,20 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   test.setTimeout(95000);
   const bad: string[] = [],
     violations: string[] = [];
+  const files = new Set([
+    '/',
+    ...(await readdir('dist'))
+      .filter((n) => n !== 'assets' && n !== '_headers')
+      .map((n) => '/' + n),
+    ...(await readdir('dist/assets')).map((n) => '/assets/' + n),
+  ]);
   context.on('request', (req) => {
     const u = new URL(req.url());
     if (
       u.origin !== baseURL ||
       req.method() !== 'GET' ||
       u.search ||
-      !/^\/(?:$|index\.html$|sw\.js$|app\.webmanifest$|bolt-\d+\.png$|assets\/[\w.-]+$)/.test(
-        u.pathname,
-      )
+      !files.has(u.pathname)
     )
       bad.push(req.method() + ' ' + req.url());
   });
@@ -151,4 +156,134 @@ test('opening skip and first lab boss offer form B and feedback', async ({
   await expect(
     page.getByRole('table', { name: 'Skills checks' }),
   ).toContainText('lab-bossB6 / 6');
+});
+
+test('shared-device tables and exports keep each nickname’s measurements together', async ({
+  page,
+}) => {
+  await firstOpening(page);
+  await button(page, 'Skip').click();
+  await button(page, 'Maybe later').click();
+  await button(page, 'Map').click();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('codeforge');
+        req.onerror = () => reject(req.error ?? Error('open'));
+        req.onsuccess = () => {
+          const db = req.result,
+            tx = db.transaction(
+              [
+                'profiles',
+                'attempts',
+                'sessions',
+                'skillsChecks',
+                'feedback',
+                'progress',
+              ],
+              'readwrite',
+            ),
+            id = 'seeded-owl',
+            now = Date.now();
+          tx.objectStore('profiles').put({
+            id,
+            nickname: 'Owl',
+            colour: '#009e73',
+            createdAt: now,
+            lastPlayedAt: now,
+            skills: {
+              predictions: ['lab-04'],
+              bugs: ['can-05'],
+              lesson: { count: 5, corrected: true, rule: null },
+            },
+          });
+          tx.objectStore('attempts').add({
+            profileId: id,
+            at: now,
+            levelId: 'lab-04',
+            size: 3,
+            outcome: 'success',
+            hintsUsed: 2,
+            predictionCorrect: true,
+          });
+          tx.objectStore('progress').put({
+            profileId: id,
+            levelId: 'lab-04',
+            bestStars: 2,
+            bestSize: 3,
+            solvedAt: now,
+            firstSolvedAt: now,
+            hintsUsedOnBest: 2,
+          });
+          tx.objectStore('sessions').put({
+            id: 'session',
+            profileId: id,
+            start: now - 90000,
+            end: now,
+            activeMs: 90000,
+          });
+          tx.objectStore('skillsChecks').put({
+            id: 'quiz',
+            profileId: id,
+            at: now,
+            form: 'A',
+            stage: 'opening',
+            answers: Array.from({ length: 6 }, (_, i) => ({
+              question: i + 1,
+              answer: 'choice',
+              correct: i < 4,
+              ms: 900,
+            })),
+          });
+          tx.objectStore('feedback').put({
+            id: 'note',
+            profileId: id,
+            face: 4,
+            at: now,
+            text: 'More trains',
+            levelId: 'can-01',
+            build: 'test',
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error ?? Error('seed'));
+        };
+      }),
+  );
+  await mapAction(page, 'Grown-up area');
+  await gate(page);
+  await page.getByLabel('Player', { exact: true }).selectOption('seeded-owl');
+  for (const [name, result] of [
+    ['Total', '1 min 30 sec'],
+    ['Awakening Lab', '2'],
+    ['Hints used in recorded attempts', '2'],
+    ['Correct predictions in recorded attempts', '1'],
+    ['Bugs caught', '1'],
+    ['Snack lesson', '5 examples · corrected'],
+  ])
+    await expect(
+      page.getByRole('row').filter({ hasText: name! }),
+    ).toContainText(result!);
+  await expect(
+    page.getByRole('table', { name: 'Skills checks' }),
+  ).toContainText('4 / 6');
+  await expect(page.getByRole('table', { name: 'Feedback' })).toContainText(
+    'More trains',
+  );
+  await page
+    .getByLabel('Player', { exact: true })
+    .selectOption({ label: 'Bright Fox' });
+  await expect(page.getByText('More trains')).toHaveCount(0);
+  const pending = page.waitForEvent('download');
+  await button(page, 'Export JSON').click();
+  const data = JSON.parse(
+    await readFile(await (await pending).path(), 'utf8'),
+  ) as Results;
+  expect(data.profiles.map((p) => p.nickname).sort()).toEqual([
+    'Bright Fox',
+    'Owl',
+  ]);
+  expect(data.feedback[0]?.profileId).toBe('seeded-owl');
 });
