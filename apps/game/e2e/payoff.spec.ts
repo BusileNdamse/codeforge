@@ -154,6 +154,10 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   await holdClock(page);
   await button(page, 'Collect card').click();
   await advanceTo(page, page.locator('[data-ending="0"]'));
+  await expect(page.locator('[data-ending="0"] h1')).toHaveCSS(
+    'hyphens',
+    'none',
+  );
   await auditHeldScene(page, page.locator('[data-ending="0"]'));
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-ending="1"]')).toContainText(

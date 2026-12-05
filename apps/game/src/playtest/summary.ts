@@ -25,6 +25,7 @@ export function playerSummary(
       }),
     }),
   ];
+  if (player.openedForPlaytest) header.push(message(copy.playtestMarker));
   const chapterAnswers =
     data.reflections.find((row) => row.profileId === id)?.data ?? [];
   const feedback = [
@@ -71,6 +72,7 @@ export function playerSummary(
           outcome: message(outcomes[a.outcome]),
           hints: a.hintsUsed ?? message(copy.unknown),
         }) +
+        (a.openedForPlaytest ? ' · ' + message(copy.playtestMarker) : '') +
         (a.failedWorld
           ? ' · ' + message(copy.failedWorld, { number: a.failedWorld })
           : '') +

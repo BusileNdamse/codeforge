@@ -93,6 +93,10 @@ for (const [width, height] of [
               exact: true,
             });
             await expect(card).toBeInViewport({ ratio: 1 });
+            await expect(card.locator('#win-title')).toHaveCSS(
+              'hyphens',
+              'none',
+            );
             await expect(card.locator('#win-title')).toBeInViewport({
               ratio: 1,
             });

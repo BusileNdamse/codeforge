@@ -1,3 +1,4 @@
+import { passedForAccess } from '../region/progress';
 import englishCopy from '../i18n/english/LocalGame.json';
 import {
   applyPresentation,
@@ -132,8 +133,10 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
     props.store.getSettings,
   );
   const progress = useSyncExternalStore(props.store.subscribe, props.store.get);
-  const canyonUnlocked = !!progress['lab-boss'],
-    groveUnlocked = !!progress['can-boss'];
+  const grant = props.store.data.profile.playtestRegion;
+  const canyonUnlocked = passedForAccess(progress, grant, 'lab-boss'),
+    groveUnlocked =
+      canyonUnlocked && passedForAccess(progress, grant, 'can-boss');
   const [applied, ready] = useState<{
     settings: Settings;
     canyonUnlocked: boolean;

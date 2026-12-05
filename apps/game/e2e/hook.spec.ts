@@ -23,6 +23,7 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   await firstOpening(page);
   await holdClock(page);
   for (let s = 0; s < 3; s++) {
+    await expect(page.locator('.opening h1')).toHaveCSS('hyphens', 'none');
     await auditHeldScene(page, page.locator('.opening'));
     await nextScene(page, s, true);
   }

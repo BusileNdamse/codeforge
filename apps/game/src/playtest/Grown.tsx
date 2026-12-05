@@ -11,6 +11,7 @@ import { download as saveFile } from '../lib/download';
 import { build, buildLabel, writtenFeedbackBuild } from '../lib/build';
 import { actionError } from '../lib/actionError';
 import './playtest.css';
+import type { PlaytestRegion } from '../save/database';
 type Results = Awaited<ReturnType<Saves['results']>>;
 function Table({
   title,
@@ -76,7 +77,13 @@ function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
   const names = new Map(data.profiles.map((p) => [p.id, p.nickname]));
   if (ext === 'mastery') {
     const rows = [
-      ['profileId', 'concept', 'probability', 'observations'],
+      [
+        'profileId',
+        'concept',
+        'probability',
+        'observations',
+        'openedForPlaytest',
+      ],
       ...data.profiles.flatMap((p) => {
         const mastery =
           data.mastery.find((row) => row.profileId === p.id)?.data ??
@@ -86,6 +93,7 @@ function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
           c,
           mastery.values[c].probability,
           mastery.values[c].observations,
+          !!p.openedForPlaytest,
         ]);
       }),
     ];
@@ -112,6 +120,7 @@ function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
       'blocks',
       'hints',
       'failedWorld',
+      'openedForPlaytest',
     ],
     ...data.attempts.map((a) => [
       build.version,
@@ -124,6 +133,7 @@ function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
       a.size,
       a.hintsUsed,
       a.failedWorld,
+      !!a.openedForPlaytest,
     ]),
   ];
   download(
@@ -161,6 +171,8 @@ export default function Grown({
     [error, fail] = useState(''),
     [data, set] = useState<Results>(),
     [id, select] = useState(store.data.profile.id);
+  const [requested, request] = useState<PlaytestRegion>();
+  const [busy, setBusy] = useState(false);
   const [copyStatus, setCopyStatus] = useState('');
   const [manual, setManual] = useState(false);
   useEffect(() => {
@@ -230,6 +242,27 @@ export default function Grown({
       fail(actionError(e));
     }
   }
+  async function changeRegion(region: PlaytestRegion | null) {
+    setBusy(true);
+    try {
+      await store.setPlaytestRegion(id, region);
+      set(await store.saves.results());
+      request(undefined);
+      setManual(false);
+      setCopyStatus('');
+    } catch (e) {
+      fail(actionError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function regionName(region: PlaytestRegion) {
+    return message(
+      region === 'sensor-grove'
+        ? englishCopy.sensorGrove
+        : englishCopy.loopCanyon,
+    );
+  }
   async function shareSummary() {
     if (!data) return;
     const text = playerSummary(data, id);
@@ -291,10 +324,12 @@ export default function Grown({
             <label>
               {message(englishCopy.player)}{' '}
               <select
+                disabled={busy}
                 value={id}
                 onChange={(e) => {
                   setManual(false);
                   setCopyStatus('');
+                  request(undefined);
                   select(e.target.value);
                 }}
               >
@@ -305,12 +340,74 @@ export default function Grown({
                 ))}
               </select>
             </label>
+            {p && (
+              <section
+                className="playtest-shortcut"
+                aria-labelledby="shortcut-title"
+              >
+                <h2 id="shortcut-title">
+                  {message(englishCopy.shortcutTitle)}
+                </h2>
+                {p.playtestRegion && (
+                  <p role="status">
+                    {message(englishCopy.shortcutActive, {
+                      nickname: p.nickname,
+                      region: regionName(p.playtestRegion),
+                    })}
+                  </p>
+                )}
+                {requested ? (
+                  <div role="group" aria-labelledby="shortcut-confirm">
+                    <h3 id="shortcut-confirm">
+                      {message(englishCopy.shortcutConfirm, {
+                        nickname: p.nickname,
+                        region: regionName(requested),
+                      })}
+                    </h3>
+                    <p>{message(englishCopy.shortcutExplain)}</p>
+                    <p>{message(englishCopy.shortcutHistory)}</p>
+                    <button
+                      disabled={busy}
+                      onClick={() => void changeRegion(requested)}
+                    >
+                      {message(englishCopy.confirmOpen)}
+                    </button>
+                    <button disabled={busy} onClick={() => request(undefined)}>
+                      {message(englishCopy.shortcutCancel)}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {(['loop-canyon', 'sensor-grove'] as const).map(
+                      (region) => (
+                        <button
+                          key={region}
+                          disabled={busy || p.playtestRegion === region}
+                          onClick={() => request(region)}
+                        >
+                          {regionName(region)}
+                        </button>
+                      ),
+                    )}
+                    {p.playtestRegion && (
+                      <button
+                        disabled={busy}
+                        onClick={() => void changeRegion(null)}
+                      >
+                        {message(englishCopy.undoShortcut)}
+                      </button>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
             <button onClick={() => void shareSummary()}>
               {message(englishCopy.copySummary)}
             </button>
             {copyStatus && <p role="status">{display(copyStatus)}</p>}
             {manual && (
               <textarea
+                rows={8}
                 readOnly
                 aria-label={message(englishCopy.summaryLabel)}
                 value={playerSummary(data, id)}

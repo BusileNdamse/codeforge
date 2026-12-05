@@ -23,7 +23,12 @@ test('the generator unlocks the sky route and the airship flies once', async ({
 }) => {
   test.setTimeout(100000);
   await seedCanyon(page, 0, false);
+  await expect(page.locator('.region h1')).toHaveCSS('hyphens', 'none');
   await button(page, 'Sky map').click();
+  await expect(page.getByRole('heading', { name: 'Sky map' })).toHaveCSS(
+    'hyphens',
+    'none',
+  );
   await expect(
     page
       .getByRole('button', { name: /Loop Canyon/ })
@@ -39,9 +44,16 @@ test('the generator unlocks the sky route and the airship flies once', async ({
   await holdClock(page);
   await island(page);
   await advanceTo(page, page.locator('[data-cinema=journey]'));
+  await expect(page.locator('[data-cinema=journey] h1')).toHaveCSS(
+    'hyphens',
+    'none',
+  );
   await button(page, 'Skip journey').click();
   await page.clock.resume();
   await expect(page.locator('.canyon-map')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Loop Canyon', exact: true }),
+  ).toHaveCSS('hyphens', 'none');
   await audit(page);
   await island(page);
   await expect(
@@ -170,6 +182,10 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await holdClock(page);
   await button(page, 'Collect card').click({ timeout: 60000 });
   await advanceTo(page, page.locator('[data-cinema=ending]'));
+  await expect(page.locator('[data-cinema=ending] h1')).toHaveCSS(
+    'hyphens',
+    'none',
+  );
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-train]')).toBeVisible();
   await auditHeldScene(page, page.locator('[data-cinema=ending] [data-train]'));

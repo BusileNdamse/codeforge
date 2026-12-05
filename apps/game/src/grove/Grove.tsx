@@ -43,7 +43,15 @@ export default function Grove({
   const [index, select] = useState(0),
     [view, show] = useState<
       'map' | 'player' | 'glitch' | 'opening' | 'upgrade' | 'bonus' | 'ending'
-    >(store.data.companion.modules.includes('eye') ? 'map' : 'opening');
+    >(
+      store.data.companion.modules.includes('eye') &&
+        !(
+          store.data.profile.playtestRegion === 'sensor-grove' &&
+          store.data.profile.playtestOpeningPending
+        )
+        ? 'map'
+        : 'opening',
+    );
   const [episode, visit] = useState(newEpisode),
     [practice, practise] = useState<string>();
   const [bonus, setBonus] = useState<Timeline>();
@@ -203,13 +211,15 @@ export default function Grove({
                 >
                   <span>{i + 1}</span>
                   <Bed lit={lit} />
-                  <span>
+                  <span className="bed-title">
                     {message(levelText(l, 'title')!)}
-                    <small>{message(lit ? copy.bloom : copy.dark)}</small>
-                    {l.boss && store.data.profile.skills?.groveStar && (
-                      <small>{message(copy.bonus)}</small>
-                    )}
                   </span>
+                  <small className="bed-status">
+                    {message(lit ? copy.bloom : copy.dark)}
+                    {l.boss && store.data.profile.skills?.groveStar && (
+                      <span>{message(copy.bonus)}</span>
+                    )}
+                  </small>
                 </button>
               </li>
             );

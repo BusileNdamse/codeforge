@@ -516,6 +516,7 @@ export const BlockEditor = memo(function BlockEditor({
                 <div
                   className="block-row"
                   data-added={addedIds?.has(b.id) || undefined}
+                  style={{ '--block-depth': e.depth } as React.CSSProperties}
                   data-row={b.id}
                   role="treeitem"
                   data-turn={

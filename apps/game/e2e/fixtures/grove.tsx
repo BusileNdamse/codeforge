@@ -45,11 +45,15 @@ const config = {
   initial: createWorld(puzzle.world),
 };
 function Fixture() {
+  const [code, setCode] = useState(false);
   const [won, win] = useState(false);
   return won ? (
     <h1>Finished</h1>
   ) : (
     <LevelPlayer
+      codeAvailable
+      codeVisible={code}
+      toggleCode={() => setCode(!code)}
       level={config}
       options={{ unlockedCommands: puzzle.commands }}
       unlocks={{ features: puzzle.features, unlockedCommands: puzzle.commands }}

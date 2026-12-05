@@ -357,6 +357,7 @@
 }
 .line-pair button {
   flex: 1;
+  min-width: 0;
   text-align: left;
   font-size: 0.875rem;
 }
@@ -364,8 +365,19 @@
   background: #174f51;
   color: white;
 }
+.line-pair button:last-child {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.5ch;
+  align-items: baseline;
+}
+.line-pair code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .line-pair small {
-  margin-right: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .ending-art {
   position: relative;

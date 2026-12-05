@@ -627,7 +627,8 @@
   border-radius: 4px;
   padding: 3px 5px;
 }
-.python-line code {
+.python-line code,
+.else-python code {
   font-size: 0.75rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -750,7 +751,8 @@
     padding: 0 4px;
     border: 0;
   }
-  .mission-player .python-line code {
+  .mission-player .python-line code,
+  .mission-player .else-python code {
     white-space: pre;
     overflow-wrap: normal;
     font-size: 0.6875rem;
@@ -966,30 +968,50 @@
   margin-left: 0.4em;
   line-height: 1;
 }
-.else-python {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+/* Keep the Python gutter at the same position throughout the tree. The block
+   labels carry the tree depth while Python retains the actual source spaces. */
+.mission-player .block-tree[data-python='true'] .repeat-body,
+.mission-player .block-tree[data-python='true'] .block-node,
+.mission-player .block-tree[data-python='true'] .block-row {
+  margin-inline: 0;
+  padding-inline: 0;
+  border-inline-width: 0;
+}
+.mission-player .block-tree[data-python='true'] .block-name {
+  padding-left: calc(4px + var(--block-depth, 0) * 0.55em);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mission-player .block-tree[data-python='true'] .block-row,
+.mission-player .block-tree[data-python='true'] .else-label {
+  flex-wrap: wrap;
+}
+.mission-player .block-tree[data-python='true'] .block-row .python-line,
+.mission-player .block-tree[data-python='true'] .else-python {
+  order: 10;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.3rem;
+  flex: 0 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-inline: 4px;
+  border-inline-width: 0;
   text-align: left;
+}
+.mission-player .block-tree[data-python='true'] small {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 0.625rem;
 }
 @media (min-width: 761px) {
   .mission-player .wide-code + .python-caption {
     display: none;
   }
-  .mission-player .block-tree[data-python='true'] .block-row {
-    flex-wrap: wrap;
-  }
   .mission-player .block-tree[data-python='true'] .block-row .python-line,
   .mission-player .block-tree[data-python='true'] .else-python {
-    order: 5;
-    flex: 0 1 48%;
+    flex-basis: 48%;
     margin-left: auto;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 3px 5px;
-  }
-  .mission-player .block-tree[data-python='true'] .block-name {
-    min-width: 0;
-    overflow-wrap: anywhere;
   }
 }

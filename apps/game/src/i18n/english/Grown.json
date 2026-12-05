@@ -65,5 +65,14 @@
   "manualCopy": "Select the summary and copy it.",
   "summaryLabel": "Player summary",
   "shared": "Summary shared.",
-  "sensorGrove": "Sensor Grove"
+  "sensorGrove": "Sensor Grove",
+  "shortcutTitle": "Playtest: open a region",
+  "shortcutActive": "{region} is open for {nickname}. Choose it on the sky map.",
+  "shortcutConfirm": "Open {region} for {nickname}?",
+  "shortcutExplain": "Earlier missions will open so this player can visit the region and see its story. This awards no stars, credits, crystals or certificates. Mastery, reviews and quiz results stay the same.",
+  "shortcutHistory": "You can undo this shortcut here. Missions the player actually solves stay earned. The profile and every later attempt will be marked “Opened for playtest” in exports, even after undo.",
+  "confirmOpen": "Confirm and open region",
+  "shortcutCancel": "Cancel",
+  "undoShortcut": "Undo shortcut and return to real progress",
+  "playtestMarker": "Opened for playtest"
 }

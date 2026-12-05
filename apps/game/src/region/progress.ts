@@ -1,4 +1,18 @@
+import type { PlaytestRegion } from '../save/database';
+
 export type Progress = Readonly<Partial<Record<string, number>>>;
+// Only access checks use the shortcut. Counts, rewards and certificates read earned stars.
+export function passedForAccess(
+  progress: Progress,
+  region: PlaytestRegion | undefined,
+  id: string,
+) {
+  return (
+    !!progress[id] ||
+    (!!region && id.startsWith('lab-')) ||
+    (region === 'sensor-grove' && id.startsWith('can-'))
+  );
+}
 export interface ProgressStore {
   get(this: void): Progress;
   setResult(id: string, stars: number): void | Promise<void>;

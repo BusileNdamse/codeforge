@@ -30,6 +30,7 @@ import { Settings } from '../story/Settings';
 
 import { actionError } from '../lib/actionError';
 import '../story/story.css';
+import { passedForAccess } from './progress';
 const Opening = lazy(() => import('../story/Opening'));
 import {
   awakeningLab,
@@ -109,7 +110,12 @@ export default function Region({
     ),
     [index, choose] = useState(0);
   const [canyonPack, setPack] = useState<typeof import('../canyon/machines')>();
-  const levels = canyonPack?.loopCanyon ?? awakeningLab;
+  const progress = useSyncExternalStore(store.subscribe, store.get);
+  const grant = store.data.profile.playtestRegion;
+  const canyonUnlocked = passedForAccess(progress, grant, 'lab-boss');
+  const groveUnlocked =
+    canyonUnlocked && passedForAccess(progress, grant, 'can-boss');
+  const levels = (canyonUnlocked && canyonPack?.loopCanyon) || awakeningLab;
   const canyon = levels[0]!.region === 'loop-canyon';
   const mapName = canyon ? englishCopy.loopCanyon : englishCopy.awakeningLab;
   const startPlayer = useCallback(() => show('player'), []);
@@ -134,7 +140,15 @@ export default function Region({
     [attempt, again] = useState(0),
     [error, notify] = useState('');
   useEffect(() => {
-    if (!store.settings.inCanyon || !store.get()['lab-boss']) return;
+    if (
+      !store.settings.inCanyon ||
+      !passedForAccess(
+        store.get(),
+        store.data.profile.playtestRegion,
+        'lab-boss',
+      )
+    )
+      return;
     let active = true;
     void import('../canyon/machines')
       .then((pack) => {
@@ -182,10 +196,14 @@ export default function Region({
       show('map');
       return;
     }
-    if (!store.get()['lab-boss']) return;
+    if (!canyonUnlocked) return;
     void import('../canyon/machines')
       .then(async (pack) => {
-        const seen = store.settings.journeySeen;
+        const playtestOpening =
+          grant === 'loop-canyon' && store.data.profile.playtestOpeningPending;
+        const seen = store.settings.journeySeen && !playtestOpening;
+        if (playtestOpening)
+          await store.evidence({ seenPlaytestOpening: 'loop-canyon' });
         await store.configure({ journeySeen: true, inCanyon: true });
         setPack(pack);
         choose(0);
@@ -246,7 +264,6 @@ export default function Region({
       })
       .catch((e) => notify(actionError(e)));
   }
-  const progress = useSyncExternalStore(store.subscribe, store.get);
   const look = useMemo(
     () => appearance(store.data.companion),
     [store.data.companion],
@@ -404,7 +421,11 @@ export default function Region({
     else brief(index + 1);
   }
   function brief(i: number) {
-    if (i < 0 || i >= levels.length || (i > 0 && !progress[levels[i - 1]!.id]))
+    if (
+      i < 0 ||
+      i >= levels.length ||
+      (i > 0 && !passedForAccess(progress, grant, levels[i - 1]!.id))
+    )
       return;
     setMenu(false);
     const suggest = !canyon && i === 3 && !settings.predictionOfferSeen;
@@ -505,6 +526,7 @@ export default function Region({
         device={() => setPanel('device')}
         back={() => {
           unlock(false);
+          if (!canyonUnlocked && canyonPack) selectIsland(false);
           setPanel(undefined);
         }}
       />
@@ -537,8 +559,8 @@ export default function Region({
       <>
         {notice}
         <Settings
-          canyonUnlocked={!!progress['lab-boss']}
-          groveUnlocked={!!progress['can-boss']}
+          canyonUnlocked={canyonUnlocked}
+          groveUnlocked={groveUnlocked}
           value={settings}
           change={change}
           replay={() => show('opening')}
@@ -547,7 +569,7 @@ export default function Region({
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
-  if (screen === 'grove' && progress['can-boss'])
+  if (screen === 'grove' && groveUnlocked)
     return <Grove store={store} back={() => show('sky')} />;
   if (screen === 'sky')
     return (
@@ -567,9 +589,9 @@ export default function Region({
               : undefined)
           }
           resume={() => brief(levels.findIndex((l) => !progress[l.id]))}
-          unlocked={!!progress['lab-boss']}
+          unlocked={canyonUnlocked}
           enter={selectIsland}
-          groveUnlocked={!!progress['can-boss']}
+          groveUnlocked={groveUnlocked}
           enterGrove={() => show('grove')}
         />
       </>
@@ -811,7 +833,7 @@ export default function Region({
                   setOffer(false);
                   change({ predict: !settings.predict });
                 }}
-                codeAvailable={!!progress['lab-03']}
+                codeAvailable={passedForAccess(progress, grant, 'lab-03')}
                 codeVisible={settings.codeVisible}
                 toggleCode={() =>
                   change({ codeVisible: !settings.codeVisible })
@@ -1033,16 +1055,21 @@ export default function Region({
           </aside>
         )}
         {canyon ? (
-          <CanyonMap progress={progress} enter={brief} />
+          <CanyonMap
+            openStops={grant === 'sensor-grove'}
+            progress={progress}
+            enter={brief}
+          />
         ) : (
           <Building
+            openRooms={!!grant}
             progress={progress}
             enter={brief}
             returning={returning}
             look={look}
           />
         )}
-        {!canyon && progress['lab-boss'] && (
+        {!canyon && canyonUnlocked && (
           <button className="next-region" onClick={() => show('sky')}>
             {message(englishCopy.travelToLoopCanyon)}
           </button>

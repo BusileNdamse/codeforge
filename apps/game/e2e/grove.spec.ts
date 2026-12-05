@@ -131,7 +131,45 @@ for (const [width, height] of [
         await page.setViewportSize({ width, height });
         await page.clock.install();
         await enter(page, size);
+        await expect(page.locator('.grove-map h1')).toHaveCSS(
+          'hyphens',
+          'none',
+        );
         await expect(page.locator('.grove-map li')).toHaveCount(13);
+        if (width === 360 || width === 390) {
+          const cards = await page
+            .locator('.grove-map li button')
+            .evaluateAll((nodes) =>
+              nodes.map((node) => {
+                const bounds = node.getBoundingClientRect();
+                const rect = (selector: string) =>
+                  node.querySelector(selector)!.getBoundingClientRect();
+                return {
+                  title: rect('.bed-title').top - bounds.top,
+                  status: bounds.bottom - rect('.bed-status').bottom,
+                  number: rect('span').top - bounds.top,
+                  art: rect('svg').top - bounds.top,
+                  height: bounds.height,
+                  fits:
+                    node.scrollWidth <= node.clientWidth &&
+                    node.scrollHeight <= node.clientHeight,
+                };
+              }),
+            );
+          for (const card of cards) {
+            expect(card.fits).toBe(true);
+            for (const key of [
+              'number',
+              'art',
+              'title',
+              'status',
+              'height',
+            ] as const)
+              expect(Math.abs(card[key] - cards[0]![key])).toBeLessThanOrEqual(
+                1,
+              );
+          }
+        }
         await expect(page.locator('.grove-map li button:enabled')).toHaveCount(
           1,
         );
@@ -150,6 +188,9 @@ for (const [width, height] of [
           await solve(page, i);
           const reward = page.locator('.success-overlay'),
             next = reward.getByRole('button', { name: 'Next', exact: true });
+          await expect(reward.locator('#win-title')).toBeVisible();
+          for (const heading of await reward.getByRole('heading').all())
+            await expect(heading).toHaveCSS('hyphens', 'none');
           await expect(reward).toBeInViewport({ ratio: 1 });
           await expect(next).toBeFocused();
           await expect(next).toBeInViewport({ ratio: 1 });
@@ -163,6 +204,10 @@ for (const [width, height] of [
         await button(page, 'Next').click();
         await expect(page.getByText('I can look before I move.')).toBeVisible();
         if (capture) {
+          await expect(page.locator('.grove-ending h1')).toHaveCSS(
+            'hyphens',
+            'none',
+          );
           await evidence(page, 'ending');
           await page.emulateMedia({ reducedMotion: 'no-preference' });
           await contrastPhases(page, '.grove-ending');
@@ -283,6 +328,14 @@ test('world preview, ordered playback, second-world failure and condition Python
     '        move()',
   );
   await evidence(page, 'condition-python');
+  if (
+    env.CODEFORGE_TIDY_EVIDENCE &&
+    !env.CODEFORGE_WIDE_FONT &&
+    test.info().project.name === 'isolated'
+  )
+    await page.screenshot({
+      path: '../../docs/screenshots/step-13-1/python-after.png',
+    });
 });
 
 for (const bug of ['negation', 'branches', 'whileStop'])
