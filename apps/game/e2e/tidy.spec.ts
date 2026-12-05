@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { env } from 'node:process';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { button, mapAction, openMap } from './region-support';
+import { button, createPlayer, mapAction, openMap } from './region-support';
 import { seedCanyon, island, canyonStop, buildLoop } from './canyon-support';
 import { gate } from './playtest-support';
 import { wideFont } from './reach-support';
@@ -138,6 +138,34 @@ test('gated shortcut opens each region and its story, marks exports and restores
       'aria-disabled',
       'true',
     );
+});
+
+test('a grown-up opens the selected profile while the other child keeps their own locks', async ({
+  page,
+}) => {
+  await openMap(page);
+  await mapAction(page, 'Switch player');
+  await createPlayer(page, 'Moon Otter');
+  await grown(page);
+  const players = page.getByLabel('Player', { exact: true });
+  await button(page, 'Loop Canyon').click();
+  await players.selectOption({ label: 'Bright Fox' });
+  await expect(button(page, 'Confirm and open region')).toHaveCount(0);
+  await button(page, 'Sensor Grove').click();
+  await button(page, 'Confirm and open region').click();
+  await expect(page.locator('.playtest-shortcut [role=status]')).toContainText(
+    'Bright Fox',
+  );
+  await button(page, 'Back to map').click();
+  await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(1);
+  await page.reload();
+  await button(page, 'Play').click();
+  await button(page, 'Bright Fox').click();
+  await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(13);
+  await button(page, 'Sky map').click();
+  await expect(
+    page.getByRole('button', { name: /Explore Sensor Grove/ }),
+  ).toBeEnabled();
 });
 
 async function columns(page: Page) {
