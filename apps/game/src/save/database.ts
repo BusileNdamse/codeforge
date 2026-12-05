@@ -1,3 +1,4 @@
+import { freshLearning, type LearningData } from './learning';
 import type { Settings } from './settings';
 import { defaults } from './settings';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
@@ -72,6 +73,18 @@ export interface FeedbackEntry {
 }
 type LocalRow<T> = { key: string; value: T; indexes: { profile: string } };
 export interface Schema extends DBSchema {
+  mastery: {
+    key: string;
+    value: { profileId: string; data: LearningData['mastery'] };
+  };
+  reviews: {
+    key: string;
+    value: { profileId: string; data: LearningData['reviews'] };
+  };
+  reflections: {
+    key: string;
+    value: { profileId: string; data: LearningData['reflections'] };
+  };
   sessions: LocalRow<Session>;
   skillsChecks: LocalRow<SkillsCheck>;
   feedback: LocalRow<FeedbackEntry>;
@@ -91,6 +104,42 @@ export interface Schema extends DBSchema {
   settings: { key: [string, keyof Settings]; value: boolean | number };
   meta: { key: string; value: boolean };
 }
+// Freeze the v5 curriculum here so future level edits do not alter old earned cards.
+const legacyConcepts: Record<string, import('@codeforge/learning').Concept[]> =
+  {
+    'lab-01': ['seq'],
+    'lab-02': ['seq'],
+    'lab-03': ['seq'],
+    'lab-04': ['seq', 'turn'],
+    'lab-05': ['turn'],
+    'lab-06': ['turn', 'debug.find', 'debug.fix'],
+    'lab-07': ['turn', 'collect'],
+    'lab-08': ['turn', 'collect'],
+    'lab-09': ['collect', 'debug.find', 'debug.fix'],
+    'lab-10': ['turn', 'avoid'],
+    'lab-11': ['carry'],
+    'lab-12': ['carry', 'debug.find', 'debug.fix'],
+    'lab-boss': ['seq', 'turn', 'collect', 'carry'],
+    'can-01': ['loop.repeat'],
+    'can-02': ['loop.repeat'],
+    'can-03': ['loop.repeat', 'loop.pattern'],
+    'can-04': ['loop.repeat', 'loop.pattern'],
+    'can-05': ['loop.repeat', 'loop.pattern', 'debug.find', 'debug.fix'],
+    'can-06': ['loop.repeat', 'loop.pattern'],
+    'can-07': ['loop.repeat', 'loop.pattern'],
+    'can-08': ['loop.repeat', 'loop.pattern', 'debug.find', 'debug.fix'],
+    'can-09': ['loop.repeat', 'loop.pattern', 'loop.nested'],
+    'can-10': ['loop.repeat', 'loop.pattern'],
+    'can-11': [
+      'loop.repeat',
+      'loop.pattern',
+      'loop.nested',
+      'debug.find',
+      'debug.fix',
+    ],
+    'can-12': ['loop.repeat', 'loop.pattern', 'loop.nested'],
+    'can-boss': ['loop.repeat', 'loop.pattern', 'loop.nested'],
+  };
 const upgrades = [
   (db: IDBPDatabase<Schema>) => {
     db.createObjectStore('profiles', { keyPath: 'id' });
@@ -115,9 +164,37 @@ export async function openSaveDatabase(onUpdate: () => void) {
   const unavailable = new Promise<never>((_, reject) => {
     rejectBlocked = reject;
   });
-  const opening = openDB<Schema>('codeforge', 5, {
+  const opening = openDB<Schema>('codeforge', 6, {
     upgrade(db, oldVersion, _newVersion, tx) {
       for (const upgrade of upgrades.slice(oldVersion)) upgrade(db);
+      if (oldVersion < 6)
+        for (const name of ['mastery', 'reviews', 'reflections'] as const)
+          db.createObjectStore(name, { keyPath: 'profileId' });
+      if (oldVersion > 0 && oldVersion < 6) {
+        const migrateLearning = async () => {
+          const ids = await tx.objectStore('profiles').getAllKeys();
+          for (const profileId of ids) {
+            const saved = await tx
+              .objectStore('progress')
+              .index('profile')
+              .getAll(profileId);
+            const initial = freshLearning();
+            for (const row of saved)
+              if (row.bestStars > 0)
+                for (const c of legacyConcepts[row.levelId] ?? [])
+                  if (!initial.mastery.learned.includes(c))
+                    initial.mastery.learned.push(c);
+            await tx
+              .objectStore('mastery')
+              .put({ profileId, data: initial.mastery });
+            await tx
+              .objectStore('reviews')
+              .put({ profileId, data: initial.reviews });
+            await tx.objectStore('reflections').put({ profileId, data: [] });
+          }
+        };
+        void migrateLearning().catch(() => tx.abort());
+      }
       if (oldVersion < 5)
         for (const name of ['sessions', 'skillsChecks', 'feedback'] as const)
           db.createObjectStore(name, { keyPath: 'id' }).createIndex(

@@ -409,3 +409,52 @@
 .unavailable-skill {
   color: var(--muted);
 }
+.maintenance-card,
+.smaller-offer,
+.learned-cards article,
+.reflection {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--panel, #f8f3e8);
+  color: var(--ink);
+}
+.maintenance-card {
+  margin: 1rem auto;
+  max-width: 42rem;
+}
+.maintenance-card h2,
+.reflection h3,
+.learned-cards h3 {
+  margin: 0.25rem 0;
+}
+.learned-cards ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0;
+  list-style: none;
+}
+.learned-cards li {
+  white-space: pre;
+  padding: 0.2rem 0.4rem;
+  background: #d0eee6;
+  color: #173b36;
+  border-radius: 0.3rem;
+}
+.reflection button svg {
+  display: block;
+  margin: auto;
+}
+.smaller-offer button {
+  margin: 0.25rem;
+}
+.sky-route .wrench {
+  position: absolute;
+  right: 4%;
+  top: 0;
+  color: #203e43;
+  background: #ffe09c;
+  border-radius: 50%;
+  padding: 3px;
+}

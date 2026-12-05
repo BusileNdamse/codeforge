@@ -67,6 +67,8 @@ interface PlayerProps {
   options: Options;
   unlocks: PrepareOptions;
   onBack: () => void;
+  smaller?: () => void;
+  suspended?: boolean;
   teachRepeat?: boolean;
   picker?: ReactNode;
   muted?: boolean;
@@ -101,6 +103,8 @@ export function LevelPlayer({
   onBack,
   picker,
   teachRepeat,
+  smaller,
+  suspended,
   mission,
   muted,
   onMute,
@@ -119,7 +123,8 @@ export function LevelPlayer({
     [prediction, mark] = useState<{ x: number; y: number } | null>(null);
   const [predictionLine, sayPrediction] = useState('');
   const [predictionPrize, showPrize] = useState(false);
-  const eligible = !!mission && mission.order >= 4;
+  const [declined, decline] = useState(false);
+  const eligible = !mission?.kind && !!mission && mission.order >= 4;
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
   const reactionCounts = useRef(new Map<string, number>());
@@ -315,7 +320,10 @@ export function LevelPlayer({
         const submission = {
           levelId: mission.id,
           outcome: run.outcome.kind,
-          size: editor.h.doc.blocks.length,
+          size:
+            run.outcome.kind === 'success'
+              ? run.outcome.size
+              : entries(editor.h.doc).length,
           hintsUsed: hints,
           source,
           readPython: !!codeVisible,
@@ -348,7 +356,7 @@ export function LevelPlayer({
       mission,
       onAttempt,
       hints,
-      editor.h.doc.blocks.length,
+      editor.h.doc,
       eligible,
       predictionEnabled,
       codeVisible,
@@ -358,6 +366,7 @@ export function LevelPlayer({
     function key(e: KeyboardEvent) {
       const target = e.target;
       if (
+        suspended ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
@@ -398,7 +407,7 @@ export function LevelPlayer({
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [control, playing, mission]);
+  }, [control, playing, mission, suspended]);
   const finishRun = useCallback(() => {
     if (!mission || !timeline || counted.current) return;
     counted.current = true;
@@ -543,6 +552,7 @@ export function LevelPlayer({
                     'Glitch swapped one of my blocks. Tap the wrong one to change it!',
                   ]
                 : (lesson?.intro ?? []);
+  if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
   return (
@@ -562,7 +572,9 @@ export function LevelPlayer({
       {finished && <RunFinished onFinish={finishRun} />}
       {mission && (
         <header className="mission-bar">
-          <button onClick={onBack}>Map</button>
+          <button onClick={onBack}>
+            {mission.kind === 'easier' ? 'Return to full mission' : 'Map'}
+          </button>
           <h1 className="mission-name" ref={heading} tabIndex={-1}>
             {level.name}
           </h1>
@@ -648,6 +660,20 @@ export function LevelPlayer({
             </p>
           )}
           {mission && <SpeechBubble mood={mood} lines={lines} look={look} />}
+          {smaller && failures >= 2 && !declined && (
+            <section className="smaller-offer">
+              <strong>Want to practise on a smaller version first?</strong>
+              <button
+                onClick={() => {
+                  decline(true);
+                  smaller();
+                }}
+              >
+                Try smaller version
+              </button>
+              <button onClick={() => decline(true)}>Keep my mission</button>
+            </section>
+          )}
           {!mission && finished && (
             <section className="feedback" aria-label="Run feedback">
               <span aria-hidden="true">
@@ -780,11 +806,12 @@ export function LevelPlayer({
                   hints > 0 && (
                     <section className="hint-panel" aria-label="Hints">
                       <strong>
-                        Solve it in {mission.starTarget}{' '}
-                        {mission.starTarget === 1 ? 'block' : 'blocks'} for a
-                        star.
+                        {mission.kind ? 'Try a plan with' : 'Solve it in'}{' '}
+                        {mission.starTarget}{' '}
+                        {mission.starTarget === 1 ? 'block' : 'blocks'}{' '}
+                        {mission.kind ? '' : 'for a star.'}
                       </strong>
-                      {hints === 1 && (
+                      {hints === 1 && !mission.kind && (
                         <p>
                           Hints are free! The third star is for solving without
                           them.
