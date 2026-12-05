@@ -28,10 +28,14 @@ export async function quiz(
       page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 6'),
     ).toBeVisible();
     await noEmoji(page);
-    if (i === 0)
-      await expect(
-        button(page, 'Tile A2').getByRole('img', { name: 'Bolt facing right' }),
-      ).toBeVisible();
+    if (i === 0) {
+      const bolt = button(page, 'Tile A2').getByRole('img', {
+        name: 'Bolt facing right',
+      });
+      await expect(bolt).toBeVisible();
+      await expect(bolt).toHaveCSS('width', '40px');
+      await expect(bolt).toHaveCSS('height', '40px');
+    }
     await visit('quiz-' + (i + 1));
     for (const label of buttons) await button(page, label).click();
   }

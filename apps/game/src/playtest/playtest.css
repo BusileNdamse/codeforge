@@ -83,6 +83,7 @@
 }
 .picture-grid button,
 .picture-grid span {
+  padding: 0;
   display: grid;
   place-items: center;
   text-align: center;
