@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { groveReviews } from '../src/sensor-grove';
 import { practicePuzzles } from '../src/practice';
 import { regions, levelSchema, conceptTagSchema } from '../src';
 import { prepare, simulate } from '@codeforge/runner';
@@ -6,7 +7,10 @@ import { programSize } from '@codeforge/lang';
 import { fromSource, unrolledSize } from '@codeforge/blocks';
 const campaign = Object.values(regions).flat();
 it('covers each concept twice and every listed parent with unique worlds', () => {
-  const reviews = practicePuzzles.filter((l) => l.kind === 'review');
+  const reviews = [
+    ...practicePuzzles.filter((l) => l.kind === 'review'),
+    ...groveReviews,
+  ];
   for (const c of conceptTagSchema.options)
     expect(
       reviews.filter((l) => l.concepts.includes(c)).length,
