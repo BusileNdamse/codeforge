@@ -89,6 +89,8 @@ export const roomSchema = z.strictObject({
 export type Room = z.infer<typeof roomSchema>;
 export const levelSchema = z.strictObject({
   id: levelIdSchema,
+  kind: z.enum(['review', 'easier']).optional(),
+  easierVariant: levelIdSchema.optional(),
   region: levelIdSchema,
   order: z.int().positive(),
   boss: z.boolean(),

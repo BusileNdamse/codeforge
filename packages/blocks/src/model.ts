@@ -149,6 +149,22 @@ export function insertAt(
 ): Edit {
   return checked(doc, splice(doc, path, 0, block), options);
 }
+export function swapBlock(
+  doc: BlockDoc,
+  id: string,
+  kind: ActionName | 'repeat',
+  options?: Options,
+): Edit {
+  const entry = locate(doc, id);
+  if (!entry) return { doc, reason: 'path' };
+  const block =
+    kind === 'repeat'
+      ? entry.block.type === 'repeat'
+        ? entry.block
+        : repeat(3, () => id)
+      : command(kind, () => id);
+  return checked(doc, splice(doc, entry, 1, block), options);
+}
 export function remove(doc: BlockDoc, id: string): Edit {
   const entry = locate(doc, id);
   return entry ? { doc: splice(doc, entry, 1)! } : { doc, reason: 'path' };

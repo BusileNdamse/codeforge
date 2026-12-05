@@ -1,3 +1,6 @@
+import { concepts } from '@codeforge/learning';
+import { freshLearning } from '../save/learning';
+import { GrownLearning } from '../learning/GrownLearning';
 import { writtenDate } from '../lib/writtenDate';
 import { useEffect, useState } from 'react';
 import type { Saves, IndexedDbProgressStore } from '../save/saves';
@@ -45,11 +48,12 @@ function Table({
     </table>
   );
 }
-function download(content: string, ext: 'json' | 'csv') {
+function download(content: string, ext: 'json' | 'csv', label = '') {
   const type = ext === 'json' ? 'application/json' : 'text/csv;charset=utf-8';
   saveFile(
     new Blob([content], { type }),
     'codeforge-' +
+      label +
       build.sha +
       '-built-' +
       writtenDate(new Date(build.date)) +
@@ -61,8 +65,26 @@ function download(content: string, ext: 'json' | 'csv') {
       ext,
   );
 }
-function exportResults(data: Results, ext: 'json' | 'csv') {
+function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
   const names = new Map(data.profiles.map((p) => [p.id, p.nickname]));
+  if (ext === 'mastery') {
+    const rows = [
+      ['profileId', 'concept', 'probability', 'observations'],
+      ...data.profiles.flatMap((p) => {
+        const mastery =
+          data.mastery.find((row) => row.profileId === p.id)?.data ??
+          freshLearning().mastery;
+        return concepts.map((c) => [
+          p.id,
+          c,
+          mastery.values[c].probability,
+          mastery.values[c].observations,
+        ]);
+      }),
+    ];
+    download(rows.map((row) => row.join(',')).join('\r\n'), 'csv', 'mastery-');
+    return;
+  }
   if (ext === 'json') {
     const feedback = data.feedback.map((note) => ({
       ...note,
@@ -184,7 +206,7 @@ export default function Grown({
   const duration = (ms: number) =>
     Math.floor(ms / 60000) + ' min ' + Math.floor((ms % 60000) / 1000) + ' sec';
   const skills = p?.skills;
-  async function save(ext: 'csv' | 'json') {
+  async function save(ext: 'csv' | 'json' | 'mastery') {
     try {
       exportResults(await store.saves.results(), ext);
     } catch (e) {
@@ -287,15 +309,32 @@ export default function Grown({
                 .filter((v) => v.profileId === id)
                 .map((f) => [f.levelId, f.face, f.text])}
             />
+            <GrownLearning
+              mastery={
+                data.mastery.find((row) => row.profileId === id)?.data ??
+                freshLearning().mastery
+              }
+              reviews={
+                data.reviews.find((row) => row.profileId === id)?.data ??
+                freshLearning().reviews
+              }
+              reflections={
+                data.reflections.find((row) => row.profileId === id)?.data ?? []
+              }
+            />
             <h2>Export results</h2>
             <p>
               Nicknames, game progress, attempts, active time, quiz answers and
-              feedback stay in this browser on this device. You choose whether
-              to download and share results for all players.
+              feedback, concept mastery, practice history and chapter
+              reflections stay in this browser on this device. You choose
+              whether to download and share results for all players.
             </p>
             <button onClick={() => void save('json')}>Export JSON</button>
             <button onClick={() => void save('csv')}>
               Export attempts CSV
+            </button>
+            <button onClick={() => void save('mastery')}>
+              Export mastery CSV
             </button>
             <p>{buildLabel()}</p>
           </>

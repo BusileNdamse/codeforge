@@ -1,4 +1,3 @@
-import type { LevelDefinition } from './level';
 export const modules = {
   motor: {
     name: 'Motor Core',
@@ -112,31 +111,7 @@ export function rewards(previous: number, stars: number, boss: boolean) {
   };
 }
 export type Rewards = ReturnType<typeof rewards> & {
+  learned?: import('./level').ConceptTag[];
   predictionCrystal?: number;
 };
-export function skills(
-  levels: readonly LevelDefinition[],
-  best: Readonly<Partial<Record<string, number>>>,
-) {
-  const groups: [string, string[]][] = [
-    ['Moving', ['seq', 'turn']],
-    ['Collecting', ['collect', 'carry']],
-    ['Fixing bugs', ['debug.']],
-    ['Repeating', ['loop.']],
-    ['Sensing', ['sense.']],
-  ];
-  return groups.map(([label, tags]) => {
-    const related = levels.filter((l) =>
-      l.concepts.some((c) =>
-        tags.some((t) => c === t || (t.endsWith('.') && c.startsWith(t))),
-      ),
-    );
-    return {
-      name: String(label),
-      value: related.length
-        ? related.reduce((sum, l) => sum + (best[l.id] ?? 0), 0) /
-          (3 * related.length)
-        : null,
-    };
-  });
-}
+export { skillsFromMastery as skills } from '@codeforge/learning';

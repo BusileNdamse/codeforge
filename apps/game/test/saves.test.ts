@@ -14,14 +14,17 @@ const run = {
 } as const;
 it('migrates an empty database and commits concurrent clears only once', async () => {
   const saves = await openSaves(() => {});
-  expect(saves.db?.version).toBe(5);
+  expect(saves.db?.version).toBe(6);
   expect(Array.from(saves.db!.objectStoreNames)).toEqual([
     'attempts',
     'companion',
     'feedback',
+    'mastery',
     'meta',
     'profiles',
     'progress',
+    'reflections',
+    'reviews',
     'sessions',
     'settings',
     'skillsChecks',
@@ -125,7 +128,7 @@ it('requests persistence only once across users and enforces four profiles', asy
   s.db!.close();
 });
 
-it.each([1, 2, 3, 4])(
+it.each([1, 2, 3, 4, 5])(
   'upgrades a populated v%i profile without losing its stars, wallet or robot',
   async (version) => {
     const { openDB } = await import('idb');
@@ -141,6 +144,12 @@ it.each([1, 2, 3, 4])(
         for (const name of ['wallet', 'companion'])
           db.createObjectStore(name, { keyPath: 'profileId' });
         db.createObjectStore('meta');
+        if (version === 5)
+          for (const name of ['sessions', 'skillsChecks', 'feedback'])
+            db.createObjectStore(name, { keyPath: 'id' }).createIndex(
+              'profile',
+              'profileId',
+            );
         if (version >= 2) db.createObjectStore('settings');
       },
     });
@@ -168,6 +177,14 @@ it.each([1, 2, 3, 4])(
       equipped: {},
       owned: ['coral'],
     });
+    if (version === 5)
+      await old.put('sessions', {
+        id: 'play',
+        profileId: id,
+        start: 10,
+        end: 20,
+        activeMs: 10,
+      });
     if (version === 2) {
       await old.put('settings', true, [id, 'seenOpening']);
       await old.put('settings', 0.55, [id, 'effects']);
@@ -177,6 +194,10 @@ it.each([1, 2, 3, 4])(
     const s = await openSaves(() => {}),
       p = await s.select(id);
     expect(p.get()['lab-01']).toBe(3);
+    expect(p.data.mastery.learned).toContain('seq');
+    expect(p.data.mastery.values.seq.observations).toBe(0);
+    if (version === 5)
+      expect((await s.results()).sessions[0]?.activeMs).toBe(10);
     expect(p.data.wallet.credits).toBe(25);
     expect(p.data.companion.owned).toEqual(['coral']);
     expect(p.settings).toMatchObject({

@@ -13,10 +13,12 @@ const islands = [
 export default function Sky({
   next,
   resume,
+  due,
   power,
   unlocked,
   enter,
 }: {
+  due: boolean[];
   next: string | undefined;
   resume: () => void;
   power: number;
@@ -143,6 +145,25 @@ export default function Sky({
                 </text>
               )}
             </svg>
+            {due[i] && (
+              <span
+                className="wrench"
+                role="img"
+                aria-label="Maintenance mission available"
+              >
+                <svg
+                  width="23"
+                  height="23"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M21 3a7 7 0 0 1-8 9L5 21a2 2 0 0 1-3-3l9-8a7 7 0 0 1 8-9l-4 5 3 2z"
+                  />
+                </svg>
+              </span>
+            )}
             <strong>{i === 0 ? 'Forge Lab' : region}</strong>
             <small>
               {i === 0

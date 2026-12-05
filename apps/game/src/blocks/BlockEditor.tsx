@@ -19,6 +19,7 @@ import {
   duplicate,
   entries,
   insertAt,
+  swapBlock,
   move,
   remove,
   setTimes,
@@ -47,6 +48,7 @@ type Destination = Path | 'trash';
 import type { LevelDefinition } from '@codeforge/content';
 import { sound } from '../audio/audio';
 interface Props {
+  addedIds?: ReadonlySet<string> | undefined;
   planAction?: React.ReactNode;
   python?: ReturnType<typeof import('@codeforge/blocks').toSource> | undefined;
   mission?: LevelDefinition | undefined;
@@ -67,6 +69,7 @@ interface Props {
   failure: string | undefined;
 }
 export const BlockEditor = memo(function BlockEditor({
+  addedIds,
   counters,
   running,
   allowRepeat,
@@ -108,6 +111,15 @@ export const BlockEditor = memo(function BlockEditor({
       ? { parent: selected.block.id, index: 0 }
       : { parent: selected.parent, index: selected.index + 1 }
     : { parent: null, index: doc.blocks.length };
+  const swapPanel = useRef<HTMLElement>(null);
+  const [swapId, setSwapId] = useState<string>();
+  const swapping =
+    swapId === selection && swapId ? byId.get(swapId) : undefined;
+  function chooseBlock(id: string) {
+    select(id);
+    focus(id);
+    if (mission?.starterSource) setSwapId(id);
+  }
   const [notice, setNotice] = useState('');
   const [drag, setDrag] = useState<string | null>(null),
     [over, setOver] = useState<Destination | null>(null);
@@ -173,6 +185,7 @@ export const BlockEditor = memo(function BlockEditor({
     update(record(h, edit.doc));
   }
   function add(b: Block) {
+    setSwapId(undefined);
     apply(insertAt(doc, cursor, b, options), b.id);
   }
   function discard(e: Entry, focusAfter = false) {
@@ -355,6 +368,12 @@ export const BlockEditor = memo(function BlockEditor({
         next = list[list.length - 1];
         break;
       case 'Enter':
+        chooseBlock(id);
+        if (mission?.starterSource)
+          requestAnimationFrame(() =>
+            swapPanel.current?.querySelector('button')?.focus(),
+          );
+        break;
       case ' ':
         select(id);
         break;
@@ -366,6 +385,12 @@ export const BlockEditor = memo(function BlockEditor({
     if (next) {
       select(next.block.id);
       focus(next.block.id);
+    }
+  }
+  function closePickerOnEscape(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'Escape' && swapping) {
+      setSwapId(undefined);
+      focus(swapping.block.id);
     }
   }
   const renderGap = (parent: string | null, index: number) => {
@@ -424,6 +449,7 @@ export const BlockEditor = memo(function BlockEditor({
               >
                 <div
                   className="block-row"
+                  data-added={addedIds?.has(b.id) || undefined}
                   data-row={b.id}
                   role="treeitem"
                   data-turn={
@@ -451,8 +477,7 @@ export const BlockEditor = memo(function BlockEditor({
                     aria-label={'Select ' + label(b)}
                     className="block-name"
                     onClick={() => {
-                      select(b.id);
-                      focus(b.id);
+                      chooseBlock(b.id);
                     }}
                   >
                     <span aria-hidden="true">
@@ -478,8 +503,7 @@ export const BlockEditor = memo(function BlockEditor({
                       className="python-line"
                       aria-pressed={current || chosen}
                       onClick={() => {
-                        select(b.id);
-                        focus(b.id);
+                        chooseBlock(b.id);
                       }}
                     >
                       <small>{python.map.byId.get(b.id)}</small>
@@ -622,6 +646,68 @@ export const BlockEditor = memo(function BlockEditor({
           </span>
         </div>
       )}
+      {swapping && (
+        <section
+          ref={swapPanel}
+          className="swap-picker"
+          aria-label="Swap for..."
+        >
+          <strong>Swap for...</strong>
+          {swapping.block.type === 'repeat' &&
+            [swapping.block.times - 1, swapping.block.times + 1]
+              .filter((n) => n >= 1 && n <= 20)
+              .map((n) => (
+                <button
+                  key={n}
+                  onKeyDown={closePickerOnEscape}
+                  onClick={() => {
+                    apply(
+                      setTimes(doc, swapping.block.id, n),
+                      swapping.block.id,
+                      true,
+                    );
+                    setSwapId(undefined);
+                  }}
+                >
+                  Repeat {n} times
+                </button>
+              ))}
+          {[
+            ...actions
+              .filter(
+                (c) =>
+                  !options.unlockedCommands ||
+                  options.unlockedCommands.includes(c.name),
+              )
+              .map((c) => c.name),
+            ...(allowRepeat ? ['repeat' as const] : []),
+          ].map((name) => (
+            <button
+              onKeyDown={closePickerOnEscape}
+              key={name}
+              onClick={() => {
+                apply(
+                  swapBlock(doc, swapping.block.id, name, options),
+                  swapping.block.id,
+                  true,
+                );
+                setSwapId(undefined);
+              }}
+            >
+              <BlockIcon name={name} /> {name.replace(/_/g, ' ')}
+            </button>
+          ))}
+          <button
+            onKeyDown={closePickerOnEscape}
+            onClick={() => {
+              setSwapId(undefined);
+              focus(swapping.block.id);
+            }}
+          >
+            Cancel
+          </button>
+        </section>
+      )}
       {hintPanel}
       {ghost.length > 0 && (
         <div className="ghosts">
@@ -681,7 +767,14 @@ export const BlockEditor = memo(function BlockEditor({
         )}
       </div>
       <div inert={demonstrating} className="edit-bar">
-        {mission ? <h2>Bolt's plan</h2> : <h3>Program</h3>}
+        {mission ? (
+          <h2>
+            Bolt's plan
+            {mission.starterSource && !h.past.length && <PointHand />}
+          </h2>
+        ) : (
+          <h3>Program</h3>
+        )}
         {planAction}
         {python && <span className="python-caption">Python</span>}
         {(!mission || mission.ui.controls.includes('undo')) && (

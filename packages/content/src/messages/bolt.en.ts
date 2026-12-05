@@ -79,7 +79,7 @@ export const lessons = [
     system: 'Crane',
   },
   {
-    intro: ['Something in my plan feels extra.'],
+    intro: ['My crate went round the wrong corner.'],
     win: ['Nice repair! The workshop doors opened.'],
     system: 'Workshop doors',
   },

@@ -2,6 +2,8 @@ import { Gremlin } from '../adventure/Glitch';
 import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
 import {
+  Suspense,
+  lazy,
   useEffect,
   useMemo,
   useRef,
@@ -9,17 +11,15 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
-  awakeningLab,
   appearance,
-  lessons,
   modules,
   shop,
   skills,
   type Item,
-  type LevelDefinition,
 } from '@codeforge/content';
 import type { IndexedDbProgressStore, ShopAction } from '../save/saves';
 import { BoltPortrait } from '../world/BoltPortrait';
+const Cards = lazy(() => import('../learning/Cards'));
 const price = (item: Item) =>
   item.price + ' ' + (item.price === 1 ? 'crystal' : item.currency);
 function Skills({ values }: { values: ReturnType<typeof skills> }) {
@@ -111,20 +111,18 @@ function Skills({ values }: { values: ReturnType<typeof skills> }) {
   );
 }
 export function Bay({
-  canyonLevels,
   store,
   onBack,
   brain,
   gallery,
 }: {
-  canyonLevels?: readonly LevelDefinition[] | undefined;
   store: IndexedDbProgressStore;
   onBack: () => void;
   brain: () => void;
   gallery: () => void;
 }) {
-  const best = useSyncExternalStore(store.subscribe, store.get),
-    { wallet, companion } = store.data;
+  useSyncExternalStore(store.subscribe, store.get);
+  const { wallet, companion } = store.data;
   const [shopping, shopOpen] = useState(false),
     [item, preview] = useState<Item>(shop[0]!),
     [error, notify] = useState(''),
@@ -259,20 +257,14 @@ export function Bay({
                 </div>
               ))}
             </section>
-            {best['lab-03'] ? (
-              <section className="bay-card">
-                <h2>What you learned</h2>
-                <h3>Program</h3>
-                <p>{lessons[2].win[0]}</p>
-                {best['can-01'] && (
-                  <>
-                    <h3>Loops</h3>
-                    <p>Doing something again without writing it again.</p>
-                    <p>Programmers call this a loop.</p>
-                  </>
-                )}
-              </section>
-            ) : null}
+            {store.data.mastery.learned.length > 0 && (
+              <Suspense fallback={null}>
+                <Cards
+                  tags={store.data.mastery.learned}
+                  title="Things Bolt learned"
+                />
+              </Suspense>
+            )}
             <div className="bay-card skills-card">
               <section>
                 <h2>
@@ -288,12 +280,7 @@ export function Bay({
                   </span>
                 ))}
               </section>
-              <Skills
-                values={skills(
-                  [...awakeningLab, ...(canyonLevels ?? [])],
-                  best,
-                )}
-              />
+              <Skills values={skills(store.data.mastery.values)} />
             </div>
           </>
         )}

@@ -1,3 +1,6 @@
+import { dueConcepts, pickPuzzle, type Concept } from '@codeforge/learning';
+import { newEpisode, episodeOwner } from '../save/episode';
+import type { LevelDefinition } from '@codeforge/content';
 import { trackSession } from '../save/sessions';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { BoltPortrait } from '../world/BoltPortrait';
@@ -17,7 +20,7 @@ import {
 import { Bay } from './Bay';
 import { lazy, Suspense } from 'react';
 import { InstantPlayer } from '../story/InstantPlayer';
-import { Win } from '../story/Win';
+import { Win, type Award } from '../story/Win';
 import { Settings } from '../story/Settings';
 import { configureAudio } from '../audio/audio';
 import { actionError } from '../lib/actionError';
@@ -56,6 +59,9 @@ const Reveal = lazy(() => import('../adventure/PythonPlan'));
 const Ending = lazy(() => import('../adventure/Ending'));
 const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
   Skills = lazy(() => import('../adventure/Skills'));
+const Practice = lazy(() => import('../learning/Practice'));
+const Cards = lazy(() => import('../learning/Cards'));
+const Reflection = lazy(() => import('../learning/Reflection'));
 const Sky = lazy(() => import('../canyon/Sky'));
 const CanyonMap = lazy(() => import('../canyon/Railway'));
 const Cinema = lazy(() => import('../canyon/Cinema'));
@@ -111,7 +117,7 @@ export default function Region({
   const [applyUpdate, setUpdate] = useState<() => void>();
   const [menu, setMenu] = useState(false),
     [offer, setOffer] = useState(false);
-  const [award, setAward] = useState({
+  const [award, setAward] = useState<Award>({
     efficient: false,
     independent: false,
     stars: 1,
@@ -239,7 +245,88 @@ export default function Region({
     () => appearance(store.data.companion),
     [store.data.companion],
   );
-  const submit = useCallback((run: Submission) => store.submit(run), [store]);
+  const [episode, setEpisode] = useState(newEpisode);
+  const [practice, setPractice] = useState<{
+    id: string;
+    level: LevelDefinition;
+  }>();
+  useEffect(() => {
+    const leave = (event: PageTransitionEvent) => {
+      if (!event.persisted && Object.keys(store.data.mastery.pending).length)
+        void store
+          .learn({ type: 'leaveTab', owner: episodeOwner() })
+          .catch(actionError);
+    };
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, [store]);
+  const openingPractice = useRef(false);
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const next = new Date(today);
+    next.setHours(24, 0, 0, 0);
+    const refresh = () => setToday(new Date());
+    const timer = setTimeout(refresh, Math.max(1, next.getTime() - Date.now()));
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [today]);
+  const due = dueConcepts(store.data.reviews, () => today);
+  const regionalDue = due.find((c) => c.startsWith('loop.') === canyon);
+  async function openPractice(variant?: string, concept?: Concept) {
+    if (openingPractice.current) return;
+    openingPractice.current = true;
+    try {
+      const { practicePuzzles } = await import('@codeforge/content/practice');
+      const id = newEpisode();
+      const puzzleId = concept
+        ? pickPuzzle(
+            store.data.reviews,
+            concept,
+            practicePuzzles
+              .filter(
+                (p) => p.kind === 'review' && p.concepts.includes(concept),
+              )
+              .map((p) => p.id),
+          )
+        : variant;
+      const puzzle = practicePuzzles.find((p) => p.id === puzzleId);
+      if (!puzzle) throw Error('Unknown practice mission');
+      await store.learn(
+        concept
+          ? { type: 'review', concept, puzzle: puzzle.id, id }
+          : { type: 'easier', levelId: puzzle.id },
+      );
+      setPractice({ id, level: puzzle });
+    } catch (e) {
+      notify(actionError(e));
+    } finally {
+      openingPractice.current = false;
+    }
+  }
+  const practiceView = practice && (
+    <Practice
+      id={practice.id}
+      mission={practice.level}
+      store={store}
+      painter={canyonPack?.canyonMachine}
+      back={() => setPractice(undefined)}
+    />
+  );
+  const submit = useCallback(
+    (run: Submission) => store.submit({ ...run, episodeId: episode }),
+    [store, episode],
+  );
+  async function leaveMission() {
+    try {
+      await store.learn({ type: 'leave', id: episode });
+      show('map');
+    } catch (e) {
+      notify(actionError(e));
+    }
+  }
   const title = levelText(level, level.titleKey)!,
     goal = levelText(level, level.missionKey)!;
   const theme =
@@ -298,6 +385,7 @@ export default function Region({
     markReturn(null);
     setLit(!!progress[levels[i]!.id]);
     beginRepair(null);
+    setEpisode(newEpisode());
     choose(i);
     won(false);
     show(
@@ -432,6 +520,10 @@ export default function Region({
       <>
         {notice}
         <Sky
+          due={[
+            due.some((c) => !c.startsWith('loop.')),
+            due.some((c) => c.startsWith('loop.')),
+          ]}
           power={awakeningLab.filter((l) => progress[l.id]).length}
           next={
             levels.find((l) => !progress[l.id])?.story?.system ??
@@ -595,7 +687,6 @@ export default function Region({
   if (screen === 'bay')
     return (
       <Bay
-        canyonLevels={canyonPack?.loopCanyon}
         store={store}
         onBack={() => show('map')}
         brain={() => showBrain('bay')}
@@ -607,7 +698,7 @@ export default function Region({
       look,
       muted: settings.muted,
       onMute: () => change({ muted: !settings.muted }),
-      onBack: () => show('map'),
+      onBack: () => void leaveMission(),
     };
     return (
       <>
@@ -622,8 +713,14 @@ export default function Region({
         >
           <div
             className="mission-shell"
-            hidden={!!interlude}
-            inert={!!interlude || winning || caught || repairStart !== null}
+            hidden={!!interlude || !!practice}
+            inert={
+              !!practice ||
+              !!interlude ||
+              winning ||
+              caught ||
+              repairStart !== null
+            }
             aria-hidden={winning || undefined}
           >
             {level.ui.mode === 'instant' ? (
@@ -648,6 +745,10 @@ export default function Region({
                   unlockedCommands: level.commands,
                   features: level.features,
                 }}
+                suspended={!!practice}
+                {...(level.easierVariant && {
+                  smaller: () => void openPractice(level.easierVariant),
+                })}
                 teachRepeat={level.id === 'can-01' && !lit}
                 mission={level}
                 offerPrediction={offer}
@@ -668,6 +769,7 @@ export default function Region({
             )}
           </div>
         </RoomContext.Provider>
+        {practiceView}
         {interlude}
         {(caught || repairStart !== null) && level.starterSource && (
           <div role="status" className="bug-caught">
@@ -685,7 +787,24 @@ export default function Region({
         )}
         {winning && (
           <Win
-            invite={level.boss ? invitation : null}
+            invite={
+              <Suspense fallback={null}>
+                {award.paid.learned?.length ? (
+                  <Cards
+                    title="What you just learned"
+                    tags={award.paid.learned}
+                  />
+                ) : null}
+                {first && [4, 8, 12, 13].includes(level.order) && (
+                  <Reflection
+                    store={store}
+                    levelId={level.id}
+                    canyon={canyon}
+                  />
+                )}
+                {level.boss ? invitation : null}
+              </Suspense>
+            }
             level={level}
             award={award}
             next={() => {
@@ -696,6 +815,7 @@ export default function Region({
             }}
             retry={() => {
               won(false);
+              setEpisode(newEpisode());
               again((n) => n + 1);
               if (level.starterSource) show('glitch');
             }}
@@ -716,6 +836,7 @@ export default function Region({
     setMenu(false);
     action();
   }
+  if (screen === 'map' && practiceView) return practiceView;
   if (screen === 'map')
     return (
       <main className="region map-page">
@@ -813,6 +934,19 @@ export default function Region({
           </div>
           <button onClick={() => show('sky')}>Sky map</button>
         </header>
+        {notice}
+        {regionalDue && (
+          <aside className="maintenance-card">
+            <h2>
+              {canyon
+                ? 'A stretch of track needs a check!'
+                : 'The turning gears need a check!'}
+            </h2>
+            <button onClick={() => void openPractice(undefined, regionalDue)}>
+              Try maintenance mission
+            </button>
+          </aside>
+        )}
         {canyon ? (
           <CanyonMap progress={progress} enter={brief} />
         ) : (

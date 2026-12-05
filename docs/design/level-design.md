@@ -2,7 +2,7 @@
 
 Register each new region in the content package’s exported `regions` catalogue so CI discovers its levels. For Awakening Lab, add an entry to the region in `packages/content/src/awakening-lab.ts`. Use the next order and a stable level ID. Draw a rectangular world using the symbols in [World design](world-format.md). Pick the robot’s starting direction and a goal that tests one idea. Use a positioned wave when the location matters. Write a short reference in ForgeScript, count its blocks, and set that number as the star target. Allow four extra blocks, or six for the boss.
 
-List every command the child can use in this mission. Compare the list with the union of earlier palettes when identifying a new command. Region 1 uses action blocks and an empty feature list. Choose concept tags from the schema. For a Fix it mission, start with the working document and make one or two deliberate edits. Run it and check that Bolt’s stopping point tells a child something about the repair.
+List every command the child can use in this mission. Compare the list with the union of earlier palettes when identifying a new command. Region 1 uses action blocks and an empty feature list. Choose concept tags from the schema. For a Fix it mission, start with the working document and swap one block or change one repeat count. Run it and check that Bolt’s stopping point tells a child something about the repair.
 
 Put the title, mission, nudge and example sentence in `packages/content/src/messages/en.ts`. Read the mission aloud. Keep it to 15 words and use familiar words. The four hints offer a question or observation, the runner’s explanation attached to the stopping block, a tiny read-only example, and a tappable prefix of the reference. Keep the prefix shorter than the solution. A one-block mission has a zero-length prefix.
 
@@ -10,7 +10,7 @@ Put the title, mission, nudge and example sentence in `packages/content/src/mess
 
 Run `pnpm --filter @codeforge/content test`. The suite prints each reference size, star target and block limit. It checks the Zod schema, unique IDs, uninterrupted region order, a single final boss and at most one new command at each stop. It checks every English key, mission length and the player vocabulary rules.
 
-Each reference must prepare under the declared unlocks, convert to blocks, and simulate to success. The language size must equal the target and fit the limit. In this region maps fit 7 × 7, loops are unavailable and bonus space follows the four/six rule. Each starter must prepare, fit the editor, and fail or leave goals incomplete. A block edit distance of at most two allows insertion, deletion or replacement. The reference and starter use block structure and command identity for comparison, independent of generated IDs.
+Each reference must prepare under the declared unlocks, convert to blocks, and simulate to success. The language size must equal the target and fit the limit. In this region maps fit 7 × 7, loops are unavailable and bonus space follows the four/six rule. Each starter must prepare, fit the editor, and fail or leave goals incomplete. A Fix it starter has the reference size and exactly one different block or count. The reference and starter use block structure and command identity for comparison, independent of generated IDs.
 
 ## Awakening Lab
 
@@ -24,10 +24,10 @@ Each reference must prepare under the declared unlocks, convert to blocks, and s
 | lab-06   | Fix it: wrong turn     | Replace the wrong turn                             |    4 |           4 |
 | lab-07   | Power up               | Step onto a battery before collecting it           |    5 |           5 |
 | lab-08   | Two batteries          | Collect along a two-turn route                     |    8 |           8 |
-| lab-09   | Fix it: one step short | Insert a missing move                              |    4 |           4 |
+| lab-09   | Fix it: one step short | Swap a turn for the missing move                   |    4 |           4 |
 | lab-10   | Mind the gap           | Detour around a hole                               |    7 |           7 |
 | lab-11   | Crate carrier          | Carry and release a crate                          |    5 |           5 |
-| lab-12   | Fix it: tidy up        | Remove a wall bump and a spare wave                |    6 |           6 |
+| lab-12   | Fix it: tidy up        | Correct the turn towards the delivery pad          |    6 |           6 |
 | lab-boss | Restore the power      | Combine collection, delivery and a positioned wave |   16 |          16 |
 
 ## Loop Canyon
@@ -43,9 +43,17 @@ Stops 1–4, 5–8 and 9–12 form the first three chapters. The station clock i
 | can-05   | Fix it: one too many       | Fix an off-by-one count before a hole                 | 6 × 3       | `repeat 2 [move], wave`                                                                  |    3 |             3 |           3 |           4 | Crossing gate   |
 | can-06   | Round the pillar           | Collect a battery at each corner                      | 5 × 5       | `move, repeat 4 [move, move, pick_up, turn_right]`                                       |    6 |            17 |           6 |           7 | Water tower     |
 | can-07   | Loop, then go              | Follow a loop with ordinary commands                  | 6 × 4       | `repeat 3 [move], turn_right, move`                                                      |    4 |             5 |           4 |           4 | Points switch   |
-| can-08   | Fix it: inside or outside? | Move the pickup outside the repeat                    | 6 × 3       | `repeat 3 [move], pick_up`                                                               |    3 |             4 |           3 |           4 | Crystal cave    |
+| can-08   | Fix it: inside or outside? | Fix the action repeated before the pickup             | 6 × 3       | `repeat 3 [move], pick_up`                                                               |    3 |             4 |           3 |           4 | Crystal cave    |
 | can-09   | Loops in loops             | Repeat rows with an inner battery pattern             | 6 × 4       | `repeat 2 [repeat 3 [move, pick_up], turn_right, move, turn_right]`                      |    7 |            18 |           7 |           8 | Platform lights |
 | can-10   | Crate run                  | Deliver crates at regular intervals                   | 7 × 3       | `repeat 3 [move, pick_up, move, drop]`                                                   |    5 |            12 |           5 |           6 | Freight lift    |
 | can-11   | Fix it: wrong inner count  | Repair the inner count                                | 6 × 6       | `repeat 2 [repeat 3 [move], turn_right], wave`                                           |    5 |             9 |           5 |           6 | Lookout beacon  |
 | can-12   | Efficient engineer         | Fit a battery circuit into six blocks                 | 6 × 6       | `move, repeat 4 [repeat 3 [move, pick_up], turn_right]`                                  |    6 |            29 |           6 |           6 | Rim dynamo      |
 | can-boss | The Loop Line              | Combine nested travel, delivery and a positioned wave | 7 × 7       | `move, repeat 4 [repeat 4 [move], pick_up, turn_right], move, pick_up, move, drop, wave` |   11 |            30 |          11 |          11 | Station clock   |
+
+## Practice and chapter boundaries
+
+Both regions group stops 1–4, 5–8, 9–12 and the boss into four chapters. On the first clear of each chapter end, offer an optional feeling and a region-specific follow-up. Reflections are separate from the evidence used for mastery.
+
+Author optional missions in the lazy practice catalogue. Each review teaches one concept in its island's theme, with two distinct puzzles for each of the ten concepts. Give the puzzle a stable ID, a new world, a short goal, and a reference that solves it using its palette. A debugging review starts with one wrong block. A loop puzzle must fit fewer blocks than its unrolled reference. Run the content tests after changing a world, reference or limit.
+
+Link a smaller mission from its campaign level using `easierVariant`. Use a smaller map and trim at least two reference blocks. Lab-11 and can-10 retain a complete pickup and delivery in four and five blocks respectively. A practice visit preserves the full mission's plan. Five credits are available for completing a maintenance mission. Smaller versions award no currency or stars.

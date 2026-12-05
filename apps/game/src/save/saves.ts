@@ -1,3 +1,10 @@
+import { episodeOwner } from './episode';
+import {
+  freshLearning,
+  applyLearning,
+  type LearningData,
+  type LearningAction,
+} from './learning';
 import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
 import { defaults, type Settings } from './settings';
 import { newId } from '../lib/id';
@@ -28,7 +35,7 @@ export const colours = ['#0072b2', '#d55e00', '#009e73', '#cc79a7'] as const;
 export function validName(name: string) {
   return name.trim().length > 0 && /^[\p{L}\p{N} ]{1,12}$/u.test(name);
 }
-export interface PlayerData {
+export interface PlayerData extends LearningData {
   profile: Profile;
   levels: SavedLevel[];
   wallet: Wallet;
@@ -37,7 +44,12 @@ export interface PlayerData {
 type AttemptData = Pick<
   Attempt,
   'levelId' | 'outcome' | 'size' | 'hintsUsed'
-> & { source?: string; predictionCorrect?: boolean; readPython?: boolean };
+> & {
+  episodeId?: string;
+  source?: string;
+  predictionCorrect?: boolean;
+  readPython?: boolean;
+};
 function readCommands(old: string[] | undefined, source: string) {
   return [
     ...new Set([...(old ?? []), ...(source.match(/\b[a-z_]+\(\)/g) ?? [])]),
@@ -47,6 +59,7 @@ export type Submission = AttemptData & { size: number; hintsUsed: number };
 function fresh(profile: Profile): PlayerData {
   return {
     profile,
+    ...freshLearning(),
     levels: [],
     wallet: { credits: 0, crystals: 0 },
     companion: newCompanion(),
@@ -55,6 +68,14 @@ function fresh(profile: Profile): PlayerData {
 // A memory transaction needs its own mutable snapshot, just like an IndexedDB read.
 function copyPlayer(data: PlayerData): PlayerData {
   return {
+    mastery: {
+      ...data.mastery,
+      pending: Object.fromEntries(
+        Object.entries(data.mastery.pending).map(([k, v]) => [k, { ...v }]),
+      ),
+    },
+    reviews: data.reviews,
+    reflections: data.reflections,
     profile: { ...data.profile },
     levels: data.levels.map((level) => ({ ...level })),
     wallet: { ...data.wallet },
@@ -190,6 +211,9 @@ const stores = [
   'wallet',
   'companion',
   'meta',
+  'mastery',
+  'reviews',
+  'reflections',
 ] as const;
 export class Saves {
   private memory = new Map<string, PlayerData>();
@@ -223,6 +247,18 @@ export class Saves {
   async results() {
     if (!this.db)
       return {
+        mastery: [...this.memory.values()].map((d) => ({
+          profileId: d.profile.id,
+          data: d.mastery,
+        })),
+        reviews: [...this.memory.values()].map((d) => ({
+          profileId: d.profile.id,
+          data: d.reviews,
+        })),
+        reflections: [...this.memory.values()].map((d) => ({
+          profileId: d.profile.id,
+          data: d.reflections,
+        })),
         profiles: [...this.memory.values()].map((d) => d.profile),
         progress: [...this.memory.values()].flatMap((d) => d.levels),
         attempts: [...this.attempts],
@@ -237,17 +273,42 @@ export class Saves {
       'sessions',
       'skillsChecks',
       'feedback',
+      'mastery',
+      'reviews',
+      'reflections',
     ]);
-    const [profiles, progress, attempts, sessions, skillsChecks, feedback] =
-      await Promise.all([
-        tx.objectStore('profiles').getAll(),
-        tx.objectStore('progress').getAll(),
-        tx.objectStore('attempts').getAll(),
-        tx.objectStore('sessions').getAll(),
-        tx.objectStore('skillsChecks').getAll(),
-        tx.objectStore('feedback').getAll(),
-      ]);
-    return { profiles, progress, attempts, sessions, skillsChecks, feedback };
+    const [
+      profiles,
+      progress,
+      attempts,
+      sessions,
+      skillsChecks,
+      feedback,
+      mastery,
+      reviews,
+      reflections,
+    ] = await Promise.all([
+      tx.objectStore('profiles').getAll(),
+      tx.objectStore('progress').getAll(),
+      tx.objectStore('attempts').getAll(),
+      tx.objectStore('sessions').getAll(),
+      tx.objectStore('skillsChecks').getAll(),
+      tx.objectStore('feedback').getAll(),
+      tx.objectStore('mastery').getAll(),
+      tx.objectStore('reviews').getAll(),
+      tx.objectStore('reflections').getAll(),
+    ]);
+    return {
+      profiles,
+      progress,
+      attempts,
+      sessions,
+      skillsChecks,
+      feedback,
+      mastery,
+      reviews,
+      reflections,
+    };
   }
   constructor(readonly db?: IDBPDatabase<Schema>) {}
   async profiles() {
@@ -278,13 +339,28 @@ export class Saves {
       return profile;
     }
     const tx = this.db.transaction(
-      ['profiles', 'wallet', 'companion', 'settings'],
+      [
+        'profiles',
+        'wallet',
+        'companion',
+        'settings',
+        'mastery',
+        'reviews',
+        'reflections',
+      ],
       'readwrite',
     );
     if ((await tx.objectStore('profiles').count()) >= 4)
       throw Error('This device already has four players.');
     await Promise.all([
       tx.objectStore('profiles').add(profile),
+      tx
+        .objectStore('mastery')
+        .add({ profileId: profile.id, data: data.mastery }),
+      tx
+        .objectStore('reviews')
+        .add({ profileId: profile.id, data: data.reviews }),
+      tx.objectStore('reflections').add({ profileId: profile.id, data: [] }),
       tx.objectStore('settings').add(0, [profile.id, 'openingVersion']),
       tx.objectStore('wallet').add({ ...data.wallet, profileId: profile.id }),
       tx
@@ -305,16 +381,31 @@ export class Saves {
       'progress',
       'wallet',
       'companion',
+      'mastery',
+      'reviews',
+      'reflections',
     ]);
-    const [profile, levels, wallet, companion] = await Promise.all([
-      tx.objectStore('profiles').get(id),
-      tx.objectStore('progress').index('profile').getAll(id),
-      tx.objectStore('wallet').get(id),
-      tx.objectStore('companion').get(id),
-    ]);
+    const [profile, levels, wallet, companion, mastery, reviews, reflections] =
+      await Promise.all([
+        tx.objectStore('profiles').get(id),
+        tx.objectStore('progress').index('profile').getAll(id),
+        tx.objectStore('wallet').get(id),
+        tx.objectStore('companion').get(id),
+        tx.objectStore('mastery').get(id),
+        tx.objectStore('reviews').get(id),
+        tx.objectStore('reflections').get(id),
+      ]);
     if (!profile || !wallet || !companion)
       throw Error('This player was removed.');
-    return { profile, levels, wallet, companion };
+    return {
+      profile,
+      levels,
+      wallet,
+      companion,
+      mastery: mastery?.data ?? freshLearning().mastery,
+      reviews: reviews?.data ?? freshLearning().reviews,
+      reflections: reflections?.data ?? [],
+    };
   }
   async select(id: string) {
     if (this.db) {
@@ -330,9 +421,18 @@ export class Saves {
     const settings = this.db
       ? await this.readSettings(id)
       : this.preferences.get(id);
+    const owner = episodeOwner();
+    let data = await this.load(id);
+    if (
+      Object.keys(data.mastery.pending).some((key) =>
+        key.startsWith(owner + ':'),
+      )
+    )
+      data = (await this.update(id, { learning: { type: 'leaveTab', owner } }))
+        .data;
     return new IndexedDbProgressStore(
       this,
-      await this.load(id),
+      data,
       settings ?? { ...defaults, openingVersion: 0 },
     );
   }
@@ -434,6 +534,9 @@ export class Saves {
     }
     await Promise.all([
       tx.objectStore('profiles').delete(id),
+      tx.objectStore('mastery').delete(id),
+      tx.objectStore('reviews').delete(id),
+      tx.objectStore('reflections').delete(id),
       tx.objectStore('settings').delete(IDBKeyRange.bound([id], [id, []])),
       tx.objectStore('wallet').delete(id),
       tx.objectStore('companion').delete(id),
@@ -444,6 +547,7 @@ export class Saves {
     id: string,
     operation:
       | { run: AttemptData; stars?: number }
+      | { learning: LearningAction }
       | { item: string; action: ShopAction }
       | { lesson: import('@codeforge/learning').LessonResult }
       | { python: string },
@@ -454,14 +558,30 @@ export class Saves {
         : awakeningLab;
     const at = Date.now();
     const apply = (data: PlayerData) => {
-      if ('run' in operation)
-        return record(
-          data,
-          operation.run,
-          at,
-          levels.find((l) => l.id === operation.run.levelId),
-          operation.stars,
-        );
+      const clock = () => new Date(at);
+      if ('learning' in operation) {
+        const paid = applyLearning(data, operation.learning, clock);
+        data.wallet.credits += paid.credits;
+        return paid;
+      }
+      if ('run' in operation) {
+        const level = levels.find((l) => l.id === operation.run.levelId);
+        const paid = record(data, operation.run, at, level, operation.stars);
+        if (level && operation.stars === undefined)
+          applyLearning(
+            data,
+            {
+              type: 'run',
+              id: operation.run.episodeId ?? operation.run.levelId,
+              concepts: level.concepts,
+              solved: operation.run.outcome === 'success',
+              hints: operation.run.hintsUsed ?? 0,
+            },
+            clock,
+            paid,
+          );
+        return paid;
+      }
       if ('item' in operation)
         changeLook(data, operation.item, operation.action);
       else if ('lesson' in operation)
@@ -492,15 +612,34 @@ export class Saves {
     }
     const tx = this.db.transaction(stores, 'readwrite');
     try {
-      const [profile, wallet, companion, levels] = await Promise.all([
+      const [
+        profile,
+        wallet,
+        companion,
+        mastery,
+        reviews,
+        reflections,
+        levels,
+      ] = await Promise.all([
         tx.objectStore('profiles').get(id),
         tx.objectStore('wallet').get(id),
         tx.objectStore('companion').get(id),
+        tx.objectStore('mastery').get(id),
+        tx.objectStore('reviews').get(id),
+        tx.objectStore('reflections').get(id),
         tx.objectStore('progress').index('profile').getAll(id),
       ]);
       if (!profile || !wallet || !companion)
         throw Error('This player was removed.');
-      const data = { profile, wallet, companion, levels };
+      const data = {
+        profile,
+        wallet,
+        companion,
+        levels,
+        mastery: mastery?.data ?? freshLearning().mastery,
+        reviews: reviews?.data ?? freshLearning().reviews,
+        reflections: reflections?.data ?? [],
+      };
       let persist = false;
       if ('run' in operation) {
         const run = operation.run,
@@ -530,11 +669,18 @@ export class Saves {
         }
       }
       await tx.objectStore('profiles').put(profile);
-      await Promise.all([
-        tx.objectStore('wallet').put(wallet),
-        tx.objectStore('companion').put(companion),
-        tx.done,
-      ]);
+      await tx.objectStore('wallet').put(wallet);
+      await tx.objectStore('companion').put(companion);
+      await tx
+        .objectStore('mastery')
+        .put({ profileId: id, data: data.mastery });
+      await tx
+        .objectStore('reviews')
+        .put({ profileId: id, data: data.reviews });
+      await tx
+        .objectStore('reflections')
+        .put({ profileId: id, data: data.reflections });
+      await tx.done;
       if (persist) void requestPersistence();
       return { data, paid };
     } catch (error) {
@@ -628,6 +774,11 @@ export class IndexedDbProgressStore implements ProgressStore {
       | { python: string },
   ) {
     this.accept((await this.saves.update(this.data.profile.id, change)).data);
+  }
+  async learn(learning: LearningAction) {
+    const result = await this.saves.update(this.data.profile.id, { learning });
+    this.accept(result.data);
+    return result.paid;
   }
   async shop(item: string, action: ShopAction) {
     this.accept(

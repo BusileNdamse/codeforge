@@ -1,6 +1,7 @@
+import { initialMastery } from '@codeforge/learning';
 import { it, expect } from 'vitest';
 import fc from 'fast-check';
-import { awakeningLab, rewards, predictionReward, skills, shop } from '../src';
+import { rewards, predictionReward, skills, shop } from '../src';
 it('pays exactly the entitlement of each best result for arbitrary replay histories', () => {
   fc.assert(
     fc.property(
@@ -45,13 +46,14 @@ it('pays exactly the entitlement of each best result for arbitrary replay histor
     { numRuns: 500 },
   );
 });
-it('weights each matching level once and marks unavailable skills', () => {
-  const best = Object.fromEntries(awakeningLab.map((l) => [l.id, 3]));
-  expect(skills(awakeningLab, best).map((s) => s.value)).toEqual([
-    1,
-    1,
-    1,
-    null,
+it('weights concept estimates and marks unavailable skills', () => {
+  const mastery = initialMastery();
+  mastery.seq = { observations: 1, probability: 0.8 };
+  expect(skills(mastery).map((s) => s.value)).toEqual([
+    0.5,
+    0.2,
+    0.2,
+    expect.closeTo(0.2),
     null,
   ]);
   expect(new Set(shop.map((i) => i.id)).size).toBe(17);
