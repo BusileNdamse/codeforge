@@ -148,7 +148,7 @@ test('a database version change closes the connection and offers reload', async 
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const r = indexedDB.open('codeforge', 5);
+        const r = indexedDB.open('codeforge', 6);
         r.onsuccess = () => {
           r.result.close();
           resolve();

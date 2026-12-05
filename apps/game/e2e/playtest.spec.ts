@@ -1,0 +1,154 @@
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { readFile } from 'node:fs/promises';
+import { button, mapAction, brief, start, solve } from './region-support';
+import { firstOpening } from './hook-support';
+import { seedLab } from './save-support';
+import { gate, quiz, noEmoji } from './playtest-support';
+import type { Saves } from '../src/save/saves';
+type Results = Awaited<ReturnType<Saves['results']>>;
+test.use({
+  baseURL: 'https://127.0.0.1:4174',
+  ignoreHTTPSErrors: true,
+  launchOptions: { args: ['--ignore-certificate-errors'] },
+  viewport: { width: 390, height: 844 },
+});
+test('HTTPS local playtest, gate, sound, copy, feedback, exports and private static requests', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(95000);
+  const bad: string[] = [],
+    violations: string[] = [];
+  context.on('request', (req) => {
+    const u = new URL(req.url());
+    if (
+      u.origin !== baseURL ||
+      req.method() !== 'GET' ||
+      u.search ||
+      !/^\/(?:$|index\.html$|sw\.js$|app\.webmanifest$|bolt-\d+\.png$|assets\/[\w.-]+$)/.test(
+        u.pathname,
+      )
+    )
+      bad.push(req.method() + ' ' + req.url());
+  });
+  page.on('console', (msg) => {
+    if (/Content Security Policy|violates.*directive/i.test(msg.text()))
+      violations.push(msg.text());
+  });
+  const audit = async () => {
+    await expect(page.locator('.playtest h1')).toBeVisible();
+    await noEmoji(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  };
+  await firstOpening(page);
+  await button(page, 'Skip').click();
+  await quiz(page, false, async () => audit());
+  await button(page, 'wave').click();
+  await button(page, 'Map').click();
+  await mapAction(page, "Tell us how it's going");
+  await audit();
+  await button(page, 'Happy').click();
+  await page.getByRole('textbox').fill('The train was fun');
+  await button(page, 'Save feedback').click();
+  await mapAction(page, 'Grown-up area');
+  await audit();
+  await page.getByLabel(/What is/).fill('0');
+  await button(page, 'Enter grown-up area').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await gate(page);
+  await audit();
+  await expect(page.getByRole('table', { name: 'Feedback' })).toContainText(
+    'The train was fun',
+  );
+  await expect(
+    page.getByRole('table', { name: 'Skills checks' }),
+  ).toContainText('6 / 6');
+  await button(page, 'Device check').click();
+  await audit();
+  await button(page, 'Play test sound').click();
+  await button(page, 'Yes').click();
+  await button(page, 'Run smoothness test').click();
+  await expect(page.getByLabel('Device report')).toHaveValue(
+    /Average frame .*worst frame .*average draw/,
+    { timeout: 12000 },
+  );
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await button(page, 'Copy report').click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    'Heard sound: Yes',
+  );
+  console.log(
+    'PLAYTEST_DEVICE ' +
+      JSON.stringify(await page.getByLabel('Device report').inputValue()),
+  );
+  await button(page, 'Back').click();
+  const json = page.waitForEvent('download');
+  await button(page, 'Export JSON').click();
+  const jf = await json;
+  expect(jf.suggestedFilename()).toMatch(/\d{4}-\d\d-\d\d-v0\.1\.0\.json$/);
+  const data = JSON.parse(
+    await readFile(await jf.path(), 'utf8'),
+  ) as Results & { build: { version: string; sha: string; date: string } };
+  console.log(
+    'PLAYTEST_SAMPLE ' +
+      JSON.stringify({
+        build: data.build,
+        nickname: data.profiles[0]?.nickname,
+        attempt: data.attempts[0],
+        answer: data.skillsChecks[0]?.answers[0],
+      }),
+  );
+  expect(data.build.sha).toMatch(/^[a-f0-9]{8}$/);
+  expect(data.profiles[0]?.nickname).toBe('Bright Fox');
+  expect(data.skillsChecks[0]?.answers).toHaveLength(6);
+  expect(data.feedback[0]?.text).toBe('The train was fun');
+  expect(data.attempts[0]?.levelId).toBe('lab-01');
+  expect(data.sessions.some((s) => s.activeMs > 0)).toBe(true);
+  const csv = page.waitForEvent('download');
+  await button(page, 'Export attempts CSV').click();
+  const cf = await csv;
+  expect(await readFile(await cf.path(), 'utf8')).toContain(
+    '"Bright Fox","lab-01"',
+  );
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, 'Play').click();
+  await expect(
+    page.getByRole('heading', { name: 'Awakening Lab' }),
+  ).toBeVisible();
+  expect(bad).toEqual([]);
+  expect(violations).toEqual([]);
+});
+test('opening skip and first lab boss offer form B and feedback', async ({
+  page,
+}) => {
+  test.setTimeout(100000);
+  await firstOpening(page);
+  await button(page, 'Skip').click();
+  await button(page, 'Maybe later').click();
+  await expect(button(page, 'Quiz for Bolt')).toHaveCount(0);
+  await button(page, 'Map').click();
+  await seedLab(page);
+  await brief(page, 12);
+  await start(page);
+  await solve(page, 12);
+  await quiz(page, true);
+  await button(page, "Tell us how it's going").click();
+  await button(page, 'Okay').click();
+  await button(page, 'Save feedback').click();
+  await expect(button(page, "Tell us how it's going")).toHaveCount(0);
+  await button(page, 'Map').click();
+  await mapAction(page, 'Grown-up area');
+  await gate(page);
+  await expect(page.getByRole('table', { name: 'Regions' })).toContainText(
+    '39',
+  );
+  await expect(
+    page.getByRole('table', { name: 'Skills checks' }),
+  ).toContainText('lab-bossB6 / 6');
+});
