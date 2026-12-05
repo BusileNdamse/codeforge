@@ -6,8 +6,7 @@ type Face = readonly [
   width?: number,
 ];
 const ink = '#193c40',
-  gold = '#ffc15c',
-  mint = '#86e6d2';
+  gold = '#ffc15c';
 export const models = {
   battery: [
     ['#ffd16833', 'M50 8a42 42 0 1 0 .1 0'],

@@ -1,0 +1,410 @@
+import {
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
+import type { LevelDefinition } from '@codeforge/content';
+import type { TrailPoint } from '@codeforge/runner';
+import { prepare, simulate } from '@codeforge/runner';
+import type { WorldViewProps } from './WorldView';
+import { RoomContext, repairDuration } from './RoomContext';
+import { ToyBoard, type ToyFrame } from './ToyBoard';
+import { screenX, screenY, type BoardView } from './projection';
+import { message, display } from '../i18n/messages';
+import copy from '../i18n/english/WorldView.json';
+import { BlockIcon } from '../blocks/BlockIcon';
+import { subscribeMotion, motionQuery } from './motion';
+
+const emptyTrail: readonly TrailPoint[] = [];
+const easing = (n: number) => n * n * (3 - 2 * n);
+function patternStops(
+  level: LevelDefinition,
+  definition: WorldViewProps['initial']['definition'],
+) {
+  if (!level.pattern) return [];
+  const {count}=level.pattern;
+  const ref = prepare(level.referenceSolution, {
+    unlockedCommands: level.commands,
+    features: level.features,
+  });
+  if (!ref.ok) return [];
+  const run = simulate(ref, definition);
+  const stops = new Map<number, { x: number; y: number }>();
+  for (const frame of run.frames) {
+    if (frame.kind !== 'action') continue;
+    const loop = frame.loops.find((l) => l.total === count);
+    if (loop) stops.set(loop.index, frame.state.robot);
+  }
+  return Array.from(stops, ([number, point]) => ({ number, ...point }));
+}
+export function CampaignBoard(
+  props: WorldViewProps & { mission: LevelDefinition; view: BoardView },
+) {
+  const {
+    mission,
+    initial,
+    timeline,
+    index,
+    finished,
+    view,
+    highlight,
+    picking,
+    prediction,
+    onPick,
+    announcement,
+    look,
+  } = props;
+  const root = useRef<HTMLDivElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null),
+    overlays = useRef<HTMLDivElement>(null);
+  const visit = useContext(RoomContext);
+  const reduced = useSyncExternalStore(
+    subscribeMotion,
+    () => motionQuery().matches,
+  );
+  const hintGrid = useRef<HTMLDivElement>(null);
+  const frame = timeline?.frames[index],
+    state = frame?.state ?? initial;
+  const worldNumber = frame?.worldNumber;
+  const trail = useMemo(
+    () =>
+      worldNumber && timeline
+        ? timeline.trail.filter(
+            (p) => timeline.frames[p.frameIndex]?.worldNumber === worldNumber,
+          )
+        : (timeline?.trail ?? props.footprints ?? emptyTrail),
+    [worldNumber, timeline, props.footprints],
+  );
+  const marks = useMemo(
+    () => patternStops(mission, initial.definition),
+    [mission, initial.definition],
+  );
+  const latest = useRef({ props, visit, reduced, trail });
+  const repaint = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    latest.current = { props, visit, reduced, trail };
+    repaint.current?.();
+  }, [props, visit, reduced, trail]);
+  useLayoutEffect(() => {
+    const host = root.current!,
+      el = canvas.current!,
+      layer = overlays.current!,
+      c = el.getContext('2d');
+    if (!c) return;
+    let renderer: ToyBoard | undefined,
+      w = 0,
+      h = 0,
+      dpr = 1,
+      raf = 0,
+      timer = 0;
+    let target = latest.current.props.view === 'toy' ? 1 : 0,
+      mix = target,
+      from = target,
+      start = 0,
+      entryStart = performance.now(),
+      fallStart = -1, winStart=-1;
+    let lastMix = -1,
+      lastEntry = -1,
+      disposed = false;
+    const scene: ToyFrame = {
+      state: initial,
+      previous: initial,
+      frame: undefined,
+      progress: 1,
+      index: 0,
+      trail: emptyTrail,
+      light: 0,
+      time: 0,
+      reduced: false,
+      playing: false,
+      mood: undefined,
+      turn: undefined,
+      fallAge: 0,
+      look: undefined,
+    };
+    const labels = layer.querySelectorAll<HTMLElement>('[data-chunk]');
+    function stop() {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      raf = timer = 0;
+    }
+    function next() {
+      if (!raf) raf = requestAnimationFrame(paint);
+    }
+    function paint() {
+      stop();
+      if (disposed || document.hidden || !renderer || !c) return;
+      const info = latest.current,
+        p = info.props,
+        now = performance.now(),
+        quiet = info.reduced;
+      const desired = p.view === 'toy' ? 1 : 0;
+      if (target !== desired) {
+        from = mix;
+        start = now;
+        target = desired;
+        entryStart = -Infinity;
+      }
+      const elapsed = quiet ? 1 : Math.min(1, (now - start) / 600);
+      mix = from + (target - from) * easing(elapsed);
+      const entry =
+        quiet || target === 0
+          ? 0
+          : 1 - easing(Math.min(1, (now - entryStart) / 950));
+      const f = p.timeline?.frames[p.index],
+        current = f?.state ?? p.initial;
+      if (current.failure === 'fell_in_hole') {
+        if (fallStart < 0) fallStart = now;
+      } else fallStart = -1;
+      if(current.status==='success'){if(winStart<0)winStart=now;}else winStart=-1;
+      const repair = info.visit?.repairStart;
+      scene.state = current;
+      scene.previous =
+        f?.kind === 'action'
+          ? (p.timeline?.frames[p.index - 1]?.state ?? p.initial)
+          : current;
+      scene.progress = p.progress;
+      scene.index = p.timeline ? p.index : Infinity;
+      scene.trail = info.trail;
+      scene.light = info.visit?.lit
+        ? 1
+        : repair != null
+          ? Math.min(1, Math.max(0, (now - repair) / repairDuration(quiet)))
+          : 0;
+      scene.turn = p.turn;
+      scene.time = quiet ? 1000 : now;
+      scene.reduced = quiet;
+      scene.playing = p.playing;
+      scene.frame = f;
+      scene.mood = p.mood;
+      scene.look = p.look;
+      scene.fallAge = fallStart < 0 ? 0 : now - fallStart;
+      renderer.paint(c, scene, mix, entry);
+      if (import.meta.env.MODE === 'benchmark') {
+        const end = performance.now();
+        performance.measure('world-draw', { start: now, end });
+        if (repair != null)
+          performance.measure('boss-repair-draw', { start: now, end });
+        if (scene.frame?.kind === 'action' && scene.frame.events.length)
+          performance.measure('particle-draw', { start: now, end });
+      }
+      if (lastMix !== mix || lastEntry !== entry) {
+        lastMix = mix;
+        lastEntry = entry;
+        const cam = renderer.camera;
+        layer.style.setProperty(
+          '--board-matrix',
+          `matrix(${cam.a / 48},${cam.b / 48},${cam.c / 48},${cam.d / 48},${cam.x},${cam.y})`,
+        );
+        for (const label of labels) {
+          const x = Number(label.dataset.x) + 0.23,
+            y = Number(label.dataset.y) + 0.23;
+          label.style.left = screenX(cam, x, y) + 'px';
+          label.style.top = screenY(cam, x, y) + 'px';
+        }
+        host.dataset.blend = String(mix);
+        host.dataset.tile = String(cam.a - cam.c);
+      }
+      host.dataset.light = scene.light >= 1 ? 'lit' : 'dim';
+      if (
+        mix !== target ||
+        entry > 0 ||
+        (repair != null && scene.light < 1) ||
+        (winStart>=0 && now-winStart<850 && !quiet) ||
+        (fallStart >= 0 && scene.fallAge < 600 && !quiet)
+      )
+        next();
+      else if (!p.playing && !quiet && !p.finished && !p.timeline)
+        timer = window.setTimeout(next, 140);
+    }
+    function resize() {
+      const rect = el.getBoundingClientRect(),
+        density = Math.min(window.devicePixelRatio || 1, 2);
+      if (
+        !rect.width ||
+        !rect.height ||
+        (rect.width === w && rect.height === h && dpr === density)
+      )
+        return;
+      w = rect.width;
+      h = rect.height;
+      dpr = density;
+      el.width = Math.round(w * dpr);
+      el.height = Math.round(h * dpr);
+      renderer = new ToyBoard(
+        w,
+        h,
+        dpr,
+        initial,
+        mission.region,
+        c!,
+        mission.room,
+        latest.current.visit?.painter,
+      );
+      lastMix = -1;
+      paint();
+    }
+    repaint.current = paint;
+    resize();
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', paint);
+    return () => {
+      disposed = true;
+      stop();
+      repaint.current = null;
+      observer?.disconnect();
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', paint);
+    };
+  }, [initial, mission.region, mission.room, marks]);
+  useLayoutEffect(() => {
+    if (picking)
+      hintGrid.current
+        ?.querySelector<HTMLButtonElement>('[data-start=true]')
+        ?.focus();
+  }, [picking]);
+  const { x, y, facing } = state.robot,
+    rows = state.tiles.length,
+    cols = state.tiles[0]!.length;
+  const style = (x: number, y: number): CSSProperties => ({
+    left: x * 48,
+    top: y * 48,
+    width: 48,
+    height: 48,
+  });
+  const moveFocus = (e: KeyboardEvent<HTMLButtonElement>, x: number, y: number) => {
+    const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0,
+      dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    if (!dx && !dy) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const buttons=e.currentTarget.parentElement?.querySelectorAll('button');
+    const nextIndex=Math.min(rows-1,Math.max(0,y+dy))*cols+Math.min(cols-1,Math.max(0,x+dx));
+    buttons?.[nextIndex]?.focus();
+  };
+  return (
+    <div
+      ref={root}
+      className="world-view toy-surface"
+      data-machine={visit?.room.machine}
+      data-footprints={trail.length}
+      data-view={view}
+      data-turn-preview={props.turn}
+      data-repair={
+        visit?.repairStart != null
+          ? reduced
+            ? 'crossfade'
+            : 'animating'
+          : undefined
+      }
+      data-frame-index={index}
+      data-frame-kind={frame?.kind}
+      data-action={frame?.kind === 'action' ? frame.action : undefined}
+      data-failure={state.failure}
+      data-bolt={[x, y, facing].join(',')}
+      data-batteries={state.batteriesCollected}
+      data-carrying={!!state.carrying}
+      data-outcome={finished ? timeline?.outcome.kind : 'pending'}
+    >
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label={
+          look
+            ? message(
+                state.carrying
+                  ? copy.robotIsCarryingACrate
+                  : state.items.some((i) => i.x === x && i.y === y)
+                    ? copy.robotIsStandingOnAnItem
+                    : state.definition.goals.some(
+                          (g) => 'x' in g && g.x === x && g.y === y,
+                        )
+                      ? copy.robotIsOnTheRing
+                      : copy.robotOnTheLabFloor,
+              )
+            : display(
+                message(copy.robotAtColumnXRowYFacingFacing, { x, y, facing }),
+              )
+        }
+      />
+      <div className="board-overlays" ref={overlays}>
+        <div className="projected-grid">
+          {picking && (
+            <div
+              ref={hintGrid}
+              className="pick-grid"
+              role="group"
+              aria-label={message(copy.chooseAStoppingTile)}
+              style={{
+                width: cols * 48,
+                height: rows * 48,
+                gridTemplateColumns: `repeat(${cols},48px)`,
+              }}
+            >
+              {state.tiles.flatMap((row, ry) =>
+                [...row].map((_, cx) => (
+                  <button
+                    key={cx + ',' + ry}
+                    data-start={x === cx && y === ry}
+                    aria-label={message(copy.columnColRowRow, {
+                      col: cx,
+                      row: ry,
+                    })}
+                    onClick={() => onPick?.({ x: cx, y: ry })}
+                    onKeyDown={(e) => moveFocus(e, cx, ry)}
+                  />
+                )),
+              )}
+            </div>
+          )}
+          {highlight?.tiles.map((p) => (
+            <span
+              aria-hidden="true"
+              className="target-pulse"
+              key={highlight.id + '-' + p.x + '-' + p.y}
+              style={style(p.x, p.y)}
+            />
+          ))}
+          {prediction && (
+            <span
+              className="predicted-tile"
+              aria-label={message(copy.predictionColumnXRowY, {
+                x: prediction.x,
+                y: prediction.y,
+              })}
+              style={style(prediction.x, prediction.y)}
+            >
+              <BlockIcon name="target" />
+            </span>
+          )}
+        </div>
+        {marks.map((p) => (
+          <span
+            aria-hidden="true"
+            key={p.number}
+            className="chunk-number"
+            data-chunk={p.number}
+            data-x={p.x}
+            data-y={p.y}
+          >
+            {p.number}
+          </span>
+        ))}
+      </div>
+      <div
+        className="sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {display(announcement)}
+      </div>
+    </div>
+  );
+}

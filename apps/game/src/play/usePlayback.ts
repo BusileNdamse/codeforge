@@ -61,8 +61,19 @@ export function usePlayback(timeline: Timeline | null) {
       });
       if (c.state.status === 'playing') handle = requestAnimationFrame(tick);
     }
-    handle = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(handle);
+    function visibilityChanged() {
+      cancelAnimationFrame(handle);
+      if (!document.hidden) {
+        clock.current.last = performance.now();
+        handle = requestAnimationFrame(tick);
+      }
+    }
+    if (!document.hidden) handle = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    return () => {
+      cancelAnimationFrame(handle);
+      document.removeEventListener('visibilitychange', visibilityChanged);
+    };
   }, [timeline, view.state.status]);
   return { ...view, send };
 }

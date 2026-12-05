@@ -1,3 +1,4 @@
+import { CampaignBoard } from './CampaignBoard';
 import englishCopy from '../i18n/english/WorldView.json';
 import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -16,19 +17,36 @@ import {
   playableBounds,
   type Palette,
 } from './drawWorld';
-const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
-function listen(query: MediaQueryList, callback: () => void) {
-  if (typeof query.addEventListener === 'function') {
-    query.addEventListener('change', callback);
-    return () => query.removeEventListener('change', callback);
-  }
-  query.addListener(callback);
-  return () => query.removeListener(callback);
+import { motionQuery, subscribeMotion, listen } from './motion';
+export type WorldViewProps = {
+  mood?: import('@codeforge/content').Mood | undefined;
+  turn?: string | undefined;
+  count?: number | undefined;
+  look?: import('@codeforge/content').Look | undefined;
+  initial: WorldState;
+  timeline: Timeline | null;
+  index: number;
+  progress: number;
+  playing: boolean;
+  finished: boolean;
+  announcement: string;
+  view?: import('./projection').BoardView | undefined;
+  mission?: import('@codeforge/content').LevelDefinition | undefined;
+  footprints?: readonly import('@codeforge/runner').TrailPoint[] | undefined;
+  highlight?:
+    { id: number; tiles: readonly { x: number; y: number }[] } | undefined;
+  picking?: boolean;
+  prediction?: { x: number; y: number } | null;
+  onPick?: (p: { x: number; y: number }) => void;
+};
+export function WorldView(props: WorldViewProps) {
+  if (props.mission && props.view)
+    return (
+      <CampaignBoard {...props} mission={props.mission} view={props.view} />
+    );
+  return <FlatWorldView {...props} />;
 }
-function subscribeMotion(callback: () => void) {
-  return listen(motionQuery(), callback);
-}
-export function WorldView({
+function FlatWorldView({
   look,
   mood,
   turn,
@@ -45,25 +63,7 @@ export function WorldView({
   picking = false,
   prediction,
   onPick,
-}: {
-  mood?: import('@codeforge/content').Mood | undefined;
-  turn?: string | undefined;
-  count?: number | undefined;
-  look?: import('@codeforge/content').Look | undefined;
-  initial: WorldState;
-  timeline: Timeline | null;
-  index: number;
-  progress: number;
-  playing: boolean;
-  finished: boolean;
-  announcement: string;
-  view?: 'simple' | undefined;
-  highlight?:
-    { id: number; tiles: readonly { x: number; y: number }[] } | undefined;
-  picking?: boolean;
-  prediction?: { x: number; y: number } | null;
-  onPick?: (p: { x: number; y: number }) => void;
-}) {
+}: WorldViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0, dpr: 1 });
   const palette = useRef<Palette | null>(null);
