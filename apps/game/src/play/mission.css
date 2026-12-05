@@ -599,6 +599,21 @@
     gap: 0;
     padding: 0;
   }
+  .workshop[data-play-screen] .goal-list {
+    flex-wrap: nowrap;
+  }
+  .workshop[data-play-screen] .goal-list > li {
+    min-width: 0;
+  }
+  .workshop[data-play-screen]
+    .goal-list
+    > li[data-goal='collect_all_batteries'] {
+    flex-shrink: 0;
+  }
+  .workshop[data-play-screen] .goal-list button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   .workshop[data-play-screen] .board,
   .workshop[data-play-screen] .block-editor {
     border-radius: 0;
@@ -647,10 +662,13 @@
   display: inline-block;
 }
 .workshop.mission-player[data-play-screen] .transport-row > button {
+  flex: 0 0 auto;
   min-width: 48px;
   min-height: 48px;
 }
 .workshop.mission-player[data-play-screen] .transport-row > .go-command {
+  flex: 1 1 0;
+  min-width: 72px;
   min-height: 64px;
 }
 .workshop[data-play-screen] .palette > button {

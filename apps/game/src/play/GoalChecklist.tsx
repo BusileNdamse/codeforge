@@ -36,7 +36,12 @@ export function Goals({
       aria-label={message(copy.goals)}
     >
       {goals.map(({ goal, met }, i) => (
-        <li key={i} data-met={met} data-missing={failed && !met}>
+        <li
+          key={i}
+          data-goal={goal.type}
+          data-met={met}
+          data-missing={failed && !met}
+        >
           <button
             type="button"
             onClick={() => point?.(goal)}
