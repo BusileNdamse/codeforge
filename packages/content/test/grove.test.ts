@@ -44,10 +44,29 @@ describe('Sensor Grove', () => {
       expect(bad.failedWorld).toBe(2);
       expect(bad.variantResults).toHaveLength(bad.failedWorld!);
       expect(bad.frames.at(-1)!.worldNumber).toBe(bad.failedWorld);
-      expect(grovePractice(level).variants).toHaveLength(1);
+      const practice = grovePractice(level);
+      expect(levelSchema.parse(practice)).toEqual(practice);
+      expect(practice.variants).toHaveLength(1);
+      expect(practice.starTarget).toBeLessThan(level.starTarget);
+      const p = prepare(practice.referenceSolution, {
+        features: practice.features,
+        unlockedCommands: practice.commands,
+      });
+      if (!p.ok) throw Error(JSON.stringify(p.errors));
+      expect(simulateVariants(p, practice.variants!).outcome).toMatchObject({
+        kind: 'success',
+        size: practice.starTarget,
+      });
     });
   it('validates every world and bounds the number of worlds', () => {
     const l = sensorGrove[0]!;
+    expect(levelSchema.parse({ ...l, world: undefined }).world).toEqual(
+      l.variants![0],
+    );
+    expect(
+      levelSchema.safeParse({ ...l, world: undefined, variants: undefined })
+        .success,
+    ).toBe(false);
     for (const variants of [
       [],
       Array(5).fill(l.world),

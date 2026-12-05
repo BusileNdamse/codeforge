@@ -176,20 +176,58 @@ export const sensorGrove = [
     5,
   ),
 ];
+const singleWorldLessons = [
+  {
+    world: detour[0]!,
+    goal: 'Reach the glow in this world.',
+    nudge: 'The top path is clear. Try two moves.',
+    source: 'move()\nmove()',
+    target: 2,
+  },
+  {
+    world: batteries[0]!,
+    goal: 'Pick up the battery.',
+    nudge: 'Move once. Check the tile under your feet.',
+    source: 'move()\nif on_battery():\n    pick_up()',
+    target: 3,
+  },
+  {
+    world: { ...fork[0]!, robot: { ...fork[0]!.robot, facing: 'N' as const } },
+    goal: 'Check the path. Reach the glow.',
+    nudge: 'Look ahead. Is the path clear?',
+    source: 'if path_clear():\n    move()',
+    target: 2,
+  },
+  {
+    world: batteries[0]!,
+    goal: 'Fix the check. Pick up the battery.',
+    nudge: 'Tap the eye check. Look for a battery.',
+    source: 'move()\nif on_battery():\n    pick_up()',
+    target: 3,
+  },
+];
 export function grovePractice(level: LevelDefinition): LevelDefinition {
   const { easierVariant, starterSource, bugKind, ...rest } = level;
-  const world = level.world;
+  const small = singleWorldLessons[level.order - 1]!;
   return {
     ...rest,
     id: easierVariant!,
     kind: 'easier',
-    world,
-    variants: [world],
+    world: small.world,
+    variants: [small.world],
+    starTarget: small.target,
+    blockLimit: small.target + 2,
+    referenceSolution: small.source,
+    messages: { ...level.messages, goal: small.goal, nudge: small.nudge },
     story: {
       ...level.story!,
-      intro: [level.messages!.nudge!],
+      intro: [small.nudge],
       win: ['You worked out this world!'],
     },
-    ...(starterSource && bugKind && { starterSource, bugKind }),
+    ...(starterSource &&
+      bugKind && {
+        starterSource: small.source.replace('on_battery', 'on_crate'),
+        bugKind,
+      }),
   };
 }
