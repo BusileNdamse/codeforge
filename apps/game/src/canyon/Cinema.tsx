@@ -1,7 +1,6 @@
-import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useState } from 'react';
 import { Island } from '../adventure/Building';
-import { Railway } from './Railway';
+import { CanyonRide } from './CanyonRide';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { sound, speak } from '../audio/audio';
 import { BoltPortrait } from '../world/BoltPortrait';
@@ -53,7 +52,11 @@ export default function Cinema({
       data-cinema={arrival ? 'journey' : 'ending'}
       data-scene={scene}
     >
-      <Island canyon={!arrival || scene === 2} />
+      {arrival ? (
+        <Island canyon={scene === 2} />
+      ) : (
+        <CanyonRide scene={scene} rails={rails} />
+      )}
       {arrival && scene === 0 && (
         <svg className="dock" viewBox="0 0 200 75" aria-hidden="true">
           <path d="M0 15h42v22h24v14h94v5H0z" fill="#4e5159" />
@@ -107,23 +110,7 @@ export default function Cinema({
             <path d="M86 75h4m4 0h4" stroke="#24494b" />
           </g>
         </svg>
-      ) : scene < 2 ? (
-        <div className="cinema-track">
-          <Railway
-            progress={Object.fromEntries(
-              loopCanyon
-                .slice(0, scene === 0 ? rails : 13)
-                .map((l) => [l.id, 3]),
-            )}
-            train={scene === 1}
-            ride
-          />
-        </div>
-      ) : (
-        <div className="sensor-glint" aria-hidden="true">
-          <BlockIcon name="eye" />
-        </div>
-      )}
+      ) : null}
       <article>
         <BoltPortrait look={look} mood="curious" />
         <div>
