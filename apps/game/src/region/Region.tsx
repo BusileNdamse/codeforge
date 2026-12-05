@@ -44,6 +44,10 @@ import '../adventure/payoff.css';
 import { Gremlin, GlitchScene } from '../adventure/Glitch';
 import '../adventure/adventure.css';
 
+const Grown = lazy(() => import('../playtest/Grown'));
+const Device = lazy(() => import('../playtest/Device'));
+const Quiz = lazy(() => import('../playtest/Quiz'));
+const Feedback = lazy(() => import('../playtest/Feedback'));
 const Building = lazy(() => import('../adventure/Building'));
 const Brain = lazy(() => import('../adventure/Brain'));
 const Discovery = lazy(() => import('../adventure/Discovery'));
@@ -96,6 +100,13 @@ export default function Region({
   const mapName = canyon ? 'Loop Canyon' : 'Awakening Lab';
   const startPlayer = useCallback(() => show('player'), []);
   const arrive = useCallback(() => show('map'), []);
+  const [panel, setPanel] = useState<
+    'grown' | 'device' | 'feedback' | 'quiz'
+  >();
+  const [adult, unlock] = useState(false);
+  const [firstInvite, invite] = useState(false),
+    [dismissedQuiz, dismissQuiz] = useState(''),
+    [dismissedFace, dismissFace] = useState('');
   const [menu, setMenu] = useState(false),
     [offer, setOffer] = useState(false);
   const [award, setAward] = useState({
@@ -201,8 +212,9 @@ export default function Region({
         .catch((e) => notify(actionError(e)));
   }, [store, screen, settings.openingVersion]);
   function enterFirst() {
+    invite(!store.settings.quizOffered);
     void store
-      .configure({ openingVersion })
+      .configure({ openingVersion, quizOffered: true })
       .then(() => {
         setLit(!!store.get()[levels[0]!.id]);
         beginRepair(null);
@@ -314,6 +326,73 @@ export default function Region({
       {error}
     </p>
   );
+  const stage =
+    level.id === 'can-boss'
+      ? 'can-boss'
+      : level.id === 'lab-boss'
+        ? 'lab-boss'
+        : 'opening';
+  const quizInvite =
+    (stage === 'opening'
+      ? firstInvite && level.id === 'lab-01'
+      : first && winning) && dismissedQuiz !== stage;
+  const feedbackInvite =
+    first && winning && level.boss && dismissedFace !== level.id;
+  const invitation = (quizInvite || feedbackInvite) && (
+    <aside className="test-invite">
+      {quizInvite && (
+        <>
+          <p>Bolt wants to see what you know!</p>
+          <button
+            onClick={() => {
+              dismissQuiz(stage);
+              setPanel('quiz');
+            }}
+          >
+            Quiz for Bolt
+          </button>
+          <button onClick={() => dismissQuiz(stage)}>Maybe later</button>
+        </>
+      )}
+      {feedbackInvite && (
+        <button
+          onClick={() => {
+            dismissFace(level.id);
+            setPanel('feedback');
+          }}
+        >
+          Tell us how it's going
+        </button>
+      )}
+    </aside>
+  );
+  if (panel === 'grown')
+    return (
+      <Grown
+        store={store}
+        unlocked={adult}
+        unlock={() => unlock(true)}
+        device={() => setPanel('device')}
+        back={() => {
+          unlock(false);
+          setPanel(undefined);
+        }}
+      />
+    );
+  if (panel === 'device')
+    return <Device saves={store.saves} back={() => setPanel('grown')} />;
+  if (panel === 'feedback')
+    return (
+      <Feedback
+        store={store}
+        levelId={level.id}
+        done={() => setPanel(undefined)}
+      />
+    );
+  if (panel === 'quiz')
+    return (
+      <Quiz store={store} stage={stage} done={() => setPanel(undefined)} />
+    );
   if (screen === 'opening')
     return (
       <>
@@ -540,6 +619,7 @@ export default function Region({
                 key={level.id + attempt}
                 {...shared}
                 level={level}
+                invite={invitation}
                 submit={submit}
                 solved={solved}
               />
@@ -593,6 +673,7 @@ export default function Region({
         )}
         {winning && (
           <Win
+            invite={level.boss ? invitation : null}
             level={level}
             award={award}
             next={() => {
@@ -696,6 +777,19 @@ export default function Region({
             </button>
             <button onClick={() => leaveMenu(() => showBrain('map'))}>
               Bolt’s brain
+            </button>
+            <button
+              onClick={() =>
+                leaveMenu(() => {
+                  unlock(false);
+                  setPanel('grown');
+                })
+              }
+            >
+              Grown-up area
+            </button>
+            <button onClick={() => leaveMenu(() => setPanel('feedback'))}>
+              Tell us how it's going
             </button>
             <button onClick={() => leaveMenu(onSwitch)}>Switch player</button>
             <button onClick={() => leaveMenu(() => show('opening'))}>

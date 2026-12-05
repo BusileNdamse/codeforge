@@ -349,6 +349,7 @@ export class Saves {
       offered,
       journey,
       inCanyon,
+      quizOffered,
     ] = await Promise.all(
       (
         [
@@ -362,6 +363,7 @@ export class Saves {
           'predictionOfferSeen',
           'journeySeen',
           'inCanyon',
+          'quizOffered',
         ] as const
       ).map((k) => store.get([id, k])),
     );
@@ -372,6 +374,7 @@ export class Saves {
       music: typeof music === 'number' ? music : defaults.music,
       journeySeen: journey === true,
       inCanyon: inCanyon === true,
+      quizOffered: quizOffered === true,
       codeVisible: code === true,
       predict: predict === true,
       predictionOfferSeen: offered === true,

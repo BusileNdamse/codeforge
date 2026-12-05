@@ -15,12 +15,14 @@ export interface Award {
 }
 export function Win({
   award,
+  invite,
   level,
   next,
   retry,
   map,
 }: {
   award: Award;
+  invite?: React.ReactNode;
   level: LevelDefinition;
   next: () => void;
   retry: () => void;
@@ -145,6 +147,7 @@ export function Win({
               </li>
             ))}
           </ul>
+          {invite}
           <RewardSummary paid={award.paid} />
           <button
             ref={first}

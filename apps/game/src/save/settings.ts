@@ -1,5 +1,6 @@
 export const openingVersion = 1;
 export interface Settings {
+  quizOffered: boolean;
   inCanyon: boolean;
   journeySeen: boolean;
   music: number;
@@ -12,6 +13,7 @@ export interface Settings {
   openingVersion: number;
 }
 export const defaults: Settings = {
+  quizOffered: false,
   inCanyon: false,
   journeySeen: false,
   music: 0.5,
