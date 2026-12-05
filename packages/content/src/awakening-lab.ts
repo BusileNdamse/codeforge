@@ -488,7 +488,7 @@ export const awakeningLab: LevelDefinition[] = [
     },
     commands: ['move', 'turn_left', 'turn_right', 'pick_up'],
     features: [],
-    starterSource: 'move()\nmove()\npick_up()',
+    starterSource: 'move()\nmove()\nturn_left()\npick_up()',
     blockLimit: 8,
     starTarget: 4,
     hints: [
@@ -660,8 +660,7 @@ export const awakeningLab: LevelDefinition[] = [
     },
     commands: ['wave', 'move', 'turn_right', 'turn_left', 'pick_up', 'drop'],
     features: [],
-    starterSource:
-      'wave()\nmove()\npick_up()\nmove()\nturn_right()\nmove()\nmove()\ndrop()',
+    starterSource: 'move()\npick_up()\nturn_left()\nmove()\nmove()\ndrop()',
     blockLimit: 10,
     starTarget: 6,
     hints: [

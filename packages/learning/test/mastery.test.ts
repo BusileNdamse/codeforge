@@ -3,6 +3,7 @@ import {
   initialMastery,
   masteryOf,
   observe,
+  parameters,
   isMastered,
   observation,
   skillsFromMastery,
@@ -78,4 +79,39 @@ it('schedules by local calendar date and rotates puzzles across a daily allowanc
   expect(r.schedule.seq?.due).toBe('2026-04-02');
   expect(pickPuzzle(r, 'turn', ['turn', 'second'])).toBe('second');
   expect(finishReview(r, 'turn', true, clock).credits).toBe(0);
+});
+
+it('overrides a single concept without changing the remaining parameters', () => {
+  const table = {
+    defaults: parameters.defaults,
+    concepts: { turn: { pInit: 0.4, pLearn: 0 } },
+  };
+  const m = initialMastery(table);
+  expect(m.turn.probability).toBe(0.4);
+  expect(m.seq.probability).toBe(0.2);
+  expect(observe(m, 'turn', true, table).turn.probability).toBeCloseTo(0.75);
+});
+it('selects oldest due first and saturates at sixty days until an unsuccessful visit', () => {
+  let day = 1;
+  const clock = () => new Date(2026, 0, day, 12);
+  let r = scheduleFirst(initialReviews(), 'turn', clock);
+  day++;
+  r = scheduleFirst(r, 'seq', clock);
+  day += 3;
+  expect(dueConcepts(r, clock)).toEqual(['turn', 'seq']);
+  for (const [i, interval] of [7, 21, 60, 60, 2].entries()) {
+    const id = String(i);
+    r = startReview(r, 'turn', 'turn-' + (i % 2), id, clock);
+    r = finishReview(r, id, i < 4, clock).reviews;
+    day += interval;
+    const end = clock();
+    expect(r.schedule.turn?.due).toBe(
+      [
+        end.getFullYear(),
+        String(end.getMonth() + 1).padStart(2, '0'),
+        String(end.getDate()).padStart(2, '0'),
+      ].join('-'),
+    );
+    expect(dueConcepts(r, clock)).toContain('turn');
+  }
 });

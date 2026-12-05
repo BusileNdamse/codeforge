@@ -163,9 +163,16 @@ for (const levels of allRegions)
         else {
           const starter = blocks(level.starterSource);
           expect(starter).toHaveLength(ref.length);
-          expect(starter.map((b) => b.command)).toEqual(
-            ref.map((b) => b.command),
-          );
+          if (level.id === 'can-08')
+            expect(starter.map((b) => b.command)).toEqual([
+              'repeat',
+              'pick_up',
+              'pick_up',
+            ]);
+          else
+            expect(starter.map((b) => b.command)).toEqual(
+              ref.map((b) => b.command),
+            );
           expect(
             starter.filter((b, i) => b.token !== ref[i]!.token),
           ).toHaveLength(1);
@@ -180,7 +187,8 @@ for (const levels of allRegions)
             blocks(level.starterSource).map((b) => b.token),
             ref.map((b) => b.token),
           ),
-        ).toBeLessThanOrEqual(2);
+        ).toBe(1);
+        expect(buggy.size).toBe(size);
         if (level.id === 'lab-09')
           expect(buggy.outcome).toMatchObject({ reason: 'nothing_to_pick_up' });
       }

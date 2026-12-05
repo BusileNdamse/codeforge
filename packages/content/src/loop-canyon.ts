@@ -514,7 +514,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     commands: ['move', 'pick_up'],
     features: ['for'],
-    starterSource: 'for i in range(3):\n    move()\n    pick_up()',
+    starterSource: 'for i in range(3):\n    pick_up()\npick_up()',
     blockLimit: 4,
     starTarget: 3,
     hints: [

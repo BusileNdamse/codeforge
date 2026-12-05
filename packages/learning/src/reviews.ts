@@ -20,6 +20,7 @@ export interface ReviewVisit {
   concept: Concept;
   puzzle: string;
   day: string;
+  completedDay?: string;
   outcome: 'started' | 'success' | 'failed';
 }
 export interface Reviews {
@@ -91,7 +92,7 @@ export function finishReview(
     !reviews.history.some(
       (v) =>
         v.puzzle === visit.puzzle &&
-        v.day === calendarDay(clock) &&
+        (v.completedDay ?? v.day) === calendarDay(clock) &&
         v.outcome === 'success',
     )
       ? 5
@@ -109,7 +110,7 @@ export function finishReview(
         },
       },
       history: reviews.history.map((v) =>
-        v.id === id ? { ...v, outcome } : v,
+        v.id === id ? { ...v, outcome, completedDay: calendarDay(clock) } : v,
       ),
     },
   };

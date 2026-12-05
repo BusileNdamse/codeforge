@@ -111,6 +111,7 @@ export const BlockEditor = memo(function BlockEditor({
       ? { parent: selected.block.id, index: 0 }
       : { parent: selected.parent, index: selected.index + 1 }
     : { parent: null, index: doc.blocks.length };
+  const swapPanel = useRef<HTMLElement>(null);
   const [swapId, setSwapId] = useState<string>();
   const swapping =
     swapId === selection && swapId ? byId.get(swapId) : undefined;
@@ -368,6 +369,10 @@ export const BlockEditor = memo(function BlockEditor({
         break;
       case 'Enter':
         chooseBlock(id);
+        if (mission?.starterSource)
+          requestAnimationFrame(() =>
+            swapPanel.current?.querySelector('button')?.focus(),
+          );
         break;
       case ' ':
         select(id);
@@ -380,6 +385,12 @@ export const BlockEditor = memo(function BlockEditor({
     if (next) {
       select(next.block.id);
       focus(next.block.id);
+    }
+  }
+  function closePickerOnEscape(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'Escape' && swapping) {
+      setSwapId(undefined);
+      focus(swapping.block.id);
     }
   }
   const renderGap = (parent: string | null, index: number) => {
@@ -637,16 +648,30 @@ export const BlockEditor = memo(function BlockEditor({
       )}
       {swapping && (
         <section
+          ref={swapPanel}
           className="swap-picker"
           aria-label="Swap for..."
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              setSwapId(undefined);
-              focus(swapping.block.id);
-            }
-          }}
         >
           <strong>Swap for...</strong>
+          {swapping.block.type === 'repeat' &&
+            [swapping.block.times - 1, swapping.block.times + 1]
+              .filter((n) => n >= 1 && n <= 20)
+              .map((n) => (
+                <button
+                  key={n}
+                  onKeyDown={closePickerOnEscape}
+                  onClick={() => {
+                    apply(
+                      setTimes(doc, swapping.block.id, n),
+                      swapping.block.id,
+                      true,
+                    );
+                    setSwapId(undefined);
+                  }}
+                >
+                  Repeat {n} times
+                </button>
+              ))}
           {[
             ...actions
               .filter(
@@ -658,6 +683,7 @@ export const BlockEditor = memo(function BlockEditor({
             ...(allowRepeat ? ['repeat' as const] : []),
           ].map((name) => (
             <button
+              onKeyDown={closePickerOnEscape}
               key={name}
               onClick={() => {
                 apply(
@@ -672,6 +698,7 @@ export const BlockEditor = memo(function BlockEditor({
             </button>
           ))}
           <button
+            onKeyDown={closePickerOnEscape}
             onClick={() => {
               setSwapId(undefined);
               focus(swapping.block.id);
