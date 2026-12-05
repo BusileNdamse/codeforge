@@ -14,14 +14,17 @@ const run = {
 } as const;
 it('migrates an empty database and commits concurrent clears only once', async () => {
   const saves = await openSaves(() => {});
-  expect(saves.db?.version).toBe(4);
+  expect(saves.db?.version).toBe(5);
   expect(Array.from(saves.db!.objectStoreNames)).toEqual([
     'attempts',
     'companion',
+    'feedback',
     'meta',
     'profiles',
     'progress',
+    'sessions',
     'settings',
+    'skillsChecks',
     'wallet',
   ]);
   const profile = await saves.create('Bright Fox', colours[0]),
@@ -122,7 +125,7 @@ it('requests persistence only once across users and enforces four profiles', asy
   s.db!.close();
 });
 
-it.each([1, 2, 3])(
+it.each([1, 2, 3, 4])(
   'upgrades a populated v%i profile without losing its stars, wallet or robot',
   async (version) => {
     const { openDB } = await import('idb');

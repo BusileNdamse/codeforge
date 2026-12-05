@@ -1,3 +1,4 @@
+import { trackSession } from './sessions';
 import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
 import {
@@ -141,6 +142,12 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     heading.current?.focus();
   }, [screen]);
+  useEffect(() => {
+    if (active && screen === 'region')
+      return trackSession(active.saves, active.data.profile.id, (e) =>
+        notify(actionError(e)),
+      );
+  }, [active, screen]);
   const choose = async (id: string) => {
     const store = await saves!.select(id);
     activate(store);

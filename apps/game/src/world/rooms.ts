@@ -88,7 +88,7 @@ export function drawRoomShell(
       );
     }
     for (const [y, row] of state.tiles.entries())
-      for (const [x, tile] of row.entries()) {
+      for (const [x, tile] of [...row].entries()) {
         if (tile !== '#') continue;
         const edge = y === 0 ? 0.41 : 0.03,
           bed = y + edge,

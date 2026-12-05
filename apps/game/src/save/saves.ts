@@ -19,6 +19,9 @@ import {
   type SavedLevel,
   type Schema,
   type Attempt,
+  type Session,
+  type SkillsCheck,
+  type FeedbackEntry,
 } from './database';
 import type { ProgressStore, Progress } from '../region/progress';
 export const colours = ['#0072b2', '#d55e00', '#009e73', '#cc79a7'] as const;
@@ -192,6 +195,60 @@ export class Saves {
   private memory = new Map<string, PlayerData>();
   private preferences = new Map<string, Settings>();
   private attempts: Attempt[] = [];
+  private localRows = {
+    sessions: new Map<string, Session>(),
+    skillsChecks: new Map<string, SkillsCheck>(),
+    feedback: new Map<string, FeedbackEntry>(),
+  };
+  async record(row: Session | SkillsCheck | FeedbackEntry) {
+    const name =
+      'activeMs' in row
+        ? 'sessions'
+        : 'answers' in row
+          ? 'skillsChecks'
+          : 'feedback';
+    if (this.db) {
+      const tx = this.db.transaction(['profiles', name], 'readwrite');
+      if (await tx.objectStore('profiles').count(row.profileId))
+        await tx.objectStore(name).put(row);
+      else throw Error('Player removed');
+      await tx.done;
+    } else {
+      if (!this.memory.has(row.profileId)) throw Error('Player removed');
+      if ('activeMs' in row) this.localRows.sessions.set(row.id, row);
+      else if ('answers' in row) this.localRows.skillsChecks.set(row.id, row);
+      else this.localRows.feedback.set(row.id, row);
+    }
+  }
+  async results() {
+    if (!this.db)
+      return {
+        profiles: [...this.memory.values()].map((d) => d.profile),
+        progress: [...this.memory.values()].flatMap((d) => d.levels),
+        attempts: [...this.attempts],
+        sessions: [...this.localRows.sessions.values()],
+        skillsChecks: [...this.localRows.skillsChecks.values()],
+        feedback: [...this.localRows.feedback.values()],
+      };
+    const tx = this.db.transaction([
+      'profiles',
+      'progress',
+      'attempts',
+      'sessions',
+      'skillsChecks',
+      'feedback',
+    ]);
+    const [profiles, progress, attempts, sessions, skillsChecks, feedback] =
+      await Promise.all([
+        tx.objectStore('profiles').getAll(),
+        tx.objectStore('progress').getAll(),
+        tx.objectStore('attempts').getAll(),
+        tx.objectStore('sessions').getAll(),
+        tx.objectStore('skillsChecks').getAll(),
+        tx.objectStore('feedback').getAll(),
+      ]);
+    return { profiles, progress, attempts, sessions, skillsChecks, feedback };
+  }
   constructor(readonly db?: IDBPDatabase<Schema>) {}
   async profiles() {
     return this.db
@@ -347,13 +404,25 @@ export class Saves {
   }
   async delete(id: string) {
     if (!this.db) {
+      for (const rows of Object.values(this.localRows))
+        for (const row of rows.values())
+          if (row.profileId === id) rows.delete(row.id);
       this.memory.delete(id);
       this.preferences.delete(id);
       this.attempts = this.attempts.filter((a) => a.profileId !== id);
       return;
     }
-    const tx = this.db.transaction([...stores, 'settings'], 'readwrite');
-    for (const name of ['progress', 'attempts'] as const) {
+    const tx = this.db.transaction(
+      [...stores, 'settings', 'sessions', 'skillsChecks', 'feedback'],
+      'readwrite',
+    );
+    for (const name of [
+      'progress',
+      'attempts',
+      'sessions',
+      'skillsChecks',
+      'feedback',
+    ] as const) {
       let cursor = await tx.objectStore(name).index('profile').openCursor(id);
       while (cursor) {
         await cursor.delete();
@@ -501,7 +570,7 @@ export class IndexedDbProgressStore implements ProgressStore {
   private stars: Progress;
   private listeners = new Set<() => void>();
   constructor(
-    private saves: Saves,
+    readonly saves: Saves,
     public data: PlayerData,
     public settings: Settings,
   ) {
