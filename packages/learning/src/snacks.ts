@@ -33,16 +33,24 @@ export function predict(rule: Rule, object: SnackObject) {
     features.every((k) => rule[k] === undefined || rule[k] === object[k])
   );
 }
-export function describeRule(rule: Rule) {
-  if (!rule) return 'nothing yet';
-  return (
-    [
-      rule.shape && rule.shape + '-shaped',
-      rule.colour,
-      rule.mark &&
-        (rule.mark === 'none' ? 'without a mark' : 'with a lightning mark'),
-    ]
-      .filter(Boolean)
-      .join(', ') || 'anything'
-  );
+export const ruleWords = {
+  empty: 'nothing yet',
+  all: 'anything',
+  shape: {
+    tube: 'tube-shaped',
+    cube: 'cube-shaped',
+    ball: 'ball-shaped',
+    flat: 'flat-shaped',
+  },
+  colour: { yellow: 'yellow', blue: 'blue', red: 'red', grey: 'grey' },
+  mark: { none: 'without a mark', lightning: 'with a lightning mark' },
+};
+export function describeRule(rule: Rule, translate = (value: string) => value) {
+  if (!rule) return translate(ruleWords.empty);
+  const parts = features.flatMap((feature) => {
+    const values: Readonly<Record<string, string>> = ruleWords[feature];
+    const key = rule[feature];
+    return key ? [translate(values[key]!)] : [];
+  });
+  return parts.join(', ') || translate(ruleWords.all);
 }

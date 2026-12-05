@@ -1,0 +1,15 @@
+{
+  "missionComplete": "Mission complete!",
+  "starsOf3Stars": "{stars} of 3 stars",
+  "earned": "Earned",
+  "notEarned": "Not earned",
+  "rideTheLoopLine": "Ride the Loop Line",
+  "powerUpTheLab": "Power up the lab",
+  "next": "Next",
+  "tryForMoreStars": "Try for more stars",
+  "map": "Map",
+  "solved": "Solved",
+  "noHints": "No hints",
+  "valueOnline": " {value} online",
+  "withinStarTargetValue": "Within {starTarget} {value}"
+}

@@ -1,3 +1,7 @@
+import englishCopy from '../i18n/english/InstantPlayer.json';
+import { display, message, presentation } from '../i18n/messages';
+import { useLayoutEffect } from 'react';
+import { planRunning } from '../audio/narration';
 import { PointHand } from '../story/PointHand';
 
 import { useEffect, useRef, useState } from 'react';
@@ -55,6 +59,10 @@ export function InstantPlayer({
     };
   }, []);
   const { state, progress, send } = usePlayback(timeline);
+  useLayoutEffect(() => {
+    planRunning(state.status === 'playing');
+    return () => planRunning(false);
+  }, [state.status]);
   const lesson = lessons[level.order - 1]!;
   async function tap(command: (typeof actions)[number]) {
     if (busy || world.status !== 'running') return;
@@ -155,20 +163,20 @@ export function InstantPlayer({
       : world.actionsUsed
         ? level.order === 1
           ? lesson.win
-          : [prompts.counts[world.actionsUsed - 1] ?? 'Two!']
+          : [prompts.counts[world.actionsUsed - 1] ?? englishCopy.two]
         : lesson.intro;
   return (
     <main className="instant-player">
       <section className="instant-stage">
         <header className="island-bar">
-          <button onClick={onBack}>Map</button>
-          <h1>{en[level.titleKey]}</h1>
+          <button onClick={onBack}>{message(englishCopy.map)}</button>
+          <h1>{display(en[level.titleKey])}</h1>
 
           <button onClick={onMute} aria-pressed={muted}>
-            {muted ? 'Unmute' : 'Mute'}
+            {muted ? message(englishCopy.unmute) : message(englishCopy.mute)}
           </button>
         </header>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{display(error)}</p>}
         <div className="instant-board">
           <WorldView
             look={look}
@@ -183,6 +191,8 @@ export function InstantPlayer({
             count={level.order === 2 ? world.actionsUsed : undefined}
           />
           <SpeechBubble
+            silent={busy}
+            automatic={!showHint}
             lines={lines}
             mood={world.actionsUsed ? 'happy' : 'curious'}
             look={look}
@@ -198,9 +208,19 @@ export function InstantPlayer({
                 className="instant-command"
                 aria-disabled={busy || world.status !== 'running'}
                 onClick={() => void tap(command)}
-                aria-label={command.name}
+                aria-label={
+                  presentation().locale === 'en'
+                    ? command.name
+                    : message(command.name) + ' ' + command.name + '()'
+                }
               >
-                <BlockIcon name={command.name} /> {command.name}
+                <BlockIcon name={command.name} /> {display(command.name)}
+                {presentation().locale !== 'en' && (
+                  <code className="command-caption">
+                    {' '}
+                    {command.name + '()'}
+                  </code>
+                )}
                 {!world.actionsUsed && <PointHand />}
               </button>
             ))}
@@ -213,7 +233,7 @@ export function InstantPlayer({
                 setTimeline(null);
               }}
             >
-              Try again
+              {message(englishCopy.tryAgain)}
             </button>
           )}
           <button
@@ -222,7 +242,7 @@ export function InstantPlayer({
               setShowHint(true);
             }}
           >
-            Need a hint?
+            {message(englishCopy.needAHint)}
           </button>
         </div>
       </section>

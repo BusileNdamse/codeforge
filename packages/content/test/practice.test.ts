@@ -42,11 +42,26 @@ it.each(practicePuzzles)('$id validates, solves and fits its budget', (l) => {
     outcome: 'success',
   });
   expect(l.starTarget).toBeLessThanOrEqual(l.blockLimit);
-  if (l.starterSource) expect(run(l.starterSource).outcome).not.toBe('success');
+  if (l.starterSource) {
+    expect(run(l.starterSource).outcome).not.toBe('success');
+    expect(l.bugKind).toBe('wrong');
+    const starter = l.starterSource.split('\n');
+    const reference = l.referenceSolution.split('\n');
+    expect(starter).toHaveLength(reference.length);
+    const edits = starter.filter((line, i) => line !== reference[i]);
+    expect(edits).toHaveLength(1);
+    expect(starter.map((line) => line.search(/\S/))).toEqual(
+      reference.map((line) => line.search(/\S/)),
+    );
+  }
   if (l.features.includes('for')) {
     let id = 0;
     const doc = fromSource(l.referenceSolution, () => String(++id));
     if (!('doc' in doc)) throw Error(doc.unsupported);
+    if (l.kind === 'review')
+      expect(l.blockLimit).toBe(
+        Math.min(l.starTarget + 1, unrolledSize(doc.doc) - 1),
+      );
     expect(unrolledSize(doc.doc)).toBeGreaterThan(l.blockLimit);
   }
   const parent = campaign.find((p) => p.easierVariant === l.id);

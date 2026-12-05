@@ -1,3 +1,6 @@
+import common from '../i18n/english/Common.json';
+import englishCopy from '../i18n/english/GrownLearning.json';
+import { display, message } from '../i18n/messages';
 import { concepts, dueConcepts, calendarDay } from '@codeforge/learning';
 import type { LearningData } from '../save/learning';
 import { cards } from './conceptCards';
@@ -6,14 +9,14 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
   const due = dueConcepts(reviews, () => new Date());
   return (
     <section>
-      <h2>What they've learned</h2>
+      <h2>{message(englishCopy.whatTheyveLearned)}</h2>
       <table className="mastery-table">
-        <caption>Concept mastery</caption>
+        <caption>{message(englishCopy.conceptMastery)}</caption>
         <thead>
           <tr>
-            <th>Concept</th>
-            <th>Mastery</th>
-            <th>Observations</th>
+            <th>{message(englishCopy.concept)}</th>
+            <th>{message(englishCopy.mastery)}</th>
+            <th>{message(englishCopy.observations)}</th>
           </tr>
         </thead>
         <tbody>
@@ -21,19 +24,21 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
             const v = mastery.values[c];
             const label =
               !v.observations || v.probability < 0.35
-                ? 'not yet'
+                ? englishCopy.notYet
                 : v.probability < 0.65
-                  ? 'learning'
+                  ? common.learning
                   : v.probability < 0.85
-                    ? 'nearly'
-                    : 'mastered';
+                    ? common.nearly
+                    : common.mastered;
             return (
               <tr key={c}>
-                <th scope="row">{cards[c][0]}</th>
+                <th scope="row">{display(cards[c][0])}</th>
                 <td>
-                  {label}{' '}
+                  {display(label)}{' '}
                   <progress
-                    aria-label={cards[c][0] + ' mastery'}
+                    aria-label={message(englishCopy.valueMastery, {
+                      value: message(cards[c][0]),
+                    })}
                     max={1}
                     value={v.probability}
                   />
@@ -44,57 +49,64 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
           })}
         </tbody>
       </table>
-      <h3>Reviews due</h3>
-      <p>{due.map((c) => cards[c][0]).join(', ') || 'None today'}</p>
+      <h3>{message(englishCopy.reviewsDue)}</h3>
+      <p>
+        {due.length
+          ? due.map((c) => message(cards[c][0])).join(', ')
+          : message(englishCopy.noneToday)}
+      </p>
       <ul>
         {concepts.flatMap((c) => {
           const slot = reviews.schedule[c];
           if (!slot) return [];
           return (
             <li key={c}>
-              {cards[c][0]} · {writtenDate(new Date(slot.due + 'T12:00:00'))}
-              {slot.due < calendarDay(() => new Date()) ? ' (due)' : ''}
+              {display(cards[c][0])} ·{' '}
+              {writtenDate(new Date(slot.due + 'T12:00:00'))}
+              {slot.due < calendarDay(() => new Date())
+                ? message(englishCopy.due)
+                : ''}
             </li>
           );
         })}
       </ul>
-      <h3>Review history</h3>
+      <h3>{message(englishCopy.reviewHistory)}</h3>
       {reviews.history.length ? (
         <ul>
           {reviews.history.map((v) => (
             <li key={v.id}>
-              {writtenDate(new Date(v.day + 'T12:00:00'))} · {v.puzzle} ·{' '}
-              {v.outcome}
+              {writtenDate(new Date(v.day + 'T12:00:00'))} · {display(v.puzzle)}{' '}
+              · {message(englishCopy[v.outcome])}
             </li>
           ))}
         </ul>
       ) : (
-        <p>No reviews yet</p>
+        <p>{message(englishCopy.noReviewsYet)}</p>
       )}
-      <h3>Easier versions used</h3>
+      <h3>{message(englishCopy.easierVersionsUsed)}</h3>
       {mastery.easier.length ? (
         <ul>
           {mastery.easier.map((v, i) => (
             <li key={i}>
-              {writtenDate(new Date(v.at))} · {v.levelId}
+              {writtenDate(new Date(v.at))} · {display(v.levelId)}
             </li>
           ))}
         </ul>
       ) : (
-        <p>No smaller missions yet</p>
+        <p>{message(englishCopy.noSmallerMissionsYet)}</p>
       )}
-      <h3>Chapter reflections</h3>
+      <h3>{message(englishCopy.chapterReflections)}</h3>
       {reflections.length ? (
         <ul>
           {reflections.map((v) => (
             <li key={v.levelId}>
-              {v.levelId} · {v.face ?? 'Skipped'}
-              {v.tricky && ' · ' + v.tricky}
+              {display(v.levelId)} · {display(v.face ?? englishCopy.skipped)}
+              {v.tricky && ' · ' + message(v.tricky)}
             </li>
           ))}
         </ul>
       ) : (
-        <p>No reflections yet</p>
+        <p>{message(englishCopy.noReflectionsYet)}</p>
       )}
     </section>
   );

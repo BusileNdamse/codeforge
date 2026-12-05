@@ -1,3 +1,6 @@
+import englishCopy from '../i18n/english/Opening.json';
+import { display, message } from '../i18n/messages';
+import { Speaker } from '../audio/Speaker';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useRef, useState } from 'react';
 import { openingLines, prompts, type Look } from '@codeforge/content';
@@ -5,9 +8,9 @@ import { BoltPortrait } from '../world/BoltPortrait';
 import { sound, speak, soundtrack } from '../audio/audio';
 import { Scenery } from './Scenery';
 const captions = [
-  'Long ago, the Forge Lab went dark.',
-  'Every machine fell asleep. Except one.',
-  'Tap Bolt to wake him up!',
+  englishCopy.longAgoTheForgeLabWentDark,
+  englishCopy.everyMachineFellAsleepExceptOne,
+  englishCopy.tapRobotToWakeHimUp,
 ];
 function Caption({ line }: { line: string }) {
   const [length, setLength] = useState(() =>
@@ -82,26 +85,26 @@ export default function Opening({
           <button
             tabIndex={-1}
             className="scene-tap"
-            aria-label="Advance scene"
+            aria-label={message(englishCopy.advanceScene)}
             onClick={advance}
           />
         )}
         <div className="scene-head">
           <span>
-            FORGE LAB{' '}
+            {message(englishCopy.fORGELAB)}{' '}
             <b>
               <BlockIcon name="spark" />
             </b>{' '}
-            {
+            {display(
               [
-                '100 years ago',
-                'Inventor’s arrival',
-                'A small spark',
-                'First contact',
-              ][scene]
-            }
+                englishCopy.label100YearsAgo,
+                englishCopy.inventorsArrival,
+                englishCopy.aSmallSpark,
+                englishCopy.firstContact,
+              ][scene],
+            )}
           </span>
-          <button onClick={done}>Skip</button>
+          <button onClick={done}>{message(englishCopy.skip)}</button>
         </div>
         {scene === 2 ? (
           <button
@@ -109,7 +112,7 @@ export default function Opening({
             className={'wake-target ' + (awake ? 'booting' : '')}
             disabled={awake}
             onClick={advance}
-            aria-label="Tap Bolt to wake him up!"
+            aria-label={message(englishCopy.tapRobotToWakeHimUp)}
           >
             <BoltPortrait look={look} mood={awake ? 'surprised' : 'sleepy'} />
           </button>
@@ -123,13 +126,14 @@ export default function Opening({
         ) : null}
         <div className="narration">
           <div role="status" aria-atomic="true">
-            <Caption key={text} line={text} />
+            <Speaker text={text} />
+            <Caption key={text} line={message(text)} />
           </div>
           {scene !== 2 && (
             <button ref={next} className="story-go" onClick={advance}>
               {scene === 3 && line === openingLines.length - 1
-                ? 'Yes!'
-                : 'Continue'}{' '}
+                ? message(englishCopy.yes)
+                : message(englishCopy.continue)}{' '}
               <span aria-hidden="true">
                 <BlockIcon name="forward" />
               </span>

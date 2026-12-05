@@ -1,3 +1,8 @@
+import englishCopy from '../i18n/english/LevelPlayer.json';
+import { display, message } from '../i18n/messages';
+import { useLayoutEffect } from 'react';
+import { planRunning } from '../audio/narration';
+import { Speaker } from '../audio/Speaker';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { Gremlin } from '../adventure/Glitch';
 import { PointHand } from '../story/PointHand';
@@ -16,12 +21,13 @@ import {
 } from '@codeforge/blocks';
 import { PlanBlock } from '../blocks/PlanBlock';
 import { BlockEditor } from '../blocks/BlockEditor';
-import { message, type LangError } from '@codeforge/lang';
+import { message as explainError, type LangError } from '@codeforge/lang';
 import {
   prepare,
   simulate,
   explain,
-  feedbackText,
+  feedbackText as formatFeedback,
+  type Feedback,
   type PrepareOptions,
   type Timeline,
 } from '@codeforge/runner';
@@ -31,6 +37,8 @@ import { WorldView } from '../world/WorldView';
 import { CodePanel, type Note } from '../workshop/CodePanel';
 import type { WorldDefinition, WorldState } from '@codeforge/engine';
 import {
+  watchingBug,
+  bugInstructions,
   levelText,
   lessons,
   prompts,
@@ -45,7 +53,12 @@ import '../workshop/workshop.css';
 import { SpeechBubble } from '../story/SpeechBubble';
 import { sound } from '../audio/audio';
 const noNotes: Note[] = [];
-const direction = { N: 'north', E: 'east', S: 'south', W: 'west' };
+const direction = {
+  N: englishCopy.north,
+  E: englishCopy.east,
+  S: englishCopy.south,
+  W: englishCopy.west,
+};
 let serial = 0;
 const nextId = () => 'b' + ++serial;
 function initialEditor(source: string) {
@@ -95,6 +108,9 @@ interface PlayerProps {
 function RunFinished({ onFinish }: { onFinish: () => void }) {
   useEffect(onFinish, [onFinish]);
   return null;
+}
+function feedbackText(entry: Feedback, mode: 'blocks' | 'text') {
+  return formatFeedback(entry, mode, message);
 }
 export function LevelPlayer({
   level,
@@ -184,6 +200,11 @@ export function LevelPlayer({
   useEffect(() => heading.current?.focus(), []);
   const finished = state.status === 'finished',
     playing = state.status === 'playing';
+  useLayoutEffect(() => {
+    planRunning(playing);
+    return () => planRunning(false);
+  }, [playing]);
+
   const frame = timeline?.frames[state.frameIndex],
     world = frame?.state ?? level.initial;
   const feedback = useMemo(
@@ -192,7 +213,10 @@ export function LevelPlayer({
   );
   const notes = useMemo(() => {
     if (errors.length)
-      return errors.map((e) => ({ span: e.span, text: message(e) }));
+      return errors.map((e) => ({
+        span: e.span,
+        text: explainError(e, message),
+      }));
     if (finished || world.failure)
       return feedback.flatMap((f) =>
         f.span
@@ -242,7 +266,7 @@ export function LevelPlayer({
       return;
     }
     if (picker && initialEditor(level.source).mode === 'text') {
-      setModeNote('This world needs blocks from a later region');
+      setModeNote(englishCopy.thisWorldNeedsBlocksFromALaterRegion);
       return;
     }
     const read = fromSource(editor.text, nextId);
@@ -420,8 +444,8 @@ export function LevelPlayer({
       const final = timeline.frames[timeline.frames.length - 1]!.state.robot;
       sayPrediction(
         final.x === prediction.x && final.y === prediction.y
-          ? 'You read my plan like a computer!'
-          : 'Let’s see where I really went!',
+          ? englishCopy.youReadMyPlanLikeAComputer
+          : englishCopy.letsSeeWhereIReallyWent,
       );
     }
     if (timeline.outcome.kind === 'success') {
@@ -430,7 +454,8 @@ export function LevelPlayer({
         if (paid && receipt.current === attempt)
           onSolved?.(size, attempt.hints > 0, paid, attempt.source);
       });
-    } else countFailure((n) => n + 1);
+    } else if (!watchingBug(mission.starterSource, attempt.source))
+      countFailure((n) => n + 1);
   }, [mission, timeline, onSolved, prediction]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
@@ -458,17 +483,31 @@ export function LevelPlayer({
       : [];
   }, [mission, hints]);
   const { x, y, facing } = world.robot;
-  const position = `Column ${x}, row ${y}, facing ${direction[facing]}.`;
+  const position = message(englishCopy.columnXRowYFacingValue, {
+    x: x,
+    y: y,
+    value: message(direction[facing]),
+  });
   const announcement = finished
     ? feedback.map((f) => feedbackText(f, blocks ? 'blocks' : 'text')).join(' ')
     : errors.length
-      ? notes.map((n) => 'Line ' + n.span.line + '. ' + n.text).join(' ')
+      ? notes
+          .map((n) =>
+            message(englishCopy.lineLineText, {
+              line: n.span.line,
+              text: n.text,
+            }),
+          )
+          .join(' ')
       : state.status === 'paused'
         ? blocks
           ? mission
-            ? 'Paused on this block.'
+            ? englishCopy.pausedOnThisBlock
             : position
-          : `Line ${frame?.span?.line ?? 1}. ${position}`
+          : message(englishCopy.lineValuePosition, {
+              value: frame?.span?.line ?? 1,
+              position: position,
+            })
         : '';
   const lesson = mission
     ? (mission.story ?? lessons[mission.order - 1])
@@ -519,39 +558,38 @@ export function LevelPlayer({
                   : 'curious';
   const variants = reactions[reactionKey] ?? reactions.runtime_error!;
   const extendedFailure =
-    !!mission?.starterSource &&
+    !!mission?.bugKind &&
+    ['wrong', 'count', 'placement'].includes(mission.bugKind) &&
     failed &&
     entries(editor.h.doc).length > starterIds.size;
   const lines = extendedFailure
-    ? [
-        'Glitch hid a wrong block in my plan. Try changing one, not adding more!',
-      ]
+    ? [englishCopy.glitchHidAWrongBlockInMyPlanTryChangingOneNotAddingMore]
     : fold
       ? [
           fold === 'moves'
-            ? "Six moves? That's a lot of blocks. Watch this!"
-            : 'One repeat holds all six moves!',
+            ? englishCopy.sixMovesThatsALotOfBlocksWatchThis
+            : englishCopy.oneRepeatHoldsAllSixMoves,
         ]
       : predictionLine
         ? [predictionLine]
-        : failed
-          ? [
-              mission?.story
-                ? reactionKey === 'too_many_actions'
-                  ? 'I kept going and going!'
-                  : mission.story.failure
-                : variants[variant % variants.length]!,
-              clues[reactionKey] ?? clues.runtime_error!,
-            ]
-          : battery
-            ? [prompts.snack]
-            : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
-              ? [prompts.go]
-              : mission?.starterSource && !ran
-                ? [
-                    'Glitch swapped one of my blocks. Tap the wrong one to change it!',
-                  ]
-                : (lesson?.intro ?? []);
+        : failed && mission?.bugKind
+          ? [bugInstructions[mission.bugKind]]
+          : failed
+            ? [
+                mission?.story
+                  ? reactionKey === 'too_many_actions'
+                    ? englishCopy.iKeptGoingAndGoing
+                    : mission.story.failure
+                  : variants[variant % variants.length]!,
+                clues[reactionKey] ?? clues.runtime_error!,
+              ]
+            : battery
+              ? [prompts.snack]
+              : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
+                ? [prompts.go]
+                : mission?.starterSource && !ran
+                  ? [bugInstructions[mission.bugKind ?? 'wrong']]
+                  : (lesson?.intro ?? []);
   if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
@@ -566,17 +604,19 @@ export function LevelPlayer({
     >
       {saveError && (
         <p className="save-notice" role="alert">
-          {saveError}
+          {display(saveError)}
         </p>
       )}
       {finished && <RunFinished onFinish={finishRun} />}
       {mission && (
         <header className="mission-bar">
           <button onClick={onBack}>
-            {mission.kind === 'easier' ? 'Return to full mission' : 'Map'}
+            {mission.kind === 'easier'
+              ? message(englishCopy.returnToFullMission)
+              : message(englishCopy.map)}
           </button>
           <h1 className="mission-name" ref={heading} tabIndex={-1}>
-            {level.name}
+            {display(level.name)}
           </h1>
           {codeAvailable && (
             <button
@@ -584,12 +624,12 @@ export function LevelPlayer({
               aria-pressed={!!codeVisible}
               onClick={toggleCode}
             >
-              Code
+              {message(englishCopy.code)}
             </button>
           )}
 
           <button onClick={onMute} aria-pressed={muted}>
-            {muted ? 'Unmute' : 'Mute'}
+            {muted ? message(englishCopy.unmute) : message(englishCopy.mute)}
           </button>
           <button
             className={failures === 2 && !hints ? 'hint-pulse' : undefined}
@@ -600,24 +640,33 @@ export function LevelPlayer({
                 ?.scrollIntoView({ block: 'nearest' });
             }}
           >
-            {!hints ? 'Need a hint?' : hints < 4 ? 'Next hint' : 'Hints'}
+            {!hints
+              ? message(englishCopy.needAHint)
+              : hints < 4
+                ? message(englishCopy.nextHint)
+                : message(englishCopy.hints)}
           </button>
         </header>
       )}
-      {mission && <p className="mission-goal">{level.goal}</p>}
+      {mission && (
+        <div className="mission-goal">
+          {display(level.goal)}
+          <Speaker text={level.goal} disabled={playing} />
+        </div>
+      )}
       <div className="work-bar">
         <div className="bar-inner">
           <strong>
             <span aria-hidden="true" className="brand-icon">
               <BlockIcon name="power" />
             </span>{' '}
-            CodeForge
+            {message(englishCopy.codeForge)}
           </strong>
           <button onClick={onBack}>
             <span aria-hidden="true">
               <BlockIcon name="back" />
             </span>{' '}
-            Levels
+            {message(englishCopy.levels)}
           </button>
         </div>
       </div>
@@ -628,7 +677,7 @@ export function LevelPlayer({
               <span aria-hidden="true">
                 <BlockIcon name="grid" />
               </span>{' '}
-              {level.name}
+              {display(level.name)}
             </h2>
             <span className="meta">
               {world.tiles[0]?.length} × {world.tiles.length}
@@ -636,7 +685,7 @@ export function LevelPlayer({
           </div>
           {picking && (
             <p className="prediction-prompt" role="status">
-              Where will I stop? Tap a tile!
+              {message(englishCopy.whereWillIStopTapATile)}
             </p>
           )}
           <WorldView
@@ -652,30 +701,44 @@ export function LevelPlayer({
             progress={progress}
             playing={playing}
             finished={finished}
-            announcement={announcement}
+            announcement={display(announcement)}
           />
           {predictionPrize && (
             <p className="prediction-prompt">
-              +1 crystal for predicting the stopping tile
+              {message(englishCopy.label1CrystalForPredictingTheStoppingTile)}
             </p>
           )}
-          {mission && <SpeechBubble mood={mood} lines={lines} look={look} />}
+          {mission && (
+            <SpeechBubble
+              silent={playing}
+              mood={mood}
+              lines={lines}
+              look={look}
+            />
+          )}
           {smaller && failures >= 2 && !declined && (
             <section className="smaller-offer">
-              <strong>Want to practise on a smaller version first?</strong>
+              <strong>
+                {message(englishCopy.wantToPractiseOnASmallerVersionFirst)}
+              </strong>
               <button
                 onClick={() => {
                   decline(true);
                   smaller();
                 }}
               >
-                Try smaller version
+                {message(englishCopy.trySmallerVersion)}
               </button>
-              <button onClick={() => decline(true)}>Keep my mission</button>
+              <button onClick={() => decline(true)}>
+                {message(englishCopy.keepMyMission)}
+              </button>
             </section>
           )}
           {!mission && finished && (
-            <section className="feedback" aria-label="Run feedback">
+            <section
+              className="feedback"
+              aria-label={message(englishCopy.runFeedback)}
+            >
               <span aria-hidden="true">
                 {timeline?.outcome.kind === 'success' ? (
                   <BlockIcon name="check" />
@@ -685,7 +748,9 @@ export function LevelPlayer({
               </span>
               <div>
                 {feedback.map((f, i) => (
-                  <p key={i}>{feedbackText(f, blocks ? 'blocks' : 'text')}</p>
+                  <p key={i}>
+                    {display(feedbackText(f, blocks ? 'blocks' : 'text'))}
+                  </p>
                 ))}
               </div>
             </section>
@@ -696,11 +761,13 @@ export function LevelPlayer({
                 <b aria-hidden="true">
                   <BlockIcon name="target" />
                 </b>{' '}
-                ({x}, {y}) · {direction[facing]}
+                ({x}, {y}) · {display(direction[facing])}
               </span>
               <span>
                 {world.actionsUsed}{' '}
-                {world.actionsUsed === 1 ? 'action' : 'actions'}
+                {world.actionsUsed === 1
+                  ? message(englishCopy.action)
+                  : message(englishCopy.actions)}
               </span>
             </div>
           )}
@@ -708,30 +775,37 @@ export function LevelPlayer({
         <div className="program-scroll">
           <header className="work-heading">
             {mission?.starterSource && (
-              <span className="hiding-glitch" aria-label="Glitch is hiding">
+              <span
+                className="hiding-glitch"
+                aria-label={message(englishCopy.glitchIsHiding)}
+              >
                 <Gremlin />
               </span>
             )}
             <div>
               {!mission && (
                 <h1 ref={heading} tabIndex={-1}>
-                  Workshop
+                  {message(englishCopy.workshop)}
                 </h1>
               )}
-              <p>{level.goal}</p>
+              <p>{display(level.goal)}</p>
             </div>
             {picker}
           </header>
           {!mission && (
-            <div className="mode-strip" role="group" aria-label="Editor mode">
+            <div
+              className="mode-strip"
+              role="group"
+              aria-label={message(englishCopy.editorMode)}
+            >
               <button
                 aria-pressed={blocks}
                 onClick={() => switchMode('blocks')}
               >
-                Blocks
+                {message(englishCopy.blocks)}
               </button>
               <button aria-pressed={!blocks} onClick={() => switchMode('text')}>
-                Text
+                {message(englishCopy.text)}
               </button>
               {blocks && (
                 <button
@@ -739,14 +813,16 @@ export function LevelPlayer({
                   aria-expanded={showPython}
                   onClick={() => setShowPython(!showPython)}
                 >
-                  {showPython ? 'Hide Python' : 'Show Python'}
+                  {showPython
+                    ? message(englishCopy.hidePython)
+                    : message(englishCopy.showPython)}
                 </button>
               )}
             </div>
           )}
           {modeNote && (
             <p role="status" className="mode-note">
-              {modeNote}
+              {display(modeNote)}
             </p>
           )}
           {blocks && (
@@ -758,7 +834,7 @@ export function LevelPlayer({
                     aria-pressed={!!codeVisible}
                     onClick={toggleCode}
                   >
-                    Code
+                    {message(englishCopy.code)}
                   </button>
                 )
               }
@@ -783,7 +859,10 @@ export function LevelPlayer({
                 new Map(
                   frame?.loops.map((loop) => [
                     compiled.map.byLine.get(loop.span.line),
-                    loop.index + ' of ' + loop.total,
+                    message(englishCopy.loopProgress, {
+                      current: loop.index,
+                      total: loop.total,
+                    }),
                   ]),
                 )
               }
@@ -798,23 +877,32 @@ export function LevelPlayer({
                         setFold(undefined);
                       }}
                     >
-                      Build my loop
+                      {message(englishCopy.buildMyLoop)}
                     </button>
                   </div>
                 ) : (
                   mission &&
                   hints > 0 && (
-                    <section className="hint-panel" aria-label="Hints">
+                    <section
+                      className="hint-panel"
+                      aria-label={message(englishCopy.hints)}
+                    >
+                      <Speaker disabled={playing} />
                       <strong>
-                        {mission.kind ? 'Try a plan with' : 'Solve it in'}{' '}
+                        {mission.kind
+                          ? message(englishCopy.tryAPlanWith)
+                          : message(englishCopy.solveItIn)}{' '}
                         {mission.starTarget}{' '}
-                        {mission.starTarget === 1 ? 'block' : 'blocks'}{' '}
-                        {mission.kind ? '' : 'for a star.'}
+                        {mission.starTarget === 1
+                          ? message(englishCopy.block)
+                          : message(englishCopy.blocks2)}{' '}
+                        {mission.kind ? '' : message(englishCopy.forAStar)}
                       </strong>
                       {hints === 1 && !mission.kind && (
                         <p>
-                          Hints are free! The third star is for solving without
-                          them.
+                          {message(
+                            englishCopy.hintsAreFreeTheThirdStarIsForSolvingWithoutThem,
+                          )}
                         </p>
                       )}
                       {hints > 1 && (
@@ -823,29 +911,42 @@ export function LevelPlayer({
                             .filter((n) => n !== expanded)
                             .map((n) => (
                               <button key={n} onClick={() => expand(n)}>
-                                Hint {n}
+                                {message(englishCopy.hint)}
+                                {n}
                               </button>
                             ))}
                         </div>
                       )}
                       {expanded === 1 && (
-                        <p>{levelText(mission, mission.hints[0].textKey)}</p>
+                        <p>
+                          {display(
+                            levelText(mission, mission.hints[0].textKey),
+                          )}
+                        </p>
                       )}
                       {expanded === 2 && (
                         <p>
                           {finished
-                            ? feedback
-                                .map((f) => feedbackText(f, 'blocks'))
-                                .join(' ')
-                            : 'Run your blocks to see where Bolt stops.'}
+                            ? display(
+                                feedback
+                                  .map((f) => feedbackText(f, 'blocks'))
+                                  .join(' '),
+                              )
+                            : message(
+                                englishCopy.runYourBlocksToSeeWhereRobotStops,
+                              )}
                         </p>
                       )}
                       {expanded === 3 && (
                         <>
-                          <p>{levelText(mission, mission.hints[2].textKey)}</p>
+                          <p>
+                            {display(
+                              levelText(mission, mission.hints[2].textKey),
+                            )}
+                          </p>
                           <ol
                             className="mini-blocks"
-                            aria-label="Example blocks"
+                            aria-label={message(englishCopy.exampleBlocks)}
                           >
                             {mission.hints[2].source
                               .split('\n')
@@ -860,8 +961,10 @@ export function LevelPlayer({
                       {expanded === 4 && (
                         <p>
                           {partial.length
-                            ? 'Tap a faded block to copy it.'
-                            : 'Try choosing the first block yourself.'}
+                            ? message(englishCopy.tapAFadedBlockToCopyIt)
+                            : message(
+                                englishCopy.tryChoosingTheFirstBlockYourself,
+                              )}
                         </p>
                       )}
                       {hints < 4 && (
@@ -873,7 +976,9 @@ export function LevelPlayer({
                           }
                           onClick={nextHint}
                         >
-                          {hints === 0 ? 'Need a hint?' : 'Next hint'}
+                          {hints === 0
+                            ? message(englishCopy.needAHint)
+                            : message(englishCopy.nextHint)}
                         </button>
                       )}
                     </section>
@@ -921,11 +1026,16 @@ export function LevelPlayer({
             </div>
           )}
         </div>
-        <section className="work-card transport" aria-label="Playback controls">
+        <section
+          className="work-card transport"
+          aria-label={message(englishCopy.playbackControls)}
+        >
           {offerPrediction && (
             <p className="prediction-prompt">
-              Want to guess where I’ll stop before I go?{' '}
-              <button onClick={dismissOffer}>Got it</button>
+              {message(englishCopy.wantToGuessWhereIllStopBeforeIGo)}{' '}
+              <button onClick={dismissOffer}>
+                {message(englishCopy.gotIt)}
+              </button>
             </p>
           )}
           <div className="transport-row" data-more={moreControls}>
@@ -938,7 +1048,7 @@ export function LevelPlayer({
                   togglePrediction?.();
                 }}
               >
-                Predict
+                {message(englishCopy.predict)}
               </button>
             )}
             {visible('go') &&
@@ -951,7 +1061,9 @@ export function LevelPlayer({
                   disabled={invalid}
                   onClick={() => control({ type: playing ? 'PAUSE' : 'PLAY' })}
                 >
-                  {playing ? 'Pause' : 'GO'}
+                  {playing
+                    ? message(englishCopy.pause)
+                    : message(englishCopy.gO)}
                   {mission.id === 'lab-03' && !invalid && !ran && <PointHand />}
                 </button>
               ) : (
@@ -966,7 +1078,11 @@ export function LevelPlayer({
                     <span aria-hidden="true">
                       <BlockIcon name="executing" />
                     </span>{' '}
-                    {finished ? 'Replay' : timeline ? 'Play' : 'Run'}
+                    {finished
+                      ? message(englishCopy.replay)
+                      : timeline
+                        ? message(englishCopy.play)
+                        : message(englishCopy.run)}
                   </button>
                   <button
                     data-transport
@@ -976,7 +1092,7 @@ export function LevelPlayer({
                     <span aria-hidden="true">
                       <BlockIcon name="pause" />
                     </span>{' '}
-                    Pause
+                    {message(englishCopy.pause)}
                   </button>
                 </>
               ))}
@@ -991,7 +1107,7 @@ export function LevelPlayer({
                     <span aria-hidden="true">
                       <BlockIcon name="back" />
                     </span>{' '}
-                    Step back
+                    {message(englishCopy.stepBack)}
                   </button>
                 )}
                 <button
@@ -1001,7 +1117,9 @@ export function LevelPlayer({
                   <span aria-hidden="true">
                     <BlockIcon name="forward" />
                   </span>{' '}
-                  {mission ? 'Step' : 'Step forward'}
+                  {mission
+                    ? message(englishCopy.step)
+                    : message(englishCopy.stepForward)}
                   {mission?.order === 6 && !timeline && <PointHand />}
                 </button>
               </>
@@ -1013,7 +1131,7 @@ export function LevelPlayer({
                   aria-expanded={moreControls}
                   onClick={() => setMoreControls(!moreControls)}
                 >
-                  More
+                  {message(englishCopy.more)}
                 </button>
               )}
             <div className="transport-extra">
@@ -1025,16 +1143,17 @@ export function LevelPlayer({
                   <span aria-hidden="true">
                     <BlockIcon name="reset" />
                   </span>{' '}
-                  Reset
+                  {message(englishCopy.reset)}
                 </button>
               )}
               {visible('speed') && (
                 <label className="speed">
                   <span>
-                    <BlockIcon name="power" /> Speed
+                    <BlockIcon name="power" />
+                    {message(englishCopy.speed)}
                   </span>
                   <select
-                    aria-label="Playback speed"
+                    aria-label={message(englishCopy.playbackSpeed)}
                     value={state.speed}
                     onChange={(e) =>
                       send({
@@ -1061,7 +1180,7 @@ export function LevelPlayer({
                     setMoreControls(false);
                   }}
                 >
-                  Timeline
+                  {message(englishCopy.timeline)}
                 </button>
               )}
             </div>
@@ -1072,11 +1191,12 @@ export function LevelPlayer({
               data-open={!!timeline && !playing && showTimeline}
             >
               <span>
-                <BlockIcon name="forward" /> Timeline
+                <BlockIcon name="forward" />
+                {message(englishCopy.timeline2)}
               </span>
               <input
                 type="range"
-                aria-label="Timeline"
+                aria-label={message(englishCopy.timeline)}
                 min={0}
                 max={last}
                 value={state.frameIndex}

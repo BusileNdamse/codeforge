@@ -97,10 +97,12 @@ test('Skip works in every scene and settings replay and volumes survive reload',
     await button(page, 'Map').click();
   }
   await mapAction(page, 'Settings');
-  await button(page, 'Mute').click();
+  await page.getByRole('switch', { name: 'Sound', exact: true }).click();
   await page.getByLabel('Sound effects').fill('.25');
   await page.getByLabel('Bolt’s voice').fill('.75');
-  await expect(button(page, 'Unmute')).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('switch', { name: 'Sound', exact: true }),
+  ).not.toBeChecked();
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.75');
   await page.reload();
   await button(page, 'Play').click();
@@ -108,7 +110,9 @@ test('Skip works in every scene and settings replay and volumes survive reload',
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();
   await mapAction(page, 'Settings');
-  await expect(button(page, 'Unmute')).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('switch', { name: 'Sound', exact: true }),
+  ).not.toBeChecked();
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.25');
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.75');
 });

@@ -1,3 +1,6 @@
+import { Speaker } from '../audio/Speaker';
+import englishCopy from '../i18n/english/Region.json';
+import { display, message } from '../i18n/messages';
 import { dueConcepts, pickPuzzle, type Concept } from '@codeforge/learning';
 import { newEpisode, episodeOwner } from '../save/episode';
 import type { LevelDefinition } from '@codeforge/content';
@@ -22,7 +25,7 @@ import { lazy, Suspense } from 'react';
 import { InstantPlayer } from '../story/InstantPlayer';
 import { Win, type Award } from '../story/Win';
 import { Settings } from '../story/Settings';
-import { configureAudio } from '../audio/audio';
+
 import { actionError } from '../lib/actionError';
 import '../story/story.css';
 const Opening = lazy(() => import('../story/Opening'));
@@ -104,7 +107,7 @@ export default function Region({
   const [canyonPack, setPack] = useState<typeof import('../canyon/machines')>();
   const levels = canyonPack?.loopCanyon ?? awakeningLab;
   const canyon = levels[0]!.region === 'loop-canyon';
-  const mapName = canyon ? 'Loop Canyon' : 'Awakening Lab';
+  const mapName = canyon ? englishCopy.loopCanyon : englishCopy.awakeningLab;
   const startPlayer = useCallback(() => show('player'), []);
   const arrive = useCallback(() => show('map'), []);
   const [panel, setPanel] = useState<
@@ -216,7 +219,6 @@ export default function Region({
   }, [repairStart, finishRepair]);
   const settings = useSyncExternalStore(store.subscribe, store.getSettings);
 
-  useEffect(() => configureAudio(settings), [settings]);
   function change(patch: Partial<typeof settings>) {
     void store.configure(patch).catch((e) => notify(actionError(e)));
   }
@@ -274,7 +276,9 @@ export default function Region({
     };
   }, [today]);
   const due = dueConcepts(store.data.reviews, () => today);
-  const regionalDue = due.find((c) => c.startsWith('loop.') === canyon);
+  const regionalDue = due.find(
+    (c) => c.startsWith(englishCopy.loop) === canyon,
+  );
   async function openPractice(variant?: string, concept?: Concept) {
     if (openingPractice.current) return;
     openingPractice.current = true;
@@ -356,12 +360,14 @@ export default function Region({
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     heading.current?.focus();
-    document.title =
-      (screen === 'map'
-        ? mapName
-        : screen === 'ending'
-          ? 'Power restored!'
-          : title) + ' · CodeForge';
+    document.title = message(englishCopy.valueCodeForge, {
+      value:
+        screen === 'map'
+          ? mapName
+          : screen === 'ending'
+            ? englishCopy.powerRestored
+            : title,
+    });
   }, [screen, title, mapName]);
   useEffect(
     () =>
@@ -423,7 +429,7 @@ export default function Region({
   );
   const notice = error && (
     <p role="alert" className="save-notice">
-      {error}
+      {display(error)}
     </p>
   );
   const stage =
@@ -442,16 +448,18 @@ export default function Region({
     <aside className="test-invite">
       {quizInvite && (
         <>
-          <p>Bolt wants to see what you know!</p>
+          <p>{message(englishCopy.robotWantsToSeeWhatYouKnow)}</p>
           <button
             onClick={() => {
               dismissQuiz(stage);
               setPanel('quiz');
             }}
           >
-            Quiz for Bolt
+            {message(englishCopy.quizForRobot)}
           </button>
-          <button onClick={() => dismissQuiz(stage)}>Maybe later</button>
+          <button onClick={() => dismissQuiz(stage)}>
+            {message(englishCopy.maybeLater)}
+          </button>
         </>
       )}
       {feedbackInvite && (
@@ -461,7 +469,7 @@ export default function Region({
             setPanel('feedback');
           }}
         >
-          Tell us how it's going
+          {message(englishCopy.tellUsHowItsGoing)}
         </button>
       )}
     </aside>
@@ -497,7 +505,7 @@ export default function Region({
     return (
       <>
         {notice}
-        <Suspense fallback={<main>Opening the lab…</main>}>
+        <Suspense fallback={<main>{message(englishCopy.openingTheLab)}</main>}>
           <Opening done={enterFirst} look={look} />
         </Suspense>
       </>
@@ -507,6 +515,7 @@ export default function Region({
       <>
         {notice}
         <Settings
+          canyonUnlocked={!!progress['lab-boss']}
           value={settings}
           change={change}
           replay={() => show('opening')}
@@ -541,6 +550,7 @@ export default function Region({
   if (screen === 'glitch')
     return (
       <GlitchScene
+        kind={level.bugKind!}
         correct={level.referenceSolution}
         starter={level.starterSource!}
         done={startPlayer}
@@ -582,10 +592,14 @@ export default function Region({
     return (
       <main className="adventure-page">
         <article>
-          <button onClick={() => show('bay')}>Back to bay</button>
-          <h1>Real robots</h1>
+          <button onClick={() => show('bay')}>
+            {message(englishCopy.backToBay)}
+          </button>
+          <h1>{message(englishCopy.realRobots)}</h1>
           {store.data.profile.skills?.lesson && (
-            <button onClick={() => show('phone-card')}>Face recognition</button>
+            <button onClick={() => show('phone-card')}>
+              {message(englishCopy.faceRecognition)}
+            </button>
           )}
           {Object.keys(discoveries)
             .filter(hasDiscovery)
@@ -605,12 +619,14 @@ export default function Region({
                       }
                     }}
                   >
-                    {discoveries[l.id][1]}
+                    {display(discoveries[l.id][1])}
                   </button>
                 ),
             )}
           {!Object.keys(discoveries).some((id) => progress[id]) && (
-            <p>Restore the signal tower to find your first card.</p>
+            <p>
+              {message(englishCopy.restoreTheSignalTowerToFindYourFirstCard)}
+            </p>
           )}
         </article>
       </main>
@@ -668,18 +684,22 @@ export default function Region({
           <BoltPortrait celebrate look={look} />
           <h1>
             {screen === 'restored'
-              ? 'Power restored!'
-              : 'Gyro Spinner installed!'}
+              ? message(englishCopy.powerRestored)
+              : message(englishCopy.gyroSpinnerInstalled)}
           </h1>
           <p>
             {screen === 'restored'
-              ? 'Every light in the lab is on!'
-              : 'New block: repeat'}
+              ? message(englishCopy.everyLightInTheLabIsOn)
+              : message(englishCopy.newBlockRepeat)}
           </p>
           {screen === 'restored' && award.paid.bossCrystals ? (
-            <button onClick={() => show('ceremony')}>See your module</button>
+            <button onClick={() => show('ceremony')}>
+              {message(englishCopy.seeYourModule)}
+            </button>
           ) : (
-            <button onClick={() => show('map')}>Map</button>
+            <button onClick={() => show('map')}>
+              {message(englishCopy.map)}
+            </button>
           )}
         </article>
       </main>
@@ -774,14 +794,16 @@ export default function Region({
         {(caught || repairStart !== null) && level.starterSource && (
           <div role="status" className="bug-caught">
             <Gremlin jar />
-            <strong>Bug caught!</strong>
-            <p>Nooo! You found me!</p>
+            <strong>{message(englishCopy.bugCaught)}</strong>
+            <p>{message(englishCopy.noooYouFoundMe)}</p>
           </div>
         )}
         {repairStart !== null && (
           <button ref={skip} className="repair-skip" onClick={finishRepair}>
             <span>
-              {(level.story ?? lessons[index]!).system} powering up · Skip
+              {message(englishCopy.valuePoweringUpSkip, {
+                value: display((level.story ?? lessons[index]!).system),
+              })}
             </span>
           </button>
         )}
@@ -791,7 +813,7 @@ export default function Region({
               <Suspense fallback={null}>
                 {award.paid.learned?.length ? (
                   <Cards
-                    title="What you just learned"
+                    title={message(englishCopy.whatYouJustLearned)}
                     tags={award.paid.learned}
                   />
                 ) : null}
@@ -846,22 +868,31 @@ export default function Region({
               <i
                 className="profile-dot"
                 style={{ background: store.data.profile.colour }}
-              />{' '}
-              {store.data.profile.nickname} · Region {canyon ? 2 : 1}
+              />
+              {message(englishCopy.nicknameRegion, {
+                nickname: store.data.profile.nickname,
+              })}
+              {canyon ? 2 : 1}
             </p>
             <h1 tabIndex={-1} ref={heading}>
-              {mapName}
+              {display(mapName)}
             </h1>
             <p>
-              {canyon ? 'Track repaired' : 'Lab power'}: {solvedCount} / 13
+              {canyon
+                ? message(englishCopy.trackRepaired)
+                : message(englishCopy.labPower)}
+              : {solvedCount} / 13
             </p>
             <p className="sr-only">
-              {solvedCount} of {levels.length} missions solved
+              {message(englishCopy.solvedCountOfLengthMissionsSolved, {
+                solvedCount: solvedCount,
+                length: levels.length,
+              })}
             </p>
             <progress
               value={solvedCount}
               max={levels.length}
-              aria-label="Region progress"
+              aria-label={message(englishCopy.regionProgress)}
             />
           </div>
           <button
@@ -881,37 +912,45 @@ export default function Region({
             }}
           >
             {solvedCount === 13
-              ? 'Replay a room'
-              : 'Continue: ' +
-                (
-                  levels.find((l) => !progress[l.id])?.story ??
-                  lessons[levels.findIndex((l) => !progress[l.id])]!
-                ).system}{' '}
+              ? message(englishCopy.replayARoom)
+              : message(englishCopy.continueSystem, {
+                  system: (
+                    levels.find((l) => !progress[l.id])?.story ??
+                    lessons[levels.findIndex((l) => !progress[l.id])]!
+                  ).system,
+                })}{' '}
             <BlockIcon name="executing" />
           </button>
-          {applyUpdate && <button onClick={applyUpdate}>Update game</button>}
+          {applyUpdate && (
+            <button onClick={applyUpdate}>
+              {message(englishCopy.updateGame)}
+            </button>
+          )}
           <button
             className="menu-trigger"
             aria-expanded={menu}
             aria-controls="map-menu"
             onClick={() => setMenu(!menu)}
           >
-            Menu
+            {message(englishCopy.menu)}
           </button>
           <div className="region-actions" id="map-menu" data-open={menu}>
-            <button onClick={() => leaveMenu(onBack)}>Back</button>
+            <button onClick={() => leaveMenu(onBack)}>
+              {message(englishCopy.back)}
+            </button>
             {onWorkshop && (
               <button onClick={() => leaveMenu(onWorkshop)}>
-                Workshop (preview)
+                {message(englishCopy.workshopPreview)}
               </button>
             )}
             <button onClick={() => leaveMenu(() => show('bay'))}>
-              Bolt’s bay
+              {message(englishCopy.robotSBay)}
             </button>
             <button onClick={() => leaveMenu(() => showBrain('map'))}>
-              Bolt’s brain
+              {message(englishCopy.robotSBrain)}
             </button>
             <button
+              data-destination="grown"
               onClick={() =>
                 leaveMenu(() => {
                   unlock(false);
@@ -919,31 +958,35 @@ export default function Region({
                 })
               }
             >
-              Grown-up area
+              {message(englishCopy.grownUpArea)}
             </button>
             <button onClick={() => leaveMenu(() => setPanel('feedback'))}>
-              Tell us how it's going
+              {message(englishCopy.tellUsHowItsGoing)}
             </button>
-            <button onClick={() => leaveMenu(onSwitch)}>Switch player</button>
+            <button onClick={() => leaveMenu(onSwitch)}>
+              {message(englishCopy.switchPlayer)}
+            </button>
             <button onClick={() => leaveMenu(() => show('opening'))}>
-              Story
+              {message(englishCopy.story)}
             </button>
             <button onClick={() => leaveMenu(() => show('settings'))}>
-              Settings
+              {message(englishCopy.settings)}
             </button>
           </div>
-          <button onClick={() => show('sky')}>Sky map</button>
+          <button onClick={() => show('sky')}>
+            {message(englishCopy.skyMap)}
+          </button>
         </header>
         {notice}
         {regionalDue && (
           <aside className="maintenance-card">
             <h2>
               {canyon
-                ? 'A stretch of track needs a check!'
-                : 'The turning gears need a check!'}
+                ? message(englishCopy.aStretchOfTrackNeedsACheck)
+                : message(englishCopy.theTurningGearsNeedACheck)}
             </h2>
             <button onClick={() => void openPractice(undefined, regionalDue)}>
-              Try maintenance mission
+              {message(englishCopy.tryMaintenanceMission)}
             </button>
           </aside>
         )}
@@ -959,7 +1002,7 @@ export default function Region({
         )}
         {!canyon && progress['lab-boss'] && (
           <button className="next-region" onClick={() => show('sky')}>
-            Travel to Loop Canyon
+            {message(englishCopy.travelToLoopCanyon)}
           </button>
         )}
       </main>
@@ -969,16 +1012,21 @@ export default function Region({
       <article className="station-card">
         <p className="station">
           {level.boss
-            ? 'Boss mission'
-            : 'Mission ' + String(level.order).padStart(2, '0')}{' '}
-          · {mapName}
+            ? message(englishCopy.bossMission)
+            : message(englishCopy.missionValue, {
+                value: String(level.order).padStart(2, '0'),
+              })}{' '}
+          · {display(mapName)}
         </p>
         <h1 ref={heading} tabIndex={-1}>
-          {title}
+          {display(title)}
         </h1>
         {screen === 'briefing' && (
           <>
-            <p className="mission-copy">{goal}</p>
+            <div className="mission-copy">
+              {display(goal)}
+              <Speaker text={goal} />
+            </div>
             <div className="preview">
               <RoomContext.Provider
                 value={{
@@ -1002,12 +1050,14 @@ export default function Region({
             </div>
             {newCommands.map((c) => (
               <p className="new-command" key={c}>
-                New: {c.replace(/_/g, ' ')}
+                {message(englishCopy.newValue, {
+                  value: display(c.replace(/_/g, ' ')),
+                })}
               </p>
             ))}
             {level.starterSource && (
               <p className="bug-note">
-                Glitch messed with my plan! Can you fix it?
+                {message(englishCopy.glitchMessedWithMyPlanCanYouFixIt)}
               </p>
             )}
             <div className="region-actions">
@@ -1015,9 +1065,11 @@ export default function Region({
                 className="go"
                 onClick={() => show(level.starterSource ? 'glitch' : 'player')}
               >
-                Start
+                {message(englishCopy.start)}
               </button>
-              <button onClick={() => show('map')}>Map</button>
+              <button onClick={() => show('map')}>
+                {message(englishCopy.map)}
+              </button>
             </div>
           </>
         )}

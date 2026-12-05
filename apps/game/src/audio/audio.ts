@@ -1,3 +1,6 @@
+import { configureReading, read } from './narration';
+import audioCopy from '../i18n/english/Audio.json';
+import { message } from '../i18n/messages';
 import { synth, type Sound } from './synth';
 import { defaults } from '../save/settings';
 import type { Theme, Mood } from '@codeforge/content';
@@ -35,9 +38,12 @@ export function duckMusic(seconds: number) {
   music?.duck(seconds);
 }
 export const diagnostics = () =>
-  synth.state() +
-  ' · ' +
-  (synth.sampleRate() ? synth.sampleRate() + ' Hz' : 'no sample rate');
+  message(audioCopy.status, {
+    state: message(synth.state()),
+    rate: synth.sampleRate()
+      ? message(audioCopy.hertz, { rate: synth.sampleRate() })
+      : message(audioCopy.noRate),
+  });
 let blocked = false;
 const listeners = new Set<() => void>();
 export const audioBlocked = () => blocked;
@@ -85,16 +91,17 @@ export function bindAudio() {
 }
 export function configureAudio(value: Parameters<typeof synth.configure>[0]) {
   prefs = value;
+  configureReading(value);
   synth.configure(value);
   syncMusic();
 }
 export function sound(name: Sound, scale = 1) {
   synth.play(name, scale);
 }
-export const voiceVolume = () => (prefs.muted ? 0 : prefs.voice);
 export function speak(line: string, mood: Mood) {
   if (prefs.voice > 0 && !prefs.muted) duckMusic(0.65);
   synth.speak(line, mood);
+  read(message(line), duckMusic, 550);
 }
 export function testSound() {
   synth.unlock();

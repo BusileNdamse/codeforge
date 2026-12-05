@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/PlanBlock.json';
+import { display, message, presentation } from '../i18n/messages';
 import type { ActionName } from '@codeforge/blocks';
 import { BlockIcon } from './BlockIcon';
 
@@ -15,7 +17,12 @@ export function PlanBlock({ line }: { line: string }) {
         data-turn={name.startsWith('turn_') ? name : undefined}
       >
         <BlockIcon name={name} />{' '}
-        {count ? 'repeat ' + count : name.replace(/_/g, ' ')}
+        {count
+          ? message(englishCopy.repeatCount, { count: count })
+          : display(name.replace(/_/g, ' '))}
+        {presentation().locale !== 'en' && (
+          <code className="command-caption">{line.trim()}</code>
+        )}
       </span>
     </span>
   );

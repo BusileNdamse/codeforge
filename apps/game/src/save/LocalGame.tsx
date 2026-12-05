@@ -1,3 +1,13 @@
+import englishCopy from '../i18n/english/LocalGame.json';
+import {
+  applyPresentation,
+  presentation,
+  display,
+  message,
+} from '../i18n/messages';
+import { defaults, type Settings } from './settings';
+import { configureAudio } from '../audio/audio';
+import { stopReading } from '../audio/narration';
 import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
 import {
@@ -5,6 +15,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -64,7 +75,9 @@ function DeletePlayer({
   function confirmDelete() {
     confirmAction(
       dialog.current,
-      'Delete ' + profile.nickname + ' and their progress?',
+      message(englishCopy.deleteNicknameAndTheirProgress, {
+        nickname: profile.nickname,
+      }),
       () => void deleteConfirmed(),
     );
   }
@@ -73,7 +86,9 @@ function DeletePlayer({
     <>
       <button
         className={holding ? 'holding' : ''}
-        aria-label={'Hold to delete ' + profile.nickname}
+        aria-label={message(englishCopy.holdToDeleteNickname, {
+          nickname: profile.nickname,
+        })}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -90,20 +105,61 @@ function DeletePlayer({
           if (e.detail === 0) confirmDelete();
         }}
       >
-        Hold to delete
+        {message(englishCopy.holdToDelete)}
       </button>
       <dialog ref={dialog} aria-labelledby={'delete-' + profile.id}>
-        <h2 id={'delete-' + profile.id}>Delete {profile.nickname}?</h2>
+        <h2 id={'delete-' + profile.id}>
+          {message(englishCopy.deleteNickname, { nickname: profile.nickname })}
+        </h2>
         <p>
-          Their stars, coins and Bolt’s things will be removed from this device.
+          {message(
+            englishCopy.theirStarsCoinsAndRobotSThingsWillBeRemovedFromThisDevic,
+          )}
         </p>
-        <button onClick={() => dialog.current?.close()}>Keep player</button>{' '}
+        <button onClick={() => dialog.current?.close()}>
+          {message(englishCopy.keepPlayer)}
+        </button>{' '}
         <button disabled={busy} onClick={() => void deleteConfirmed()}>
-          Delete player
+          {message(englishCopy.deletePlayer)}
         </button>
       </dialog>
     </>
   );
+}
+function ProfileRegion(props: React.ComponentProps<typeof Region>) {
+  const settings = useSyncExternalStore(
+    props.store.subscribe,
+    props.store.getSettings,
+  );
+  const canyonUnlocked = !!useSyncExternalStore(
+    props.store.subscribe,
+    props.store.get,
+  )['lab-boss'];
+  const [applied, ready] = useState<{
+    settings: Settings;
+    canyonUnlocked: boolean;
+  }>();
+  useLayoutEffect(() => {
+    let active = true;
+    void applyPresentation(settings, canyonUnlocked).then(() => {
+      if (active) {
+        configureAudio({ ...settings, locale: presentation().locale });
+        ready({ settings, canyonUnlocked });
+      }
+    });
+    return () => {
+      active = false;
+      stopReading();
+    };
+  }, [settings, canyonUnlocked]);
+  useEffect(
+    () => () => {
+      configureAudio(defaults);
+      void applyPresentation(defaults);
+    },
+    [],
+  );
+  return applied ? <Region {...props} /> : null;
 }
 export default function LocalGame({ onBack }: { onBack: () => void }) {
   const [saves, setSaves] = useState<Saves>(),
@@ -169,14 +225,16 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     return (
       <main className="region station-page">
         <div className="station-card" role="alert">
-          <p>CodeForge was updated. Tap to reload.</p>
-          <button onClick={() => location.reload()}>Reload</button>
+          <p>{message(englishCopy.codeForgeWasUpdatedTapToReload)}</p>
+          <button onClick={() => location.reload()}>
+            {message(englishCopy.reload)}
+          </button>
         </div>
       </main>
     );
   if (screen === 'region' && active)
     body = (
-      <Region
+      <ProfileRegion
         store={active}
         onSwitch={switchPlayer}
         onBack={onBack}
@@ -185,7 +243,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     );
   else if (screen === 'workshop' && Workshop)
     body = (
-      <Suspense fallback={<main>Opening Workshop…</main>}>
+      <Suspense fallback={<main>{message(englishCopy.openingWorkshop)}</main>}>
         <Workshop onBack={() => show('region')} />
       </Suspense>
     );
@@ -195,13 +253,13 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
         <section className="station-card">
           <h1 ref={heading} tabIndex={-1}>
             {screen === 'loading'
-              ? 'Opening the lab…'
+              ? message(englishCopy.openingTheLab)
               : screen === 'new'
-                ? 'New player'
-                : "Who's playing?"}
+                ? message(englishCopy.newPlayer)
+                : message(englishCopy.whosPlaying)}
           </h1>
           {screen === 'loading' && error && (
-            <button onClick={onBack}>Back</button>
+            <button onClick={onBack}>{message(englishCopy.back)}</button>
           )}
           {screen === 'picker' && (
             <>
@@ -238,10 +296,10 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                       show('new');
                     }}
                   >
-                    New player
+                    {message(englishCopy.newPlayer)}
                   </button>
                 )}
-                <button onClick={onBack}>Back</button>
+                <button onClick={onBack}>{message(englishCopy.back)}</button>
               </div>
             </>
           )}
@@ -257,7 +315,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
               }}
             >
               <label className="nickname">
-                Nickname
+                {message(englishCopy.nickname)}
                 <input
                   value={nickname}
                   onChange={(e) => name(e.target.value)}
@@ -266,16 +324,22 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                   aria-describedby="nickname-help"
                 />
               </label>
-              <p id="nickname-help">Use a nickname, not your real name.</p>
+              <p id="nickname-help">
+                {message(englishCopy.useANicknameNotYourRealName)}
+              </p>
               <div className="region-actions">
-                {['Bright Fox', 'Moon Otter', 'Swift Kiwi'].map((n) => (
+                {[
+                  englishCopy.brightFox,
+                  englishCopy.moonOtter,
+                  englishCopy.swiftKiwi,
+                ].map((n) => (
                   <button type="button" key={n} onClick={() => name(n)}>
-                    {n}
+                    {display(n)}
                   </button>
                 ))}
               </div>
               <fieldset>
-                <legend>Choose a colour</legend>
+                <legend>{message(englishCopy.chooseAColour)}</legend>
                 {colours.map((c, i) => (
                   <label key={c} className="swatch">
                     <input
@@ -285,16 +349,23 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                       onChange={() => paint(c)}
                     />
                     <i style={{ background: c }} />
-                    {['Blue', 'Orange', 'Green', 'Purple'][i]}
+                    {display(
+                      [
+                        englishCopy.blue,
+                        englishCopy.orange,
+                        englishCopy.green,
+                        englishCopy.purple,
+                      ][i],
+                    )}
                   </label>
                 ))}
               </fieldset>
               <div className="region-actions">
                 <button className="go" disabled={busy || !validName(nickname)}>
-                  Create player
+                  {message(englishCopy.createPlayer)}
                 </button>
                 <button type="button" onClick={() => show('picker')}>
-                  Back
+                  {message(englishCopy.back)}
                 </button>
               </div>
             </form>
@@ -306,13 +377,17 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     <div className="local-session">
       {saves && !saves.db && !dismissed && (
         <aside className="save-notice">
-          <span role="status">Progress won't be saved on this device.</span>
-          <button onClick={() => dismiss(true)}>Dismiss</button>
+          <span role="status">
+            {message(englishCopy.progressWontBeSavedOnThisDevice)}
+          </span>
+          <button onClick={() => dismiss(true)}>
+            {message(englishCopy.dismiss)}
+          </button>
         </aside>
       )}
       {error && (
         <p className="save-notice" role="alert">
-          {error}
+          {display(error)}
         </p>
       )}
       {body}

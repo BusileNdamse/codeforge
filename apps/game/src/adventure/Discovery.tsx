@@ -1,3 +1,6 @@
+import englishCopy from '../i18n/english/Discovery.json';
+import { display, message } from '../i18n/messages';
+import { Speaker } from '../audio/Speaker';
 import {
   discoveryMessages,
   discoveries,
@@ -224,22 +227,25 @@ export default function Discovery({
 }) {
   const [kind, title, key] =
     id === 'faces'
-      ? (['faces', 'Face recognition', 'robots.faces'] as const)
+      ? (['faces', englishCopy.faceRecognition, 'robots.faces'] as const)
       : discoveries[id];
   const copy = discoveryMessages[key];
   return (
     <main className="adventure-page discovery" data-card={id}>
       <article>
-        <p className="eyebrow">Real robots do this</p>
-        <h1>{title}</h1>
+        <Speaker />
+        <p className="eyebrow">{message(englishCopy.realRobotsDoThis)}</p>
+        <h1>{display(title)}</h1>
         <Illustration kind={kind} />
         <p>
           {count === null && id === 'lab-boss'
-            ? 'Real programs can have millions of instructions!'
-            : copy.replace('{count}', String(count))}
+            ? message(englishCopy.realProgramsCanHaveMillionsOfInstructions)
+            : message(copy, { count })}
         </p>
         <button className="go" onClick={next ?? back}>
-          {next ? 'Collect card' : 'Back to gallery'}
+          {next
+            ? message(englishCopy.collectCard)
+            : message(englishCopy.backToGallery)}
         </button>
       </article>
     </main>

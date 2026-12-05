@@ -23,6 +23,16 @@ function puzzle(
     ]),
   );
   const size = source.split('\n').length;
+  // Count expanded actions in the authored, validated Python plan.
+  const loops: number[] = [];
+  let unrolled = 0;
+  for (const line of source.split('\n')) {
+    const depth = line.search(/\S/) / 4;
+    loops.length = depth;
+    const count = /range\((\d+)\)/.exec(line);
+    if (count) loops.push(Number(count[1]));
+    else unrolled += loops.reduce((total, n) => total * n, 1);
+  }
   const goal = goals[0]!;
   const socket: [number, number] =
     'x' in goal && goal.x !== undefined && goal.y !== undefined
@@ -63,7 +73,9 @@ function puzzle(
     concepts: concept ? [concept] : base.concepts,
     commands,
     starTarget: size,
-    blockLimit: base.features.includes('for') ? size : size + 2,
+    blockLimit: base.features.includes('for')
+      ? size + Number(!!concept && size + 1 < unrolled)
+      : size + 2,
     hints: [
       { type: 'nudge', textKey: 'nudge' },
       { type: 'show_failure' },
@@ -71,7 +83,7 @@ function puzzle(
       { type: 'partial', lines: 1 },
     ],
     referenceSolution: source,
-    ...(starter && { starterSource: starter }),
+    ...(starter && { starterSource: starter, bugKind: 'wrong' as const }),
   };
 }
 export const practicePuzzles: LevelDefinition[] = [

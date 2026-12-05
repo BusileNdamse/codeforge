@@ -160,23 +160,6 @@ for (const levels of allRegions)
           expect(level.blockLimit).toBeLessThan(
             unrolledSize(document(level.referenceSolution)),
           );
-        else {
-          const starter = blocks(level.starterSource);
-          expect(starter).toHaveLength(ref.length);
-          if (level.id === 'can-08')
-            expect(starter.map((b) => b.command)).toEqual([
-              'repeat',
-              'pick_up',
-              'pick_up',
-            ]);
-          else
-            expect(starter.map((b) => b.command)).toEqual(
-              ref.map((b) => b.command),
-            );
-          expect(
-            starter.filter((b, i) => b.token !== ref[i]!.token),
-          ).toHaveLength(1);
-        }
       }
       if (level.starterSource !== undefined) {
         const buggy = run(level.starterSource, level);
@@ -188,7 +171,34 @@ for (const levels of allRegions)
             ref.map((b) => b.token),
           ),
         ).toBe(1);
-        expect(buggy.size).toBe(size);
+        const starter = blocks(level.starterSource),
+          kind = level.bugKind;
+        expect(kind).toBeDefined();
+        expect(buggy.size).toBe(
+          size + (kind === 'missing' ? -1 : kind === 'extra' ? 1 : 0),
+        );
+        if (kind === 'wrong' || kind === 'count' || kind === 'placement') {
+          const edits = starter.flatMap((b, i) =>
+            b.token !== ref[i]!.token ? [[b, ref[i]!] as const] : [],
+          );
+          expect(edits).toHaveLength(1);
+          const [before, after] = edits[0]!;
+          if (kind === 'wrong') {
+            expect(before.command).not.toBe(after.command);
+            expect(before.token.split(':')[0]).toBe(after.token.split(':')[0]);
+          }
+          if (kind === 'count') {
+            expect(before.command).toBe('repeat');
+            expect(after.command).toBe('repeat');
+            expect(before.token.split(':')[0]).toBe(after.token.split(':')[0]);
+          }
+          if (kind === 'placement') {
+            expect(before.command).toBe(after.command);
+            expect(before.token.split(':')[0]).not.toBe(
+              after.token.split(':')[0],
+            );
+          }
+        }
         if (level.id === 'lab-09')
           expect(buggy.outcome).toMatchObject({ reason: 'nothing_to_pick_up' });
       }

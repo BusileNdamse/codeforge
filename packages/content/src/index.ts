@@ -1,3 +1,4 @@
+export * from './bugs';
 export * from './id';
 export * from './level';
 export { en } from './messages/en';

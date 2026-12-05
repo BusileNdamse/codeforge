@@ -7,11 +7,11 @@
   margin: 0 0 10px;
 }
 .map-page h1 {
-  font-size: clamp(28px, 3vw, 48px);
+  font-size: clamp(1.75rem, 3vw, 3rem);
   margin: 2px 0;
 }
 .map-page .station {
-  font-size: 12px;
+  font-size: 0.75rem;
   margin: 0;
 }
 .map-page .region-actions {
@@ -79,10 +79,10 @@
   width: 100%;
   display: grid;
   justify-items: center;
-  grid-template-rows: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
   align-content: end;
   gap: 1px;
-  overflow: hidden;
   border: 2px solid #1d3139;
   border-radius: 3px;
   padding: 0 0 4px;
@@ -91,7 +91,7 @@
   line-height: 1.1;
 }
 .room-door strong {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .machine-window {
   width: 100%;
@@ -99,7 +99,10 @@
   object-fit: cover;
 }
 .room-status {
-  font-size: 12px;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.75rem;
   font-weight: 650;
   display: flex;
   align-items: center;
@@ -109,6 +112,14 @@
   background: #ffe5ad;
   color: #342f24;
   border-color: #ffb84c;
+  position: relative;
+}
+.floor-grid [data-state='next'] .room-door::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   animation: beacon 2s ease-in-out infinite alternate;
 }
 .floor-grid [data-state='repaired'] .room-door {
@@ -122,7 +133,7 @@
   outline: 4px solid white;
   outline-offset: 1px;
 }
-.just-lit {
+.just-lit .machine-window {
   animation: restore-room 1.45s both;
 }
 .forge-island.entering .cutaway {
@@ -155,13 +166,11 @@
   }
   to {
     transform: scale(1.19);
-    opacity: 0.2;
   }
 }
 @keyframes leave-lab {
   from {
     transform: scale(1.14);
-    opacity: 0.5;
   }
 }
 @keyframes walk-to {
@@ -194,7 +203,7 @@
     gap: 5px;
   }
   .map-page .region-actions button {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .forge-island {
     padding: 26px 4% 50px;
@@ -218,14 +227,14 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .floor-grid [data-state='next'] .room-door,
+  .floor-grid [data-state='next'] .room-door::after,
   .walk-bolt {
     animation: none;
   }
   .forge-island.entering .cutaway,
   .returning .cutaway,
-  .just-lit {
-    animation: lab-fade 0.18s both;
+  .just-lit .machine-window {
+    animation: none;
   }
   @keyframes lab-fade {
     from {
@@ -262,10 +271,10 @@
   margin: 0.5em 0;
 }
 .adventure-page h1 {
-  font-size: clamp(27px, 4vw, 46px);
+  font-size: clamp(1.6875rem, 4vw, 2.875rem);
 }
 .adventure-page p {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.4;
 }
 .adventure-page button,
@@ -310,14 +319,14 @@
 }
 .skills-route button span,
 .skills-route em {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .skills-route em {
   margin-left: auto;
 }
 .skills-route li p {
   margin: 2px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .skills-route .example {
   color: #17554e;
@@ -339,7 +348,7 @@
   color: #193b43;
 }
 .plan-lines h2 {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .line-pair {
   display: flex;
@@ -349,7 +358,7 @@
 .line-pair button {
   flex: 1;
   text-align: left;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .line-pair [aria-pressed='true'] {
   background: #174f51;
@@ -376,7 +385,7 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
 }
-.ending .floor-grid li {
+.ending .floor-grid li .machine-window {
   animation: restore-room 1s both;
   animation-delay: calc(var(--floor) * 0.36s);
 }
@@ -414,7 +423,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ending-art *,
   .ending-art .forge-island,
-  .ending .floor-grid li {
+  .ending .floor-grid li .machine-window {
     animation: none !important;
   }
   .ending-art {
@@ -484,7 +493,7 @@
   padding: 12px max(12px, calc((100vw - 1160px) / 2)) 16px;
 }
 .region.map-page h1 {
-  font-size: clamp(32px, 3.8vw, 52px);
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
   margin: 2px 0;
 }
 .forge-island {

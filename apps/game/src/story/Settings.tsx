@@ -1,50 +1,161 @@
+import deviceCopy from '../i18n/english/Device.json';
+import { useVoiceReport } from '../audio/useVoiceReport';
+import englishCopy from '../i18n/english/Settings.json';
+import { useVoice } from '../audio/Speaker';
+import {
+  available,
+  languageNames,
+  display,
+  message,
+  presentation,
+} from '../i18n/messages';
+import { languages, textSizes } from '../save/settings';
 import { serviceWorkers } from '../offline-update';
 import { buildLabel } from '../lib/build';
 import { useSyncExternalStore } from 'react';
 import { testSound, diagnostics, subscribeAudio } from '../audio/audio';
 import type { Settings as Preferences } from '../save/settings';
+function SettingSwitch({
+  label,
+  on,
+  toggle,
+}: {
+  label: string;
+  on: boolean;
+  toggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={on}
+      className="setting-switch"
+      onClick={toggle}
+    >
+      <span>{label}</span>
+      <span className="switch-track" aria-hidden="true" />
+      <span aria-hidden="true">
+        {message(on ? englishCopy.on : englishCopy.off)}
+      </span>
+    </button>
+  );
+}
 export function Settings({
+  canyonUnlocked,
   value,
   change,
   replay,
   back,
 }: {
   value: Preferences;
+  canyonUnlocked: boolean;
   change: (s: Partial<Preferences>) => void;
   replay: () => void;
   back: () => void;
 }) {
+  const voice = useVoice(presentation().locale);
+  const voiceReport = useVoiceReport();
   const state = useSyncExternalStore(subscribeAudio, diagnostics);
   return (
     <main className="island-settings">
       <section>
-        <h1>Settings</h1>
+        <h1>{message(englishCopy.settings)}</h1>
+        {voice ? (
+          <SettingSwitch
+            label={message(englishCopy.readAloud)}
+            on={value.readAloud}
+            toggle={() => change({ readAloud: !value.readAloud })}
+          />
+        ) : (
+          <p>
+            {message(
+              englishCopy.noInstalledReadingVoiceIsAvailableForThisLanguage,
+            )}
+          </p>
+        )}
+        <label>
+          {message(englishCopy.language)}
+          <select
+            value={
+              available(value.locale, canyonUnlocked) ? value.locale : 'en'
+            }
+            onChange={(e) => {
+              const locale = languages.find(
+                (l) => l === e.target.value && available(l, canyonUnlocked),
+              );
+              if (locale) change({ locale });
+            }}
+          >
+            {languages
+              .filter((l) => available(l, canyonUnlocked))
+              .map((l) => (
+                <option key={l} value={l}>
+                  {languageNames[l]}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          {message(englishCopy.textSize)}
+          <select
+            value={value.textSize}
+            onChange={(e) => {
+              const textSize = textSizes.find((s) => s === e.target.value);
+              if (textSize) change({ textSize });
+            }}
+          >
+            {textSizes.map((s, i) => (
+              <option key={s} value={s}>
+                {display(
+                  [
+                    englishCopy.normal,
+                    englishCopy.large,
+                    englishCopy.extraLarge,
+                  ][i],
+                )}
+              </option>
+            ))}
+          </select>
+        </label>
+        <SettingSwitch
+          label={message(englishCopy.easyRead)}
+          on={value.easyRead}
+          toggle={() => change({ easyRead: !value.easyRead })}
+        />
         <details>
-          <summary>Device check</summary>
-          <p>App {buildLabel()}</p>
+          <summary>{message(englishCopy.deviceCheck)}</summary>
+          <p>{message(englishCopy.appValue, { value: buildLabel() })}</p>
           <p>{navigator.userAgent}</p>
+          <strong>{message(deviceCopy.speechVoices)}</strong>
+          <p className="voice-list">{voiceReport}</p>
           <p>
-            {screen.width} × {screen.height} · pixel ratio {devicePixelRatio}
+            {message(englishCopy.widthHeightPixelRatioDevicePixelRatio, {
+              width: screen.width,
+              height: screen.height,
+              devicePixelRatio: devicePixelRatio,
+            })}
           </p>
           <p>
-            Offline worker:{' '}
-            {serviceWorkers()?.controller ? 'Active' : 'Inactive'}
+            {message(englishCopy.offlineWorker)}{' '}
+            {serviceWorkers()?.controller
+              ? message(englishCopy.active)
+              : message(englishCopy.inactive)}
           </p>
-          <p>Audio: {state}</p>
+          <p>{message(englishCopy.audioState, { state: display(state) })}</p>
         </details>
-        <button
-          aria-pressed={value.muted}
-          onClick={() => change({ muted: !value.muted })}
-        >
-          {value.muted ? 'Unmute' : 'Mute'}
-        </button>
+        <SettingSwitch
+          label={message(englishCopy.sound)}
+          on={!value.muted}
+          toggle={() => change({ muted: !value.muted })}
+        />
         {(['effects', 'voice', 'music'] as const).map((k) => (
           <label key={k}>
             {k === 'voice'
-              ? 'Bolt’s voice'
+              ? message(englishCopy.robotSVoice)
               : k === 'music'
-                ? 'Music'
-                : 'Sound effects'}
+                ? message(englishCopy.music)
+                : message(englishCopy.soundEffects)}
             <input
               type="range"
               min="0"
@@ -56,16 +167,20 @@ export function Settings({
           </label>
         ))}
         <details>
-          <summary>Sound diagnostics</summary>
-          <p>AudioContext: {state}</p>
+          <summary>{message(englishCopy.soundDiagnostics)}</summary>
+          <p>
+            {message(englishCopy.audioContextState, { state: display(state) })}
+          </p>
           <button disabled={value.muted} onClick={testSound}>
-            Play test sound
+            {message(englishCopy.playTestSound)}
           </button>
-          {value.muted && <small>Unmute to test sound.</small>}
+          {value.muted && (
+            <small>{message(englishCopy.unmuteToTestSound)}</small>
+          )}
         </details>
-        <p>No sound? Check your phone's volume and silent mode.</p>
-        <button onClick={replay}>Replay opening</button>
-        <button onClick={back}>Back to map</button>
+        <p>{message(englishCopy.noSoundCheckYourPhonesVolumeAndSilentMode)}</p>
+        <button onClick={replay}>{message(englishCopy.replayOpening)}</button>
+        <button onClick={back}>{message(englishCopy.backToMap)}</button>
       </section>
     </main>
   );

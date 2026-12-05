@@ -1,3 +1,7 @@
+import englishCopy from '../i18n/english/Glitch.json';
+import { message } from '../i18n/messages';
+import { Speaker } from '../audio/Speaker';
+import { bugInstructions, type BugKind } from '@codeforge/content';
 import { PointHand } from '../story/PointHand';
 import { useEffect, useState } from 'react';
 import { PlanBlock } from '../blocks/PlanBlock';
@@ -66,10 +70,12 @@ export function planEdits(correct: string, buggy: string) {
   return rows;
 }
 export function GlitchScene({
+  kind,
   correct,
   starter,
   done,
 }: {
+  kind: BugKind;
   correct: string;
   starter: string;
   done: () => void;
@@ -78,29 +84,29 @@ export function GlitchScene({
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   useEffect(() => {
-    speak('Hehe! Good luck!', 'happy');
+    speak(englishCopy.heheGoodLuck, 'happy');
     const change = setTimeout(() => {
         swap(true);
         sound('turn');
-        speak(
-          'Glitch swapped one of my blocks. Tap the wrong one to change it!',
-          'curious',
-        );
+        speak(bugInstructions[kind], 'curious');
       }, 1350),
       end = setTimeout(done, 3000);
     return () => {
       clearTimeout(change);
       clearTimeout(end);
     };
-  }, [done]);
+  }, [done, kind]);
   return (
     <main
       className="payoff-stage glitch-scene"
       data-glitch={swapped ? 'changed' : 'original'}
     >
       <div className="stage-content">
-        <p className="stage-kicker">Fix it</p>
-        <h1>Glitch messed with my plan!</h1>
+        <p className="stage-kicker">{message(englishCopy.fixIt)}</p>
+        <h1>{message(englishCopy.glitchMessedWithMyPlan)}</h1>
+        <Speaker
+          text={swapped ? bugInstructions[kind] : englishCopy.heheGoodLuck}
+        />
         <Gremlin />
         <ol className="glitch-plan">
           {planEdits(correct, starter)
@@ -116,10 +122,12 @@ export function GlitchScene({
         </ol>
         <p>
           {swapped
-            ? 'Bolt: Glitch swapped one of my blocks. Tap the wrong one to change it!'
-            : 'Hehe! Good luck!'}
+            ? message(englishCopy.robotBugInstructions, {
+                bugInstructions: message(bugInstructions[kind]),
+              })
+            : message(englishCopy.heheGoodLuck)}
         </p>
-        <button onClick={done}>Skip Glitch</button>
+        <button onClick={done}>{message(englishCopy.skipGlitch)}</button>
       </div>
     </main>
   );

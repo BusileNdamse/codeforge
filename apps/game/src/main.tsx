@@ -1,3 +1,4 @@
+import englishCopy from './i18n/english/main.json';
 import { SoundChip } from './audio/SoundChip';
 import { bindAudio } from './audio/audio';
 import { StrictMode } from 'react';
@@ -10,7 +11,7 @@ const unbind = bindAudio();
 if (import.meta.hot) import.meta.hot.dispose(unbind);
 const resumeLevels = consumeUpdateReturn();
 const root = document.getElementById('root');
-if (!root) throw new Error('Missing game mount point.');
+if (!root) throw new Error(englishCopy.missingGameMountPoint);
 createRoot(root).render(
   <StrictMode>
     <SoundChip />
@@ -21,6 +22,6 @@ if (import.meta.env.PROD) {
   void serviceWorkers()
     ?.register('./sw.js')
     .catch((error: unknown) => {
-      console.warn('CodeForge offline setup failed.', error);
+      console.warn(englishCopy.codeForgeOfflineSetupFailed, error);
     });
 }

@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/BoltPortrait.json';
+import { message } from '../i18n/messages';
 import { useLayoutEffect, useRef } from 'react';
 import type { Look, Mood } from '@codeforge/content';
 import { drawFace } from './Face';
@@ -64,12 +66,13 @@ export function BoltPortrait({
       data-mood={mood}
       style={{ display: 'block', width: 144, height: 144, margin: '8px auto' }}
       role="img"
-      aria-label={
-        (celebrate ? 'Bolt waves hello' : 'Bolt') +
-        (look?.gyro ? ' with the Gyro Spinner' : '') +
-        ', ' +
-        mood
-      }
+      aria-label={message(englishCopy.appearance, {
+        action: message(
+          celebrate ? englishCopy.robotWavesHello : englishCopy.portrait,
+        ),
+        accessory: look?.gyro ? message(englishCopy.withTheGyroSpinner) : '',
+        mood: message(mood),
+      })}
     />
   );
 }

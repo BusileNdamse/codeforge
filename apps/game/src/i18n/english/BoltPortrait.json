@@ -1,0 +1,6 @@
+{
+  "robotWavesHello": "{robot} waves hello",
+  "withTheGyroSpinner": " with the Gyro Spinner",
+  "portrait": "{robot}",
+  "appearance": "{action}{accessory}, {mood}"
+}

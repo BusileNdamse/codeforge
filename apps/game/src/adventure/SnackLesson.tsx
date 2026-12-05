@@ -1,3 +1,6 @@
+import englishCopy from '../i18n/english/SnackLesson.json';
+import { display, message } from '../i18n/messages';
+import { Speaker } from '../audio/Speaker';
 import { useEffect, useState } from 'react';
 import {
   describeRule,
@@ -9,29 +12,33 @@ import {
 } from '@codeforge/learning';
 import { discoveryMessages, type Look } from '@codeforge/content';
 import { BoltPortrait } from '../world/BoltPortrait';
-import { sound, speak, voiceVolume, duckMusic } from '../audio/audio';
+import { sound, speak } from '../audio/audio';
 import { Circuits } from './Brain';
 import { actionError } from '../lib/actionError';
 type Specimen = SnackObject & { name: string; truth: boolean };
 const battery: Specimen = {
-  name: 'Yellow battery',
+  name: englishCopy.yellowBattery,
   shape: 'tube',
   colour: 'yellow',
   mark: 'lightning',
   truth: true,
 };
 const ball: Specimen = {
-  name: 'Yellow ball',
+  name: englishCopy.yellowBall,
   shape: 'ball',
   colour: 'yellow',
   mark: 'none',
   truth: false,
 };
-const blue: Specimen = { ...battery, name: 'Blue battery', colour: 'blue' };
+const blue: Specimen = {
+  ...battery,
+  name: englishCopy.blueBattery,
+  colour: 'blue',
+};
 const tray: Specimen[] = [
   battery,
   {
-    name: 'Grey crate',
+    name: englishCopy.greyCrate,
     shape: 'cube',
     colour: 'grey',
     mark: 'none',
@@ -40,14 +47,14 @@ const tray: Specimen[] = [
   battery,
   ball,
   {
-    name: 'Blue can',
+    name: englishCopy.blueCan,
     shape: 'tube',
     colour: 'blue',
     mark: 'none',
     truth: false,
   },
   {
-    name: 'Red book',
+    name: englishCopy.redBook,
     shape: 'flat',
     colour: 'red',
     mark: 'none',
@@ -55,8 +62,8 @@ const tray: Specimen[] = [
   },
 ];
 const quiz = [
-  { ...battery, name: 'Small yellow battery' },
-  { ...ball, name: 'Yellow beach ball' },
+  { ...battery, name: englishCopy.smallYellowBattery },
+  { ...ball, name: englishCopy.yellowBeachBall },
   blue,
 ];
 function ObjectArt({ item }: { item: Specimen }) {
@@ -69,7 +76,10 @@ function ObjectArt({ item }: { item: Specimen }) {
   return (
     <svg
       role="img"
-      aria-label={item.name + ', ' + describeRule(item)}
+      aria-label={message(englishCopy.objectDescription, {
+        name: message(item.name),
+        rule: describeRule(item, message),
+      })}
       viewBox="0 0 180 110"
       className="snack-object"
     >
@@ -151,60 +161,35 @@ export default function SnackLesson({
     corrected = examples.length === 7;
   const line =
     step === 'intro'
-      ? 'I want to spot snacks by myself.'
+      ? englishCopy.iWantToSpotSnacksByMyself
       : step === 'train'
         ? index === 0
-          ? 'Show me some examples!'
+          ? englishCopy.showMeSomeExamples
           : examples[index - 1]?.snack
-            ? 'A snack example! What about this one?'
-            : 'I’ll remember that label. Here’s another!'
+            ? englishCopy.aSnackExampleWhatAboutThisOne
+            : englishCopy.illRememberThatLabelHeresAnother
         : step === 'rule'
-          ? 'I think snacks are: ' + describeRule(rule) + '.'
+          ? message(englishCopy.iThinkSnacksAreRule, {
+              rule: describeRule(rule, message),
+            })
           : step === 'guess'
             ? guessed
-              ? 'Snack!'
+              ? englishCopy.snack2
               : item === blue && honest
-                ? 'Not yellow... not a snack?'
-                : 'Not a snack!'
+                ? englishCopy.notYellowNotASnack
+                : englishCopy.notASnack2
             : step === 'truth'
               ? guessed === item.truth
-                ? 'I guessed right!'
-                : 'Oops! My guess was wrong.'
+                ? englishCopy.iGuessedRight
+                : englishCopy.oopsMyGuessWasWrong
               : step === 'extra'
-                ? 'Oops! All my snack examples were yellow.'
+                ? englishCopy.oopsAllMySnackExamplesWereYellow
                 : step === 'new-rule'
-                  ? "Oh! Snacks don't have to be yellow!"
+                  ? englishCopy.ohSnacksDontHaveToBeYellow
                   : step === 'review'
-                    ? 'My guesses are only as good as my examples.'
-                    : 'Before, YOU wrote my instructions.';
+                    ? englishCopy.myGuessesAreOnlyAsGoodAsMyExamples
+                    : englishCopy.beforeYOUWroteMyInstructions;
   useEffect(() => {
-    const engine = window.speechSynthesis;
-    // Opening the local voice list early lets Android initialise its offline voices.
-    if (step === 'intro') engine?.getVoices();
-    if (
-      step === 'guess' &&
-      engine &&
-      typeof SpeechSynthesisUtterance === 'function' &&
-      voiceVolume() > 0
-    ) {
-      const voice = engine
-        .getVoices()
-        .find((v) => v.localService && /^en(?:-|$)/i.test(v.lang));
-      if (voice) {
-        const phrase = new SpeechSynthesisUtterance(line);
-        phrase.voice = voice;
-        phrase.volume = voiceVolume();
-        phrase.rate = 0.95;
-        phrase.pitch = 1.12;
-        phrase.onerror = () => speak(line, 'curious');
-        duckMusic(line.length > 15 ? 2.4 : 1);
-        engine.speak(phrase);
-        return () => {
-          phrase.onerror = null;
-          engine.cancel();
-        };
-      }
-    }
     speak(
       line,
       step === 'truth' && guessed !== item.truth ? 'surprised' : 'curious',
@@ -243,18 +228,19 @@ export default function SnackLesson({
   return (
     <main className="payoff-stage" data-lesson={step}>
       <div className="stage-tools">
-        <button onClick={skip}>Skip lesson</button>
+        <button onClick={skip}>{message(englishCopy.skipLesson)}</button>
       </div>
       <div className="stage-content">
-        <p className="stage-kicker">Bolt’s learning lab</p>
+        <Speaker />
+        <p className="stage-kicker">{message(englishCopy.robotSLearningLab)}</p>
         <h1>
           {step === 'train'
-            ? 'Example ' + (index + 1) + ' of 6'
+            ? message(englishCopy.exampleValueOf6, { value: index + 1 })
             : step === 'guess' || step === 'truth'
-              ? 'Test ' + (index + 1) + ' of 3'
+              ? message(englishCopy.testValueOf3, { value: index + 1 })
               : step === 'close'
-                ? 'A spark of learning'
-                : 'Teach Bolt to spot snacks'}
+                ? message(englishCopy.aSparkOfLearning)
+                : message(englishCopy.teachRobotToSpotSnacks)}
         </h1>
         <div className="lesson-display">
           <BoltPortrait
@@ -272,34 +258,52 @@ export default function SnackLesson({
           {step === 'close' && <Circuits power={13} learned spark />}
         </div>
         <div className="stage-bubble" aria-live="polite">
-          <p>{line}</p>
-          {step === 'intro' && <p>Show me some examples!</p>}
+          <Speaker text={line} />
+          <p>{display(line)}</p>
+          {step === 'intro' && <p>{message(englishCopy.showMeSomeExamples)}</p>}
           {step === 'truth' && (
             <p>
-              {item.name}
-              {item.truth
-                ? ' is a battery. It IS a snack!'
-                : ' is not a snack.'}
+              {message(
+                item.truth
+                  ? englishCopy.isABatteryItISASnack
+                  : englishCopy.isNotASnack,
+                { name: message(item.name) },
+              )}
             </p>
           )}
-          {step === 'extra' && <p>Can you teach me one more?</p>}
-          {step === 'new-rule' && <p>My rule now: {describeRule(rule)}.</p>}
-          {step === 'review' && <p>Want to teach me again?</p>}
+          {step === 'extra' && (
+            <p>{message(englishCopy.canYouTeachMeOneMore)}</p>
+          )}
+          {step === 'new-rule' && (
+            <p>
+              {message(englishCopy.myRuleNowValue, {
+                value: describeRule(rule, message),
+              })}
+            </p>
+          )}
+          {step === 'review' && (
+            <p>{message(englishCopy.wantToTeachMeAgain)}</p>
+          )}
           {step === 'close' && (
             <>
-              <p>This time I found the rule from your examples.</p>
-              <p>That’s how AI learns!</p>
-              <p>{discoveryMessages['robots.faces']}</p>
+              <p>
+                {message(englishCopy.thisTimeIFoundTheRuleFromYourExamples)}
+              </p>
+              <p>{message(englishCopy.thatsHowAILearns)}</p>
+              <p>{display(discoveryMessages['robots.faces'])}</p>
             </>
           )}
         </div>
         {step === 'rule' && (
           <details>
-            <summary>My examples</summary>
+            <summary>{message(englishCopy.myExamples)}</summary>
             <ol>
               {examples.map((e, i) => (
                 <li key={i}>
-                  {tray[i]!.name} · {e.snack ? 'Snack' : 'Not a snack'}
+                  {display(tray[i]!.name)} ·{' '}
+                  {e.snack
+                    ? message(englishCopy.snack)
+                    : message(englishCopy.notASnack)}
                 </li>
               ))}
             </ol>
@@ -307,12 +311,18 @@ export default function SnackLesson({
         )}
         <div className="stage-buttons">
           {step === 'intro' ? (
-            <button onClick={restart}>Start teaching</button>
+            <button onClick={restart}>
+              {message(englishCopy.startTeaching)}
+            </button>
           ) : step === 'train' || step === 'extra' ? (
             <>
-              <button onClick={() => label(true)}>Snack</button>
+              <button onClick={() => label(true)}>
+                {message(englishCopy.snack)}
+              </button>
               {step === 'train' && (
-                <button onClick={() => label(false)}>Not a snack</button>
+                <button onClick={() => label(false)}>
+                  {message(englishCopy.notASnack)}
+                </button>
               )}
             </>
           ) : step === 'rule' || step === 'new-rule' ? (
@@ -322,10 +332,12 @@ export default function SnackLesson({
                 set('guess');
               }}
             >
-              Test my rule
+              {message(englishCopy.testMyRule)}
             </button>
           ) : step === 'guess' ? (
-            <button onClick={() => set('truth')}>Check guess</button>
+            <button onClick={() => set('truth')}>
+              {message(englishCopy.checkGuess)}
+            </button>
           ) : step === 'truth' ? (
             <button
               onClick={() => {
@@ -335,20 +347,24 @@ export default function SnackLesson({
                 } else set(!honest ? 'review' : corrected ? 'close' : 'extra');
               }}
             >
-              Continue
+              {message(englishCopy.continue)}
             </button>
           ) : step === 'review' ? (
             <>
-              <button onClick={restart}>Teach again</button>
-              <button onClick={() => set('close')}>Finish lesson</button>
+              <button onClick={restart}>
+                {message(englishCopy.teachAgain)}
+              </button>
+              <button onClick={() => set('close')}>
+                {message(englishCopy.finishLesson)}
+              </button>
             </>
           ) : (
             <button disabled={busy} onClick={() => void finish()}>
-              Keep my learning spark
+              {message(englishCopy.keepMyLearningSpark)}
             </button>
           )}
         </div>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{display(error)}</p>}
       </div>
     </main>
   );

@@ -1,0 +1,13 @@
+{
+  "noNewRewardsCanYouBeatYourBest": "No new rewards. Can you beat your best?",
+  "rewards": "Rewards",
+  "aNewStar": "a new star",
+  "valueNewStars": "{value} new stars",
+  "label1CrystalForPredictingTheStoppingTile": "+1 crystal for predicting the stopping tile",
+  "label1CrystalFor3Stars": "+1 crystal for 3 stars",
+  "label2CrystalsForRestoringPower": "+2 crystals for restoring power",
+  "valueCredits": "+{value} credits",
+  "creditsCredits": "\n        +{credits} credits",
+  "clearCreditsCreditsForSolving": "+{clearCredits} credits for solving",
+  "starCreditsCreditsFor": "\n          +{starCredits} credits for "
+}

@@ -1,6 +1,10 @@
+import englishCopy from '../i18n/english/Practice.json';
+import { display, message } from '../i18n/messages';
 import { useCallback, useMemo, useState } from 'react';
 import { createWorld } from '@codeforge/engine';
 import {
+  rewards,
+  watchingBug,
   appearance,
   levelText,
   type LevelDefinition,
@@ -38,13 +42,15 @@ export default function Practice({
   );
   const submit = useCallback(
     (run: Submission) =>
-      store.learn({
-        type: 'run',
-        id,
-        concepts: mission.concepts,
-        solved: run.outcome === 'success',
-        hints: run.hintsUsed,
-      }),
+      watchingBug(mission.starterSource, run.source)
+        ? Promise.resolve(rewards(0, 0, false))
+        : store.learn({
+            type: 'run',
+            id,
+            concepts: mission.concepts,
+            solved: run.outcome === 'success',
+            hints: run.hintsUsed,
+          }),
     [store, id, mission],
   );
   const solved = useCallback(
@@ -62,19 +68,28 @@ export default function Practice({
   }
   return (
     <>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{display(error)}</p>}
       {paid ? (
         <main className="region station-page">
           <article className="station-card">
             <h1>
               {review
-                ? 'Maintenance complete!'
-                : 'Nice! Now try the full mission'}
+                ? message(englishCopy.maintenanceComplete)
+                : message(englishCopy.niceNowTryTheFullMission)}
             </h1>
-            {review && <p>{paid.credits} credits</p>}
-            <Cards tags={paid.learned ?? []} title="What you just learned" />
+            {review && (
+              <p>
+                {message(englishCopy.creditsCredits, { credits: paid.credits })}
+              </p>
+            )}
+            <Cards
+              tags={paid.learned ?? []}
+              title={message(englishCopy.whatYouJustLearned)}
+            />
             <button onClick={back}>
-              {review ? 'Back to map' : 'Return to full mission'}
+              {review
+                ? message(englishCopy.backToMap)
+                : message(englishCopy.returnToFullMission)}
             </button>
           </article>
         </main>

@@ -6,9 +6,16 @@ import {
   type LearningAction,
 } from './learning';
 import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
-import { defaults, type Settings } from './settings';
+import {
+  defaults,
+  languages,
+  textSizes,
+  validRobotName,
+  type Settings,
+} from './settings';
 import { newId } from '../lib/id';
 import {
+  watchingBug,
   awakeningLab,
   newCompanion,
   rewards,
@@ -450,6 +457,11 @@ export class Saves {
       journey,
       inCanyon,
       quizOffered,
+      robotName,
+      locale,
+      readAloud,
+      textSize,
+      easyRead,
     ] = await Promise.all(
       (
         [
@@ -464,10 +476,23 @@ export class Saves {
           'journeySeen',
           'inCanyon',
           'quizOffered',
+          'robotName',
+          'locale',
+          'readAloud',
+          'textSize',
+          'easyRead',
         ] as const
       ).map((k) => store.get([id, k])),
     );
     return {
+      robotName:
+        typeof robotName === 'string' && validRobotName(robotName)
+          ? robotName
+          : defaults.robotName,
+      locale: languages.find((l) => l === locale) ?? defaults.locale,
+      textSize: textSizes.find((s) => s === textSize) ?? defaults.textSize,
+      easyRead: easyRead === true,
+      readAloud: readAloud !== false,
       openingVersion: typeof seen === 'number' ? seen : 0,
       muted: typeof muted === 'boolean' ? muted : defaults.muted,
       effects: typeof effects === 'number' ? effects : defaults.effects,
@@ -485,6 +510,8 @@ export class Saves {
     id: string,
     patch: Partial<Settings>,
   ): Promise<Settings> {
+    if (patch.robotName !== undefined && !validRobotName(patch.robotName))
+      throw Error('Invalid robot name');
     if (!this.db) {
       if (!this.memory.has(id)) throw Error('Player removed');
       const updated = { ...defaults, ...this.preferences.get(id), ...patch };
@@ -567,7 +594,11 @@ export class Saves {
       if ('run' in operation) {
         const level = levels.find((l) => l.id === operation.run.levelId);
         const paid = record(data, operation.run, at, level, operation.stars);
-        if (level && operation.stars === undefined)
+        if (
+          level &&
+          operation.stars === undefined &&
+          !watchingBug(level.starterSource, operation.run.source)
+        )
           applyLearning(
             data,
             {

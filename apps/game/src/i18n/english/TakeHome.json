@@ -1,0 +1,10 @@
+{
+  "intro": "{robot}’s adventure belongs to you. Try changing the last lines to make a new plan.",
+  "station": "Loop Canyon station",
+  "generator": "{robot}'s generator room",
+  "train": "The Loop Line is running. All aboard!",
+  "power": "{robot} reached the generator! Power restored.",
+  "install": "Install Python from python.org. Open this file in IDLE and press F5.",
+  "terminal": "In a terminal, try: {command}",
+  "yourProgram": "Your program"
+}

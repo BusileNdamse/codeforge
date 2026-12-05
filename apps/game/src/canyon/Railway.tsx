@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Railway.json';
+import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
 import type { Progress } from '../region/progress';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -141,34 +143,47 @@ export default function CanyonMap({
   enter: (i: number) => void;
 }) {
   return (
-    <section className="canyon-map" aria-label="Loop Line stations">
+    <section
+      className="canyon-map"
+      aria-label={message(englishCopy.loopLineStations)}
+    >
       <Railway progress={progress} train={!!progress['can-boss']} />
       <div className="stop-list">
         {loopCanyon.map((level, i) => {
           const locked = i > 0 && !progress[loopCanyon[i - 1]!.id];
           return (
             <div key={level.id} data-level={level.id}>
-              {i % 4 === 0 && <h2>Chapter {Math.floor(i / 4) + 1}</h2>}
+              {i % 4 === 0 && (
+                <h2>
+                  {message(englishCopy.chapterValue, {
+                    value: Math.floor(i / 4) + 1,
+                  })}
+                </h2>
+              )}
               <button
                 aria-disabled={locked}
                 onClick={() => !locked && enter(i)}
               >
-                <b>{String(i + 1).padStart(2, '0')}</b>
+                <b>{display(String(i + 1).padStart(2, '0'))}</b>
                 <span>
-                  {levelText(level, level.titleKey)}
-                  <small>{level.story?.system}</small>
+                  {display(levelText(level, level.titleKey))}
+                  <small>{display(level.story?.system)}</small>
                 </span>
                 <em>
                   {locked ? (
-                    'Locked'
+                    message(englishCopy.locked)
                   ) : progress[level.id] ? (
-                    <span aria-label={progress[level.id] + ' stars'}>
+                    <span
+                      aria-label={message(englishCopy.progressStars, {
+                        progress: progress[level.id],
+                      })}
+                    >
                       {Array.from({ length: progress[level.id]! }, (_, i) => (
                         <BlockIcon key={i} name="star" />
                       ))}
                     </span>
                   ) : (
-                    'Play'
+                    message(englishCopy.play)
                   )}
                 </em>
               </button>

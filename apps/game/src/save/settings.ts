@@ -1,5 +1,16 @@
 export const openingVersion = 1;
+export const languages = ['en', 'xh', 'af', 'en-XA'] as const;
+export type Language = (typeof languages)[number];
+export const textSizes = ['normal', 'large', 'extra'] as const;
+export function validRobotName(name: string) {
+  return /^[\p{L} -]{1,12}$/u.test(name) && /\p{L}/u.test(name);
+}
 export interface Settings {
+  locale: Language;
+  robotName: string;
+  readAloud: boolean;
+  textSize: (typeof textSizes)[number];
+  easyRead: boolean;
   quizOffered: boolean;
   inCanyon: boolean;
   journeySeen: boolean;
@@ -13,6 +24,11 @@ export interface Settings {
   openingVersion: number;
 }
 export const defaults: Settings = {
+  locale: 'en',
+  robotName: 'Bolt',
+  readAloud: true,
+  textSize: 'normal',
+  easyRead: false,
   quizOffered: false,
   inCanyon: false,
   journeySeen: false,

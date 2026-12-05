@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/PlanLines.json';
+import { message } from '../i18n/messages';
 import { PlanBlock } from '../blocks/PlanBlock';
 export function PlanLines({
   source,
@@ -12,8 +14,15 @@ export function PlanLines({
 }) {
   const lines = source.trimEnd().split('\n').filter(Boolean);
   return (
-    <section className="plan-lines" aria-label="Python plan">
-      <h2>{paired ? 'Blocks and Python' : 'Python'}</h2>
+    <section
+      className="plan-lines"
+      aria-label={message(englishCopy.pythonPlan)}
+    >
+      <h2>
+        {paired
+          ? message(englishCopy.blocksAndPython)
+          : message(englishCopy.python)}
+      </h2>
       {lines.map((line, i) => (
         <div className="line-pair" key={i}>
           {paired && (

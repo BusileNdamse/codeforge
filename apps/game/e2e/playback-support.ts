@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 // Install the clock before navigation. Pause before the action that starts a scene.
 export async function holdClock(page: Page) {
@@ -37,9 +37,15 @@ export async function visibleFrame(
 }
 
 // axe schedules work on browser timers. Give it frames while keeping the scene under test.
-export async function auditHeldScene(page: Page, cue: Locator) {
+export async function auditHeldScene(
+  page: Page,
+  cue: Locator,
+  rules?: string[],
+) {
   let finished = false;
-  const scan = new AxeBuilder({ page }).analyze().finally(() => {
+  const axe = new AxeBuilder({ page });
+  if (rules) axe.withRules(rules);
+  const scan = axe.analyze().finally(() => {
     finished = true;
   });
   const [result] = await Promise.all([
@@ -67,4 +73,44 @@ export async function auditHeldScene(page: Page, cue: Locator) {
   ]);
   await expect(cue).toBeVisible();
   expect(result.violations).toEqual([]);
+}
+
+export async function contrastPhases(page: Page, screen: string, held = false) {
+  const cue = page.locator(screen);
+  await expect(cue).toBeVisible();
+  for (const fraction of [0, 0.25, 0.5, 0.75]) {
+    await test.step(screen + ' at ' + fraction * 100 + '%', async () => {
+      const count = await page.evaluate((phase) => {
+        const animations = document.getAnimations();
+        for (const animation of animations) {
+          const timing = animation.effect!.getTiming();
+          animation.pause();
+          animation.currentTime =
+            (timing.delay ?? 0) + Number(timing.duration) * phase;
+        }
+        // The railway ending moves its train with SVG animateMotion.
+        const motions =
+          document.querySelectorAll<SVGAnimationElement>('animateMotion');
+        for (const motion of motions) {
+          const svg = motion.ownerSVGElement!;
+          svg.pauseAnimations();
+          svg.setCurrentTime(
+            motion.getStartTime() + motion.getSimpleDuration() * phase,
+          );
+        }
+        return animations.length + motions.length;
+      }, fraction);
+      expect(count).toBeGreaterThan(0);
+      if (held) await auditHeldScene(page, cue, ['color-contrast']);
+      else
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .withRules(['color-contrast'])
+              .analyze()
+          ).violations,
+        ).toEqual([]);
+      await expect(cue).toBeVisible();
+    });
+  }
 }

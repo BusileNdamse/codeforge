@@ -1,3 +1,5 @@
+import { env } from 'node:process';
+import { wideFont } from './reach-support';
 import { advanceTo, holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -10,6 +12,10 @@ import {
   reachBriefing,
   discoveriesBeforeReward,
 } from './region-support';
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
+    await wideFont(page);
+});
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test('three missions earn stars and unlock the next tile; locked stops cannot open', async ({
   page,
@@ -148,10 +154,16 @@ test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   await button(page, 'GO').click();
   await expect(page.locator('.failed')).toContainText('wall');
   const speech = page.locator('.bolt-speech[data-mood=dizzy]');
-  await expect(speech).toContainText("Ouch! Walls don't move. Noted.");
-  await expect(speech).toContainText('Check which way I’m facing.');
+  await expect(speech).toContainText(
+    'Glitch swapped one of my blocks. Tap it to change it!',
+  );
+  await expect(page.locator('.hint-pulse')).toHaveCount(0);
   await button(page, 'GO').click();
-  await expect(speech).toContainText('Bonk! My antenna found a wall.');
+  await expect(speech).toContainText(
+    'Glitch swapped one of my blocks. Tap it to change it!',
+  );
+  await expect(page.locator('.hint-pulse')).toHaveCount(0);
+  await expect(button(page, 'Try smaller version')).toHaveCount(0);
   await button(page, 'Select turn right').click();
   await page.keyboard.press('Delete');
   await button(page, 'Select move').first().click();

@@ -136,8 +136,11 @@ test('the boss teaches from actual labels and exports the child’s winning plan
       value: {
         getVoices: () => [{ lang: 'en-ZA', localService: true }],
         speak: (phrase: { text: string }) => {
-          document.documentElement.dataset.spoken =
-            (document.documentElement.dataset.spoken ?? '') + '|' + phrase.text;
+          if (document.querySelector('[data-lesson="guess"]'))
+            document.documentElement.dataset.spoken =
+              (document.documentElement.dataset.spoken ?? '') +
+              '|' +
+              phrase.text;
         },
         cancel: () => {},
       },
@@ -159,7 +162,9 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   await button(page, 'Next moment').click();
   await advanceTo(page, page.locator('[data-lesson=intro] h1'));
   await auditHeldScene(page, page.locator('[data-lesson=intro]'));
-  await teach(page);
+  await teach(page, async (stage) => {
+    if (stage.endsWith('-guess')) await page.clock.runFor(550);
+  });
   await expect(page.locator('html')).toHaveAttribute(
     'data-spoken',
     '|Snack!|Not a snack!|Not yellow... not a snack?|Snack!|Not a snack!|Snack!',

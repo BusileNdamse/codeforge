@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/PythonPlan.json';
+import { message } from '../i18n/messages';
 import { useState } from 'react';
 import { PlanLines } from './PlanLines';
 export default function Reveal({
@@ -19,34 +21,39 @@ export default function Reveal({
       <article>
         <h1>
           {show
-            ? 'Your plan in Python'
-            : 'Want to see how real programmers write your plan?'}
+            ? message(englishCopy.yourPlanInPython)
+            : message(englishCopy.wantToSeeHowRealProgrammersWriteYourPlan)}
         </h1>
         {show ? (
           <>
             <p>
               {canyon
-                ? 'range(' +
-                  (source.match(/range\((\d+)\)/)?.[1] ?? '6') +
-                  ') means: do it ' +
-                  (source.match(/range\((\d+)\)/)?.[1] ?? '6') +
-                  ' times!'
-                : 'This is Python, a real language for games, websites and AI!'}
+                ? message(englishCopy.rangeValueMeansDoItValue2Times, {
+                    value: source.match(/range\((\d+)\)/)?.[1] ?? '6',
+                    value2: source.match(/range\((\d+)\)/)?.[1] ?? '6',
+                  })
+                : message(
+                    englishCopy.thisIsPythonARealLanguageForGamesWebsitesAndAI,
+                  )}
             </p>
             {canyon && (
               <aside>
-                <h2>Loops</h2>
-                <p>Doing something again without writing it again.</p>
-                <p>Programmers call this a loop.</p>
+                <h2>{message(englishCopy.loops)}</h2>
+                <p>
+                  {message(
+                    englishCopy.doingSomethingAgainWithoutWritingItAgain,
+                  )}
+                </p>
+                <p>{message(englishCopy.programmersCallThisALoop)}</p>
               </aside>
             )}
             <PlanLines source={source} selected={line} select={select} paired />
-            <button onClick={done}>Continue</button>
+            <button onClick={done}>{message(englishCopy.continue)}</button>
           </>
         ) : (
           <>
-            <button onClick={onShow}>Show me!</button>
-            <button onClick={done}>Later</button>
+            <button onClick={onShow}>{message(englishCopy.showMe)}</button>
+            <button onClick={done}>{message(englishCopy.later)}</button>
           </>
         )}
       </article>
