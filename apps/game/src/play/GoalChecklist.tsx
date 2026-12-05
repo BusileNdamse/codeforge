@@ -49,8 +49,8 @@ export function MissingGoal({ world }: { world: WorldState }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     const rect = ref.current?.getBoundingClientRect();
-    if (rect && (rect.top < 0 || rect.bottom > innerHeight))
-      ref.current?.scrollIntoView({ block: 'nearest' });
+    if (rect && (rect.top < 8 || rect.bottom > innerHeight - 8))
+      ref.current?.scrollIntoView({ block: 'center' });
   }, [line, world]);
   return line ? (
     <p ref={ref} className="missing-goal" role="status">
