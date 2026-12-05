@@ -16,6 +16,8 @@ def load_json(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 def atomic(path, text):
+    if path.exists() and path.read_text(encoding='utf-8') == text:
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False) as stream:
         stream.write(text)
