@@ -1,5 +1,5 @@
 import grove from '../i18n/english/Grove.json';
-import { grovePreview } from '../lib/grovePreview';
+
 import englishCopy from '../i18n/english/Sky.json';
 import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -144,7 +144,7 @@ export default function Sky({
                     strokeWidth="2"
                   />
                 </g>
-              ) : i === 2 && grovePreview ? (
+              ) : i === 2 ? (
                 <g fill="#305e45" stroke="#224d42">
                   <path d="M32 39l12-23 12 23zm18-4 15-29 16 29zm24 5 12-22 14 22z" />
                 </g>
@@ -181,11 +181,7 @@ export default function Sky({
               </span>
             )}
             <strong>
-              {i === 0
-                ? message(englishCopy.forgeLab)
-                : i === 2 && !grovePreview
-                  ? message(grove.uncharted)
-                  : display(region)}
+              {i === 0 ? message(englishCopy.forgeLab) : display(region)}
             </strong>
             <small>
               {i === 0
@@ -194,7 +190,7 @@ export default function Sky({
                   ? unlocked
                     ? message(englishCopy.boardTheAirship)
                     : message(englishCopy.restoreTheLabGenerator)
-                  : i === 2 && grovePreview
+                  : i === 2
                     ? message(groveUnlocked ? grove.enter : grove.unlock)
                     : message(englishCopy.comingLater)}
             </small>

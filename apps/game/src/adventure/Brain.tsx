@@ -1,4 +1,3 @@
-import { grovePreview } from '../lib/grovePreview';
 import grove from '../i18n/english/Grove.json';
 import englishCopy from '../i18n/english/Brain.json';
 import { display, message } from '../i18n/messages';
@@ -15,11 +14,13 @@ const nodes = [
   [88, 80],
 ] as const;
 export function Circuits({
+  sensing = 0,
   repeating = 0,
   power,
   learned,
   spark = false,
 }: {
+  sensing?: number;
   repeating?: number;
   power: number;
   learned: boolean;
@@ -46,6 +47,7 @@ export function Circuits({
             cy={y}
             r="12"
             fill={
+              (i === 2 && sensing > 0) ||
               (i === 1 && repeating > 0) ||
               (i === 0 && power > 0) ||
               (i === 6 && spark)
@@ -55,7 +57,9 @@ export function Circuits({
             stroke="#ebd6a8"
             strokeWidth="2"
           />
-          {(i === 0 || (i === 1 && repeating > 0)) && (
+          {(i === 0 ||
+            (i === 2 && sensing > 0) ||
+            (i === 1 && repeating > 0)) && (
             <circle
               cx={x}
               cy={y}
@@ -64,7 +68,13 @@ export function Circuits({
               stroke="#ffca73"
               pathLength="13"
               strokeDasharray={
-                (i === 1 ? repeating : learned ? 13 : power) + ' 13'
+                (i === 2
+                  ? sensing
+                  : i === 1
+                    ? repeating
+                    : learned
+                      ? 13
+                      : power) + ' 13'
               }
             />
           )}
@@ -75,6 +85,7 @@ export function Circuits({
             fontSize="12"
             fontWeight="bold"
             fill={
+              (i === 2 && sensing > 0) ||
               (i === 1 && repeating > 0) ||
               (i === 0 && power > 0) ||
               (i === 6 && spark)
@@ -90,6 +101,7 @@ export function Circuits({
   );
 }
 export default function Brain({
+  sensing = 0,
   repeating = 0,
   power,
   learned,
@@ -103,6 +115,7 @@ export default function Brain({
   power: number;
   learned: boolean;
   back: () => void;
+  sensing?: number;
   teach: () => void;
   skills: () => void;
   spark?: boolean;
@@ -123,6 +136,7 @@ export default function Brain({
           </p>
         </div>
         <Circuits
+          sensing={sensing}
           repeating={repeating}
           power={power}
           learned={learned}
@@ -142,27 +156,27 @@ export default function Brain({
                 onClick={() => select(selected === i ? null : i)}
               >
                 <strong>{display(name)}</strong>
-                <span>
-                  {i === 2 && !grovePreview
-                    ? message(grove.uncharted)
-                    : display(region)}
-                </span>
+                <span>{display(region)}</span>
                 <em>
-                  {i
-                    ? i === 1 && repeating
-                      ? repeating === 13
-                        ? message(englishCopy.learned)
-                        : message(englishCopy.learningNowRepeating13, {
-                            repeating: repeating,
-                          })
-                      : i === 6 && spark
-                        ? message(englishCopy.firstSpark)
-                        : message(englishCopy.ahead)
-                    : learned
+                  {i === 2 && sensing
+                    ? sensing === 13
                       ? message(englishCopy.learned)
-                      : message(englishCopy.learningNowPower13, {
-                          power: power,
-                        })}
+                      : message(grove.sensingProgress, { count: sensing })
+                    : i
+                      ? i === 1 && repeating
+                        ? repeating === 13
+                          ? message(englishCopy.learned)
+                          : message(englishCopy.learningNowRepeating13, {
+                              repeating: repeating,
+                            })
+                        : i === 6 && spark
+                          ? message(englishCopy.firstSpark)
+                          : message(englishCopy.ahead)
+                      : learned
+                        ? message(englishCopy.learned)
+                        : message(englishCopy.learningNowPower13, {
+                            power: power,
+                          })}
                 </em>
               </button>
               <p>{display(skill)}</p>

@@ -15,7 +15,7 @@ export const brainParts = [
     'Sensing',
     'Sensor Grove',
     "Noticing what's around me.",
-    'A door sensor notices when someone arrives.',
+    'Memorising a path is like remembering only your examples. AI builders test a rule on examples the computer has never seen.',
   ],
   [
     'Routines',

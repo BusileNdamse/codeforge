@@ -2,7 +2,7 @@ import { Speaker } from '../audio/Speaker';
 import englishCopy from '../i18n/english/Region.json';
 import { display, message } from '../i18n/messages';
 import { dueConcepts, pickPuzzle, type Concept } from '@codeforge/learning';
-import { grovePreview } from '../lib/grovePreview';
+
 import { newEpisode, episodeOwner } from '../save/episode';
 import type { LevelDefinition } from '@codeforge/content';
 import { trackSession } from '../save/sessions';
@@ -67,10 +67,7 @@ const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
 const Practice = lazy(() => import('../learning/Practice'));
 const Cards = lazy(() => import('../learning/Cards'));
 const Reflection = lazy(() => import('../learning/Reflection'));
-const Grove =
-  import.meta.env.MODE === 'production'
-    ? undefined
-    : lazy(() => import('../grove/Grove'));
+const Grove = lazy(() => import('../grove/Grove'));
 const Sky = lazy(() => import('../canyon/Sky'));
 const CanyonMap = lazy(() => import('../canyon/Railway'));
 const Cinema = lazy(() => import('../canyon/Cinema'));
@@ -284,7 +281,10 @@ export default function Region({
   }, [today]);
   const due = dueConcepts(store.data.reviews, () => today);
   const regionalDue = due.find(
-    (c) => c.startsWith(englishCopy.loop) === canyon,
+    (c) =>
+      c !== 'loop.while' &&
+      c !== 'condition.branch' &&
+      c.startsWith(englishCopy.loop) === canyon,
   );
   async function openPractice(variant?: string, concept?: Concept) {
     if (openingPractice.current) return;
@@ -538,6 +538,7 @@ export default function Region({
         {notice}
         <Settings
           canyonUnlocked={!!progress['lab-boss']}
+          groveUnlocked={!!progress['can-boss']}
           value={settings}
           change={change}
           replay={() => show('opening')}
@@ -546,7 +547,7 @@ export default function Region({
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
-  if (grovePreview && Grove && screen === 'grove' && progress['can-boss'])
+  if (screen === 'grove' && progress['can-boss'])
     return <Grove store={store} back={() => show('sky')} />;
   if (screen === 'sky')
     return (
@@ -554,8 +555,9 @@ export default function Region({
         {notice}
         <Sky
           due={[
-            due.some((c) => !c.startsWith('loop.')),
-            due.some((c) => c.startsWith('loop.')),
+            due.some((c) => !c.startsWith('loop.') && c !== 'condition.branch'),
+            due.some((c) => c.startsWith('loop.') && c !== 'loop.while'),
+            due.some((c) => c === 'condition.branch' || c === 'loop.while'),
           ]}
           power={awakeningLab.filter((l) => progress[l.id]).length}
           next={
@@ -567,7 +569,7 @@ export default function Region({
           resume={() => brief(levels.findIndex((l) => !progress[l.id]))}
           unlocked={!!progress['lab-boss']}
           enter={selectIsland}
-          groveUnlocked={grovePreview && !!progress['can-boss']}
+          groveUnlocked={!!progress['can-boss']}
           enterGrove={() => show('grove')}
         />
       </>
@@ -599,6 +601,11 @@ export default function Region({
     return (
       <Brain
         power={awakeningLab.filter((l) => progress[l.id]).length}
+        sensing={
+          Object.keys(progress).filter(
+            (id) => id.startsWith('grove-') && progress[id],
+          ).length
+        }
         repeating={
           progress['can-boss']
             ? 13

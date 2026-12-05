@@ -1,4 +1,3 @@
-import { grovePreview } from '../lib/grovePreview';
 import { episodeOwner } from './episode';
 import {
   freshLearning,
@@ -53,11 +52,18 @@ type AttemptData = Pick<
   Attempt,
   'levelId' | 'outcome' | 'size' | 'hintsUsed' | 'reason' | 'failedWorld'
 > & {
+  unseenStar?: boolean;
   episodeId?: string;
   source?: string;
   predictionCorrect?: boolean;
   readPython?: boolean;
 };
+function restoredMastery(saved?: LearningData['mastery']) {
+  const fresh = freshLearning().mastery;
+  return saved
+    ? { ...saved, values: { ...fresh.values, ...saved.values } }
+    : fresh;
+}
 function readCommands(old: string[] | undefined, source: string) {
   return [
     ...new Set([...(old ?? []), ...(source.match(/\b[a-z_]+\(\)/g) ?? [])]),
@@ -144,6 +150,7 @@ function record(
     skills.python = readCommands(skills.python, run.source);
   if (stars && run.source) {
     skills.longest = Math.max(skills.longest ?? 0, run.size ?? 0);
+    if (level.id === 'grove-boss' && run.unseenStar) skills.groveStar = true;
     if (level.id === 'lab-boss') skills.bossSource = run.source;
     if (level.region === 'loop-canyon') {
       if (level.boss) skills.canyonSource = run.source;
@@ -189,7 +196,7 @@ function record(
     else data.levels.push(row);
     data.wallet.credits += paid.credits;
     data.wallet.crystals += paid.crystals;
-    if (level.boss && !data.companion.modules.includes('gyro'))
+    if (level.id === 'lab-boss' && !data.companion.modules.includes('gyro'))
       data.companion.modules.push('gyro');
   }
   paid.crystals += paid.predictionCrystal ?? 0;
@@ -313,7 +320,10 @@ export class Saves {
       sessions,
       skillsChecks,
       feedback,
-      mastery,
+      mastery: mastery.map((row) => ({
+        ...row,
+        data: restoredMastery(row.data),
+      })),
       reviews,
       reflections,
     };
@@ -410,7 +420,7 @@ export class Saves {
       levels,
       wallet,
       companion,
-      mastery: mastery?.data ?? freshLearning().mastery,
+      mastery: restoredMastery(mastery?.data),
       reviews: reviews?.data ?? freshLearning().reviews,
       reflections: reflections?.data ?? [],
     };
@@ -578,15 +588,13 @@ export class Saves {
       | { learning: LearningAction; practiceAttempt?: Submission }
       | { item: string; action: ShopAction }
       | { lesson: import('@codeforge/learning').LessonResult }
+      | { installEye: true }
       | { python: string },
   ) {
     const levels =
       'run' in operation && operation.run.levelId.startsWith('can-')
         ? (await import('@codeforge/content/loop-canyon')).loopCanyon
-        : import.meta.env.MODE !== 'production' &&
-            grovePreview &&
-            'run' in operation &&
-            operation.run.levelId.startsWith('grove-')
+        : 'run' in operation && operation.run.levelId.startsWith('grove-')
           ? (await import('@codeforge/content/sensor-grove')).sensorGrove
           : awakeningLab;
     const attempt =
@@ -631,7 +639,10 @@ export class Saves {
       }
       if ('item' in operation)
         changeLook(data, operation.item, operation.action);
-      else if ('lesson' in operation)
+      else if ('installEye' in operation) {
+        if (!data.companion.modules.includes('eye'))
+          data.companion.modules.push('eye');
+      } else if ('lesson' in operation)
         data.profile.skills = {
           ...data.profile.skills,
           lesson: operation.lesson,
@@ -683,7 +694,7 @@ export class Saves {
         wallet,
         companion,
         levels,
-        mastery: mastery?.data ?? freshLearning().mastery,
+        mastery: restoredMastery(mastery?.data),
         reviews: reviews?.data ?? freshLearning().reviews,
         reflections: reflections?.data ?? [],
       };
@@ -817,7 +828,8 @@ export class IndexedDbProgressStore implements ProgressStore {
   async evidence(
     change:
       | { lesson: import('@codeforge/learning').LessonResult }
-      | { python: string },
+      | { python: string }
+      | { installEye: true },
   ) {
     this.accept((await this.saves.update(this.data.profile.id, change)).data);
   }
