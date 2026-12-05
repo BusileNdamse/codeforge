@@ -21,3 +21,5 @@ Open **Actions → Evidence**, select the run for your commit and download **pla
 Run `pnpm screenshots:step10` locally to reproduce the bundle in `evidence/step-10/`. The historical capture scripts also write under `evidence/`. Git ignores generated captures and all WebM recordings. Keep any deliberately curated PNG at or below 300,000 bytes.
 
 For the learning model, download **learning-evidence** from the same workflow. It includes both viewport sizes and phone videos of the swap repair and maintenance mission. Run `pnpm screenshots:step11` to reproduce them in `evidence/step-11/`.
+
+Download **reach-evidence** from the Evidence workflow for the Step 12 phone and desktop captures. Run `pnpm screenshots:step12` to reproduce them locally in `evidence/step-12/`.

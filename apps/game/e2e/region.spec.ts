@@ -148,10 +148,16 @@ test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   await button(page, 'GO').click();
   await expect(page.locator('.failed')).toContainText('wall');
   const speech = page.locator('.bolt-speech[data-mood=dizzy]');
-  await expect(speech).toContainText("Ouch! Walls don't move. Noted.");
-  await expect(speech).toContainText('Check which way I’m facing.');
+  await expect(speech).toContainText(
+    'Glitch swapped one of my blocks. Tap it to change it!',
+  );
+  await expect(page.locator('.hint-pulse')).toHaveCount(0);
   await button(page, 'GO').click();
-  await expect(speech).toContainText('Bonk! My antenna found a wall.');
+  await expect(speech).toContainText(
+    'Glitch swapped one of my blocks. Tap it to change it!',
+  );
+  await expect(page.locator('.hint-pulse')).toHaveCount(0);
+  await expect(button(page, 'Try smaller version')).toHaveCount(0);
   await button(page, 'Select turn right').click();
   await page.keyboard.press('Delete');
   await button(page, 'Select move').first().click();
