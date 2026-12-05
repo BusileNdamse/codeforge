@@ -1,3 +1,5 @@
+import { serviceWorkers } from '../offline-update';
+import { buildLabel } from '../lib/build';
 import { useSyncExternalStore } from 'react';
 import { testSound, diagnostics, subscribeAudio } from '../audio/audio';
 import type { Settings as Preferences } from '../save/settings';
@@ -17,6 +19,19 @@ export function Settings({
     <main className="island-settings">
       <section>
         <h1>Settings</h1>
+        <details>
+          <summary>Device check</summary>
+          <p>App {buildLabel()}</p>
+          <p>{navigator.userAgent}</p>
+          <p>
+            {screen.width} × {screen.height} · pixel ratio {devicePixelRatio}
+          </p>
+          <p>
+            Offline worker:{' '}
+            {serviceWorkers()?.controller ? 'Active' : 'Inactive'}
+          </p>
+          <p>Audio: {state}</p>
+        </details>
         <button
           aria-pressed={value.muted}
           onClick={() => change({ muted: !value.muted })}

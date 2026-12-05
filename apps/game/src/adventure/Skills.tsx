@@ -1,18 +1,9 @@
+import { download } from '../lib/download';
 import { lazy, useState } from 'react';
 import type { PlayerData } from '../save/saves';
 import { appearance } from '@codeforge/content';
 import { actionError } from '../lib/actionError';
 const Certificate = lazy(() => import('./Certificate'));
-export function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob),
-    a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
 export default function Skills({
   data,
   done,

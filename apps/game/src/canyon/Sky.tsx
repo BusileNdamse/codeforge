@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { brainParts } from '@codeforge/content';
 import './canyon.css';
 const islands = [
@@ -28,7 +29,7 @@ export default function Sky({
         <h1>Sky map</h1>
         {next && (
           <button className="map-primary" onClick={resume}>
-            Continue: {next} ▶
+            Continue: {next} <BlockIcon name="executing" />
           </button>
         )}
       </header>

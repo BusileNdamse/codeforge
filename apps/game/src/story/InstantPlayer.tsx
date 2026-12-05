@@ -22,6 +22,7 @@ import { actionError } from '../lib/actionError';
 import type { Submission } from '../save/saves';
 const actions = COMMANDS.filter((c) => c.kind === 'action');
 export function InstantPlayer({
+  invite,
   level,
   look,
   onBack,
@@ -30,6 +31,7 @@ export function InstantPlayer({
   submit,
   solved,
 }: {
+  invite?: React.ReactNode;
   level: LevelDefinition;
   look: Look;
   onBack: () => void;
@@ -186,6 +188,7 @@ export function InstantPlayer({
             look={look}
           />
         </div>
+        {invite}
         <div className="instant-actions">
           {actions
             .filter((c) => level.commands.includes(c.name))

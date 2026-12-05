@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Span } from '@codeforge/lang';
 export interface Note {
@@ -42,7 +43,9 @@ export const CodePanel = memo(function CodePanel({
     <section className="work-card code-card" aria-labelledby="code-title">
       <div className="card-head">
         <h2 id="code-title">
-          <span aria-hidden="true">⌘</span>{' '}
+          <span aria-hidden="true">
+            <BlockIcon name="grid" />
+          </span>{' '}
           {readOnly ? 'Python' : 'ForgeScript'}
         </h2>
         <span className="meta">
@@ -79,7 +82,7 @@ export const CodePanel = memo(function CodePanel({
                 >
                   <div className="source-row">
                     <span className="gutter" aria-hidden="true">
-                      {mark ? '▶ ' : ''}
+                      {mark && <BlockIcon name="executing" />}
                       {line}
                     </span>
                     <code>

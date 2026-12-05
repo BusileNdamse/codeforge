@@ -720,7 +720,7 @@ export const loopCanyon: LevelDefinition[] = [
     features: ['for'],
     starterSource:
       'for i in range(2):\n    for j in range(2):\n        move()\n    turn_right()\nwave()',
-    blockLimit: 6,
+    blockLimit: 5,
     starTarget: 5,
     hints: [
       {
@@ -786,7 +786,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     commands: ['move', 'pick_up', 'turn_right'],
     features: ['for'],
-    blockLimit: 6,
+    blockLimit: 7,
     starTarget: 6,
     hints: [
       {
@@ -873,7 +873,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     commands: ['move', 'pick_up', 'turn_right', 'drop', 'wave'],
     features: ['for'],
-    blockLimit: 11,
+    blockLimit: 12,
     starTarget: 11,
     hints: [
       {

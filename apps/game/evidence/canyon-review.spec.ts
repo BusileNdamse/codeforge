@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { watchScreenText, noEmoji } from '../e2e/playtest-support';
 import { mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -11,19 +12,35 @@ import {
 } from '../e2e/canyon-support';
 import { board, contactSheet, type Pair } from './room-sheet';
 import { recordReview } from './record-review';
-const dir = resolve('../../docs/screenshots/step-09');
+const playtest = process.env.CODEFORGE_STEP === '10';
+const dir = resolve('../../docs/screenshots/step-' + (playtest ? '10' : '09'));
 test.describe.configure({ mode: 'parallel' });
 for (const device of ['phone', 'desktop']) {
   test(
     device + ' follows every stop from the dock to the station clock',
     async ({ page }) => {
       test.setTimeout(360000);
+      const scanned = await watchScreenText(page);
       await mkdir(dir, { recursive: true });
       const phone = device === 'phone';
       await page.setViewportSize(
         phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
       );
       const shot = async (name: string) => {
+        await noEmoji(page);
+        if (
+          playtest &&
+          ![
+            'teaching-moves',
+            'teaching-repeat',
+            'rooms',
+            'boss-ending',
+            'can-boss-controls',
+            'can-boss-code',
+            'sensor-grove',
+          ].includes(name)
+        )
+          return;
         await page.screenshot({
           path: join(dir, device + '-' + name + '.png'),
         });
@@ -65,8 +82,30 @@ for (const device of ['phone', 'desktop']) {
         await expect(world).toHaveAttribute('data-light', 'dim');
         const before = await board(page);
         await buildLoop(page, level.referenceSolution);
-        if (i !== 0 && i !== 8)
+        if (playtest && i === 12) {
+          const code = button(page, 'Code');
+          if ((await code.getAttribute('aria-pressed')) === 'true')
+            await code.click();
+          await page.locator('[data-row]').first().scrollIntoViewIfNeeded();
+          await expect(code).toHaveAttribute('aria-pressed', 'false');
+          if (phone)
+            await page.locator('.block-tree').evaluate((tree) => {
+              const area = tree.closest('.program-scroll')!;
+              area.scrollTop +=
+                tree.getBoundingClientRect().top -
+                area.getBoundingClientRect().top;
+            });
+          await shot('can-boss-controls');
+          await code.click();
+          await expect(page.locator('.python-line code').first()).toBeVisible();
+          await shot('can-boss-code');
+          await code.click();
+        }
+        if (i !== 0 && i !== 8) {
+          if (phone) await button(page, 'More').click();
           await page.getByLabel('Playback speed').selectOption('4');
+          if (phone) await button(page, 'More').click();
+        }
         await button(page, 'GO').click();
         if (i === 0 || i === 8) {
           await expect(page.locator('.loop-counter')).toHaveCount(i ? 2 : 1);
@@ -87,6 +126,10 @@ for (const device of ['phone', 'desktop']) {
           await button(page, 'Next moment').click();
           await expect(page.locator('[data-train]')).toBeVisible();
           await shot('boss-ending');
+          if (playtest) {
+            await button(page, 'Next moment').click();
+            await shot('sensor-grove');
+          }
           await button(page, 'Skip ending').click();
         }
         await expect(
@@ -116,6 +159,7 @@ for (const device of ['phone', 'desktop']) {
       await shot('certificate');
       await contactSheet(page, pairs, phone, 'Loop Canyon');
       await shot('rooms');
+      scanned();
     },
   );
 }
@@ -128,7 +172,7 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
     browser,
     baseURL!,
     dir,
-    'loop-canyon.webm',
+    playtest ? 'playtest-build.webm' : 'loop-canyon.webm',
     async (page, clips) => {
       await seedCanyon(page, 12, true, ['can-01']);
       await island(page);
@@ -140,7 +184,7 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
       await expect(page.locator('[data-cinema=journey]')).toBeVisible();
       const flight = Date.now();
       await expect(page.locator('.canyon-map')).toBeVisible({ timeout: 26000 });
-      clips.push([flight, Date.now()]);
+      if (!playtest) clips.push([flight, Date.now()]);
       await canyonStop(page, 0);
       await expect(page.locator('[data-fold]')).toBeVisible();
       await wait(4200);

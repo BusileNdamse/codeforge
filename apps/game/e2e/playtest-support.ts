@@ -1,0 +1,76 @@
+import { expect, type Page } from '@playwright/test';
+import { button } from './region-support';
+export async function gate(page: Page) {
+  const question = page.getByLabel(/What is/);
+  const match = (await page.locator('form label').innerText()).match(
+    /(\d+) × (\d+)/,
+  )!;
+  await question.fill(String(Number(match[1]) * Number(match[2])));
+  await button(page, 'Enter grown-up area').click();
+  await expect(page.getByRole('table', { name: 'Regions' })).toBeVisible();
+}
+export async function quiz(
+  page: Page,
+  b = false,
+  visit: (name: string) => Promise<void> = async () => {},
+) {
+  await button(page, 'Quiz for Bolt').click();
+  const responses = [
+    [b ? 'Tile B1' : 'Tile B3'],
+    ['2. turn right'],
+    [b ? 'turn left' : 'turn right', 'move', 'pick up'],
+    [b ? 'turn_right()' : 'turn_left()'],
+    [b ? '8' : '6'],
+    ['It may miss the new battery'],
+  ];
+  for (const [i, buttons] of responses.entries()) {
+    await expect(
+      page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 6'),
+    ).toBeVisible();
+    await visit('quiz-' + (i + 1));
+    for (const label of buttons) await button(page, label).click();
+  }
+  await expect(
+    page.getByRole('heading', { name: 'Quiz finisher' }),
+  ).toBeVisible();
+  await visit('badge');
+  await button(page, 'Continue').click();
+}
+export async function noEmoji(page: Page) {
+  expect(await page.locator('body').innerText()).not.toMatch(
+    /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/u,
+  );
+}
+
+// Check text as capture journeys navigate between screens, including transient interludes.
+declare global {
+  interface Window {
+    recordEmoji: (text: string) => Promise<void>;
+  }
+}
+export async function watchScreenText(page: Page) {
+  const findings = new Set<string>();
+  await page.exposeFunction('recordEmoji', (value: string) => {
+    findings.add(value);
+  });
+  await page.addInitScript(() => {
+    let queued = false;
+    const observer = new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const symbol = document.body?.innerText.match(
+          /[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/u,
+        );
+        if (symbol) void window.recordEmoji(document.title + ' ' + symbol[0]);
+      });
+    });
+    observer.observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  return () => expect([...findings]).toEqual([]);
+}

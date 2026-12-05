@@ -453,7 +453,9 @@
   }
 }
 .wake-target.booting::after {
-  content: '✦　✧　✦';
+  content: '';
+  background: radial-gradient(circle, #ffe29a 18%, transparent 23%) 0 0/18px
+    18px;
   position: absolute;
   left: 4%;
   right: 4%;
@@ -642,4 +644,171 @@
   font-weight: bold;
   font-size: 13px;
   color: #245458;
+}
+
+.transport-extra {
+  display: contents;
+}
+.workshop .more-controls,
+.workshop .timeline-choice {
+  display: none;
+}
+[data-fold] .palette,
+[data-fold] .block-tree,
+[data-fold] .edit-bar,
+[data-fold] .transport {
+  pointer-events: none;
+}
+[data-fold='moves'] .block-tree .block-node {
+  animation: fold-editor 2.6s ease-in both;
+}
+[data-fold='moves'] .block-tree .block-node:nth-of-type(1) {
+  --gather: 0px;
+}
+[data-fold='moves'] .block-tree .block-node:nth-of-type(2) {
+  --gather: -42px;
+}
+[data-fold='moves'] .block-tree .block-node:nth-of-type(3) {
+  --gather: -84px;
+}
+[data-fold='moves'] .block-tree .block-node:nth-of-type(4) {
+  --gather: -126px;
+}
+[data-fold='moves'] .block-tree .block-node:nth-of-type(5) {
+  --gather: -168px;
+}
+[data-fold='moves'] .block-tree .block-node:nth-of-type(6) {
+  --gather: -210px;
+}
+[data-fold='moves'] .block-tree .block-node:nth-of-type(7) {
+  --gather: -252px;
+}
+
+@keyframes fold-editor {
+  0%,
+  55% {
+    transform: none;
+  }
+  100% {
+    transform: translateY(var(--gather, 0)) scale(0.92);
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fold='moves'] .block-tree .block-node {
+    animation: none;
+  }
+}
+@media (max-width: 740px) {
+  .mission-player .transport-row {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .mission-player .transport-row > button {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .mission-player .transport-row .go-command {
+    min-width: 0;
+    flex: 1.65 1 0;
+    min-height: 44px;
+  }
+  .mission-player .more-controls,
+  .mission-player .timeline-choice {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .mission-player .transport-extra,
+  .mission-player .scrub:not([data-open='true']) {
+    display: none;
+  }
+  .mission-player [data-more='true'] .transport-extra {
+    position: absolute;
+    bottom: 100%;
+    right: 0;
+    display: flex;
+    align-items: center;
+    background: #fff4dd;
+    padding: 6px;
+    border: 2px solid #28494e;
+    border-radius: 8px;
+    z-index: 3;
+  }
+  .mission-player .scrub {
+    margin: 0;
+    height: 28px;
+  }
+  .mission-player .block-row {
+    flex-wrap: wrap;
+  }
+  .mission-player .block-editor .block-node .block-row .python-line {
+    order: 10;
+    flex: 1 0 100%;
+    min-height: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 0;
+  }
+  .mission-player .python-line code {
+    white-space: pre;
+    overflow-wrap: normal;
+    font-size: 11px;
+    line-height: 15px;
+  }
+}
+@media (min-width: 380px) and (max-width: 740px) {
+  .mission-player .transport-row .go-command {
+    flex: 0 0 calc(60% + 1px);
+    min-height: 56px;
+  }
+  .mission-player .transport-row > button {
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 740px) {
+  .workshop.mission-player .board .world-view canvas {
+    height: min(39vh, var(--grid-height));
+    height: min(39dvh, var(--grid-height));
+  }
+  .mission-player .palette {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px 4px;
+  }
+  .mission-player .palette button {
+    flex: none;
+  }
+  .mission-player .edit-bar {
+    padding: 2px 4px;
+  }
+  .mission-player .block-node {
+    margin: 1px 0;
+  }
+  .mission-player .block-row,
+  .mission-player .block-row button,
+  .mission-player .edit-bar button,
+  .mission-player .palette button {
+    min-height: 44px;
+  }
+  .mission-player[data-fold='moves'] .repeat-guide {
+    display: none;
+  }
+  .mission-player[data-fold] .block-tree .block-row,
+  .mission-player[data-fold] .block-tree button {
+    min-height: 32px;
+  }
+}
+
+@media (max-width: 740px) {
+  .mission-player .transport-row > button[aria-pressed] {
+    flex-grow: 1.35;
+    padding: 0;
+    font-size: 12px;
+  }
+  .mission-player .transport-row > button svg[data-icon] {
+    display: none;
+  }
 }

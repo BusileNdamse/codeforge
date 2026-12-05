@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useRef, useState } from 'react';
 import {
   lessons,
@@ -14,12 +15,14 @@ export interface Award {
 }
 export function Win({
   award,
+  invite,
   level,
   next,
   retry,
   map,
 }: {
   award: Award;
+  invite?: React.ReactNode;
   level: LevelDefinition;
   next: () => void;
   retry: () => void;
@@ -85,7 +88,7 @@ export function Win({
         <div className="flying-stars" aria-hidden="true">
           {Array.from({ length: award.stars }, (_, i) => (
             <span key={i} style={{ animationDelay: i * 0.15 + 's' }}>
-              ★
+              <BlockIcon name="star" />
             </span>
           ))}
         </div>
@@ -97,7 +100,9 @@ export function Win({
           aria-labelledby="win-title"
           className="success-overlay"
         >
-          <p className="system-on">✦ {line.system} online</p>
+          <p className="system-on">
+            <BlockIcon name="spark" /> {line.system} online
+          </p>
           <h2 id="win-title">Mission complete!</h2>
           <div
             className="award-stars"
@@ -106,7 +111,7 @@ export function Win({
           >
             {[1, 2, 3].map((i) => (
               <span key={i} style={{ animationDelay: i * 0.16 + 's' }}>
-                {i <= award.stars ? '★' : '☆'}
+                <BlockIcon name={i <= award.stars ? 'star' : 'outlineStar'} />
               </span>
             ))}
           </div>
@@ -132,7 +137,9 @@ export function Win({
               [award.independent, 'No hints'],
             ].map(([ok, label]) => (
               <li key={String(label)}>
-                <span aria-hidden="true">{ok ? '★' : '☆'} </span>
+                <span aria-hidden="true">
+                  <BlockIcon name={ok ? 'star' : 'outlineStar'} />{' '}
+                </span>
                 <span className="sr-only">
                   {ok ? 'Earned' : 'Not earned'} —{' '}
                 </span>
@@ -158,6 +165,7 @@ export function Win({
                 ? 'Power up the lab'
                 : 'Next'}
           </button>
+          {invite}
           <div>
             <button onClick={retry}>Try for more stars</button>{' '}
             <button

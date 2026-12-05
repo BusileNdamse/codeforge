@@ -154,9 +154,23 @@ for (const index of [1, 6, 9, 12]) {
         expect(go!.width / bar!.width).toBeGreaterThanOrEqual(0.6);
         expect(go!.height).toBeGreaterThanOrEqual(56);
       }
+      // Capture the short reduced-motion transition even between Playwright polling intervals.
+      await world.evaluate((el) => {
+        const observer = new MutationObserver(() => {
+          const phase = el.getAttribute('data-repair');
+          if (phase) {
+            el.setAttribute('data-observed-repair', phase);
+            observer.disconnect();
+          }
+        });
+        observer.observe(el, {
+          attributes: true,
+          attributeFilter: ['data-repair'],
+        });
+      });
       await executeSolution(page, index);
       await expect(world).toHaveAttribute(
-        'data-repair',
+        'data-observed-repair',
         reduced ? 'crossfade' : 'animating',
         { timeout: 12000 },
       );

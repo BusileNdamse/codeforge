@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useRef, useState } from 'react';
 import { openingLines, prompts, type Look } from '@codeforge/content';
 import { BoltPortrait } from '../world/BoltPortrait';
@@ -87,7 +88,10 @@ export default function Opening({
         )}
         <div className="scene-head">
           <span>
-            FORGE LAB <b>✧</b>{' '}
+            FORGE LAB{' '}
+            <b>
+              <BlockIcon name="spark" />
+            </b>{' '}
             {
               [
                 '100 years ago',
@@ -126,7 +130,9 @@ export default function Opening({
               {scene === 3 && line === openingLines.length - 1
                 ? 'Yes!'
                 : 'Continue'}{' '}
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true">
+                <BlockIcon name="forward" />
+              </span>
             </button>
           )}
         </div>

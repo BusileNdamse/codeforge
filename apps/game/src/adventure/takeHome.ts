@@ -1,3 +1,4 @@
+import { buildLabel } from '../lib/build';
 import { awakeningLab } from '@codeforge/content';
 import { en } from '@codeforge/runner';
 import template from './bolt_lab.py.txt?raw';
@@ -26,8 +27,13 @@ export function takeHome(
     LIMIT: String(maxActions),
     PROGRAM: source.trimEnd(),
   };
-  return template.replace(
-    /__(ROOM|START|TARGET|MESSAGES|LIMIT|TITLE|WIN|FILE|PROGRAM)__/g,
-    (_, key: string) => values[key]!,
+  return (
+    '# CodeForge ' +
+    buildLabel() +
+    '\n' +
+    template.replace(
+      /__(ROOM|START|TARGET|MESSAGES|LIMIT|TITLE|WIN|FILE|PROGRAM)__/g,
+      (_, key: string) => values[key]!,
+    )
   );
 }

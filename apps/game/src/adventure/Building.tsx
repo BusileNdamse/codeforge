@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import {
   useEffect,
   useLayoutEffect,
@@ -331,8 +332,12 @@ export function Building({
                     <>
                       Repaired{' '}
                       <span role="img" aria-label={stars + ' of 3 stars'}>
-                        {'★'.repeat(stars)}
-                        {'☆'.repeat(3 - stars)}
+                        {Array.from({ length: 3 }, (_, i) => (
+                          <BlockIcon
+                            key={i}
+                            name={i < stars ? 'star' : 'outlineStar'}
+                          />
+                        ))}
                       </span>{' '}
                       · Replay
                     </>

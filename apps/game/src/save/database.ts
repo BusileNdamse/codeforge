@@ -32,6 +32,7 @@ export interface SavedLevel {
   hintsUsedOnBest: number | null;
 }
 export interface Attempt {
+  predictionCorrect?: boolean;
   profileId: string;
   levelId: string;
   at: number;
@@ -39,7 +40,41 @@ export interface Attempt {
   size: number | null;
   hintsUsed: number | null;
 }
+export interface Session {
+  id: string;
+  profileId: string;
+  start: number;
+  end: number;
+  activeMs: number;
+}
+export interface Answer {
+  question: number;
+  answer: string;
+  correct: boolean;
+  ms: number;
+}
+export interface SkillsCheck {
+  id: string;
+  profileId: string;
+  at: number;
+  form: 'A' | 'B';
+  stage: string;
+  answers: Answer[];
+}
+export interface FeedbackEntry {
+  id: string;
+  profileId: string;
+  at: number;
+  levelId: string;
+  build: string;
+  face: number;
+  text: string;
+}
+type LocalRow<T> = { key: string; value: T; indexes: { profile: string } };
 export interface Schema extends DBSchema {
+  sessions: LocalRow<Session>;
+  skillsChecks: LocalRow<SkillsCheck>;
+  feedback: LocalRow<FeedbackEntry>;
   profiles: { key: string; value: Profile };
   progress: {
     key: [string, string];
@@ -80,9 +115,15 @@ export async function openSaveDatabase(onUpdate: () => void) {
   const unavailable = new Promise<never>((_, reject) => {
     rejectBlocked = reject;
   });
-  const opening = openDB<Schema>('codeforge', 4, {
+  const opening = openDB<Schema>('codeforge', 5, {
     upgrade(db, oldVersion, _newVersion, tx) {
       for (const upgrade of upgrades.slice(oldVersion)) upgrade(db);
+      if (oldVersion < 5)
+        for (const name of ['sessions', 'skillsChecks', 'feedback'] as const)
+          db.createObjectStore(name, { keyPath: 'id' }).createIndex(
+            'profile',
+            'profileId',
+          );
       if (oldVersion > 0 && oldVersion < 4) {
         const prefs = tx.objectStore('settings');
         void tx

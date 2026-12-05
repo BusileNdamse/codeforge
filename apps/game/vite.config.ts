@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 function offlineShell(): Plugin {
@@ -14,7 +15,9 @@ function offlineShell(): Plugin {
         if (worker?.type !== 'chunk')
           throw new Error('Missing service worker entry.');
         const hash = createHash('sha256');
-        const files = readdirSync(new URL('./public/', import.meta.url)).sort();
+        const files = readdirSync(new URL('./public/', import.meta.url))
+          .filter((name) => name !== '_headers')
+          .sort();
         for (const name of files)
           hash
             .update(name)
@@ -37,7 +40,23 @@ function offlineShell(): Plugin {
 // Android WebView follows its Chromium engine. Keep these floors aligned with root browserslist.
 const targets = ['chrome80', 'safari14', 'ios14'];
 export default defineConfig(({ mode }) => ({
-  ...(mode === 'benchmark' && { define: { 'import.meta.env.DEV': 'true' } }),
+  define: {
+    'import.meta.env.VITE_BUILD': JSON.stringify({
+      version: (
+        JSON.parse(
+          readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+        ) as { version: string }
+      ).version,
+      sha: (
+        process.env.CF_PAGES_COMMIT_SHA ??
+        execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' })
+      )
+        .trim()
+        .slice(0, 8),
+      date: new Date().toISOString(),
+    }),
+    ...(mode === 'benchmark' && { 'import.meta.env.DEV': 'true' }),
+  },
   base: './',
   oxc: { target: targets },
   optimizeDeps: { rolldownOptions: { transform: { target: targets } } },

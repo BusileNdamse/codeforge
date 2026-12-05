@@ -1,3 +1,4 @@
+import { quiz } from './playtest-support';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
@@ -57,9 +58,22 @@ test('build the first four canyon plans, watch the count and collect the loop le
   await button(page, 'Build my loop').click();
   for (let i = 0; i < 4; i++) {
     await buildLoop(page, loopCanyon[i]!.referenceSolution);
-    await button(page, 'GO').click();
-    if (i === 0)
-      await expect(page.getByText('2 of 6', { exact: true })).toBeVisible();
+    if (i === 0) {
+      // Sample the visible counter each animation frame, including brief iterations.
+      await Promise.all([
+        page.waitForFunction(
+          () =>
+            Array.from(document.querySelectorAll('.loop-counter')).some(
+              (el) =>
+                el.textContent === '2 of 6' &&
+                el.getBoundingClientRect().height > 0,
+            ),
+          undefined,
+          { polling: 'raf', timeout: 10000 },
+        ),
+        button(page, 'GO').click(),
+      ]);
+    } else await button(page, 'GO').click();
     if (i === 0 || i === 3)
       await button(page, 'Collect card').click({ timeout: 30000 });
     if (i === 0) {
@@ -125,6 +139,8 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await expect(page.locator('[data-train]')).toBeVisible();
   await audit(page);
   await button(page, 'Skip ending').click();
+  await quiz(page, false);
+  await expect(button(page, "Tell us how it's going")).toBeVisible();
   await button(page, 'Map').click();
   await expect(page.locator('[data-train]')).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });

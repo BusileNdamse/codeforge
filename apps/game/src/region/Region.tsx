@@ -1,3 +1,5 @@
+import { trackSession } from '../save/sessions';
+import { BlockIcon } from '../blocks/BlockIcon';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { RoomContext, repairDuration } from '../world/RoomContext';
 import { sound, soundtrack, duckMusic } from '../audio/audio';
@@ -36,13 +38,17 @@ import { createWorld } from '@codeforge/engine';
 import { LevelPlayer } from '../play/LevelPlayer';
 
 import { WorldView } from '../world/WorldView';
-import { activateWaitingUpdate } from '../offline-update';
+import { watchForUpdate } from '../offline-update';
 import type { IndexedDbProgressStore, Submission } from '../save/saves';
 import './region.css';
 import '../adventure/payoff.css';
 import { Gremlin, GlitchScene } from '../adventure/Glitch';
 import '../adventure/adventure.css';
 
+const Grown = lazy(() => import('../playtest/Grown'));
+const Device = lazy(() => import('../playtest/Device'));
+const Quiz = lazy(() => import('../playtest/Quiz'));
+const Feedback = lazy(() => import('../playtest/Feedback'));
 const Building = lazy(() => import('../adventure/Building'));
 const Brain = lazy(() => import('../adventure/Brain'));
 const Discovery = lazy(() => import('../adventure/Discovery'));
@@ -53,11 +59,9 @@ const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
 const Sky = lazy(() => import('../canyon/Sky'));
 const CanyonMap = lazy(() => import('../canyon/Railway'));
 const Cinema = lazy(() => import('../canyon/Cinema'));
-const Teach = lazy(() => import('../canyon/Teach'));
 type Screen =
   | 'sky'
   | 'journey'
-  | 'teach'
   | 'train'
   | 'skills'
   | 'lesson'
@@ -95,10 +99,18 @@ export default function Region({
   const levels = canyonPack?.loopCanyon ?? awakeningLab;
   const canyon = levels[0]!.region === 'loop-canyon';
   const mapName = canyon ? 'Loop Canyon' : 'Awakening Lab';
+  const startPlayer = useCallback(() => show('player'), []);
   const arrive = useCallback(() => show('map'), []);
+  const [panel, setPanel] = useState<
+    'grown' | 'device' | 'feedback' | 'quiz'
+  >();
+  const [adult, unlock] = useState(false);
+  const [firstInvite, invite] = useState(false),
+    [dismissedQuiz, dismissQuiz] = useState(''),
+    [dismissedFace, dismissFace] = useState('');
+  const [applyUpdate, setUpdate] = useState<() => void>();
   const [menu, setMenu] = useState(false),
     [offer, setOffer] = useState(false);
-  const startPlayer = useCallback(() => show('player'), []);
   const [award, setAward] = useState({
     efficient: false,
     independent: false,
@@ -141,6 +153,13 @@ export default function Region({
     );
     return () => clearTimeout(id);
   }, [caught]);
+  const measuringPlay = panel !== 'grown' && panel !== 'device';
+  useEffect(() => {
+    if (measuringPlay)
+      return trackSession(store.saves, store.data.profile.id, (e) =>
+        notify(actionError(e)),
+      );
+  }, [store, measuringPlay]);
   const level = levels[index]!;
   function selectIsland(toCanyon: boolean) {
     if (!toCanyon) {
@@ -202,8 +221,9 @@ export default function Region({
         .catch((e) => notify(actionError(e)));
   }, [store, screen, settings.openingVersion]);
   function enterFirst() {
+    invite(!store.settings.quizOffered);
     void store
-      .configure({ openingVersion })
+      .configure({ openingVersion, quizOffered: true })
       .then(() => {
         setLit(!!store.get()[levels[0]!.id]);
         beginRepair(null);
@@ -257,7 +277,10 @@ export default function Region({
           : title) + ' · CodeForge';
   }, [screen, title, mapName]);
   useEffect(
-    () => (screen === 'map' ? activateWaitingUpdate() : undefined),
+    () =>
+      screen === 'map'
+        ? watchForUpdate((fn) => setUpdate(() => fn))
+        : undefined,
     [screen],
   );
   useEffect(() => {
@@ -281,9 +304,7 @@ export default function Region({
       canyon
         ? levels[i]!.starterSource
           ? 'briefing'
-          : i === 0 && !progress['can-01']
-            ? 'teach'
-            : 'player'
+          : 'player'
         : i < 5
           ? 'player'
           : 'briefing',
@@ -317,6 +338,73 @@ export default function Region({
       {error}
     </p>
   );
+  const stage =
+    level.id === 'can-boss'
+      ? 'can-boss'
+      : level.id === 'lab-boss'
+        ? 'lab-boss'
+        : 'opening';
+  const quizInvite =
+    (stage === 'opening'
+      ? firstInvite && level.id === 'lab-01'
+      : first && winning) && dismissedQuiz !== stage;
+  const feedbackInvite =
+    first && winning && level.boss && dismissedFace !== level.id;
+  const invitation = (quizInvite || feedbackInvite) && (
+    <aside className="test-invite">
+      {quizInvite && (
+        <>
+          <p>Bolt wants to see what you know!</p>
+          <button
+            onClick={() => {
+              dismissQuiz(stage);
+              setPanel('quiz');
+            }}
+          >
+            Quiz for Bolt
+          </button>
+          <button onClick={() => dismissQuiz(stage)}>Maybe later</button>
+        </>
+      )}
+      {feedbackInvite && (
+        <button
+          onClick={() => {
+            dismissFace(level.id);
+            setPanel('feedback');
+          }}
+        >
+          Tell us how it's going
+        </button>
+      )}
+    </aside>
+  );
+  if (panel === 'grown')
+    return (
+      <Grown
+        store={store}
+        unlocked={adult}
+        unlock={() => unlock(true)}
+        device={() => setPanel('device')}
+        back={() => {
+          unlock(false);
+          setPanel(undefined);
+        }}
+      />
+    );
+  if (panel === 'device')
+    return <Device saves={store.saves} back={() => setPanel('grown')} />;
+  if (panel === 'feedback')
+    return (
+      <Feedback
+        store={store}
+        levelId={level.id}
+        done={() => setPanel(undefined)}
+      />
+    );
+  if (panel === 'quiz')
+    return (
+      <Quiz store={store} stage={stage} done={() => setPanel(undefined)} />
+    );
   if (screen === 'opening')
     return (
       <>
@@ -358,7 +446,6 @@ export default function Region({
       </>
     );
   if (screen === 'journey') return <Cinema arrival done={arrive} look={look} />;
-  if (screen === 'teach') return <Teach done={startPlayer} />;
   if (screen === 'glitch')
     return (
       <GlitchScene
@@ -544,6 +631,7 @@ export default function Region({
                 key={level.id + attempt}
                 {...shared}
                 level={level}
+                invite={invitation}
                 submit={submit}
                 solved={solved}
               />
@@ -560,6 +648,7 @@ export default function Region({
                   unlockedCommands: level.commands,
                   features: level.features,
                 }}
+                teachRepeat={level.id === 'can-01' && !lit}
                 mission={level}
                 offerPrediction={offer}
                 dismissOffer={() => setOffer(false)}
@@ -596,6 +685,7 @@ export default function Region({
         )}
         {winning && (
           <Win
+            invite={level.boss ? invitation : null}
             level={level}
             award={award}
             next={() => {
@@ -675,9 +765,10 @@ export default function Region({
                 (
                   levels.find((l) => !progress[l.id])?.story ??
                   lessons[levels.findIndex((l) => !progress[l.id])]!
-                ).system +
-                ' ▶'}
+                ).system}{' '}
+            <BlockIcon name="executing" />
           </button>
+          {applyUpdate && <button onClick={applyUpdate}>Update game</button>}
           <button
             className="menu-trigger"
             aria-expanded={menu}
@@ -698,6 +789,19 @@ export default function Region({
             </button>
             <button onClick={() => leaveMenu(() => showBrain('map'))}>
               Bolt’s brain
+            </button>
+            <button
+              onClick={() =>
+                leaveMenu(() => {
+                  unlock(false);
+                  setPanel('grown');
+                })
+              }
+            >
+              Grown-up area
+            </button>
+            <button onClick={() => leaveMenu(() => setPanel('feedback'))}>
+              Tell us how it's going
             </button>
             <button onClick={() => leaveMenu(onSwitch)}>Switch player</button>
             <button onClick={() => leaveMenu(() => show('opening'))}>

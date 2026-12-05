@@ -1,3 +1,4 @@
+import { BlockIcon } from '../blocks/BlockIcon';
 import { useContext } from 'react';
 import { RoomContext, repairDuration } from './RoomContext';
 import { blinkDelay } from './expression';
@@ -249,6 +250,7 @@ export function WorldView({
   return (
     <div
       className="world-view"
+      style={{ '--grid-height': rows * 40 + 'px' } as React.CSSProperties}
       data-machine={room?.machine}
       data-light={room ? (light >= 1 ? 'lit' : 'dim') : undefined}
       data-repair={
@@ -327,7 +329,7 @@ export function WorldView({
             height: layout.tile,
           }}
         >
-          ⌖
+          <BlockIcon name="target" />
         </span>
       )}
       <canvas

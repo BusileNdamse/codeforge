@@ -9,8 +9,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command:
-        'pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort',
+      command: 'node scripts/serve-static.mjs',
       url: origin,
     },
     {

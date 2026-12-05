@@ -116,6 +116,7 @@ test('each mission exposes its authored controls and instant hints change stars'
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     }
     await start(page);
+    if (l.ui.controls.includes('reset')) await button(page, 'More').click();
     for (const [key, label] of [
       ['go', 'GO'],
       ['clear', 'Clear'],

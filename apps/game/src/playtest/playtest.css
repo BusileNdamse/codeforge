@@ -1,0 +1,145 @@
+.playtest {
+  background: #fbefd7;
+  color: #20393e;
+  min-height: 100vh;
+  padding: clamp(12px, 4vw, 40px);
+  font: 1rem/1.45 var(--font-body, sans-serif);
+}
+.playtest article {
+  max-width: 56rem;
+  margin: auto;
+}
+.playtest h1,
+.playtest h2 {
+  color: #204a50;
+  margin: 0.4em 0;
+}
+.playtest label {
+  display: block;
+  font-weight: bold;
+  margin: 0.6em 0;
+}
+.playtest input,
+.playtest textarea,
+.playtest select {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  padding: 0.5rem;
+  background: white;
+  border: 2px solid #516b69;
+  border-radius: 6px;
+}
+.playtest button,
+.test-invite button {
+  background: #234f52;
+  color: white;
+  font: inherit;
+  border: 1px solid #153a40;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0.4em 0.85em;
+  margin: 0.2em;
+}
+.playtest button:disabled {
+  background: #506462;
+}
+.playtest button[aria-pressed='true'] {
+  background: #ffd78c;
+  color: #24383a;
+}
+.playtest table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 1.3em;
+}
+.playtest caption {
+  text-align: left;
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #21494d;
+}
+.playtest th,
+.playtest td {
+  text-align: left;
+  padding: 0.4em;
+  border-bottom: 1px solid #aeaa94;
+  overflow-wrap: anywhere;
+}
+.playtest td {
+  vertical-align: top;
+}
+.playtest pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.playtest .picture-grid {
+  width: 180px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #b18a64;
+  padding: 3px;
+  border-radius: 9px;
+}
+.picture-grid button,
+.picture-grid span {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  height: 48px;
+  margin: 2px;
+  background: #fff6db;
+  color: #193c40;
+  border: 1px solid #80694d;
+  border-radius: 4px;
+  font-weight: bold;
+}
+.quiz-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.quiz-plan {
+  margin: 0.7em 0;
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.quiz-plan .block-node {
+  padding: 0.36em;
+  background: #c5e3d8;
+  color: #1d4246;
+  border-radius: 6px;
+}
+.test-invite {
+  background: #fff2d5;
+  color: #233d41;
+  text-align: center;
+  padding: 5px;
+}
+.test-invite p {
+  margin: 0.15rem;
+}
+.feedback-faces {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.feedback-faces button {
+  padding: 4px;
+}
+.feedback-faces svg {
+  display: block;
+}
+.playtest textarea {
+  display: block;
+  width: 100%;
+}
+.playtest canvas {
+  max-width: 100%;
+  display: block;
+}
+.playtest :focus-visible {
+  outline: 3px solid #a64215;
+  outline-offset: 2px;
+}

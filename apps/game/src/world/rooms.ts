@@ -46,6 +46,110 @@ export function drawRoomShell(
     w = l.width / l.tile,
     h = l.height / l.tile;
   const wash = c.createLinearGradient(0, top, 0, top + h);
+  if (['sandstone', 'mesa', 'amethyst'].includes(room.theme)) {
+    wash.addColorStop(0, '#a895ce');
+    wash.addColorStop(0.24, '#ffc398');
+    wash.addColorStop(0.46, '#e8a977');
+    wash.addColorStop(1, metal);
+    c.fillStyle = wash;
+    c.fillRect(left, top, w, h);
+    circle(left + w * 0.8, top + h * 0.13, 0.41, '#ffe4ae');
+    function ridge(points: number[], colour: string) {
+      c.beginPath();
+      c.moveTo(points[0]!, points[1]!);
+      for (let i = 2; i < points.length; i += 2)
+        c.lineTo(points[i]!, points[i + 1]!);
+      c.closePath();
+      c.fillStyle = colour;
+      c.fill();
+    }
+    for (let x = Math.floor(left); x < left + w; x += 2) {
+      const y = top + h * 0.25;
+      ridge(
+        [
+          x - 1,
+          y + 0.7,
+          x - 0.3,
+          y + 0.35,
+          x,
+          y,
+          x + 0.7,
+          y - 0.06,
+          x + 0.92,
+          y + 0.37,
+          x + 1.5,
+          y + 0.5,
+          x + 2,
+          y + 1.7,
+          x - 1,
+          y + 1.7,
+        ],
+        '#bd7f7b',
+      );
+    }
+    for (const [y, row] of state.tiles.entries())
+      for (const [x, tile] of [...row].entries()) {
+        if (tile !== '#') continue;
+        const edge = y === 0 ? 0.41 : 0.03,
+          bed = y + edge,
+          jitter = ((x * 7 + y * 3) % 5) * 0.032;
+        ridge(
+          [
+            x,
+            y + 1,
+            x + 0.02,
+            bed + 0.24,
+            x + 0.16,
+            bed + jitter,
+            x + 0.8,
+            bed + 0.02,
+            x + 0.98,
+            bed + 0.2,
+            x + 1,
+            y + 1,
+          ],
+          metal,
+        );
+        ridge(
+          [
+            x + 0.02,
+            bed + 0.24,
+            x + 0.16,
+            bed + jitter,
+            x + 0.8,
+            bed + 0.02,
+            x + 0.98,
+            bed + 0.2,
+            x + 0.76,
+            bed + 0.28,
+            x + 0.19,
+            bed + 0.33,
+          ],
+          trim,
+        );
+        stroke(
+          [x + 0.08, bed + 0.36, x + 0.42, bed + 0.42, x + 0.9, bed + 0.32],
+          '#f2bd88',
+          0.032,
+        );
+        if ((x + y) % 3 === 0)
+          stroke(
+            [
+              x + 0.28,
+              bed + 0.16,
+              x + 0.25,
+              bed - 0.04,
+              x + 0.34,
+              bed + 0.09,
+              x + 0.41,
+              bed - 0.09,
+            ],
+            '#515e49',
+            0.043,
+          );
+      }
+    return;
+  }
   wash.addColorStop(0, metal);
   wash.addColorStop(0.64, ink);
   wash.addColorStop(1, '#0b1d2a');
@@ -65,25 +169,6 @@ export function drawRoomShell(
     for (let x = Math.floor(left); x < left + w; x++) {
       if (state.tiles[y]?.[x] !== '#') continue;
       box(x + 0.012, y + 0.013, 0.974, 0.973, 0.055, metal);
-      if (['sandstone', 'mesa', 'amethyst'].includes(room.theme)) {
-        for (let i = 0; i < 3; i++) {
-          const bed = y + 0.17 + i * 0.26;
-          stroke(
-            [
-              x,
-              bed,
-              x + 0.31,
-              bed + 0.045,
-              x + 0.65,
-              bed - 0.025,
-              x + 1,
-              bed + 0.02,
-            ],
-            trim,
-            0.035,
-          );
-        }
-      }
       stroke([x + 0.04, y + 0.88, x + 0.95, y + 0.88], ink, 0.035);
       circle(x + 0.1, y + 0.14, 0.021, trim);
       if (x === room.mount[0] && y === room.mount[1]) continue;

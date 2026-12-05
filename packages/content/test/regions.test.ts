@@ -95,6 +95,23 @@ for (const levels of allRegions)
       expect(size).toBeLessThanOrEqual(level.blockLimit);
       const ref = blocks(level.referenceSolution);
       expect(ref.length).toBe(size);
+      if (level.concepts.includes('loop.nested')) {
+        const inner = entries(document(level.referenceSolution)).filter(
+          ({ block, depth }) =>
+            depth > 0 &&
+            block.type === 'repeat' &&
+            block.body.every((b) => b.type === 'command'),
+        );
+        expect(inner.length).toBeGreaterThan(0);
+        const expanded = inner.reduce(
+          (total, { block }) =>
+            block.type === 'repeat'
+              ? total - 1 + (block.times - 1) * block.body.length
+              : total,
+          size,
+        );
+        expect(expanded, level.id).toBeGreaterThan(level.blockLimit);
+      }
       if (level.ui.mode === 'instant') {
         let state = createWorld(level.world);
         expect(level.ui.controls).toEqual([]);
