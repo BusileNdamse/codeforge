@@ -149,6 +149,4 @@
   display: block;
   width: min(8rem, 100%);
 }
-.mastery-table th:last-child {
-  white-space: nowrap;
-}
+

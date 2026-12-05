@@ -371,7 +371,6 @@
   @keyframes card-up {
     from {
       transform: translateY(35px);
-      opacity: 0.2;
     }
   }
 }
@@ -691,7 +690,6 @@
   }
   100% {
     transform: translateY(var(--gather, 0)) scale(0.92);
-    opacity: 0.25;
   }
 }
 @media (prefers-reduced-motion: reduce) {

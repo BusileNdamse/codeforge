@@ -211,3 +211,10 @@ html[data-easy-read='true'] .mission-goal {
     min-height: 1.4em;
   }
 }
+
+/* Localized labels must wrap even when a font has no convenient break point. */
+button, label, summary, h1, h2, h3, p, small, td, th, .room-door, .station-card, .playtest, .bolt-dock {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+code, pre { hyphens: none; }

@@ -41,7 +41,8 @@
   background: none;
   border: 0;
   padding: 0;
-  min-width: 8rem;
+  width: min(40%, 13rem);
+  grid-template-columns: minmax(0, 1fr);
   color: #fff6e0;
 }
 .sky-route button > svg {
@@ -71,7 +72,7 @@
   max-width: 65rem;
   margin: auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 1rem;
 }
@@ -94,6 +95,10 @@
   border: 1px solid #9b725d;
   padding: 0.5rem 0.75rem;
   min-height: 48px;
+}
+.stop-list button span,
+.stop-list button em {
+  min-width: 0;
 }
 .stop-list button b {
   color: #7d3b34;
@@ -188,7 +193,7 @@
   border-radius: 1em;
   padding: 0.2rem 0.4rem;
   font-size: 0.85rem;
-  white-space: nowrap;
+  white-space: normal;
 }
 .train {
   animation: ride-track 12s linear infinite;
@@ -224,7 +229,6 @@
   }
   100% {
     transform: translateY(var(--fold-y)) scale(0.85);
-    opacity: 0.25;
   }
 }
 @media (max-width: 740px) {

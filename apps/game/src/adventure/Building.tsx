@@ -349,7 +349,7 @@ export function Building({
                       {message(englishCopy.replay)}
                     </>
                   ) : (
-                    englishCopy.next
+                    message(englishCopy.next)
                   )}
                 </span>
               </>

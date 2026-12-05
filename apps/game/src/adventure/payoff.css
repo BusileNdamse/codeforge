@@ -336,16 +336,16 @@
   max-width: none;
   border: 0;
 }
-.payoff-ending .floor-grid li {
+.payoff-ending .floor-grid li .machine-window {
   animation: power-floor 1.1s both;
 }
-.payoff-ending .floor-grid li:nth-child(n + 5) {
+.payoff-ending .floor-grid li:nth-child(n + 5) .machine-window {
   animation-delay: 0.45s;
 }
-.payoff-ending .floor-grid li:nth-child(n + 9) {
+.payoff-ending .floor-grid li:nth-child(n + 9) .machine-window {
   animation-delay: 0.9s;
 }
-.payoff-ending .floor-grid li:last-child {
+.payoff-ending .floor-grid li:last-child .machine-window {
   animation-delay: 1.35s;
 }
 @keyframes power-floor {
@@ -376,7 +376,7 @@
   .gyro-fit,
   .ending-panorama .canyon-window,
   .payoff-ending .canyon-window svg,
-  .payoff-ending .floor-grid li {
+  .payoff-ending .floor-grid li .machine-window {
     animation: none;
   }
   .ending-panorama {

@@ -171,7 +171,7 @@ export default function CanyonMap({
                 </span>
                 <em>
                   {locked ? (
-                    englishCopy.locked
+                    message(englishCopy.locked)
                   ) : progress[level.id] ? (
                     <span
                       aria-label={message(englishCopy.progressStars, {
@@ -183,7 +183,7 @@ export default function CanyonMap({
                       ))}
                     </span>
                   ) : (
-                    englishCopy.play
+                    message(englishCopy.play)
                   )}
                 </em>
               </button>
