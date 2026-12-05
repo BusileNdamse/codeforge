@@ -1,0 +1,28 @@
+name: Evidence
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/game/**'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @codeforge/game exec playwright install --with-deps --only-shell chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm screenshots:step10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-evidence
+          path: evidence/step-10/
+          if-no-files-found: error

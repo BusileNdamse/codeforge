@@ -1,3 +1,4 @@
+import { advanceTo, holdClock } from '../e2e/playback-support';
 import { mapAction } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -11,10 +12,11 @@ for (const [device, width, height] of [
   test(device + ' profiles, companion and completed lab', async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const dir = resolve('../../docs/screenshots/step-07');
+    const dir = resolve('../../evidence/step-07');
     await mkdir(dir, { recursive: true });
     const shot = (name: string) =>
       page.screenshot({ path: resolve(dir, device + '-' + name + '.png') });
+    await page.clock.install();
     await page.goto('./');
     await button(page, 'Play').click();
     await button(page, 'New player').click();
@@ -41,15 +43,16 @@ for (const [device, width, height] of [
       if (i === 3 || level.boss) {
         await button(page, 'Add move').click();
         await button(page, 'Add move').click();
+        await holdClock(page);
         await button(page, 'GO').click();
-        await expect(page.locator('.world-view')).toHaveAttribute(
-          'data-frame-kind',
-          'action',
+        await advanceTo(
+          page,
+          page.locator('.world-view[data-frame-kind=action]'),
         );
-        await button(page, 'Pause').click();
         if (device === 'desktop')
           await page.evaluate(() => window.scrollTo(0, 0));
         await shot(level.boss ? 'player-lab-boss' : 'player-lab-04');
+        await page.clock.resume();
         await button(page, 'Clear').click();
       }
       await solve(page, i);

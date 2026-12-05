@@ -1,3 +1,4 @@
+import { advanceTo, holdClock, visibleFrame } from '../e2e/playback-support';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -15,23 +16,31 @@ import {
 } from '../e2e/region-support';
 import { teach, train, quiz, type Capture } from '../e2e/payoff-support';
 import { recordReview } from './record-review';
-const dir = resolve('../../docs/screenshots/step-08d');
+const dir = resolve('../../evidence/step-08d');
 test.describe.configure({ mode: 'parallel' });
 async function ending(page: Page, shot: Capture, film = false) {
-  await button(page, 'Collect card').click({ timeout: 20000 });
+  await expect(button(page, 'Collect card')).toBeVisible({ timeout: 20000 });
+  if (!film) await holdClock(page);
+  await button(page, 'Collect card').click();
   for (const i of [0, 1]) {
-    await expect(page.locator('[data-ending="' + i + '"]')).toBeVisible();
+    const cue = '[data-ending="' + i + '"]';
+    if (film) await visibleFrame(page, cue);
+    else await advanceTo(page, page.locator(cue));
     await page.waitForTimeout(film ? 1800 : 500);
     await shot('ending-' + (i + 1));
     if (!film) await button(page, 'Next moment').click();
   }
+  if (!film) await advanceTo(page, page.locator('[data-lesson=intro]'));
   await teach(page, shot);
   for (const i of [3, 4]) {
-    await expect(page.locator('[data-ending="' + i + '"]')).toBeVisible();
+    const cue = '[data-ending="' + i + '"]';
+    if (film) await visibleFrame(page, cue);
+    else await advanceTo(page, page.locator(cue));
     await page.waitForTimeout(film ? 1700 : 600);
     await shot('ending-' + (i + 1));
     if (!film) await button(page, i === 4 ? 'Continue' : 'Next moment').click();
   }
+  if (!film) await page.clock.resume();
   await expect(
     page.getByRole('heading', { name: 'What you can do now' }),
   ).toBeVisible();
@@ -45,6 +54,7 @@ for (const phone of [true, false])
     (phone ? 'phone' : 'desktop') + ' captures the payoff and the certificate',
     async ({ page }) => {
       test.setTimeout(180000);
+      await page.clock.install();
       const device = phone ? 'phone' : 'desktop';
       await mkdir(dir, { recursive: true });
       await page.setViewportSize(
@@ -76,16 +86,18 @@ for (const phone of [true, false])
       await button(page, 'Map').click();
       for (const i of [5, 8, 11]) {
         await brief(page, i);
+        await expect(button(page, 'Start')).toBeVisible();
+        await holdClock(page);
         await button(page, 'Start').click();
-        await expect(page.locator('[data-glitch=original]')).toBeVisible();
+        await advanceTo(page, page.locator('[data-glitch=original]'));
         await shot(awakeningLab[i]!.id + '-original');
-        await expect(page.locator('[data-glitch=changed]')).toBeVisible();
+        await advanceTo(page, page.locator('[data-glitch=changed]'));
         await shot(awakeningLab[i]!.id + '-changed');
+        await advanceTo(page, page.locator('.mission-player'));
         await executeSolution(page, i);
-        await expect(page.locator('.bug-caught')).toBeVisible({
-          timeout: 16000,
-        });
+        await advanceTo(page, page.locator('.bug-caught'), 16000);
         await shot(awakeningLab[i]!.id + '-caught');
+        await page.clock.resume();
         await discoveriesBeforeReward(page);
         await button(page, 'Map').click();
       }

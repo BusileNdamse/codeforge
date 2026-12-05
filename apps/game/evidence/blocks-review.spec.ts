@@ -10,7 +10,7 @@ for (const [device, width, height] of [
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openWorkshop(page, 'blocks');
-    const dir = resolve('../../docs/screenshots/step-05');
+    const dir = resolve('../../evidence/step-05');
     await mkdir(dir, { recursive: true });
     const button = (name: string) =>
       page.getByRole('button', { name, exact: true });

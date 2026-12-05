@@ -1,3 +1,4 @@
+import { holdClock, visibleFrame } from '../e2e/playback-support';
 import { mapAction } from '../e2e/region-support';
 import { board, contactSheet, type Pair } from './room-sheet';
 import { discoveriesBeforeReward } from '../e2e/region-support';
@@ -15,7 +16,7 @@ import {
 } from '../e2e/region-support';
 import { firstOpening, nextScene } from '../e2e/hook-support';
 test.describe.configure({ mode: 'parallel' });
-const dir = resolve('../../docs/screenshots/step-08b');
+const dir = resolve('../../evidence/step-08b');
 const sizeOf = {
   phone: { width: 390, height: 844 },
   desktop: { width: 1280, height: 800 },
@@ -130,10 +131,10 @@ for (const device of ['phone', 'desktop'] as const) {
         await expect(world).toHaveAttribute('data-light', 'dim');
         const before = await board(page);
         await shot(level.id + '-before');
-        await executeSolution(page, i);
-        await expect(world).toHaveAttribute('data-repair', 'animating', {
-          timeout: 12000,
-        });
+        await Promise.all([
+          visibleFrame(page, '.world-view[data-repair=animating]', 12000),
+          executeSolution(page, i),
+        ]);
         await discoveriesBeforeReward(page);
         await expect(page.getByRole('dialog')).toBeVisible();
         if (!i) {
@@ -174,21 +175,26 @@ test('record the first four missions, pump, bridge and generator with game audio
     'repairs.webm',
     async (page, clips) => {
       const began = Date.now();
+      await page.clock.install();
       await firstOpening(page);
+      await holdClock(page);
       for (let scene = 0; scene < 3; scene++) {
+        await page.clock.runFor(1200);
         await expect(page.locator('.narration h1 [aria-hidden]')).toHaveText(
           await page.locator('.narration .sr-only').innerText(),
         );
         await page.waitForTimeout(650);
-        await nextScene(page, scene);
+        await nextScene(page, scene, true);
       }
       for (let i = 0; i < 4; i++) {
+        await page.clock.runFor(1200);
         await expect(page.locator('.narration h1 [aria-hidden]')).toHaveText(
           await page.locator('.narration .sr-only').innerText(),
         );
         await page.waitForTimeout(550);
         await button(page, 'Continue').click();
       }
+      await page.clock.resume();
       await button(page, 'Yes!').click();
       for (const [i, l] of awakeningLab.entries()) {
         const entering = Date.now();

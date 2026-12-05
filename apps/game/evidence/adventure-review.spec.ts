@@ -1,3 +1,4 @@
+import { advanceTo, holdClock, visibleFrame } from '../e2e/playback-support';
 import { mapAction } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab, lessons, hasDiscovery } from '@codeforge/content';
@@ -15,7 +16,7 @@ import {
 import { seedLab } from '../e2e/save-support';
 import { board, contactSheet, type Pair } from './room-sheet';
 import { recordReview } from './record-review';
-const dir = resolve('../../docs/screenshots/step-08c');
+const dir = resolve('../../evidence/step-08c');
 test.describe.configure({ mode: 'parallel' });
 for (const device of ['phone', 'desktop'] as const)
   test(
@@ -33,16 +34,19 @@ for (const device of ['phone', 'desktop'] as const)
           path: join(dir, device + '-' + name + '.png'),
           animations: 'allow',
         });
+      await page.clock.install();
       await openMap(page);
       await expect(page.locator('.machine-window')).toHaveCount(13);
       await shot('map-fresh');
       const pairs: Pair[] = [];
       for (const [i, level] of awakeningLab.entries()) {
+        if (i === 0) await holdClock(page);
         await brief(page, i);
         if (i === 0) {
           await expect(page.locator('.entering')).toBeVisible();
-          await page.waitForTimeout(270);
+          await page.clock.runFor(270);
           await shot('enter-room');
+          await page.clock.resume();
         }
         await start(page);
         if (i === 3) {
@@ -68,6 +72,7 @@ for (const device of ['phone', 'desktop'] as const)
             timeout: 18000,
           });
           await shot(level.id + '-card');
+          if (level.boss) await holdClock(page);
           await button(page, 'Collect card').click();
           if (i === 2) {
             await button(page, 'Show me!').click();
@@ -77,16 +82,17 @@ for (const device of ['phone', 'desktop'] as const)
           }
           if (level.boss)
             for (let n = 0; n < 5; n++) {
-              await expect(
-                page.locator('[data-ending="' + n + '"]'),
-              ).toBeVisible();
-              await page.waitForTimeout(n === 0 ? 550 : 220);
+              await advanceTo(page, page.locator('[data-ending="' + n + '"]'));
+              await page.clock.runFor(n === 0 ? 550 : 220);
               await shot('ending-' + (n + 1));
               await button(
                 page,
                 n === 2 ? 'Skip lesson' : n === 4 ? 'Continue' : 'Next moment',
               ).click();
-              if (n === 4) await button(page, 'Continue to reward').click();
+              if (n === 4) {
+                await page.clock.resume();
+                await button(page, 'Continue to reward').click();
+              }
             }
         }
         await button(page, 'Try for more stars').click();
@@ -151,12 +157,15 @@ test('record the returning inventor and the entire first spark ending with audio
       await brief(page, 12);
       await start(page);
       await executeSolution(page, 12);
-      await button(page, 'Collect card').click({ timeout: 22000 });
-      await expect(page.locator('[data-ending="0"]')).toBeVisible();
-      await button(page, 'Skip lesson').click({ timeout: 16000 });
-      await expect(page.locator('[data-ending="4"]')).toBeVisible({
-        timeout: 18000,
+      await expect(button(page, 'Collect card')).toBeVisible({
+        timeout: 22000,
       });
+      await Promise.all([
+        visibleFrame(page, '[data-ending="0"]'),
+        button(page, 'Collect card').click(),
+      ]);
+      await button(page, 'Skip lesson').click({ timeout: 16000 });
+      await visibleFrame(page, '[data-ending="4"]');
       await button(page, 'Continue to reward').click({ timeout: 10000 });
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 7000 });
       await page.waitForTimeout(700);

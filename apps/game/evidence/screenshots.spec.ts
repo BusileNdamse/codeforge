@@ -7,7 +7,7 @@ for (const [device, width, height] of [
   ['desktop', 1280, 800],
 ] as const) {
   test(device + ' review screenshots', async ({ page }) => {
-    const dir = resolve('../../docs/screenshots/step-04');
+    const dir = resolve('../../evidence/step-04');
     await mkdir(dir, { recursive: true });
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });

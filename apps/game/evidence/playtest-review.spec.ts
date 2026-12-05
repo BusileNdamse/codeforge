@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { firstOpening } from '../e2e/hook-support';
 import { mapAction, button } from '../e2e/region-support';
 import { gate, quiz, watchScreenText, noEmoji } from '../e2e/playtest-support';
-const dir = resolve('../../docs/screenshots/step-10');
+const dir = resolve('../../evidence/step-10');
 for (const phone of [true, false])
   test(
     (phone ? 'phone' : 'desktop') + ' playtest screens',
