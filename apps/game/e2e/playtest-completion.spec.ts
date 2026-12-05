@@ -95,3 +95,30 @@ test('the grown-up action copies and offers the selected player summary using th
     await page.locator('body').getAttribute('data-copied'),
   );
 });
+
+test('a phone without clipboard or sharing offers the selected summary for manual copying', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const key of ['share', 'clipboard'])
+      Object.defineProperty(navigator, key, {
+        configurable: true,
+        value: undefined,
+      });
+  });
+  await seedLab(page);
+  await mapAction(page, 'Grown-up area');
+  await gate(page);
+  await button(page, 'Copy summary for WhatsApp').click();
+  const summary = page.getByRole('textbox', { name: 'Player summary' });
+  await expect(summary).toHaveValue(/CodeForge playtest · Bright Fox/);
+  await summary.focus();
+  expect(
+    await summary.evaluate((node) => {
+      const field = node as HTMLTextAreaElement;
+      return (
+        field.selectionStart === 0 && field.selectionEnd === field.value.length
+      );
+    }),
+  ).toBe(true);
+});
