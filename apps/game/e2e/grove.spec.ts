@@ -118,7 +118,7 @@ test('world preview, ordered playback, second-world failure and condition Python
   await button(page, 'Take home bolt_grove.py').click();
   const kit = await file;
   expect(kit.suggestedFilename()).toBe('bolt_grove.py');
-  const script = await readFile((await kit.path())!, 'utf8');
+  const script = await readFile(await kit.path(), 'utf8');
   for (const l of sensorGrove)
     expect(script).toContain('def ' + l.id.replace('-', '_') + '():');
   if (env.CODEFORGE_GROVE_EVIDENCE && test.info().project.name === 'isolated')
