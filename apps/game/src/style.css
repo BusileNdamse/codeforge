@@ -275,6 +275,17 @@ th,
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+/* English titles wrap at word boundaries before emergency breaks for long words. */
+h1:lang(en),
+h2:lang(en),
+h3:lang(en),
+h4:lang(en),
+h5:lang(en),
+h6:lang(en),
+[role='heading']:lang(en) {
+  hyphens: none;
+  overflow-wrap: anywhere;
+}
 code,
 pre {
   hyphens: none;

@@ -12,15 +12,19 @@
 .grove-map ol {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-auto-rows: 1fr;
   gap: 0.75rem;
   list-style: none;
   padding: 0;
 }
 .grove-map li button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
   align-items: center;
-  gap: 0.6rem;
-  text-align: left;
+  gap: 0.2em 0.5em;
+  text-align: center;
+  padding: 0.5em;
   width: 100%;
   height: 100%;
   min-height: 4rem;
@@ -95,11 +99,19 @@
   max-width: 36%;
   height: auto;
 }
-.grove-map li button {
-  flex-wrap: wrap;
-  justify-content: center;
-  text-align: center;
-  padding: 0.5em;
+.grove-map li .grove-bed {
+  max-width: 100%;
+  justify-self: center;
+}
+.grove-map .bed-title,
+.grove-map .bed-status {
+  grid-column: 1 / -1;
+}
+.grove-map .bed-title {
+  align-self: start;
+}
+.bed-status span {
+  display: block;
 }
 .grove-map li small {
   display: block;
