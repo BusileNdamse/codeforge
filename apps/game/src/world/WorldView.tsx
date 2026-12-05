@@ -201,7 +201,13 @@ export function WorldView({
         frame,
         progress: t,
         motion: playing && !reduced,
-        trail: timeline?.trail ?? [],
+        trail: frame?.worldNumber
+          ? (timeline?.trail.filter(
+              (p) =>
+                timeline.frames[p.frameIndex]?.worldNumber ===
+                frame.worldNumber,
+            ) ?? [])
+          : (timeline?.trail ?? []),
         colors: palette.current,
       },
       terrain.current,

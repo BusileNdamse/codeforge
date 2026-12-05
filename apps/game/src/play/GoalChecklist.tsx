@@ -1,3 +1,4 @@
+import grove from '../i18n/english/Grove.json';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { checkGoals, type WorldState } from '@codeforge/engine';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -44,8 +45,16 @@ export function Goals({
   );
 }
 
-export function MissingGoal({ world }: { world: WorldState }) {
-  const line = missingGoal(world);
+export function MissingGoal({
+  world,
+  worldNumber,
+  reason,
+}: {
+  world: WorldState;
+  worldNumber?: number | undefined;
+  reason?: string | undefined;
+}) {
+  const line = reason ?? missingGoal(world);
   const ref = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     const rect = ref.current?.getBoundingClientRect();
@@ -54,7 +63,12 @@ export function MissingGoal({ world }: { world: WorldState }) {
   }, [line, world]);
   return line ? (
     <p ref={ref} className="missing-goal" role="status">
-      {message(line)}
+      {worldNumber
+        ? message(grove.worldReason, {
+            number: worldNumber,
+            reason: message(line),
+          })
+        : message(line)}
     </p>
   ) : null;
 }
