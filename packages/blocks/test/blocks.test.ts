@@ -211,11 +211,12 @@ it('round-trips documents including empty repeats, ignoring ids', () =>
         () => 'import-' + serial(),
       );
       function structure(blocks: readonly Block[]): Shape[] {
-        return blocks.map((b) =>
-          b.type === 'command'
-            ? b.name
-            : { times: b.times, body: structure(b.body) },
-        );
+        return blocks.map((b) => {
+          if (b.type === 'command') return b.name;
+          if (b.type !== 'repeat')
+            throw Error('Unexpected condition in a repeat-only fixture');
+          return { times: b.times, body: structure(b.body) };
+        });
       }
       if ('unsupported' in restored) throw new Error(restored.unsupported);
       expect(structure(restored.doc.blocks)).toEqual(structure(d.blocks));
