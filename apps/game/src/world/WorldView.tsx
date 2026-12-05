@@ -250,6 +250,7 @@ export function WorldView({
   return (
     <div
       className="world-view"
+      style={{ '--grid-height': rows * 40 + 'px' } as React.CSSProperties}
       data-machine={room?.machine}
       data-light={room ? (light >= 1 ? 'lit' : 'dim') : undefined}
       data-repair={

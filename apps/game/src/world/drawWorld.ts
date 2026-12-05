@@ -167,7 +167,14 @@ export function drawWorld(
     c.translate(0, -rise);
     drawSocket(c, s.room);
     c.restore();
-    roomLight(c, l, s.bolt.x, s.bolt.y, s.light ?? 0);
+    const outdoor = ['sandstone', 'mesa', 'amethyst'].includes(s.room.theme);
+    roomLight(
+      c,
+      l,
+      s.bolt.x,
+      s.bolt.y,
+      outdoor ? 0.72 + 0.28 * (s.light ?? 0) : (s.light ?? 0),
+    );
     (s.painter ?? drawMachine)(
       c,
       s.room,

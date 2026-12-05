@@ -1,3 +1,4 @@
+import { trackSession } from '../save/sessions';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { RoomContext, repairDuration } from '../world/RoomContext';
@@ -152,6 +153,13 @@ export default function Region({
     );
     return () => clearTimeout(id);
   }, [caught]);
+  const measuringPlay = panel !== 'grown' && panel !== 'device';
+  useEffect(() => {
+    if (measuringPlay)
+      return trackSession(store.saves, store.data.profile.id, (e) =>
+        notify(actionError(e)),
+      );
+  }, [store, measuringPlay]);
   const level = levels[index]!;
   function selectIsland(toCanyon: boolean) {
     if (!toCanyon) {
@@ -757,8 +765,7 @@ export default function Region({
                 (
                   levels.find((l) => !progress[l.id])?.story ??
                   lessons[levels.findIndex((l) => !progress[l.id])]!
-                ).system +
-                ''}{' '}
+                ).system}{' '}
             <BlockIcon name="executing" />
           </button>
           {applyUpdate && <button onClick={applyUpdate}>Update game</button>}

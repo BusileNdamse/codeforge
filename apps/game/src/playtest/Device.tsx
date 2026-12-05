@@ -1,3 +1,4 @@
+import { serviceWorkers } from '../offline-update';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { awakeningLab } from '@codeforge/content';
 import { createWorld } from '@codeforge/engine';
@@ -15,7 +16,11 @@ export default function Device({
   back: () => void;
 }) {
   const audio = useSyncExternalStore(subscribeAudio, diagnostics);
-  const [persistent, storage] = useState('Checking'),
+  const [persistent, storage] = useState(
+      typeof navigator.storage?.persisted === 'function'
+        ? 'Checking'
+        : 'Unavailable',
+    ),
     [heard, hear] = useState('Untested'),
     [played, play] = useState(false),
     [timing, measure] = useState('Not measured'),
@@ -33,7 +38,6 @@ export default function Device({
       .catch(() => {
         if (live) storage('Unavailable');
       });
-    if (!navigator.storage?.persisted) storage('Unavailable');
     return () => {
       live = false;
       cancelAnimationFrame(raf.current);
@@ -132,10 +136,7 @@ export default function Device({
     ['Smoothness', timing],
     ['Persistent storage', persistent],
     ['IndexedDB', saves.db ? 'Working' : 'Unavailable'],
-    [
-      'Offline worker',
-      navigator.serviceWorker?.controller ? 'Active' : 'Inactive',
-    ],
+    ['Offline worker', serviceWorkers()?.controller ? 'Active' : 'Inactive'],
   ]
     .map(([k, v]) => k + ': ' + v)
     .join('\n');

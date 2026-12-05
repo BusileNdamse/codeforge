@@ -758,3 +758,46 @@
     line-height: 15px;
   }
 }
+@media (min-width: 380px) and (max-width: 740px) {
+  .mission-player .transport-row .go-command {
+    flex: 0 0 calc(60% + 1px);
+    min-height: 56px;
+  }
+  .mission-player .transport-row > button {
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 740px) {
+  .workshop.mission-player .board .world-view canvas {
+    height: min(39vh, var(--grid-height));
+    height: min(39dvh, var(--grid-height));
+  }
+  .mission-player .palette {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px 4px;
+  }
+  .mission-player .palette button {
+    flex: none;
+  }
+  .mission-player .edit-bar {
+    padding: 2px 4px;
+  }
+  .mission-player .block-node {
+    margin: 1px 0;
+  }
+  .mission-player .block-row,
+  .mission-player .block-row button,
+  .mission-player .edit-bar button,
+  .mission-player .palette button {
+    min-height: 44px;
+  }
+  .mission-player[data-fold='moves'] .repeat-guide {
+    display: none;
+  }
+  .mission-player[data-fold] .block-tree .block-row,
+  .mission-player[data-fold] .block-tree button {
+    min-height: 32px;
+  }
+}

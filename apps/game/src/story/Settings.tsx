@@ -1,3 +1,4 @@
+import { serviceWorkers } from '../offline-update';
 import { buildLabel } from '../lib/build';
 import { useSyncExternalStore } from 'react';
 import { testSound, diagnostics, subscribeAudio } from '../audio/audio';
@@ -27,9 +28,9 @@ export function Settings({
           </p>
           <p>
             Offline worker:{' '}
-            {navigator.serviceWorker?.controller ? 'Active' : 'Inactive'}
+            {serviceWorkers()?.controller ? 'Active' : 'Inactive'}
           </p>
-          <p>AudioContext: {state}</p>
+          <p>Audio: {state}</p>
         </details>
         <button
           aria-pressed={value.muted}

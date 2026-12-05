@@ -167,7 +167,7 @@ export function LevelPlayer({
   );
   const source = blocks ? compiled.source : editor.text;
   const invalid =
-    blocks && (problems.length > 0 || !editor.h.doc.blocks.length);
+    !!fold || (blocks && (problems.length > 0 || !editor.h.doc.blocks.length));
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [errors, setErrors] = useState<LangError[]>([]);
   const { state, progress, send } = usePlayback(timeline);
@@ -832,7 +832,8 @@ export function LevelPlayer({
               commit={commit}
               nextId={nextId}
               options={options}
-              problems={problems}
+              demonstrating={!!fold}
+              problems={fold ? [] : problems}
               active={
                 frame?.span
                   ? sourceToBlock(compiled.map, frame.span)

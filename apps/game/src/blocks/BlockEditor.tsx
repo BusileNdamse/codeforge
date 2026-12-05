@@ -51,6 +51,7 @@ interface Props {
   python?: ReturnType<typeof import('@codeforge/blocks').toSource> | undefined;
   mission?: LevelDefinition | undefined;
   running?: boolean;
+  demonstrating?: boolean;
   guidePalette?: boolean;
   previewTurn?: (turn: string | undefined) => void;
   counters?: ReadonlyMap<string | undefined, string>;
@@ -73,6 +74,7 @@ export const BlockEditor = memo(function BlockEditor({
   mission,
   planAction,
   guidePalette,
+  demonstrating,
   previewTurn,
   ghost,
   hintPanel,
@@ -503,7 +505,7 @@ export const BlockEditor = memo(function BlockEditor({
                       >
                         <BlockIcon name="minus" />
                       </button>
-                      <span>{b.times}</span>
+                      <span> {b.times} </span>
                       {mission?.id === 'can-01' &&
                         b.body.length > 0 &&
                         b.times < 6 && <PointHand />}
@@ -639,7 +641,7 @@ export const BlockEditor = memo(function BlockEditor({
           ))}
         </div>
       )}
-      <div className="palette" aria-label="Block palette">
+      <div inert={demonstrating} className="palette" aria-label="Block palette">
         {actions
           .filter(
             (c) =>
@@ -678,7 +680,7 @@ export const BlockEditor = memo(function BlockEditor({
           </button>
         )}
       </div>
-      <div className="edit-bar">
+      <div inert={demonstrating} className="edit-bar">
         {mission ? <h2>Bolt's plan</h2> : <h3>Program</h3>}
         {planAction}
         {python && <span className="python-caption">Python</span>}
@@ -705,6 +707,7 @@ export const BlockEditor = memo(function BlockEditor({
         )}
       </div>
       <div
+        inert={demonstrating}
         className={'block-tree' + (drag ? ' dragging' : '')}
         role="tree"
         aria-label="Program blocks"
@@ -713,7 +716,7 @@ export const BlockEditor = memo(function BlockEditor({
       >
         {children(doc.blocks, null, '')}
       </div>
-      <div className="block-tools">
+      <div inert={demonstrating} className="block-tools">
         {mission && selected && (
           <button
             className="more-block"

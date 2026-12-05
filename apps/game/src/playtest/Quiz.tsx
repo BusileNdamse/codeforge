@@ -8,6 +8,41 @@ import { actionError } from '../lib/actionError';
 import './playtest.css';
 export type Stage = 'opening' | 'lab-boss' | 'can-boss';
 const cells = ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3'];
+function PictureGrid({
+  start,
+  target,
+  pick,
+}: {
+  start: string;
+  target: string;
+  pick?: (cell: string) => void;
+}) {
+  return (
+    <div className="picture-grid" aria-label="Three by three grid">
+      {cells.map((cell) => {
+        const inside =
+          cell === start ? (
+            <BlockIcon name="forward" />
+          ) : cell === target ? (
+            <BlockIcon name="power" />
+          ) : (
+            cell
+          );
+        return pick ? (
+          <button
+            key={cell}
+            aria-label={'Tile ' + cell}
+            onClick={() => pick(cell)}
+          >
+            {inside}
+          </button>
+        ) : (
+          <span key={cell}>{inside}</span>
+        );
+      })}
+    </div>
+  );
+}
 export default function Quiz({
   stage,
   store,
@@ -23,8 +58,9 @@ export default function Quiz({
     [order, setOrder] = useState<string[]>([]),
     [error, fail] = useState(''),
     [busy, wait] = useState(false);
-  const id = useRef(newId()),
-    since = useRef(performance.now());
+  const [id] = useState(newId),
+    [opened] = useState(() => performance.now()),
+    since = useRef(opened);
   const n = answers.length;
   const plans = b
     ? ['move()', 'turn_left()', 'move()']
@@ -63,7 +99,7 @@ export default function Quiz({
       wait(true);
       try {
         await store.saves.record({
-          id: id.current,
+          id,
           profileId: store.data.profile.id,
           form,
           stage,
@@ -81,32 +117,7 @@ export default function Quiz({
     setAnswers(next);
   }
   const start = n === 0 ? 'A2' : 'B2',
-    target = n === 2 ? (b ? 'B1' : 'B3') : b ? 'B1' : 'B3';
-  const grid = (interactive: boolean) => (
-    <div className="picture-grid" aria-label="Three by three grid">
-      {cells.map((cell) => {
-        const inside =
-          cell === start ? (
-            <BlockIcon name="forward" />
-          ) : cell === target && n > 0 ? (
-            <BlockIcon name="power" />
-          ) : (
-            cell
-          );
-        return interactive ? (
-          <button
-            key={cell}
-            aria-label={'Tile ' + cell}
-            onClick={() => void answer(cell)}
-          >
-            {inside}
-          </button>
-        ) : (
-          <span key={cell}>{inside}</span>
-        );
-      })}
-    </div>
-  );
+    target = b ? 'B1' : 'B3';
   return (
     <main className="playtest">
       <article>
@@ -138,12 +149,16 @@ export default function Quiz({
                     <PlanBlock key={i} line={line} />
                   ))}
                 </div>
-                {grid(true)}
+                <PictureGrid
+                  start={start}
+                  target=""
+                  pick={(cell) => void answer(cell)}
+                />
               </>
             )}
             {n === 1 && (
               <>
-                {grid(false)}
+                <PictureGrid start={start} target={target} />
                 <p>
                   Bolt turns {b ? 'left' : 'right'} toward the goal. Find the
                   next block to fix.
@@ -163,9 +178,9 @@ export default function Quiz({
             )}
             {n === 2 && (
               <>
-                {grid(false)}
+                <PictureGrid start={start} target={target} />
                 <p>
-                  Your plan: {order.join(' → ') || 'Choose the first block'}
+                  Your plan: {order.join(', then ') || 'Choose the first block'}
                 </p>
                 <div className="quiz-options">
                   {[
@@ -201,6 +216,52 @@ export default function Quiz({
                   <PlanBlock key={i} line={line} />
                 ))}
               </div>
+            )}
+            {n === 5 && (
+              <svg
+                role="img"
+                aria-label="Three training batteries and a new battery"
+                width="236"
+                height="66"
+                viewBox="0 0 236 66"
+              >
+                {[0, 1, 2, 3].map((i) => (
+                  <g
+                    key={i}
+                    transform={
+                      'translate(' + (i * 47 + (i === 3 ? 24 : 0)) + ',5)'
+                    }
+                  >
+                    <rect
+                      x="13"
+                      y="0"
+                      width="14"
+                      height="6"
+                      rx="2"
+                      fill="#314952"
+                    />
+                    <rect
+                      x="4"
+                      y="6"
+                      width="32"
+                      height="44"
+                      rx="6"
+                      stroke="#314952"
+                      strokeWidth="3"
+                      fill={
+                        i === 3
+                          ? b
+                            ? '#d77a69'
+                            : '#63abd0'
+                          : b
+                            ? '#83bb8b'
+                            : '#ffd46a'
+                      }
+                    />
+                    <path d="m22 13-10 17h7l-2 12 11-19h-8z" fill="#314952" />
+                  </g>
+                ))}
+              </svg>
             )}
             {n >= 3 && (
               <div className="quiz-options">
