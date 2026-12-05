@@ -254,7 +254,9 @@ test('shared-device tables and exports keep each nickname’s measurements toget
   );
   await mapAction(page, 'Grown-up area');
   await gate(page);
-  await page.getByLabel('Player', { exact: true }).selectOption('seeded-owl');
+  await page
+    .getByRole('combobox', { name: 'Player', exact: true })
+    .selectOption('seeded-owl');
   for (const [name, result] of [
     ['Total', '1 min 30 sec'],
     ['Awakening Lab', '2'],
@@ -273,7 +275,7 @@ test('shared-device tables and exports keep each nickname’s measurements toget
     'More trains',
   );
   await page
-    .getByLabel('Player', { exact: true })
+    .getByRole('combobox', { name: 'Player', exact: true })
     .selectOption({ label: 'Bright Fox' });
   await expect(page.getByText('More trains')).toHaveCount(0);
   const pending = page.waitForEvent('download');
