@@ -53,6 +53,7 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   await firstOpening(page);
   await button(page, 'Skip').click();
   await quiz(page, false, async () => audit());
+  await start(page);
   await button(page, 'wave').click();
   await button(page, 'Map').click();
   await mapAction(page, "Tell us how it's going");

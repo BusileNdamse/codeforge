@@ -30,7 +30,10 @@ for (const level of [...awakeningLab, ...loopCanyon]) {
         expect(missingGoal(state)).toBe(
           pending && goalCopy(pending.goal).missing,
         );
-        if (pending) expect(missingGoal(state)).toMatch(/^Not finished yet:/);
+        if (pending)
+          expect(missingGoal(state)).toMatch(
+            /^(?:Get to the light|Wave hello|Wave at the ring|Grab every battery|Put the box on stripes)\.$/,
+          );
       }
       // Try every shorter action sequence, including stopping on an item before picking it up.
       const actions = trace.frames.flatMap((f) =>
@@ -40,21 +43,21 @@ for (const level of [...awakeningLab, ...loopCanyon]) {
         const early = run(level, actions.slice(0, end).join('\n'));
         expect(early.outcome.kind).toBe('incomplete');
         expect(missingGoal(early.frames.at(-1)!.state)).toMatch(
-          /^Not finished yet:/,
+          /^(?:Get to the light|Wave hello|Wave at the ring|Grab every battery|Put the box on stripes)\.$/,
         );
       }
       if (level.starterSource) {
         const buggy = run(level, level.starterSource);
         expect(buggy.outcome.kind).not.toBe('success');
         expect(missingGoal(buggy.frames.at(-1)!.state)).toMatch(
-          /^Not finished yet:/,
+          /^(?:Get to the light|Wave hello|Wave at the ring|Grab every battery|Put the box on stripes)\.$/,
         );
       }
       if (level.commands.includes('pick_up')) {
         const empty = run(level, 'pick_up()');
         expect(empty.outcome.kind).toBe('world_failure');
         expect(missingGoal(empty.frames.at(-1)!.state)).toMatch(
-          /^Not finished yet:/,
+          /^(?:Get to the light|Wave hello|Wave at the ring|Grab every battery|Put the box on stripes)\.$/,
         );
       }
       // A misplaced wave cannot substitute for a wave at the sign.
@@ -66,9 +69,7 @@ for (const level of [...awakeningLab, ...loopCanyon]) {
           ['wave()', ...actions.filter((a) => a !== 'wave()')].join('\n'),
         );
         expect(tooEarly.outcome.kind).toBe('incomplete');
-        expect(missingGoal(tooEarly.frames.at(-1)!.state)).toContain(
-          'hand sign',
-        );
+        expect(missingGoal(tooEarly.frames.at(-1)!.state)).toContain('ring');
       }
       if (level.boss) {
         const arrival = run(
@@ -92,7 +93,7 @@ for (const level of [...awakeningLab, ...loopCanyon]) {
             f.state.carrying &&
             f.state.tiles[f.state.robot.y]?.[f.state.robot.x] === 'P',
         )!.state;
-        expect(missingGoal(onPad)).toContain('striped pad');
+        expect(missingGoal(onPad)).toContain('stripes');
         const dropped = applyAction(held, 'drop').state;
         expect(
           checkGoals(level.world, dropped).find(

@@ -51,7 +51,8 @@ for (const font of ['default', 'wide']) {
       }
       await checkScreen(page, '.playtest h1');
       await named(page, 'Continue').click();
-      await named(page, 'Need a hint?').click();
+      await named(page, "Let's go!").click();
+      await page.locator('.play-header [title]').click();
       await checkScreen(page, '.instant-player .bolt-speech');
       await page.locator('.instant-command').click();
       await checkScreen(page, '.success-overlay');
@@ -91,10 +92,10 @@ for (const font of ['default', 'wide']) {
       await page.locator('.cinema-skip').click();
       await checkScreen(page, '.stop-list');
       await page.locator('[data-level="can-05"] button').click();
-      await checkScreen(page, '.station-card .mission-copy');
-      await named(page, 'Start').click();
+      await checkScreen(page, '.mission-card ol');
+      await named(page, "Let's go!").click();
       await named(page, 'Skip Glitch').click();
-      await named(page, 'Need a hint?').click();
+      await page.locator('.play-header [title]').click();
       await checkScreen(page, '.hint-panel');
     });
   });

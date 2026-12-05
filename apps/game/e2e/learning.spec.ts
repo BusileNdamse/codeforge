@@ -41,6 +41,7 @@ test('turn mastery schedules and rotates maintenance, pays once and resets after
   await captureLearning(page, 'lab-maintenance');
   await auditLearning(page);
   await button(page, 'Try maintenance mission').click();
+  await button(page, "Let's go!").click();
   await expect(
     page.getByRole('heading', { name: 'Turn towards the gears' }),
   ).toBeVisible();
@@ -59,6 +60,7 @@ test('turn mastery schedules and rotates maintenance, pays once and resets after
   await expect(button(page, 'Try maintenance mission')).toHaveCount(0);
   await calendar(page, 10);
   await button(page, 'Try maintenance mission').click();
+  await button(page, "Let's go!").click();
   await expect(
     page.getByRole('heading', { name: 'Turn towards the switch' }),
   ).toBeVisible();
@@ -133,10 +135,12 @@ test('both islands show due work, and two visits use the shared daily allowance'
   await captureLearning(page, 'canyon-maintenance');
   await auditLearning(page);
   await button(page, 'Try maintenance mission').click();
+  await button(page, "Let's go!").click();
   await button(page, 'Map').click();
   await button(page, 'Sky map').click();
   await page.getByRole('button', { name: /Forge Lab/ }).click();
   await button(page, 'Try maintenance mission').click();
+  await button(page, "Let's go!").click();
   await button(page, 'Map').click();
   await expect(button(page, 'Try maintenance mission')).toHaveCount(0);
   await button(page, 'Sky map').click();
@@ -158,6 +162,7 @@ for (const canyon of [false, true])
       } else {
         await seedLab(page);
         await brief(page, 3);
+        await button(page, "Let's go!").click();
       }
       await button(page, 'Add move').click();
       const row = page.getByRole('treeitem');
@@ -167,15 +172,20 @@ for (const canyon of [false, true])
         'data-outcome',
         'incomplete',
       );
+      await button(page, 'Try again').click();
+      await button(page, 'Add turn right').click();
       await button(page, 'GO').click();
-      const accept = button(page, 'Try smaller version');
-      await expect(page.locator('.bolt-speech')).toContainText('Want a clue?');
+      const accept = button(page, 'Try an easier one');
+      await expect(page.locator('.board-toast')).toContainText('Not yet:');
       await expect(accept).toHaveCount(0);
+      await button(page, 'Try again').click();
+      await button(page, 'Add move').click();
       await button(page, 'GO').click();
       await expect(accept).toBeVisible();
       await captureLearning(page, 'smaller-' + (canyon ? 'canyon' : 'lab'));
       await auditLearning(page);
       await accept.click();
+      await button(page, "Let's go!").click();
       const variant = practicePuzzles.find(
         (l) => l.id === (canyon ? 'can-06-small' : 'lab-04-small'),
       )!;
@@ -194,7 +204,7 @@ for (const canyon of [false, true])
       await expect(button(page, 'Next')).toBeFocused();
       await expect(button(page, 'Next')).toBeInViewport({ ratio: 1 });
       await button(page, 'Next').click();
-      await expect(row).toHaveAttribute('data-id', id!);
+      await expect(row.first()).toHaveAttribute('data-id', id!);
       await expect(accept).toHaveCount(0);
       await button(page, 'Map').click();
     },
@@ -252,7 +262,7 @@ for (const canyon of [false, true])
         await discoveriesBeforeReward(page);
       } else {
         await brief(page, 7);
-        await button(page, 'Start').click();
+        await button(page, "Let's go!").click();
         await solve(page, 7);
       }
       await button(page, 'Skip reflection').click();

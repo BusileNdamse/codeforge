@@ -18,12 +18,11 @@ test('the hand sign, a longer working plan and its star explanation', async ({
 }) => {
   await seedLab(page, ['lab-03']);
   await brief(page, 2);
+  await start(page);
   await button(page, 'Add wave').click();
   await button(page, 'GO').click();
   const status = page.locator('.missing-goal');
-  await expect(status).toHaveText(
-    'Not finished yet: Bolt still needs to wave on the hand sign.',
-  );
+  await expect(status).toHaveText('Not yet: Wave at the ring.');
   await expect(status).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.goal-list [data-missing=true]')).toHaveCount(1);
   if (env.CODEFORGE_PLAYTEST_EVIDENCE)

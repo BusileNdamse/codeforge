@@ -33,6 +33,7 @@ test('phone Continue and Menu lead to the next machine and earned-only field not
   await button(page, 'Back to brain').click();
   await button(page, 'Back').click();
   await next.click();
+  await start(page);
   await expect(button(page, 'wave')).toBeVisible();
 });
 test('Predict grades the final tile on incomplete plans and pays once across replays', async ({
@@ -41,7 +42,10 @@ test('Predict grades the final tile on incomplete plans and pays once across rep
   await seedLab(page, ['lab-04']);
   await brief(page, 3);
   await start(page);
-  await expect(page.getByText(/Want to guess where/)).toBeVisible();
+  await expect(button(page, 'Predict')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
   await button(page, 'Predict').click();
   await button(page, 'Add move').click();
   await button(page, 'GO').click();
@@ -74,6 +78,7 @@ test('Predict grades the final tile on incomplete plans and pays once across rep
   );
   await openMap(page);
   await brief(page, 3);
+  await start(page);
   await expect(button(page, 'Predict')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/Want to guess where/)).toHaveCount(0);
 });
@@ -85,9 +90,9 @@ for (const i of [5, 8, 11])
       const level = awakeningLab[i]!;
       await seedLab(page, [level.id]);
       await brief(page, i);
-      await expect(button(page, 'Start')).toBeVisible();
+      await expect(button(page, "Let's go!")).toBeVisible();
       await holdClock(page);
-      await button(page, 'Start').click();
+      await button(page, "Let's go!").click();
       await expect(page.locator('.glitch-plan li')).toHaveText(
         level.referenceSolution
           .split('\n')

@@ -69,7 +69,7 @@ export async function canyonStop(page: Page, index: number) {
   await page
     .locator('[data-level="' + loopCanyon[index]!.id + '"] button')
     .click();
-  if (loopCanyon[index]!.starterSource) await button(page, 'Start').click();
+  await button(page, "Let's go!").click();
 }
 export async function buildLoop(page: Page, source: string) {
   const parents: string[] = [];

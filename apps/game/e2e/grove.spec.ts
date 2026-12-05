@@ -1,3 +1,4 @@
+import { showPython } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
@@ -35,8 +36,8 @@ async function add(page: Page, name: string) {
 const phrases: Record<string, string> = {
   path_clear: 'path is clear',
   on_battery: 'on a battery',
-  on_crate: 'on a crate',
-  carrying_crate: 'carrying a crate',
+  on_crate: 'on a box',
+  carrying_crate: 'holding a box',
   at_goal: 'at the goal',
 };
 async function buildPlan(page: Page, source: string) {
@@ -175,6 +176,7 @@ for (const [width, height] of [
         );
         await page.locator('[data-level="grove-01"] button').click();
         for (const [i, l] of sensorGrove.entries()) {
+          await button(page, "Let's go!").click();
           if (l.bugKind) await button(page, 'Skip Glitch').click();
           await expect(
             page
@@ -223,6 +225,7 @@ for (const [width, height] of [
         if (capture) {
           await evidence(page, 'repaired-beds');
           await page.locator('[data-level="grove-boss"] button').click();
+          await button(page, "Let's go!").click();
           await buildPlan(page, familiarBossPlan);
           await button(page, 'GO').click();
           await page.clock.fastForward(120000);
@@ -282,6 +285,7 @@ test('world preview, ordered playback, second-world failure and condition Python
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await audit();
   await page.locator('[data-level="grove-01"] button').click();
+  await button(page, "Let's go!").click();
   await button(page, 'World 2').click();
   await expect(button(page, 'World 2')).toHaveAttribute('aria-pressed', 'true');
   await add(page, 'move');
@@ -300,21 +304,23 @@ test('world preview, ordered playback, second-world failure and condition Python
   await button(page, 'Clear').click();
   await solve(page, 0);
   await button(page, 'Next').click();
+  await button(page, "Let's go!").click();
   await buildPlan(page, 'move()\npick_up()\nmove()\nmove()');
   await button(page, 'GO').click();
   await page.clock.fastForward(60000);
   await expect(page.locator('.missing-goal')).toContainText(
-    'World 2: There is nothing to pick up',
+    'World 2: Check for a battery before grabbing.',
   );
   await button(page, 'Clear').click();
   await solve(page, 1);
   await button(page, 'Next').click();
+  await button(page, "Let's go!").click();
   await add(page, 'repeat');
   await add(page, 'if / else');
   await add(page, 'move');
   await button(page, 'Add inside else').click();
   await add(page, 'turn right');
-  await button(page, 'Code').filter({ visible: true }).click();
+  await showPython(page);
   await expect(
     page.locator('.python-line code').filter({ hasText: 'if path_clear():' }),
   ).toHaveCount(1);
@@ -347,7 +353,7 @@ for (const bug of ['negation', 'branches', 'whileStop'])
     await page.clock.fastForward(16000);
     const missing = page.locator('.missing-goal');
     await expect(missing).toContainText(
-      bug === 'whileStop' ? 'Check when the while should stop.' : 'World',
+      bug === 'whileStop' ? 'Check when to stop.' : 'World',
     );
     await page
       .locator('.block-name')
@@ -376,7 +382,7 @@ for (const bug of ['negation', 'branches', 'whileStop'])
         ? 'not'
         : bug === 'branches'
           ? 'Swap the branches'
-          : 'on a crate',
+          : 'on a box',
     ).click();
     await button(page, 'GO').click();
     await page.clock.fastForward(16000);
@@ -393,6 +399,7 @@ test('a due sensing review revisits the eye check without clearing a campaign be
   await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
   await button(page, 'Skip opening').click();
   await button(page, 'Try a Grove maintenance mission').click();
+  await button(page, "Let's go!").click();
   await page.clock.install();
   await buildPlan(page, 'move()\nif on_battery():\n    pick_up()');
   await button(page, 'GO').click();

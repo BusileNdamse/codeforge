@@ -46,6 +46,7 @@ test('all thirteen real rooms visibly recover colour and luminance', async ({
     await executeSolution(page, i);
     await discoveriesBeforeReward(page);
     await button(page, 'Try for more stars').click();
+    await start(page);
     const after = await pixels(page);
     const ratio = after.luminance / before.luminance;
     console.log(

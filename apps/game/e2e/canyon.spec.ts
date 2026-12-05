@@ -67,7 +67,7 @@ test('the generator unlocks the sky route and the airship flies once', async ({
   ).toBeVisible();
   await button(page, 'Sky map').click();
   await page.getByRole('button', { name: /^Continue: Track joint/ }).click();
-  await expect(page.locator('[data-fold]')).toBeVisible();
+  await expect(page.locator('.mission-pattern')).toBeVisible();
 });
 test('build the first four canyon plans, watch the count and collect the loop lesson', async ({
   page,
@@ -76,15 +76,12 @@ test('build the first four canyon plans, watch the count and collect the loop le
   await seedCanyon(page, 0);
   await island(page);
   await button(page, 'Skip journey').click();
-  await holdClock(page);
-  await canyonStop(page, 0);
-  await advanceTo(page, page.locator('[data-fold=moves]'));
-  await page.clock.runFor(2600);
-  await expect(page.locator('[data-fold=repeat]')).toBeVisible();
-  await page.clock.resume();
+  await page.locator('[data-level=can-01] button').click();
+  await expect(page.locator('.mission-pattern svg')).toHaveCount(1);
+  await expect(page.locator('.mission-pattern')).toContainText('×6');
   await audit(page);
-  await button(page, 'Build my loop').click();
   for (let i = 0; i < 4; i++) {
+    await start(page);
     await buildLoop(page, loopCanyon[i]!.referenceSolution);
     if (i === 0) {
       // Sample the visible counter each animation frame, including brief iterations.
