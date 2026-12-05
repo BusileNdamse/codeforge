@@ -22,6 +22,10 @@ function priorityOf(key) {
   )
     return 'P3';
   if (
+    key === 'editor.conditionDepth' ||
+    /^(grove-|ui\.Grove\.|story\.bugInstructions\.(sensor|negation|branches|whileStop))/.test(
+      key,
+    ) ||
     /^(?:can-|gallery\.can-|review-(repeat|nested|pattern)|concept\.loop\.|reflection\.1\.)/.test(
       key,
     ) ||
@@ -99,7 +103,15 @@ try {
     content.en,
     'Lab mission title, objective or hint shown to the child.',
   );
-  for (const level of [...content.regions['loop-canyon'], ...practicePuzzles]) {
+  const { sensorGrove, grovePractice } = await load(
+    '../../../packages/content/src/sensor-grove.ts',
+  );
+  for (const level of [
+    ...content.regions['loop-canyon'],
+    ...practicePuzzles,
+    ...sensorGrove,
+    ...sensorGrove.map(grovePractice),
+  ]) {
     collect(
       level.id + '.mission',
       level.messages,

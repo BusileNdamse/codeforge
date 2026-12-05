@@ -27,6 +27,7 @@ export interface Reflection {
 export interface LearningData {
   mastery: {
     values: Mastery;
+    lastFailedWorld?: Record<string, number>;
     learned: Concept[];
     easier: { levelId: string; at: number }[];
     pending: Record<string, Episode>;
@@ -44,6 +45,8 @@ export function freshLearning(): LearningData {
 export type LearningAction =
   | {
       type: 'run';
+      failedWorld?: number;
+      levelId?: string;
       id: string;
       concepts: Concept[];
       solved: boolean;
@@ -102,6 +105,11 @@ export function applyLearning(
   if (action.type === 'run') {
     episode.hints = Math.max(episode.hints, action.hints);
     if (!solved) {
+      if (action.levelId && action.failedWorld)
+        m.lastFailedWorld = {
+          ...m.lastFailedWorld,
+          [action.levelId]: action.failedWorld,
+        };
       episode.failures++;
       m.pending[action.id] = episode;
       return paid;

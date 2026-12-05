@@ -55,6 +55,10 @@ test('Step alone ticks goals and records a boss solve', async ({ page }) => {
     await page.screenshot({
       path: '../../docs/screenshots/step-12-2/mid-run.png',
     });
+  if (env.CODEFORGE_GROVE_EVIDENCE)
+    await page.screenshot({
+      path: '../../docs/screenshots/step-13a/checklist-after.png',
+    });
   for (let i = 7; i < 16; i++) await step.click();
   await expect(page.locator('.completion-strip')).toBeInViewport({ ratio: 1 });
   await discoveriesBeforeReward(page);

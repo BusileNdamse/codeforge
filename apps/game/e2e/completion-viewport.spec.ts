@@ -108,6 +108,16 @@ for (const [width, height] of [
               await page.screenshot({
                 path: '../../docs/screenshots/step-12-2/success.png',
               });
+            if (
+              process.env.CODEFORGE_GROVE_EVIDENCE &&
+              level.id === 'lab-boss' &&
+              width === 390 &&
+              height === 844 &&
+              size === 'extra'
+            )
+              await page.screenshot({
+                path: '../../docs/screenshots/step-13a/reward-after.png',
+              });
             await advance.click();
           });
       });

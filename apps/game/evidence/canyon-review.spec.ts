@@ -58,7 +58,10 @@ for (const device of ['phone', 'desktop']) {
       await expect(page.getByText('Board the airship')).toBeVisible();
       await shot('sky-after');
       await holdClock(page);
-      await page.getByRole('button', { name: /Loop Canyon/ }).click();
+      await page
+        .getByRole('button', { name: /Loop Canyon/ })
+        .filter({ hasNotText: 'Sensor Grove' })
+        .click();
       await advanceTo(page, page.locator('[data-cinema=journey]'));
       await button(page, 'Next moment').click();
       await shot('journey');

@@ -54,6 +54,10 @@ export default function Practice({
               type: 'run',
               id,
               concepts: mission.concepts,
+              ...(run.failedWorld && {
+                failedWorld: run.failedWorld,
+                levelId: mission.id,
+              }),
               solved: run.outcome === 'success',
               hints: run.hintsUsed,
             },

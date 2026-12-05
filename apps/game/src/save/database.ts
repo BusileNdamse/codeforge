@@ -34,6 +34,7 @@ export interface SavedLevel {
 }
 export interface Attempt {
   reason?: string;
+  failedWorld?: number;
   predictionCorrect?: boolean;
   profileId: string;
   levelId: string;

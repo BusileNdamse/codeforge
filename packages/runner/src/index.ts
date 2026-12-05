@@ -14,6 +14,7 @@ export {
 } from './prepare';
 export {
   simulate,
+  simulateVariants,
   type Frame,
   type Outcome,
   type Timeline,

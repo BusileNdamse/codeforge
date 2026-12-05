@@ -1,3 +1,5 @@
+import grove from '../i18n/english/Grove.json';
+import { grovePreview } from '../lib/grovePreview';
 import englishCopy from '../i18n/english/Sky.json';
 import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -19,7 +21,11 @@ export default function Sky({
   power,
   unlocked,
   enter,
+  groveUnlocked,
+  enterGrove,
 }: {
+  groveUnlocked: boolean;
+  enterGrove: () => void;
   due: boolean[];
   next: string | undefined;
   resume: () => void;
@@ -89,8 +95,11 @@ export default function Sky({
           <button
             key={region}
             style={{ left: islands[i]![0] + '%', top: islands[i]![1] + '%' }}
-            aria-disabled={i > 1 || (i === 1 && !unlocked)}
+            aria-disabled={
+              (i > 1 && !(i === 2 && groveUnlocked)) || (i === 1 && !unlocked)
+            }
             onClick={() => {
+              if (i === 2 && groveUnlocked) enterGrove();
               if (i === 0 || (i === 1 && unlocked)) enter(i === 1);
             }}
           >
@@ -135,6 +144,10 @@ export default function Sky({
                     strokeWidth="2"
                   />
                 </g>
+              ) : i === 2 && grovePreview ? (
+                <g fill="#305e45" stroke="#224d42">
+                  <path d="M32 39l12-23 12 23zm18-4 15-29 16 29zm24 5 12-22 14 22z" />
+                </g>
               ) : (
                 <text
                   x="70"
@@ -168,7 +181,11 @@ export default function Sky({
               </span>
             )}
             <strong>
-              {i === 0 ? message(englishCopy.forgeLab) : display(region)}
+              {i === 0
+                ? message(englishCopy.forgeLab)
+                : i === 2 && !grovePreview
+                  ? message(grove.uncharted)
+                  : display(region)}
             </strong>
             <small>
               {i === 0
@@ -177,7 +194,9 @@ export default function Sky({
                   ? unlocked
                     ? message(englishCopy.boardTheAirship)
                     : message(englishCopy.restoreTheLabGenerator)
-                  : message(englishCopy.comingLater)}
+                  : i === 2 && grovePreview
+                    ? message(groveUnlocked ? grove.enter : grove.unlock)
+                    : message(englishCopy.comingLater)}
             </small>
           </button>
         ))}

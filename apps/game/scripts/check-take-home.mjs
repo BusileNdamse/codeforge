@@ -18,6 +18,93 @@ try {
       new URL('../../../packages/content/src/index.ts', import.meta.url)
         .pathname,
   );
+  const { groveKit } = await server.ssrLoadModule('/src/grove/takeHome.ts');
+  const loadPackage = (name, file) =>
+    server.ssrLoadModule(
+      '/@fs/' +
+        new URL('../../../packages/' + name + '/src/' + file, import.meta.url)
+          .pathname,
+    );
+  const { sensorGrove, memorisedPlans } = await loadPackage(
+    'content',
+    'sensor-grove.ts',
+  );
+  const { prepare, simulate } = await loadPackage('runner', 'index.ts');
+  const groveFile = join(folder, 'bolt_grove.py');
+  await writeFile(groveFile, groveKit());
+  execFileSync('python3', ['-m', 'py_compile', groveFile]);
+  const textRun = execFileSync('python3', [groveFile, '--text'], {
+    encoding: 'utf8',
+  });
+  assert.equal(textRun.split('World solved!').length - 1, 8);
+  let traces = 0;
+  for (const sources of [
+    sensorGrove.map((l) => l.referenceSolution),
+    memorisedPlans,
+    sensorGrove.map(
+      () =>
+        'if not carrying_crate():\n    if not on_crate():\n        while not at_goal():\n            move()',
+    ),
+  ]) {
+    await writeFile(groveFile, groveKit(sources));
+    const run = spawnSync('python3', [groveFile, '--trace'], {
+      encoding: 'utf8',
+    });
+    assert.ifError(run.error);
+    const actual = JSON.parse(run.stdout);
+    const expected = sensorGrove.flatMap((l, i) => {
+      const prepared = prepare(sources[i], {
+        features: ['if', 'while', 'boolean', 'for'],
+        unlockedCommands: [
+          'move',
+          'turn_left',
+          'turn_right',
+          'wave',
+          'pick_up',
+          'path_clear',
+          'on_battery',
+          'on_crate',
+          'carrying_crate',
+          'at_goal',
+        ],
+      });
+      assert.ok(prepared.ok);
+      return l.variants.map((world) => {
+        const t = simulate(prepared, world);
+        return {
+          trace: t.frames.flatMap((f) =>
+            f.kind === 'action'
+              ? [
+                  [
+                    f.command,
+                    f.state.robot.x,
+                    f.state.robot.y,
+                    f.state.robot.facing,
+                  ],
+                ]
+              : f.kind === 'query'
+                ? [[f.command, f.answer]]
+                : [],
+          ),
+          outcome:
+            t.outcome.kind === 'world_failure'
+              ? t.outcome.reason
+              : t.outcome.kind,
+        };
+      });
+    });
+    assert.equal(
+      run.status,
+      expected.every((r) => r.outcome === 'success') ? 0 : 1,
+    );
+    assert.deepEqual(actual, expected);
+    traces += expected.length;
+  }
+  console.log(
+    'CPython matched ' +
+      traces +
+      ' Grove world traces, including sensor answers and action poses.',
+  );
   for (const levels of Object.values(regions)) {
     const boss = levels.find((l) => l.boss);
     assert.ok(boss);

@@ -21,6 +21,7 @@ export type RunStep =
   | { kind: 'error'; error: LangError };
 export interface Run {
   readonly loops: LoopStack;
+  readonly inWhile: boolean;
   next(hostValue?: boolean): RunStep;
 }
 type Steps<T> = Generator<RunStep, T, unknown>;
@@ -95,7 +96,7 @@ function numeric(op: string, a: Value, b: Value, span: Span): Value {
 function* execute(
   program: Program,
   opts: RunOptions,
-  context: { loops: LoopStack },
+  context: { loops: LoopStack; whileDepth: number },
 ): Steps<void> {
   const commands = commandMap(opts.commands);
   const max = opts.maxSteps ?? 10000,
@@ -204,12 +205,17 @@ function* execute(
           break;
         }
         case 'while': {
+          context.whileDepth++;
           while (yield* expr(s.test, env)) {
             const flow = yield* block(s.body, env);
-            if (flow?.kind === 'return') return flow;
+            if (flow?.kind === 'return') {
+              context.whileDepth--;
+              return flow;
+            }
             if (flow?.kind === 'break') break;
             yield highlight(s.span);
           }
+          context.whileDepth--;
           break;
         }
         case 'for': {
@@ -246,7 +252,10 @@ function* execute(
   yield* block(program.body, frame(program.body, null));
 }
 export function createRun(program: Program, options: RunOptions): Run {
-  const context: { loops: LoopStack } = { loops: [] };
+  const context: { loops: LoopStack; whileDepth: number } = {
+    loops: [],
+    whileDepth: 0,
+  };
   let terminal: RunStep | undefined;
   function* start(): Steps<void> {
     const [error] = check(program, { commands: options.commands });
@@ -255,6 +264,9 @@ export function createRun(program: Program, options: RunOptions): Run {
   }
   const iter = start();
   return {
+    get inWhile() {
+      return context.whileDepth > 0;
+    },
     get loops() {
       return context.loops;
     },

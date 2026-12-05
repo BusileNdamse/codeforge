@@ -1,0 +1,90 @@
+.grove-map {
+  min-height: 100vh;
+  background: #163d37;
+  color: #ffefd2;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+.grove-map header,
+.grove-map ol {
+  max-width: 52rem;
+  margin: 1rem auto;
+}
+.grove-map ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+.grove-map li button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  width: 100%;
+  height: 100%;
+  min-height: 4rem;
+  color: #193f37;
+  background: #d5e5bd;
+  border: 2px solid #97bb88;
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.grove-map li button:disabled {
+  background: #d0d6c6;
+  color: #434c41;
+  opacity: 1;
+}
+.grove-map li span {
+  font-weight: bold;
+}
+.world-strip {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0.15rem;
+}
+.mission-player[data-region='sensor-grove'] .world-strip button,
+.mission-player[data-region='sensor-grove'] .branch-slot,
+.mission-player[data-region='sensor-grove'] .block-row button,
+.mission-player[data-region='sensor-grove'] .swap-picker button,
+.mission-player[data-region='sensor-grove'] .palette button {
+  min-height: 48px;
+  min-width: 48px;
+}
+.world-strip button {
+  color: #173b35;
+  background: #f3edd5;
+  border: 2px solid transparent;
+}
+.world-strip button[aria-pressed='true'] {
+  border-color: #18463b;
+  outline: 2px solid #ffce71;
+}
+.world-strip button[data-met='true'] {
+  color: white;
+  background: #145639;
+}
+.world-strip button:disabled {
+  opacity: 1;
+}
+.branch-slot {
+  display: block;
+  padding: 0.25rem 0.5rem;
+}
+.branch-slot[aria-pressed='true'] {
+  outline: 3px solid #965521;
+}
+.branch-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.else-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #1b393b;
+  background: #f7eed6;
+}

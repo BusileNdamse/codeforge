@@ -1,3 +1,6 @@
+import grove from '../i18n/english/Grove.json';
+import { createWorld } from '@codeforge/engine';
+import { blockCount } from '@codeforge/blocks';
 import goalText from '../i18n/english/Goals.json';
 import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
 import { missingGoal } from './goals';
@@ -28,6 +31,7 @@ import { message as explainError, type LangError } from '@codeforge/lang';
 import {
   prepare,
   simulate,
+  simulateVariants,
   explain,
   feedbackText as formatFeedback,
   type Feedback,
@@ -64,11 +68,17 @@ const direction = {
 };
 let serial = 0;
 const nextId = () => 'b' + ++serial;
-function initialEditor(source: string) {
+function initialEditor(source: string, conditions = false) {
   const result = fromSource(source, nextId);
+  const allowed =
+    'doc' in result &&
+    (conditions ||
+      !entries(result.doc).some(
+        (e) => e.block.type === 'if' || e.block.type === 'while',
+      ));
   return {
-    mode: 'doc' in result ? ('blocks' as const) : ('text' as const),
-    h: history('doc' in result ? result.doc : { blocks: [] }),
+    mode: allowed ? ('blocks' as const) : ('text' as const),
+    h: history(allowed ? result.doc : { blocks: [] }),
     text: source,
   };
 }
@@ -107,6 +117,11 @@ interface PlayerProps {
     paid: import('@codeforge/content').Rewards,
     source: string,
   ) => void;
+}
+function stopReason(run: Timeline) {
+  return 'exhaustedWhile' in run.outcome && run.outcome.exhaustedWhile
+    ? grove.loop
+    : missingGoal(run.frames[run.frames.length - 1]!.state, !!run.failedWorld);
 }
 function RunFinished({ onFinish }: { onFinish: () => void }) {
   useEffect(onFinish, [onFinish]);
@@ -179,6 +194,7 @@ export function LevelPlayer({
   const [editor, setEditor] = useState(() =>
     initialEditor(
       teachRepeat ? Array(6).fill('move()').join('\n') : level.source,
+      !!mission?.conditionBlocks?.length,
     ),
   );
   useEffect(() => {
@@ -216,11 +232,36 @@ export function LevelPlayer({
     return () => planRunning(false);
   }, [playing]);
 
-  const frame = timeline?.frames[state.frameIndex],
-    world = frame?.state ?? level.initial;
+  const [previewWorld, setPreviewWorld] = useState(1);
+  const frame = timeline?.frames[state.frameIndex];
+  const worldNumber = frame?.worldNumber ?? previewWorld;
+  const definition = mission?.variants?.[worldNumber - 1] ?? level.definition;
+  const initial = useMemo(
+    () =>
+      definition === level.definition ? level.initial : createWorld(definition),
+    [definition, level],
+  );
+  const world = frame?.state ?? initial;
+  const simulatePlan = useCallback(
+    (p: import('@codeforge/runner').Prepared) =>
+      mission?.variants
+        ? simulateVariants(p, mission.variants)
+        : simulate(p, level.definition),
+    [mission, level],
+  );
+  const solvedWorld = frame?.transition;
+  useEffect(() => {
+    if (solvedWorld && playing) sound('star');
+  }, [solvedWorld, playing, worldNumber]);
   const feedback = useMemo(
-    () => (timeline ? explain(timeline.outcome, level.definition) : []),
-    [timeline, level],
+    () =>
+      timeline
+        ? explain(
+            timeline.outcome,
+            timeline.frames[timeline.frames.length - 1]!.state.definition,
+          )
+        : [],
+    [timeline],
   );
   const notes = useMemo(() => {
     if (errors.length)
@@ -281,6 +322,16 @@ export function LevelPlayer({
       return;
     }
     const read = fromSource(editor.text, nextId);
+    if (
+      'doc' in read &&
+      !mission?.conditionBlocks?.length &&
+      entries(read.doc).some(
+        (e) => e.block.type === 'if' || e.block.type === 'while',
+      )
+    ) {
+      setModeNote(englishCopy.thisWorldNeedsBlocksFromALaterRegion);
+      return;
+    }
     if ('unsupported' in read) {
       setModeNote(read.unsupported);
       return;
@@ -329,7 +380,7 @@ export function LevelPlayer({
           setErrors(result.errors.slice(0, 1));
           return;
         }
-        run = simulate(result, level.definition);
+        run = simulatePlan(result);
         setTimeline(run);
       }
       if (action.type === 'RESET') {
@@ -349,24 +400,25 @@ export function LevelPlayer({
         setSaveError('');
         if (run.outcome.kind !== 'success') {
           const reason =
-            explain(run.outcome, level.definition)[0]?.messageKey ??
-            'runtime_error';
+            explain(
+              run.outcome,
+              run.frames[run.frames.length - 1]!.state.definition,
+            )[0]?.messageKey ?? 'runtime_error';
           const n = reactionCounts.current.get(reason) ?? 0;
           chooseVariant(n);
           reactionCounts.current.set(reason, n + 1);
         }
         const submission = {
           levelId: mission.id,
+          ...(run.failedWorld && { failedWorld: run.failedWorld }),
           ...(run.outcome.kind !== 'success' && {
-            reason:
-              missingGoal(run.frames[run.frames.length - 1]!.state) ??
-              run.outcome.kind,
+            reason: stopReason(run) ?? run.outcome.kind,
           }),
           outcome: run.outcome.kind,
           size:
             run.outcome.kind === 'success'
               ? run.outcome.size
-              : entries(editor.h.doc).length,
+              : blockCount(editor.h.doc),
           hintsUsed: hints,
           source,
           readPython: !!codeVisible,
@@ -394,7 +446,7 @@ export function LevelPlayer({
     [
       timeline,
       source,
-      level,
+      simulatePlan,
       send,
       invalid,
       unlocks,
@@ -486,7 +538,7 @@ export function LevelPlayer({
       let run = timeline;
       if (!run) {
         const prepared = prepare(source, unlocks);
-        if (prepared.ok) run = simulate(prepared, level.definition);
+        if (prepared.ok) run = simulatePlan(prepared);
       }
       if (run && run.outcome.kind !== 'success') {
         setTimeline(run);
@@ -500,9 +552,7 @@ export function LevelPlayer({
     if (!mission || hints < 4) return [];
     const read = fromSource(mission.referenceSolution, nextId);
     return 'doc' in read
-      ? read.doc.blocks
-          .slice(0, mission.hints[3].lines)
-          .map((b) => (b.type === 'command' ? b.name : ('repeat' as const)))
+      ? read.doc.blocks.slice(0, mission.hints[3].lines)
       : [];
   }, [mission, hints]);
   const { x, y, facing } = world.robot;
@@ -623,6 +673,7 @@ export function LevelPlayer({
         (blocks ? ' blocks-mode' : '') +
         (mission ? ' mission-player' : '')
       }
+      data-region={mission?.region}
       data-fold={fold}
     >
       {saveError && (
@@ -720,6 +771,39 @@ export function LevelPlayer({
               {message(englishCopy.whereWillIStopTapATile)}
             </p>
           )}
+          {mission?.variants && (
+            <div
+              className="world-strip"
+              role="group"
+              aria-label={message(grove.worlds)}
+            >
+              <span className="sr-only" id="world-completed">
+                {message(grove.complete)}
+              </span>
+              {mission.variants.map((_, i) => {
+                const met =
+                  !!frame &&
+                  (worldNumber > i + 1 ||
+                    (worldNumber === i + 1 && world.status === 'success'));
+                return (
+                  <button
+                    key={i}
+                    aria-pressed={i + 1 === worldNumber}
+                    aria-describedby={met ? 'world-completed' : undefined}
+                    data-met={met}
+                    disabled={playing}
+                    onClick={() => {
+                      reset();
+                      setPreviewWorld(i + 1);
+                    }}
+                  >
+                    {met && <BlockIcon name="check" />}
+                    {message(grove.world, { number: i + 1 })}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <WorldView
             picking={picking}
             prediction={prediction}
@@ -727,7 +811,7 @@ export function LevelPlayer({
             look={look}
             mood={mission ? mood : undefined}
             turn={!playing ? turn : undefined}
-            initial={level.initial}
+            initial={initial}
             timeline={timeline}
             index={state.frameIndex}
             progress={progress}
@@ -752,7 +836,13 @@ export function LevelPlayer({
               look={look}
             />
           )}
-          {mission && failed && <MissingGoal world={world} />}
+          {mission && failed && (
+            <MissingGoal
+              world={world}
+              worldNumber={frame?.worldNumber}
+              reason={timeline ? stopReason(timeline) : undefined}
+            />
+          )}
           {smaller && failures >= 3 && !declined && (
             <section className="smaller-offer">
               <strong>

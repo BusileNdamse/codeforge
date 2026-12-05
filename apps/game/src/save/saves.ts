@@ -1,3 +1,4 @@
+import { grovePreview } from '../lib/grovePreview';
 import { episodeOwner } from './episode';
 import {
   freshLearning,
@@ -50,7 +51,7 @@ export interface PlayerData extends LearningData {
 }
 type AttemptData = Pick<
   Attempt,
-  'levelId' | 'outcome' | 'size' | 'hintsUsed' | 'reason'
+  'levelId' | 'outcome' | 'size' | 'hintsUsed' | 'reason' | 'failedWorld'
 > & {
   episodeId?: string;
   source?: string;
@@ -582,7 +583,12 @@ export class Saves {
     const levels =
       'run' in operation && operation.run.levelId.startsWith('can-')
         ? (await import('@codeforge/content/loop-canyon')).loopCanyon
-        : awakeningLab;
+        : import.meta.env.MODE !== 'production' &&
+            grovePreview &&
+            'run' in operation &&
+            operation.run.levelId.startsWith('grove-')
+          ? (await import('@codeforge/content/sensor-grove')).sensorGrove
+          : awakeningLab;
     const attempt =
       'run' in operation
         ? operation.run
@@ -611,6 +617,10 @@ export class Saves {
               type: 'run',
               id: operation.run.episodeId ?? operation.run.levelId,
               concepts: level.concepts,
+              ...(operation.run.failedWorld && {
+                failedWorld: operation.run.failedWorld,
+                levelId: level.id,
+              }),
               solved: operation.run.outcome === 'success',
               hints: operation.run.hintsUsed ?? 0,
             },

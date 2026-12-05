@@ -21,11 +21,15 @@ function document(source: string) {
 }
 function blocks(source: string) {
   return entries(document(source)).map(({ block, depth }) => ({
-    command: block.type === 'command' ? block.name : 'repeat',
+    command: block.type === 'command' ? block.name : block.type,
     token:
       depth +
       ':' +
-      (block.type === 'command' ? block.name : 'repeat ' + block.times),
+      (block.type === 'command'
+        ? block.name
+        : block.type === 'repeat'
+          ? 'repeat ' + block.times
+          : block.sensor),
   }));
 }
 function editDistance(a: string[], b: string[]) {

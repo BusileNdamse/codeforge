@@ -11,7 +11,42 @@ export interface RepeatBlock {
   readonly times: number;
   readonly body: readonly Block[];
 }
-export type Block = CommandBlock | RepeatBlock;
+export type Sensor = Extract<Command, { kind: 'query' }>['name'];
+export interface ConditionBlock {
+  readonly id: string;
+  readonly type: 'if' | 'while';
+  readonly sensor: Sensor;
+  readonly negated: boolean;
+  readonly body: readonly Block[];
+  readonly otherwise?: readonly Block[];
+}
+export type Block = CommandBlock | RepeatBlock | ConditionBlock;
+export function isCondition(b: Block): b is ConditionBlock {
+  return b.type === 'if' || b.type === 'while';
+}
+export function condition(
+  type: 'if' | 'while',
+  sensor: Sensor,
+  id: IdGenerator,
+  alternate = false,
+): ConditionBlock {
+  return {
+    id: id(),
+    type,
+    sensor,
+    negated: false,
+    body: [],
+    ...(alternate && { otherwise: [] }),
+  };
+}
+// An else arm has its own insertion path but shares the condition's selection.
+export const elsePath = (id: string) => id + ':else';
+export function blockCount(doc: BlockDoc) {
+  return entries(doc).reduce(
+    (n, { block }) => n + (isCondition(block) && block.otherwise ? 2 : 1),
+    0,
+  );
+}
 export interface BlockDoc {
   readonly blocks: readonly Block[];
 }
@@ -43,7 +78,9 @@ export function entries(doc: BlockDoc): Entry[] {
   ) {
     blocks.forEach((block, index) => {
       result.push({ block, parent, index, depth });
-      if (block.type === 'repeat') visit(block.body, block.id, depth + 1);
+      if (block.type !== 'command') visit(block.body, block.id, depth + 1);
+      if (isCondition(block) && block.otherwise)
+        visit(block.otherwise, elsePath(block.id), depth + 1);
     });
   }
   visit(doc.blocks, null, 0);
@@ -57,6 +94,7 @@ export const messages = {
   empty: 'Put some blocks inside this repeat.',
   limit: 'This program has too many blocks. Try a repeat!',
   depth: 'Put repeats inside each other up to three times.',
+  conditionDepth: 'Blocks can nest up to three times.',
   times: 'Choose a repeat count from 1 to 20.',
   locked: "Choose a command from this world's blocks.",
   id: 'Give each block its own spot.',
@@ -74,11 +112,23 @@ export function validate(doc: BlockDoc, options: Options = {}): Problem[] {
     options.unlockedCommands ??
       COMMANDS.filter((c) => c.kind === 'action').map((c) => c.name),
   );
-  for (const [i, { block, depth }] of list.entries()) {
+  if (options.maxBlocks !== undefined && blockCount(doc) > options.maxBlocks)
+    problems.push({
+      id: list[Math.min(options.maxBlocks, list.length - 1)]!.block.id,
+      reason: 'limit',
+    });
+  for (const { block, depth } of list) {
     const { id } = block;
     if (!id || seen.has(id)) problems.push({ id, reason: 'id' });
     seen.add(id);
-    if (i === options.maxBlocks) problems.push({ id, reason: 'limit' });
+    if (isCondition(block)) {
+      if (depth >= 3) problems.push({ id, reason: 'conditionDepth' });
+      if (!block.body.length || block.otherwise?.length === 0)
+        problems.push({ id, reason: 'empty' });
+      if (options.unlockedCommands && !allowed.has(block.sensor))
+        problems.push({ id, reason: 'locked' });
+      continue;
+    }
     if (block.type === 'repeat') {
       if (depth >= 3) problems.push({ id, reason: 'depth' });
       if (!Number.isInteger(block.times) || block.times < 1 || block.times > 20)
@@ -115,7 +165,16 @@ function splice(
       ];
     }
     for (const [i, b] of blocks.entries())
-      if (b.type === 'repeat') {
+      if (b.type !== 'command') {
+        if (isCondition(b) && b.otherwise) {
+          const otherwise = update(b.otherwise, elsePath(b.id));
+          if (otherwise)
+            return [
+              ...blocks.slice(0, i),
+              { ...b, otherwise },
+              ...blocks.slice(i + 1),
+            ];
+        }
         const body = update(b.body, b.id);
         if (body)
           return [
@@ -165,6 +224,22 @@ export function swapBlock(
       : command(kind, () => id);
   return checked(doc, splice(doc, entry, 1, block), options);
 }
+export function changeCondition(
+  doc: BlockDoc,
+  id: string,
+  patch: Partial<
+    Pick<ConditionBlock, 'sensor' | 'negated' | 'body' | 'otherwise'>
+  >,
+  options?: Options,
+): Edit {
+  const entry = locate(doc, id);
+  if (!entry || !isCondition(entry.block)) return { doc, reason: 'path' };
+  return checked(
+    doc,
+    splice(doc, entry, 1, { ...entry.block, ...patch }),
+    options,
+  );
+}
 export function remove(doc: BlockDoc, id: string): Edit {
   const entry = locate(doc, id);
   return entry ? { doc: splice(doc, entry, 1)! } : { doc, reason: 'path' };
@@ -206,7 +281,13 @@ export function duplicate(
   function copy(b: Block): Block {
     return b.type === 'command'
       ? command(b.name, nextId)
-      : { ...b, id: nextId(), body: b.body.map(copy) };
+      : {
+          ...b,
+          id: nextId(),
+          body: b.body.map(copy),
+          ...(isCondition(b) &&
+            b.otherwise && { otherwise: b.otherwise.map(copy) }),
+        };
   }
   return insertAt(
     doc,
@@ -220,7 +301,13 @@ export function unrolledSize(doc: BlockDoc): number {
   return doc.blocks.reduce(
     (sum, b) =>
       sum +
-      (b.type === 'command' ? 1 : b.times * unrolledSize({ blocks: b.body })),
+      (b.type === 'command'
+        ? 1
+        : (b.type === 'repeat' ? b.times : 1) *
+            unrolledSize({ blocks: b.body }) +
+          (isCondition(b) && b.otherwise
+            ? unrolledSize({ blocks: b.otherwise })
+            : 0)),
     0,
   );
 }

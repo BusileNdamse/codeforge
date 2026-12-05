@@ -2,6 +2,7 @@ import { Speaker } from '../audio/Speaker';
 import englishCopy from '../i18n/english/Region.json';
 import { display, message } from '../i18n/messages';
 import { dueConcepts, pickPuzzle, type Concept } from '@codeforge/learning';
+import { grovePreview } from '../lib/grovePreview';
 import { newEpisode, episodeOwner } from '../save/episode';
 import type { LevelDefinition } from '@codeforge/content';
 import { trackSession } from '../save/sessions';
@@ -66,10 +67,15 @@ const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
 const Practice = lazy(() => import('../learning/Practice'));
 const Cards = lazy(() => import('../learning/Cards'));
 const Reflection = lazy(() => import('../learning/Reflection'));
+const Grove =
+  import.meta.env.MODE === 'production'
+    ? undefined
+    : lazy(() => import('../grove/Grove'));
 const Sky = lazy(() => import('../canyon/Sky'));
 const CanyonMap = lazy(() => import('../canyon/Railway'));
 const Cinema = lazy(() => import('../canyon/Cinema'));
 type Screen =
+  | 'grove'
   | 'sky'
   | 'journey'
   | 'train'
@@ -540,6 +546,8 @@ export default function Region({
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
+  if (grovePreview && Grove && screen === 'grove' && progress['can-boss'])
+    return <Grove store={store} back={() => show('sky')} />;
   if (screen === 'sky')
     return (
       <>
@@ -559,6 +567,8 @@ export default function Region({
           resume={() => brief(levels.findIndex((l) => !progress[l.id]))}
           unlocked={!!progress['lab-boss']}
           enter={selectIsland}
+          groveUnlocked={grovePreview && !!progress['can-boss']}
+          enterGrove={() => show('grove')}
         />
       </>
     );

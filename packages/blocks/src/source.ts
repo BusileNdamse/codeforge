@@ -3,12 +3,16 @@ import {
   format,
   message,
   parse,
+  type Expr,
   type Span,
   type Stmt,
 } from '@codeforge/lang';
 import { COMMANDS, buildCommandTable } from '@codeforge/runner';
 import {
+  condition,
+  elsePath,
   command,
+  messages,
   repeat,
   type Block,
   type BlockDoc,
@@ -44,6 +48,28 @@ export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
     const body: Stmt[] = b.body.length
       ? b.body.map((child) => emit(child, depth + 1))
       : [{ kind: 'pass', span: location(b.id) }];
+    if (b.type !== 'repeat') {
+      const call: Expr = { kind: 'call', name: b.sensor, args: [], span };
+      const test: Expr = b.negated
+        ? { kind: 'unary', op: 'not', arg: call, span }
+        : call;
+      if (b.type === 'while') return { kind: 'while', test, body, span };
+      const arms: Extract<Stmt, { kind: 'if' }>['arms'] = [
+        { test, body, span },
+      ];
+      if (b.otherwise) {
+        const otherSpan = location(b.id);
+        byId.set(elsePath(b.id), otherSpan.line);
+        arms.push({
+          test: null,
+          span: otherSpan,
+          body: b.otherwise.length
+            ? b.otherwise.map((c) => emit(c, depth + 1))
+            : [{ kind: 'pass', span: location(b.id) }],
+        });
+      }
+      return { kind: 'if', arms, span };
+    }
     return {
       kind: 'for',
       span,
@@ -77,6 +103,39 @@ export function fromSource(
           blocks.push(command(action.name, nextId));
           continue;
         }
+      }
+      if (s.kind === 'while' || s.kind === 'if') {
+        if (depth >= 3) return messages.conditionDepth;
+        const first = s.kind === 'if' ? s.arms[0] : s;
+        const test = first?.test;
+        const negated = test?.kind === 'unary' && test.op === 'not';
+        const call = negated ? test.arg : test;
+        const sensor = COMMANDS.filter((c) => c.kind === 'query').find(
+          (c) =>
+            call?.kind === 'call' && !call.args.length && c.name === call.name,
+        );
+        if (
+          !first ||
+          !sensor ||
+          (s.kind === 'if' && (s.arms.length > 2 || s.arms[1]?.test))
+        )
+          return 'This line needs blocks from a later region.';
+        const branch = (body: Stmt[]) =>
+          body.length === 1 && body[0]?.kind === 'pass'
+            ? []
+            : read(body, depth + 1);
+        const body = branch(first.body);
+        const otherwise =
+          s.kind === 'if' && s.arms[1] ? branch(s.arms[1].body) : undefined;
+        if (typeof body === 'string') return body;
+        if (typeof otherwise === 'string') return otherwise;
+        blocks.push({
+          ...condition(s.kind, sensor.name, nextId),
+          negated,
+          body,
+          ...(otherwise && { otherwise }),
+        });
+        continue;
       }
       if (s.kind === 'for') {
         if (depth >= 3) return 'Blocks can nest repeats up to three times.';

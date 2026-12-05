@@ -97,3 +97,29 @@ it('credits the lab-04 through lab-06 worked example when watching the bug twice
   expect(store.data.mastery.values.turn.probability).toBeCloseTo(0.97735, 3);
   expect(store.data.mastery.values['debug.fix'].probability).toBeCloseTo(0.6);
 });
+
+it('keeps the failed world in exports, mastery and the selected parent summary', async () => {
+  const { playerSummary } = await import('../src/playtest/summary');
+  const { sensorGrove } = await import('@codeforge/content/sensor-grove');
+  const saves = new Saves(),
+    profile = await saves.create('Fern', colours[0]),
+    store = await saves.select(profile.id);
+  const episodeId = newEpisode(),
+    level = sensorGrove[3]!;
+  const run = {
+    episodeId,
+    levelId: level.id,
+    outcome: 'world_failure' as const,
+    failedWorld: 2,
+    hintsUsed: 0,
+    size: 5,
+  };
+  await store.submit({ ...run, source: level.starterSource! });
+  expect(store.data.mastery.pending[episodeId]).toBeUndefined();
+  await store.submit({ ...run, source: 'move()' });
+  const data = await saves.results();
+  expect(data.attempts).toHaveLength(2);
+  expect(data.attempts.every((a) => a.failedWorld === 2)).toBe(true);
+  expect(data.mastery[0]?.data.lastFailedWorld?.[level.id]).toBe(2);
+  expect(playerSummary(data, profile.id)).toContain('Stopped in world 2');
+});

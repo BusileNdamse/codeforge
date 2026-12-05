@@ -25,7 +25,9 @@ test('the generator unlocks the sky route and the airship flies once', async ({
   await seedCanyon(page, 0, false);
   await button(page, 'Sky map').click();
   await expect(
-    page.getByRole('button', { name: /Loop Canyon/ }),
+    page
+      .getByRole('button', { name: /Loop Canyon/ })
+      .filter({ hasNotText: 'Sensor Grove' }),
   ).toBeDisabled();
   await expect(page.getByText('Coming later', { exact: true })).toHaveCount(5);
   await audit(page);

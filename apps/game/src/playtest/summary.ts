@@ -71,6 +71,9 @@ export function playerSummary(
           outcome: message(outcomes[a.outcome]),
           hints: a.hintsUsed ?? message(copy.unknown),
         }) +
+        (a.failedWorld
+          ? ' · ' + message(copy.failedWorld, { number: a.failedWorld })
+          : '') +
         (a.outcome !== 'success'
           ? ' · ' +
             (a.reason

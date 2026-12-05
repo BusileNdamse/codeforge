@@ -79,6 +79,7 @@ const durations = {
   wave: 600,
 };
 export function frameDuration(frame: Frame, speed: Speed): number {
+  if (frame.transition) return 650 / speed;
   if (frame.kind === 'action')
     return (frame.state.failure ? 800 : durations[frame.action]) / speed;
   return frame.kind === 'query' ? 200 / speed : 0;

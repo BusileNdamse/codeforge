@@ -87,74 +87,109 @@ export const roomSchema = z.strictObject({
   socket: z.tuple([z.int().nonnegative(), z.int().nonnegative()]),
 });
 export type Room = z.infer<typeof roomSchema>;
-export const levelSchema = z.strictObject({
-  id: levelIdSchema,
-  kind: z.enum(['review', 'easier']).optional(),
-  easierVariant: levelIdSchema.optional(),
-  region: levelIdSchema,
-  order: z.int().positive(),
-  boss: z.boolean(),
-  titleKey: key,
-  missionKey: key,
-  room: roomSchema,
-  messages: z.record(z.string(), key).optional(),
-  story: z
-    .strictObject({
-      system: key,
-      intro: z.array(key).min(1),
-      win: z.array(key).min(1),
-      failure: key,
-    })
-    .optional(),
-  ui: z.strictObject({
-    mode: z.enum(['instant', 'plan']),
-    controls: z.array(
-      z.enum(['go', 'clear', 'undo', 'step', 'speed', 'timeline', 'reset']),
-    ),
-  }),
-  concepts: z.array(conceptTagSchema).min(1),
-  world: worldSchema,
-  commands: z
-    .array(
+export const levelSchema = z
+  .strictObject({
+    id: levelIdSchema,
+    kind: z.enum(['review', 'easier']).optional(),
+    easierVariant: levelIdSchema.optional(),
+    region: levelIdSchema,
+    order: z.int().positive(),
+    boss: z.boolean(),
+    titleKey: key,
+    missionKey: key,
+    room: roomSchema,
+    messages: z.record(z.string(), key).optional(),
+    story: z
+      .strictObject({
+        system: key,
+        intro: z.array(key).min(1),
+        win: z.array(key).min(1),
+        failure: key,
+      })
+      .optional(),
+    ui: z.strictObject({
+      mode: z.enum(['instant', 'plan']),
+      controls: z.array(
+        z.enum(['go', 'clear', 'undo', 'step', 'speed', 'timeline', 'reset']),
+      ),
+    }),
+    concepts: z.array(conceptTagSchema).min(1),
+    world: worldSchema.optional(),
+    variants: z.array(worldSchema).min(1).max(4).optional(),
+    conditionBlocks: z
+      .array(z.enum(['if', 'ifElse', 'not', 'while']))
+      .optional(),
+    commands: z
+      .array(
+        z.enum([
+          'move',
+          'turn_left',
+          'turn_right',
+          'pick_up',
+          'drop',
+          'wave',
+          'path_clear',
+          'on_battery',
+          'on_crate',
+          'carrying_crate',
+          'at_goal',
+        ]),
+      )
+      .min(1),
+    features: z.array(
       z.enum([
-        'move',
-        'turn_left',
-        'turn_right',
-        'pick_up',
-        'drop',
-        'wave',
-        'path_clear',
-        'on_battery',
-        'on_crate',
-        'carrying_crate',
-        'at_goal',
+        'for',
+        'while',
+        'if',
+        'def',
+        'variables',
+        'arithmetic',
+        'boolean',
       ]),
-    )
-    .min(1),
-  features: z.array(
-    z.enum(['for', 'while', 'if', 'def', 'variables', 'arithmetic', 'boolean']),
-  ),
-  bugKind: z
-    .enum(['wrong', 'missing', 'extra', 'count', 'placement'])
-    .optional(),
-  starterSource: z.string().optional(),
-  blockLimit: z.int().positive(),
-  starTarget: z.int().positive(),
-  hints: z.tuple([
-    z.strictObject({ type: z.literal('nudge'), textKey: key }),
-    z.strictObject({ type: z.literal('show_failure') }),
-    z.strictObject({
-      type: z.literal('example'),
-      textKey: key,
-      source: z.string().min(1),
-    }),
-    z.strictObject({
-      type: z.literal('partial'),
-      lines: z.int().nonnegative(),
-    }),
-  ]),
-  referenceSolution: z.string().min(1),
-});
+    ),
+    bugKind: z
+      .enum([
+        'wrong',
+        'missing',
+        'extra',
+        'count',
+        'placement',
+        'sensor',
+        'negation',
+        'branches',
+        'whileStop',
+      ])
+      .optional(),
+    starterSource: z.string().optional(),
+    blockLimit: z.int().positive(),
+    starTarget: z.int().positive(),
+    hints: z.tuple([
+      z.strictObject({ type: z.literal('nudge'), textKey: key }),
+      z.strictObject({ type: z.literal('show_failure') }),
+      z.strictObject({
+        type: z.literal('example'),
+        textKey: key,
+        source: z.string().min(1),
+      }),
+      z.strictObject({
+        type: z.literal('partial'),
+        lines: z.int().nonnegative(),
+      }),
+    ]),
+    referenceSolution: z.string().min(1),
+  })
+  .transform((level, ctx) => {
+    const first = level.variants?.[0] ?? level.world;
+    if (!first) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['world'],
+        message: 'Supply a world or an ordered list of world variants.',
+      });
+      return z.NEVER;
+    }
+    return { ...level, world: first };
+  });
 export type LevelDefinition = z.output<typeof levelSchema>;
 
 export function levelText(level: LevelDefinition, key: string) {

@@ -111,6 +111,7 @@ function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
       'outcome',
       'blocks',
       'hints',
+      'failedWorld',
     ],
     ...data.attempts.map((a) => [
       build.version,
@@ -122,6 +123,7 @@ function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
       a.outcome,
       a.size,
       a.hintsUsed,
+      a.failedWorld,
     ]),
   ];
   download(
