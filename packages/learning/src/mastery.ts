@@ -4,6 +4,8 @@ export const concepts = [
   'collect',
   'carry',
   'avoid',
+  'condition.branch',
+  'loop.while',
   'debug.find',
   'debug.fix',
   'loop.repeat',
@@ -82,12 +84,14 @@ export function skillsFromMastery(mastery: Mastery) {
     ['Collecting', ['collect', 'carry']],
     ['Fixing bugs', ['debug.find', 'debug.fix']],
     ['Repeating', ['loop.repeat', 'loop.pattern', 'loop.nested']],
-    ['Sensing', []],
+    ['Sensing', ['condition.branch', 'loop.while']],
   ];
   return groups.map(([name, tags]) => ({
     name,
-    value: tags.length
-      ? tags.reduce((n, c) => n + masteryOf(mastery, c), 0) / tags.length
-      : null,
+    value:
+      tags.length &&
+      (name !== 'Sensing' || tags.some((c) => mastery[c].observations > 0))
+        ? tags.reduce((n, c) => n + masteryOf(mastery, c), 0) / tags.length
+        : null,
   }));
 }
