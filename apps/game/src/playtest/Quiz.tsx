@@ -208,9 +208,11 @@ export default function Quiz({
               <>
                 <PictureGrid start={start} target={target} />
                 <p>
-                  {message(englishCopy.robotTurns)}
-                  {b ? message(englishCopy.left) : message(englishCopy.right)}
-                  {message(englishCopy.towardTheGoalFindTheNextBlockToFix)}
+                  {message(englishCopy.turnTowardGoal, {
+                    direction: message(
+                      b ? englishCopy.left : englishCopy.right,
+                    ),
+                  })}
                 </p>
                 <div className="quiz-options">
                   {[

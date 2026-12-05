@@ -7,10 +7,8 @@
   "continue": "Continue",
   "reachTargetThenWave": " Reach {target}, then wave.",
   "theBatteryIsAtTarget": " The battery is at {target}.",
-  "robotTurns": "{robot} turns ",
   "left": "left",
   "right": "right",
-  "towardTheGoalFindTheNextBlockToFix": " toward the goal. Find the next block to fix.",
   "startAgain": "Start again",
   "threeTrainingBatteriesAndANewBattery": "Three training batteries and a new battery",
   "itMayMissTheNewBattery": "It may miss the new battery",
@@ -30,5 +28,6 @@
   "blue": "blue",
   "quizForRobotValueOf6": "Quiz for {robot} · {value} of 6",
   "robotStartsAtStartFacingRight": "{robot} starts at {start}, facing right.",
-  "yourPlanValue": "Your plan: {value}"
+  "yourPlanValue": "Your plan: {value}",
+  "turnTowardGoal": "{robot} turns {direction} toward the goal. Find the next block to fix."
 }

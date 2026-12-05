@@ -1,9 +1,16 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { defaults } from '../src/save/settings';
 import ts from 'typescript';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { available, message, pseudo } from '../src/i18n/messages';
+import {
+  applyPresentation,
+  available,
+  coverage,
+  message,
+  pseudo,
+} from '../src/i18n/messages';
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
@@ -53,6 +60,13 @@ it('requires catalogue messages for text and accessible labels in React componen
           for (const span of value.templateSpans) rendered(span.literal);
         }
       }
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        ['message', 'display'].includes(node.expression.text) &&
+        node.arguments[0]
+      )
+        rendered(node.arguments[0]);
       const label =
         ts.isJsxAttribute(node) &&
         ['aria-label', 'alt', 'title', 'placeholder'].includes(
@@ -86,4 +100,27 @@ it('preserves named values and Python commands while exercising long accented te
   expect(available('en')).toBe(true);
   expect(available('xh')).toBe(false);
   expect(available('af')).toBe(false);
+});
+
+vi.mock('../src/i18n/locales/af.json', () => ({
+  default: { 'Open {robot}': 'Preview {robot}' },
+}));
+it('keeps partial human catalogues in preview and falls back one message at a time', async () => {
+  vi.stubGlobal('location', { search: '?previewLanguage=af' });
+  vi.stubGlobal('document', { documentElement: { dataset: {} } });
+  const saved = coverage.af;
+  try {
+    coverage.af = 94.99;
+    expect(available('af')).toBe(false);
+    await applyPresentation({ ...defaults, robotName: 'Nova' });
+    expect(message('Open {robot}')).toBe('Preview Nova');
+    expect(message('Back to {robot}')).toBe('Back to Nova');
+    coverage.af = 95;
+    expect(available('af')).toBe(true);
+  } finally {
+    coverage.af = saved;
+    vi.stubGlobal('location', { search: '' });
+    await applyPresentation(defaults);
+    vi.unstubAllGlobals();
+  }
 });

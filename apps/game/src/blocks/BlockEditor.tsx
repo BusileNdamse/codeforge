@@ -45,7 +45,7 @@ const actions = COMMANDS.filter((c) => c.kind === 'action');
 const label = (b: Block) =>
   b.type === 'repeat'
     ? message(englishCopy.repeatTimesTimes, { times: b.times })
-    : b.name.replace(/_/g, ' ');
+    : message(b.name.replace(/_/g, ' '));
 type Destination = Path | 'trash';
 import type { LevelDefinition } from '@codeforge/content';
 import { sound } from '../audio/audio';
@@ -333,8 +333,10 @@ export const BlockEditor = memo(function BlockEditor({
       setNotice(
         message(englishCopy.dropValueAtPositionValue2, {
           value: dest.parent
-            ? 'inside ' + label(byId.get(dest.parent)!.block)
-            : englishCopy.inTheProgram,
+            ? message(englishCopy.insideBlock, {
+                block: label(byId.get(dest.parent)!.block),
+              })
+            : message(englishCopy.inTheProgram),
           value2:
             dest.index +
             1 -
@@ -534,10 +536,10 @@ export const BlockEditor = memo(function BlockEditor({
                     )}
                   </button>
                   {counters?.has(b.id) && (
-                    <strong className="loop-counter">
+                    <>
                       {' '}
-                      {display(counters.get(b.id))}
-                    </strong>
+                      <strong className="loop-counter">{counter}</strong>
+                    </>
                   )}
                   {python && pythonLines && (
                     <button

@@ -37,5 +37,6 @@
   "repeatTimesTimes": "repeat {times} times",
   "dropValueAtPositionValue2": "Drop {value} at position {value2}.",
   "insideRepeatTimesTimes": ", inside repeat {times} times",
-  "repeatNTimes": "Repeat {n} times"
+  "repeatNTimes": "Repeat {n} times",
+  "insideBlock": "inside {block}"
 }

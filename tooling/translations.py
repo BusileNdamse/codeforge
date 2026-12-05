@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = ['key', 'English text', 'context', 'max length', 'placeholders', 'translation']
 TOKEN = re.compile(r'{(\w+)}')
-CODE = re.compile(r'\b[a-z_]+\(\)')
+CODE = re.compile(r'for \w+ in range\((?:\d+|\{\w+\})\):|\b[a-z_]+\((?:\d+)?\)')
 
 def load_json(path):
     return json.loads(path.read_text(encoding='utf-8'))
@@ -21,10 +21,25 @@ def atomic(path, text):
         stream.write(text)
     Path(stream.name).replace(path)
 
+def coverage_for(valid, tables):
+    coverage = {'en': 100}
+    for lang in ['xh', 'af']:
+        basis_points = len(valid.intersection(tables[lang])) * 10000 // len(valid)
+        coverage[lang] = basis_points // 100 if basis_points % 100 == 0 else basis_points / 100
+    return coverage
+
+def save_coverage(path, coverage):
+    atomic(path, '{ ' + json.dumps(coverage)[1:-1] + ' }\n')
+
 def export():
     inventory = json.loads(subprocess.check_output(['node', 'scripts/translation-inventory.mjs'], cwd=ROOT/'apps/game'))
+    directory = ROOT/'apps/game/src/i18n'
+    tables = {lang: load_json(directory/'locales'/f'{lang}.json') for lang in ['xh','af']}
+    valid = {row['text'] for row in inventory}
+    coverage = coverage_for(valid, tables)
+    save_coverage(directory/'coverage.json', coverage)
     for lang in ['en','xh','af']:
-        table = {} if lang == 'en' else load_json(ROOT/f'apps/game/src/i18n/locales/{lang}.json')
+        table = tables.get(lang, {})
         dst = ROOT/f'docs/translation/{lang}.csv'
         dst.parent.mkdir(parents=True, exist_ok=True)
         with dst.open('w', newline='', encoding='utf-8') as stream:
@@ -63,15 +78,16 @@ def apply(lang, path, output):
         if len(translated)>int(base['max length']):
             raise ValueError(f'Maximum length exceeded in {k}')
         table[english]=translated
-    coverage={'en':100}
+    tables={}
     valid={row['English text'] for row in master.values()}
     table={k:v for k,v in table.items() if k in valid}
     for language in ['af','xh']:
         p=output/'locales'/f'{language}.json'
         values=table if lang==language else (load_json(p) if p.exists() else {})
-        coverage[language]=int(len(valid.intersection(values))*10000/len(valid))/100
+        tables[language]=values
+    coverage=coverage_for(valid, tables)
     atomic(table_path,json.dumps(table,ensure_ascii=False,indent=2)+'\n')
-    atomic(output/'coverage.json',json.dumps(coverage,ensure_ascii=False,indent=2)+'\n')
+    save_coverage(output/'coverage.json', coverage)
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)

@@ -37,7 +37,7 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
                   {display(label)}{' '}
                   <progress
                     aria-label={message(englishCopy.valueMastery, {
-                      value: cards[c][0],
+                      value: message(cards[c][0]),
                     })}
                     max={1}
                     value={v.probability}
@@ -51,9 +51,9 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
       </table>
       <h3>{message(englishCopy.reviewsDue)}</h3>
       <p>
-        {display(
-          due.map((c) => cards[c][0]).join(', ') || englishCopy.noneToday,
-        )}
+        {due.length
+          ? due.map((c) => message(cards[c][0])).join(', ')
+          : message(englishCopy.noneToday)}
       </p>
       <ul>
         {concepts.flatMap((c) => {
@@ -76,7 +76,7 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
           {reviews.history.map((v) => (
             <li key={v.id}>
               {writtenDate(new Date(v.day + 'T12:00:00'))} · {display(v.puzzle)}{' '}
-              · {display(v.outcome)}
+              · {message(englishCopy[v.outcome])}
             </li>
           ))}
         </ul>
@@ -101,7 +101,7 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
           {reflections.map((v) => (
             <li key={v.levelId}>
               {display(v.levelId)} · {display(v.face ?? englishCopy.skipped)}
-              {display(v.tricky && ' · ' + v.tricky)}
+              {v.tricky && ' · ' + message(v.tricky)}
             </li>
           ))}
         </ul>

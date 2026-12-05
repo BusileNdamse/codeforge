@@ -1,0 +1,10 @@
+{
+  "status": "{state} · {rate}",
+  "hertz": "{rate} Hz",
+  "noRate": "no sample rate",
+  "unavailable": "unavailable",
+  "running": "running",
+  "suspended": "suspended",
+  "interrupted": "interrupted",
+  "closed": "closed"
+}

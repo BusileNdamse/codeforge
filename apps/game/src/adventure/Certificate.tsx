@@ -98,10 +98,10 @@ export default function Certificate({
           height={loopSkills.length ? 1030 : 780}
           ref={ref}
           role="img"
-          aria-label={display(
+          aria-label={
             message(englishCopy.nameSCertificateRobotCompanionRobot, { name }) +
-              [...skills, ...loopSkills].join(' '),
-          )}
+            [...skills, ...loopSkills].map((skill) => message(skill)).join(' ')
+          }
         />
         <div className="stage-buttons">
           <button

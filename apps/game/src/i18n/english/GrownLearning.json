@@ -15,5 +15,8 @@
   "noReflectionsYet": "No reflections yet",
   "notYet": "not yet",
   "noneToday": "None today",
-  "skipped": "Skipped"
+  "skipped": "Skipped",
+  "started": "started",
+  "success": "success",
+  "failed": "failed"
 }

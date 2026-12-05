@@ -1,4 +1,5 @@
 import { configureReading, read } from './narration';
+import audioCopy from '../i18n/english/Audio.json';
 import { message } from '../i18n/messages';
 import { synth, type Sound } from './synth';
 import { defaults } from '../save/settings';
@@ -37,9 +38,12 @@ export function duckMusic(seconds: number) {
   music?.duck(seconds);
 }
 export const diagnostics = () =>
-  synth.state() +
-  ' · ' +
-  (synth.sampleRate() ? synth.sampleRate() + ' Hz' : 'no sample rate');
+  message(audioCopy.status, {
+    state: message(synth.state()),
+    rate: synth.sampleRate()
+      ? message(audioCopy.hertz, { rate: synth.sampleRate() })
+      : message(audioCopy.noRate),
+  });
 let blocked = false;
 const listeners = new Set<() => void>();
 export const audioBlocked = () => blocked;

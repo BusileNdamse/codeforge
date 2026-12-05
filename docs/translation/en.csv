@@ -4,6 +4,14 @@ ui.App.codeForge,CodeForge,Game interface or accessible label on the App screen.
 ui.App.climbIntoTheSleepingForgeLabALittleRobotIsWaitingForYou,Climb into the sleeping Forge Lab. A little robot is waiting for you.,Game interface or accessible label on the App screen.,138,,Climb into the sleeping Forge Lab. A little robot is waiting for you.
 ui.App.play,Play,Game interface or accessible label on the App screen.,32,,Play
 ui.App.yourProgressStaysOnThisDevice,Your progress stays on this device.,Game interface or accessible label on the App screen.,70,,Your progress stays on this device.
+ui.Audio.status,{state} · {rate},Game interface or accessible label on the Audio screen.,32,"rate, state",{state} · {rate}
+ui.Audio.hertz,{rate} Hz,Game interface or accessible label on the Audio screen.,32,rate,{rate} Hz
+ui.Audio.noRate,no sample rate,Game interface or accessible label on the Audio screen.,32,,no sample rate
+ui.Audio.unavailable,unavailable,Game interface or accessible label on the Audio screen.,32,,unavailable
+ui.Audio.running,running,Game interface or accessible label on the Audio screen.,32,,running
+ui.Audio.suspended,suspended,Game interface or accessible label on the Audio screen.,32,,suspended
+ui.Audio.interrupted,interrupted,Game interface or accessible label on the Audio screen.,32,,interrupted
+ui.Audio.closed,closed,Game interface or accessible label on the Audio screen.,32,,closed
 ui.Bay.robotSSkills,{robot}’s skills,Game interface or accessible label on the Bay screen.,32,robot,{robot}’s skills
 ui.Bay.skillChartExactValuesAreInTheTableBelow,Skill chart. Exact values are in the table below.,Game interface or accessible label on the Bay screen.,98,,Skill chart. Exact values are in the table below.
 ui.Bay.skill,Skill,Game interface or accessible label on the Bay screen.,32,,Skill
@@ -81,6 +89,7 @@ ui.BlockEditor.repeatTimesTimes,repeat {times} times,Game interface or accessibl
 ui.BlockEditor.dropValueAtPositionValue2,Drop {value} at position {value2}.,Game interface or accessible label on the BlockEditor screen.,68,"value, value2",Drop {value} at position {value2}.
 ui.BlockEditor.insideRepeatTimesTimes,", inside repeat {times} times",Game interface or accessible label on the BlockEditor screen.,58,times,", inside repeat {times} times"
 ui.BlockEditor.repeatNTimes,Repeat {n} times,Game interface or accessible label on the BlockEditor screen.,32,n,Repeat {n} times
+ui.BlockEditor.insideBlock,inside {block},Game interface or accessible label on the BlockEditor screen.,32,block,inside {block}
 ui.BoltPortrait.robotWavesHello,{robot} waves hello,Game interface or accessible label on the BoltPortrait screen.,38,robot,{robot} waves hello
 ui.BoltPortrait.withTheGyroSpinner, with the Gyro Spinner,Game interface or accessible label on the BoltPortrait screen.,44,, with the Gyro Spinner
 ui.BoltPortrait.portrait,{robot},Game interface or accessible label on the BoltPortrait screen.,32,robot,{robot}
@@ -259,6 +268,9 @@ ui.GrownLearning.noReflectionsYet,No reflections yet,Game interface or accessibl
 ui.GrownLearning.notYet,not yet,Game interface or accessible label on the GrownLearning screen.,32,,not yet
 ui.GrownLearning.noneToday,None today,Game interface or accessible label on the GrownLearning screen.,32,,None today
 ui.GrownLearning.skipped,Skipped,Game interface or accessible label on the GrownLearning screen.,32,,Skipped
+ui.GrownLearning.started,started,Game interface or accessible label on the GrownLearning screen.,32,,started
+ui.GrownLearning.success,success,Game interface or accessible label on the GrownLearning screen.,32,,success
+ui.GrownLearning.failed,failed,Game interface or accessible label on the GrownLearning screen.,32,,failed
 ui.InstantPlayer.unmute,Unmute,Game interface or accessible label on the InstantPlayer screen.,32,,Unmute
 ui.InstantPlayer.mute,Mute,Game interface or accessible label on the InstantPlayer screen.,32,,Mute
 ui.InstantPlayer.tryAgain,Try again,Game interface or accessible label on the InstantPlayer screen.,32,,Try again
@@ -385,10 +397,8 @@ ui.Quiz.quizFinisher,Quiz finisher,Game interface or accessible label on the Qui
 ui.Quiz.thanksRobotLearnedALotAboutYou,Thanks! {robot} learned a lot about you.,Game interface or accessible label on the Quiz screen.,80,robot,Thanks! {robot} learned a lot about you.
 ui.Quiz.reachTargetThenWave," Reach {target}, then wave.",Game interface or accessible label on the Quiz screen.,54,target," Reach {target}, then wave."
 ui.Quiz.theBatteryIsAtTarget, The battery is at {target}.,Game interface or accessible label on the Quiz screen.,56,target, The battery is at {target}.
-ui.Quiz.robotTurns,{robot} turns ,Game interface or accessible label on the Quiz screen.,32,robot,{robot} turns 
 ui.Quiz.left,left,Game interface or accessible label on the Quiz screen.,32,,left
 ui.Quiz.right,right,Game interface or accessible label on the Quiz screen.,32,,right
-ui.Quiz.towardTheGoalFindTheNextBlockToFix, toward the goal. Find the next block to fix.,Game interface or accessible label on the Quiz screen.,90,, toward the goal. Find the next block to fix.
 ui.Quiz.startAgain,Start again,Game interface or accessible label on the Quiz screen.,32,,Start again
 ui.Quiz.threeTrainingBatteriesAndANewBattery,Three training batteries and a new battery,Game interface or accessible label on the Quiz screen.,84,,Three training batteries and a new battery
 ui.Quiz.itMayMissTheNewBattery,It may miss the new battery,Game interface or accessible label on the Quiz screen.,54,,It may miss the new battery
@@ -409,6 +419,7 @@ ui.Quiz.blue,blue,Game interface or accessible label on the Quiz screen.,32,,blu
 ui.Quiz.quizForRobotValueOf6,Quiz for {robot} · {value} of 6,Game interface or accessible label on the Quiz screen.,62,"robot, value",Quiz for {robot} · {value} of 6
 ui.Quiz.robotStartsAtStartFacingRight,"{robot} starts at {start}, facing right.",Game interface or accessible label on the Quiz screen.,80,"robot, start","{robot} starts at {start}, facing right."
 ui.Quiz.yourPlanValue,Your plan: {value},Game interface or accessible label on the Quiz screen.,36,value,Your plan: {value}
+ui.Quiz.turnTowardGoal,{robot} turns {direction} toward the goal. Find the next block to fix.,Game interface or accessible label on the Quiz screen.,140,"direction, robot",{robot} turns {direction} toward the goal. Find the next block to fix.
 ui.Railway.loopLineStations,Loop Line stations,Game interface or accessible label on the Railway screen.,36,,Loop Line stations
 ui.Railway.progressStars,{progress} stars,Game interface or accessible label on the Railway screen.,32,progress,{progress} stars
 ui.Railway.chapterValue,Chapter {value},Game interface or accessible label on the Railway screen.,32,value,Chapter {value}
