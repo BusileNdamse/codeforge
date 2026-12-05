@@ -574,7 +574,7 @@ export const BlockEditor = memo(function BlockEditor({
                     <span aria-hidden="true">
                       <BlockIcon
                         name={
-                          current
+                          current && !mission
                             ? 'executing'
                             : b.type === 'repeat'
                               ? 'repeat'

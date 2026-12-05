@@ -1,4 +1,5 @@
-import { PlayHeader } from './PlayHeader';
+import { PatternStrip } from './MissionCard';
+import { PlayHeader, useBoardPreference } from './PlayHeader';
 import play from '../i18n/english/Play.json';
 import { targetTiles } from './goals';
 import './mission.css';
@@ -44,6 +45,7 @@ import {
 } from '@codeforge/runner';
 import { speeds, type Control, type Speed } from '../play/playback';
 import { usePlayback } from '../play/usePlayback';
+import boardCopy from '../i18n/english/WorldView.json';
 import { WorldView } from '../world/WorldView';
 import { CodePanel, type Note } from '../workshop/CodePanel';
 import type { WorldDefinition, WorldState } from '@codeforge/engine';
@@ -153,6 +155,11 @@ export function LevelPlayer({
   onAttempt,
   look,
 }: PlayerProps) {
+  const preference = useBoardPreference();
+  const [building, setBuilding] = useState(false);
+  const [footprints, keepFootprints] = useState<
+    readonly import('@codeforge/runner').TrailPoint[]
+  >([]);
   const [longPlan, allowLongPlan] = useState(false);
   const options = useMemo(
     () =>
@@ -212,7 +219,10 @@ export function LevelPlayer({
     blocks && (problems.length > 0 || !editor.h.doc.blocks.length);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [errors, setErrors] = useState<LangError[]>([]);
-  const { state, progress, send } = usePlayback(timeline);
+  const { state, progress, send, canvasClock } = usePlayback(
+    timeline,
+    !!mission,
+  );
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const finished = state.status === 'finished',
@@ -273,6 +283,18 @@ export function LevelPlayer({
     return noNotes;
   }, [errors, finished, world.failure, feedback, blocks]);
   const reset = useCallback(() => {
+    setBuilding(true);
+    if (timeline)
+      keepFootprints(
+        timeline.trail.filter(
+          (p) =>
+            p.frameIndex <= state.frameIndex &&
+            (!worldNumber ||
+              !frame?.worldNumber ||
+              timeline.frames[p.frameIndex]?.worldNumber === worldNumber),
+        ),
+      );
+
     counted.current = false;
     setHighlight(undefined);
     receipt.current = null;
@@ -286,7 +308,7 @@ export function LevelPlayer({
     setErrors([]);
     send({ type: 'RESET' });
     setModeNote('');
-  }, [send]);
+  }, [send, timeline, state.frameIndex, worldNumber, frame?.worldNumber]);
   const edit = useCallback(
     (text: string) => {
       reset();
@@ -361,6 +383,7 @@ export function LevelPlayer({
         (action.type === 'PLAY' || action.type === 'STEP_FORWARD') &&
         mission
       ) {
+        setBuilding(false);
         sound('go');
         markRun(true);
       }
@@ -648,11 +671,15 @@ export function LevelPlayer({
   const pythonOpen = toggleCode ? codeVisible : localPython;
   const togglePython = () =>
     toggleCode ? toggleCode() : setLocalPython((v) => !v);
-  const completedIds = new Set(
-    timeline?.frames
-      .slice(0, state.frameIndex)
-      .flatMap((f) => (f.span ? [compiled.map.byLine.get(f.span.line)] : [])),
-  );
+  const completedIds = useMemo(() => {
+    const ids = new Set<string | undefined>();
+    if (timeline)
+      for (let i = 0; i < state.frameIndex; i++) {
+        const span = timeline.frames[i]?.span;
+        if (span) ids.add(compiled.map.byLine.get(span.line));
+      }
+    return ids;
+  }, [compiled.map, timeline, state.frameIndex]);
   if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
@@ -683,6 +710,7 @@ export function LevelPlayer({
       {finished && <RunFinished onFinish={finishRun} />}
       {mission && (
         <PlayHeader
+          {...preference}
           title={mission.id === 'lab-boss' ? play.title : level.name}
           mission={mission}
           back={onBack}
@@ -732,9 +760,37 @@ export function LevelPlayer({
             />
           )}
           {picking && (
-            <p className="prediction-prompt" role="status">
-              {message(englishCopy.whereWillIStopTapATile)}
-            </p>
+            <div className="prediction-prompt prediction-choice">
+              <span role="status">
+                {message(englishCopy.whereWillIStopTapATile)}
+              </span>
+              <select
+                aria-label={message(boardCopy.chooseAStoppingTile)}
+                defaultValue=""
+                onChange={(event) => {
+                  const option = event.target.selectedIndex - 1;
+                  if (option >= 0)
+                    control(
+                      { type: 'PLAY' },
+                      {
+                        x: option % world.tiles[0]!.length,
+                        y: Math.floor(option / world.tiles[0]!.length),
+                      },
+                    );
+                }}
+              >
+                <option value="" disabled>
+                  {message(boardCopy.chooseAStoppingTile)}
+                </option>
+                {world.tiles.flatMap((row, y) =>
+                  [...row].map((_, x) => (
+                    <option key={y + ',' + x} value={y + ',' + x}>
+                      {message(boardCopy.columnColRowRow, { col: x, row: y })}
+                    </option>
+                  )),
+                )}
+              </select>
+            </div>
           )}
           {mission?.variants && (
             <div
@@ -760,6 +816,7 @@ export function LevelPlayer({
                     disabled={playing}
                     onClick={() => {
                       reset();
+                      keepFootprints([]);
                       setPreviewWorld(i + 1);
                     }}
                   >
@@ -771,7 +828,17 @@ export function LevelPlayer({
             </div>
           )}
           <WorldView
-            view={mission ? 'simple' : undefined}
+            mission={mission}
+            footprints={footprints}
+            view={
+              mission
+                ? preference.boardView === 'auto'
+                  ? building || picking
+                    ? 'simple'
+                    : 'toy'
+                  : preference.boardView
+                : undefined
+            }
             highlight={highlight}
             picking={picking}
             prediction={prediction}
@@ -783,10 +850,12 @@ export function LevelPlayer({
             timeline={timeline}
             index={state.frameIndex}
             progress={progress}
+            canvasClock={canvasClock}
             playing={playing}
             finished={finished}
             announcement={display(announcement)}
           />
+          {mission?.pattern && <PatternStrip level={mission} />}
           {predictionPrize && (
             <p className="prediction-prompt">
               {message(englishCopy.label1CrystalForPredictingTheStoppingTile)}
@@ -889,7 +958,13 @@ export function LevelPlayer({
             </div>
           )}
         </section>
-        <div className="program-scroll">
+        <div
+          className="program-scroll"
+          onClickCapture={(e) => {
+            if (!playing && (e.target as Element).closest('.palette button'))
+              setBuilding(true);
+          }}
+        >
           {mission?.starterSource && (
             <span
               className="hiding-glitch sr-only"
@@ -1040,6 +1115,7 @@ export function LevelPlayer({
             )}
             {eligible && !playing && (
               <button
+                className="with-caption"
                 aria-pressed={!!predictionEnabled}
                 onClick={() => {
                   ask(false);
@@ -1048,7 +1124,7 @@ export function LevelPlayer({
                 }}
               >
                 <BlockIcon name="target" />
-                <span className="sr-only">{message(englishCopy.predict)}</span>
+                <small>{message(play.guess)}</small>
               </button>
             )}
             {visible('go') &&
@@ -1111,6 +1187,7 @@ export function LevelPlayer({
                   </button>
                 )}
                 <button
+                  className={mission ? 'with-caption' : undefined}
                   onClick={() => control({ type: 'STEP_FORWARD' })}
                   disabled={finished || invalid}
                 >
@@ -1118,7 +1195,7 @@ export function LevelPlayer({
                     <BlockIcon name="forward" />
                   </span>{' '}
                   {mission ? (
-                    <span className="sr-only">{message(englishCopy.step)}</span>
+                    <small>{message(englishCopy.step)}</small>
                   ) : (
                     message(englishCopy.stepForward)
                   )}
@@ -1126,14 +1203,16 @@ export function LevelPlayer({
                 </button>
               </>
             )}
-            {mission && (playing || visible('speed')) && (
+            {mission && visible('speed') && (playing || !invalid) && (
               <button
+                className="with-caption"
                 aria-label={message(play.speed) + ' ' + state.speed + '×'}
                 onClick={() =>
                   send({ type: 'SET_SPEED', speed: state.speed === 1 ? 2 : 1 })
                 }
               >
-                {state.speed}×
+                <BlockIcon name="speed" />
+                <small>{state.speed}×</small>
               </button>
             )}
             <div className="transport-extra">

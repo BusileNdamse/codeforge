@@ -2,6 +2,19 @@ import grove from '../i18n/english/Grove.json';
 import { checkGoals, type Goal, type WorldState } from '@codeforge/engine';
 import copy from '../i18n/english/Goals.json';
 
+// The arrival still counts in the engine when its picture is shared with a task.
+export function arrivalTask(definition: WorldState['definition']) {
+  const arrival = definition.goals.find((g) => g.type === 'reach');
+  if (!arrival) return;
+  return (
+    definition.goals.find(
+      (g) => g.type === 'wave' && g.x === arrival.x && g.y === arrival.y,
+    ) ??
+    (definition.map[arrival.y]?.[arrival.x] === 'P'
+      ? definition.goals.find((g) => g.type === 'deliver_all_crates')
+      : undefined)
+  );
+}
 export function goalCopy(goal: Goal) {
   switch (goal.type) {
     case 'reach':

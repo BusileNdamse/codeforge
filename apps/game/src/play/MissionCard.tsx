@@ -1,3 +1,5 @@
+import { arrivalTask } from './goals';
+import { models, type Model } from '../world/toyArt';
 import type { LevelDefinition, Look } from '@codeforge/content';
 import { levelText } from '@codeforge/content';
 import { message } from '../i18n/messages';
@@ -28,8 +30,7 @@ export function missionRows(level: LevelDefinition) {
             : copy.many,
     });
   const reach = goals.find((g) => g.type === 'reach');
-  const stripedFinish =
-    !!reach && has('deliver_all_crates') && map[reach.y]?.[reach.x] === 'P';
+  const stripedFinish = arrivalTask(level.world)?.type === 'deliver_all_crates';
   if (has('deliver_all_crates'))
     rows.push({
       picture: 'box',
@@ -44,11 +45,7 @@ export function missionRows(level: LevelDefinition) {
       picture: 'wave',
       line: wave.x === undefined ? copy.wave : copy.ring,
     });
-  if (
-    reach &&
-    !stripedFinish &&
-    !(wave && wave.x === reach.x && wave.y === reach.y)
-  )
+  if (reach && !arrivalTask(level.world))
     rows.push({ picture: 'target', line: copy.light });
   if (
     (level.variants ?? [level.world]).some((w) =>
@@ -67,33 +64,69 @@ export function missionRows(level: LevelDefinition) {
   return rows;
 }
 export function MissionPicture({ kind }: { kind: Picture }) {
+  const names: Model[] =
+    kind === 'box'
+      ? ['box', 'stripes']
+      : [
+          kind === 'target'
+            ? 'light'
+            : kind === 'wave'
+              ? 'ring'
+              : kind === 'eye'
+                ? 'light'
+                : kind,
+        ];
   return (
     <span aria-hidden="true" className={'mission-picture art-' + kind}>
-      {kind === 'battery' ? (
-        <svg viewBox="0 0 52 32" aria-hidden="true">
-          <rect
-            x="6"
-            y="5"
-            width="15"
-            height="23"
-            rx="4"
-            fill="#ffd46e"
-            stroke="#20454b"
-            strokeWidth="2"
-          />
-          <path
-            d="M11 5V2h5v3m-1 4-4 8h5l-4 7M23 16h9m-4-4 4 4-4 4"
-            fill="none"
-            stroke="#20454b"
-            strokeWidth="2"
-          />
-          <rect x="35" y="9" width="14" height="15" rx="4" fill="#3b9294" />
-          <path d="M38 20h7" stroke="#ffe68e" strokeWidth="3" />
-        </svg>
+      {kind === 'eye' ? (
+        <BlockIcon name="eye" />
       ) : (
-        <BlockIcon name={kind} />
+        <svg viewBox={names.length === 2 ? '0 0 175 100' : '0 0 100 100'}>
+          {names.map((name, index) => (
+            <g
+              key={name}
+              transform={index === 1 ? 'translate(75 0)' : undefined}
+            >
+              {(
+                models[name] as readonly (readonly [
+                  string,
+                  string,
+                  string?,
+                  number?,
+                ])[]
+              ).map(([fill, d, stroke, sw], i) => (
+                <path
+                  key={i}
+                  fill={fill}
+                  d={d}
+                  stroke={stroke}
+                  strokeWidth={sw}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ))}
+            </g>
+          ))}
+        </svg>
       )}
     </span>
+  );
+}
+export function PatternStrip({ level }: { level: LevelDefinition }) {
+  if (!level.pattern) return null;
+  return (
+    <div className="mission-pattern">
+      <strong>
+        {message(level.id === 'can-04' ? copy.stair : copy.pattern)}
+      </strong>
+      <span> = </span>
+      {level.pattern.blocks.map((block, i) => (
+        <span key={i} role="img" aria-label={message(block.replace(/_/g, ' '))}>
+          <BlockIcon name={block} />
+        </span>
+      ))}
+      <b> ×{level.pattern.count}</b>
+    </div>
   );
 }
 export function MissionCard({
@@ -114,7 +147,9 @@ export function MissionCard({
   const taunt = level.boss || !!level.bugKind;
   const line = taunt
     ? level.boss
-      ? copy.boss
+      ? level.id === 'lab-boss'
+        ? copy.generatorTaunt
+        : copy.boss
       : copy.fix
     : levelText(level, level.missionKey)!;
   return (
@@ -147,24 +182,7 @@ export function MissionCard({
             </li>
           ))}
         </ol>
-        {level.pattern && (
-          <div className="mission-pattern">
-            <strong>
-              {message(level.id === 'can-04' ? copy.stair : copy.pattern)}
-            </strong>
-            <span> = </span>
-            {level.pattern.blocks.map((block, i) => (
-              <span
-                key={i}
-                role="img"
-                aria-label={message(block.replace(/_/g, ' '))}
-              >
-                <BlockIcon name={block} />
-              </span>
-            ))}
-            <b> ×{level.pattern.count}</b>
-          </div>
-        )}
+        {level.pattern && <PatternStrip level={level} />}
         <button className="card-start" onClick={start}>
           {message(copy.start)} <BlockIcon name="forward" />
         </button>

@@ -756,8 +756,11 @@
 }
 @media (max-width: 740px) and (orientation: portrait) {
   .mission-python {
-    bottom: 76px;
-    max-height: 40vh;
+    position: relative;
+    bottom: auto;
+    max-height: 34vh;
+    border-radius: 10px;
+    box-shadow: none;
   }
 }
 
@@ -810,4 +813,116 @@
 .play-header .play-sheet select {
   min-width: 48px;
   min-height: 48px;
+}
+
+.board-overlays {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.projected-grid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transform: var(--board-matrix);
+}
+.projected-grid .pick-grid {
+  pointer-events: auto;
+  left: 0;
+  top: 0;
+}
+.projected-grid .pick-grid button {
+  min-width: 0;
+  min-height: 0;
+  width: 48px;
+  height: 48px;
+}
+.chunk-number {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: bold 11px/16px monospace;
+  border-radius: 9px;
+  min-width: 16px;
+  text-align: center;
+  background: #173a43;
+  color: #fff4d0;
+  box-shadow: 0 0 0 1px #f5e3b3;
+}
+[data-play-screen] .board .mission-pattern {
+  order: 2;
+  flex: none;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 3px;
+  background: #eee3f0;
+  font-size: 0.82rem;
+}
+[data-play-screen] .mission-pattern svg {
+  width: 19px;
+  height: 19px;
+}
+.mission-card .card-messenger .gremlin {
+  width: 80px;
+  height: 84px;
+  flex: none;
+  animation: bug-bounce 1.3s ease-in-out infinite;
+}
+@keyframes bug-bounce {
+  50% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-card .card-messenger .gremlin {
+    animation: none;
+  }
+}
+.mission-card h1:focus {
+  outline: 2px solid #836d42;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.mission-picture.art-box {
+  display: flex;
+  align-items: center;
+}
+.mission-picture.art-box svg {
+  width: 100%;
+}
+.workshop.mission-player[data-play-screen] .transport-row button.with-caption {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.transport-row small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .workshop.mission-player[data-play-screen] .work-body {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .workshop[data-play-screen] .program-scroll {
+    max-height: calc(52vh - 128px);
+    max-height: calc(52dvh - 128px);
+  }
+}
+
+.prediction-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.prediction-choice select {
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
 }

@@ -6,7 +6,7 @@
   "mission": "Mission",
   "number": "Mission {number}",
   "start": "Let's go!",
-  "boss": "Can you finish my challenge?",
+  "boss": "Ha! Can you fix my machine?",
   "fix": "I changed a block. Find it!",
   "both": "Check both worlds",
   "worlds": "Check all {count} worlds",
@@ -29,7 +29,7 @@
   "hintAt": "Hint {count}",
   "starter": "Start with these blocks.",
   "pattern": "One pattern",
-  "stair": "One stair",
+  "stair": "1 stair",
   "left": "Left",
   "right": "Right",
   "grab": "Grab",
@@ -44,5 +44,11 @@
   "speed": "Playback speed",
   "title": "Generator",
   "hintsUsed": "Hints used: {count}",
-  "swapTip": "Swap the wrong block."
+  "swapTip": "Swap the wrong block.",
+  "boardView": "Board view",
+  "auto": "Auto",
+  "simple": "Always simple",
+  "toy": "Always 3D",
+  "guess": "Guess",
+  "generatorTaunt": "Ha! I turned off the power. You can’t fix it!"
 }

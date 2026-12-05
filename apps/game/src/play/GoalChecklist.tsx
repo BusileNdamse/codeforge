@@ -7,7 +7,7 @@ import { sound } from '../audio/audio';
 import { message } from '../i18n/messages';
 import winText from '../i18n/english/Win.json';
 import copy from '../i18n/english/Goals.json';
-import { goalCopy, missingGoal } from './goals';
+import { arrivalTask, goalCopy, missingGoal } from './goals';
 
 export function Goals({
   world,
@@ -29,13 +29,24 @@ export function Goals({
       });
     previous.current = goals;
   }, [audible, goals]);
+  const shared = arrivalTask(world.definition);
+  const arrival = goals.find((entry) => entry.goal.type === 'reach');
+  const chips = shared
+    ? goals
+        .filter((entry) => entry.goal.type !== 'reach')
+        .map((entry) =>
+          entry.goal === shared
+            ? { ...entry, met: entry.met && !!arrival?.met }
+            : entry,
+        )
+    : goals;
   return (
     <ul
       className="goal-list"
       data-multiple={goals.length > 1}
       aria-label={message(copy.goals)}
     >
-      {goals.map(({ goal, met }, i) => (
+      {chips.map(({ goal, met }, i) => (
         <li
           key={i}
           data-goal={goal.type}

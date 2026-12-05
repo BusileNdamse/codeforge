@@ -7,6 +7,7 @@ import {
 } from './learning';
 import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
 import {
+  boardViews,
   defaults,
   languages,
   textSizes,
@@ -491,6 +492,7 @@ export class Saves {
       readAloud,
       textSize,
       easyRead,
+      boardView,
     ] = await Promise.all(
       (
         [
@@ -510,6 +512,7 @@ export class Saves {
           'readAloud',
           'textSize',
           'easyRead',
+          'boardView',
         ] as const
       ).map((k) => store.get([id, k])),
     );
@@ -521,6 +524,7 @@ export class Saves {
       locale: languages.find((l) => l === locale) ?? defaults.locale,
       textSize: textSizes.find((s) => s === textSize) ?? defaults.textSize,
       easyRead: easyRead === true,
+      boardView: boardViews.find((v) => v === boardView) ?? defaults.boardView,
       readAloud: readAloud !== false,
       openingVersion: typeof seen === 'number' ? seen : 0,
       muted: typeof muted === 'boolean' ? muted : defaults.muted,
