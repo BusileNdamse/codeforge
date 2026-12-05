@@ -9,6 +9,9 @@ const finishes: Record<
   Room['theme'],
   readonly [string, string, string, string]
 > = {
+  sandstone: ['#863f37', '#de8558', '#ffe789', '#f6c593'],
+  mesa: ['#914e3c', '#ce866b', '#a9ffdf', '#eac29a'],
+  amethyst: ['#6a4560', '#be7996', '#d2c0ff', '#e5bdac'],
   lamplight: ['#704b3d', '#bf8460', '#ffd673', '#ffdfa5'],
   'power bay': ['#245867', '#589aab', '#89ffe0', '#deeee0'],
   observatory: ['#443c68', '#8577a0', '#f5b9ff', '#e9dfef'],
@@ -62,6 +65,25 @@ export function drawRoomShell(
     for (let x = Math.floor(left); x < left + w; x++) {
       if (state.tiles[y]?.[x] !== '#') continue;
       box(x + 0.012, y + 0.013, 0.974, 0.973, 0.055, metal);
+      if (['sandstone', 'mesa', 'amethyst'].includes(room.theme)) {
+        for (let i = 0; i < 3; i++) {
+          const bed = y + 0.17 + i * 0.26;
+          stroke(
+            [
+              x,
+              bed,
+              x + 0.31,
+              bed + 0.045,
+              x + 0.65,
+              bed - 0.025,
+              x + 1,
+              bed + 0.02,
+            ],
+            trim,
+            0.035,
+          );
+        }
+      }
       stroke([x + 0.04, y + 0.88, x + 0.95, y + 0.88], ink, 0.035);
       circle(x + 0.1, y + 0.14, 0.021, trim);
       if (x === room.mount[0] && y === room.mount[1]) continue;

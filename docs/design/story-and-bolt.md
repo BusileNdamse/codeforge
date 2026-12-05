@@ -80,3 +80,11 @@ Glitch is a small purple pixel gremlin. He enjoys a puzzle and wants to be found
 ## Reading a plan
 
 From the hallway onward, the inventor can choose Predict beside GO. They point to a tile before Bolt moves. Compare that mark to the end of his trail, even when the mission is incomplete. The first correct prediction in each room pays one crystal.
+
+## The Loop Line
+
+The lab generator lights the route to Loop Canyon. The inventor and Bolt board the airship at the dock. Below them, a railway winds between red cliffs, turbine ridges and crystal caves. Bolt wonders what his Gyro Spinner can do. At the first track joint he shows how six moves fit into a single repeat. The child then places a move inside the repeat and sets its count. During playback Bolt’s wheels move while the editor counts each lap.
+
+Each stop changes a machine and lights another stretch of track. Glitch tampers with the crossing count, the crystal pickup and the lookout’s inner repeat. Discoveries connect repetition to washing machines, welding, animation and AI training. Bolt’s Repeating circuit fills as the inventor solves the stations. The field notes remember the greatest number of command blocks a winning plan saved and whether the inventor nested a repeat.
+
+At the station clock, the last crate and a wave restart the Loop Line. Bolt rides the train through a repeating jingle. A glint from the Eye Sensor points toward Sensor Grove. The inventor can take the winning railway program home in `bolt_canyon.py`.

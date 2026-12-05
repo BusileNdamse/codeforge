@@ -85,10 +85,14 @@ for (const i of [5, 8, 11])
       await brief(page, i);
       await button(page, 'Start').click();
       await expect(page.locator('.glitch-plan li')).toHaveText(
-        level.referenceSolution.split('\n'),
+        level.referenceSolution
+          .split('\n')
+          .map((line) => line.replace('()', '').replace(/_/g, ' ')),
       );
       await expect(page.locator('[data-glitch=changed] li')).toHaveText(
-        level.starterSource!.split('\n'),
+        level
+          .starterSource!.split('\n')
+          .map((line) => line.replace('()', '').replace(/_/g, ' ')),
       );
       if (i === 5) await audit(page);
       await expect(page.locator('.hiding-glitch')).toBeAttached();

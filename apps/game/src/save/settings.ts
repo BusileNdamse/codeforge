@@ -1,5 +1,7 @@
 export const openingVersion = 1;
 export interface Settings {
+  inCanyon: boolean;
+  journeySeen: boolean;
   music: number;
   codeVisible: boolean;
   predict: boolean;
@@ -10,6 +12,8 @@ export interface Settings {
   openingVersion: number;
 }
 export const defaults: Settings = {
+  inCanyon: false,
+  journeySeen: false,
   music: 0.5,
   codeVisible: false,
   predict: false,

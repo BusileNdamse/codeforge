@@ -7,7 +7,7 @@ export function countSourceLines(source: string): number {
 
 export { parse, type ParseResult } from './parser';
 export { check } from './checker';
-export { createRun, type Run, type RunStep } from './run';
+export { createRun, type Run, type RunStep, type LoopStack } from './run';
 export { format, programSize } from './format';
 export { message, type LangError } from './errors';
 export { en, type ErrorCode, type MessageKey } from './messages/en';

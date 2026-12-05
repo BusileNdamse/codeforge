@@ -13,12 +13,17 @@ import {
 import {
   createRun,
   type LangError,
+  type LoopStack,
   type RunOptions,
   type Span,
 } from '@codeforge/lang';
 import { allCommands, byName, readQuery, type CommandName } from './commands';
 import type { Prepared } from './prepare';
-export type Frame = { readonly index: number; readonly state: WorldState } & (
+export type Frame = {
+  readonly loops: LoopStack;
+  readonly index: number;
+  readonly state: WorldState;
+} & (
   | { readonly kind: 'statement'; readonly span: Span }
   | {
       readonly kind: 'action';
@@ -71,6 +76,7 @@ export function simulate(
     span = frames[frames.length - 1]?.span,
   ): Timeline {
     frames.push({
+      loops: run.loops,
       index: frames.length,
       kind: 'end',
       state,
@@ -98,7 +104,13 @@ export function simulate(
           step.error.span,
         );
       case 'statement':
-        frames.push({ index, kind: 'statement', span: step.span, state });
+        frames.push({
+          loops: run.loops,
+          index,
+          kind: 'statement',
+          span: step.span,
+          state,
+        });
         break;
       case 'command': {
         // The interpreter only yields host calls from the same command table.
@@ -107,6 +119,7 @@ export function simulate(
         if (command.kind === 'query') {
           reply = readQuery(command, state);
           frames.push({
+            loops: run.loops,
             index,
             kind: 'query',
             command: command.name,
@@ -121,6 +134,7 @@ export function simulate(
         state = result.state;
         frames.push({
           index,
+          loops: run.loops,
           kind: 'action',
           command: command.name,
           action: command.mapping,

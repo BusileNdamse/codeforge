@@ -35,7 +35,7 @@ export function Win({
   useEffect(() => {
     if (card) first.current?.focus();
   }, [card]);
-  const line = lessons[level.order - 1]!;
+  const line = level.story ?? lessons[level.order - 1]!;
   useEffect(() => {
     sound('success');
     speak(line.win.join(' '), 'proud');
@@ -152,7 +152,11 @@ export function Win({
             className="go"
             onClick={next}
           >
-            {level.boss ? 'Power up the lab' : 'Next'}
+            {level.id === 'can-boss'
+              ? 'Ride the Loop Line'
+              : level.boss
+                ? 'Power up the lab'
+                : 'Next'}
           </button>
           <div>
             <button onClick={retry}>Try for more stars</button>{' '}

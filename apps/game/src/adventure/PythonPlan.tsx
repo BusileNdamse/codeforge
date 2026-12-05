@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { PlanLines } from './PlanLines';
 export default function Reveal({
+  canyon = false,
   source,
   done,
   show,
   onShow,
 }: {
+  canyon?: boolean;
   source: string;
   done: () => void;
   show: boolean;
@@ -22,7 +24,22 @@ export default function Reveal({
         </h1>
         {show ? (
           <>
-            <p>This is Python, a real language for games, websites and AI!</p>
+            <p>
+              {canyon
+                ? 'range(' +
+                  (source.match(/range\((\d+)\)/)?.[1] ?? '6') +
+                  ') means: do it ' +
+                  (source.match(/range\((\d+)\)/)?.[1] ?? '6') +
+                  ' times!'
+                : 'This is Python, a real language for games, websites and AI!'}
+            </p>
+            {canyon && (
+              <aside>
+                <h2>Loops</h2>
+                <p>Doing something again without writing it again.</p>
+                <p>Programmers call this a loop.</p>
+              </aside>
+            )}
             <PlanLines source={source} selected={line} select={select} paired />
             <button onClick={done}>Continue</button>
           </>

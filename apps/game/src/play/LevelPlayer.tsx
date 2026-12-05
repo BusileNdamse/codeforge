@@ -12,7 +12,7 @@ import {
   type History,
   type Options,
 } from '@codeforge/blocks';
-import { BlockIcon } from '../blocks/BlockIcon';
+import { PlanBlock } from '../blocks/PlanBlock';
 import { BlockEditor } from '../blocks/BlockEditor';
 import { message, type LangError } from '@codeforge/lang';
 import {
@@ -29,7 +29,7 @@ import { WorldView } from '../world/WorldView';
 import { CodePanel, type Note } from '../workshop/CodePanel';
 import type { WorldDefinition, WorldState } from '@codeforge/engine';
 import {
-  en,
+  levelText,
   lessons,
   prompts,
   reactions,
@@ -53,12 +53,6 @@ function initialEditor(source: string) {
     h: history('doc' in result ? result.doc : { blocks: [] }),
     text: source,
   };
-}
-function fromExample(source: string) {
-  const read = fromSource(source, nextId);
-  return 'doc' in read
-    ? read.doc.blocks.flatMap((b) => (b.type === 'command' ? [b.name] : []))
-    : [];
 }
 interface PlayerProps {
   level: {
@@ -427,7 +421,7 @@ export function LevelPlayer({
     return 'doc' in read
       ? read.doc.blocks
           .slice(0, mission.hints[3].lines)
-          .flatMap((b) => (b.type === 'command' ? [b.name] : []))
+          .map((b) => (b.type === 'command' ? b.name : ('repeat' as const)))
       : [];
   }, [mission, hints]);
   const { x, y, facing } = world.robot;
@@ -443,7 +437,9 @@ export function LevelPlayer({
             : position
           : `Line ${frame?.span?.line ?? 1}. ${position}`
         : '';
-  const lesson = mission ? lessons[mission.order - 1] : undefined;
+  const lesson = mission
+    ? (mission.story ?? lessons[mission.order - 1])
+    : undefined;
   const reactionKey = feedback[0]?.messageKey ?? 'runtime_error';
   const battery =
     frame?.kind === 'action' &&
@@ -493,12 +489,16 @@ export function LevelPlayer({
     ? [predictionLine]
     : failed
       ? [
-          variants[variant % variants.length]!,
+          mission?.story
+            ? reactionKey === 'too_many_actions'
+              ? 'I kept going and going!'
+              : mission.story.failure
+            : variants[variant % variants.length]!,
           clues[reactionKey] ?? clues.runtime_error!,
         ]
       : battery
         ? [prompts.snack]
-        : mission?.order === 3 && editor.h.doc.blocks.length > 0
+        : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
           ? [prompts.go]
           : (lesson?.intro ?? []);
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
@@ -683,8 +683,19 @@ export function LevelPlayer({
               python={codeAvailable && codeVisible ? compiled : undefined}
               mission={mission}
               previewTurn={previewTurn}
-              guidePalette={mission?.order === 3 && !editor.h.doc.blocks.length}
-              allowRepeat={!mission}
+              guidePalette={
+                mission?.id === 'lab-03' && !editor.h.doc.blocks.length
+              }
+              running={playing}
+              allowRepeat={!mission || mission.features.includes('for')}
+              counters={
+                new Map(
+                  frame?.loops.map((loop) => [
+                    compiled.map.byLine.get(loop.span.line),
+                    loop.index + ' of ' + loop.total,
+                  ]),
+                )
+              }
               ghost={expanded === 4 ? partial : []}
               hintPanel={
                 mission &&
@@ -712,7 +723,9 @@ export function LevelPlayer({
                           ))}
                       </div>
                     )}
-                    {expanded === 1 && <p>{en[mission.hints[0].textKey]}</p>}
+                    {expanded === 1 && (
+                      <p>{levelText(mission, mission.hints[0].textKey)}</p>
+                    )}
                     {expanded === 2 && (
                       <p>
                         {finished
@@ -724,13 +737,15 @@ export function LevelPlayer({
                     )}
                     {expanded === 3 && (
                       <>
-                        <p>{en[mission.hints[2].textKey]}</p>
+                        <p>{levelText(mission, mission.hints[2].textKey)}</p>
                         <ol className="mini-blocks" aria-label="Example blocks">
-                          {fromExample(mission.hints[2].source).map((b, i) => (
-                            <li key={i}>
-                              <BlockIcon name={b} /> {b.replace(/_/g, ' ')}
-                            </li>
-                          ))}
+                          {mission.hints[2].source
+                            .split('\n')
+                            .map((line, i) => (
+                              <li key={i}>
+                                <PlanBlock line={line} />
+                              </li>
+                            ))}
                         </ol>
                       </>
                     )}
@@ -827,7 +842,7 @@ export function LevelPlayer({
                   onClick={() => control({ type: playing ? 'PAUSE' : 'PLAY' })}
                 >
                   {playing ? 'Pause' : 'GO'}
-                  {mission.order === 3 && !invalid && !ran && <PointHand />}
+                  {mission.id === 'lab-03' && !invalid && !ran && <PointHand />}
                 </button>
               ) : (
                 <>

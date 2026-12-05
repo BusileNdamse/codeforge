@@ -5,15 +5,20 @@ export async function board(page: Page) {
     .locator('.world-view canvas')
     .evaluate((el) => (el as HTMLCanvasElement).toDataURL());
 }
-export async function contactSheet(page: Page, pairs: Pair[], phone: boolean) {
+export async function contactSheet(
+  page: Page,
+  pairs: Pair[],
+  phone: boolean,
+  region = 'Awakening Lab',
+) {
   await page.evaluate(
-    async ({ pairs, phone }) => {
+    async ({ pairs, phone, region }) => {
       const sheet = document.createElement('main');
       document.body.replaceChildren(sheet);
       sheet.style.cssText =
         'width:100vw;height:100vh;box-sizing:border-box;background:#172e39;color:#fff1d3;display:grid;grid-template-rows:auto repeat(13,minmax(0,1fr));gap:2px;padding:6px';
       const head = document.createElement('strong');
-      head.textContent = 'Awakening Lab   ·   Before / Repaired';
+      head.textContent = region + '   ·   Before / Repaired';
       sheet.append(head);
       for (const [i, p] of pairs.entries()) {
         const row = document.createElement('div');
@@ -36,6 +41,6 @@ export async function contactSheet(page: Page, pairs: Pair[], phone: boolean) {
         }
       }
     },
-    { pairs, phone },
+    { pairs, phone, region },
   );
 }

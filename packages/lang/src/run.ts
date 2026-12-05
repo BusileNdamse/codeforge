@@ -9,12 +9,18 @@ import {
 } from './ast';
 import { bindings, check, commandMap } from './checker';
 import { diagnostic, fail, Fault, problem, type LangError } from './errors';
+export interface Iteration {
+  readonly index: number;
+  readonly total: number;
+}
+export type LoopStack = readonly (Iteration & { readonly span: Span })[];
 export type RunStep =
-  | { kind: 'statement'; span: Span }
+  | { kind: 'statement'; span: Span; loop?: Iteration }
   | { kind: 'command'; name: string; args: Value[]; span: Span }
   | { kind: 'done' }
   | { kind: 'error'; error: LangError };
 export interface Run {
+  readonly loops: LoopStack;
   next(hostValue?: boolean): RunStep;
 }
 type Steps<T> = Generator<RunStep, T, unknown>;
@@ -86,7 +92,11 @@ function numeric(op: string, a: Value, b: Value, span: Span): Value {
   return n;
 }
 
-function* execute(program: Program, opts: RunOptions): Steps<void> {
+function* execute(
+  program: Program,
+  opts: RunOptions,
+  context: { loops: LoopStack },
+): Steps<void> {
   const commands = commandMap(opts.commands);
   const max = opts.maxSteps ?? 10000,
     limit = opts.maxCallDepth ?? 50;
@@ -99,9 +109,9 @@ function* execute(program: Program, opts: RunOptions): Steps<void> {
     fail('bad_input', origin);
   let used = 0,
     depth = 0;
-  function highlight(span: Span): RunStep {
+  function highlight(span: Span, loop?: Iteration): RunStep {
     if (++used > max) fail('too_many_steps', span);
-    return { kind: 'statement', span };
+    return { kind: 'statement', span, ...(loop && { loop }) };
   }
   function* expr(e: Expr, env: Frame): Steps<Value> {
     const { span } = e;
@@ -153,7 +163,7 @@ function* execute(program: Program, opts: RunOptions): Steps<void> {
   }
   function* block(body: Stmt[], env: Frame): Steps<Flow> {
     for (const s of body) {
-      yield highlight(s.span);
+      if (s.kind !== 'for') yield highlight(s.span);
       switch (s.kind) {
         case 'break':
         case 'continue':
@@ -209,13 +219,24 @@ function* execute(program: Program, opts: RunOptions): Steps<void> {
           const to = integer(args.length === 1 ? args[0]! : args[1]!, s.span);
           const step = args.length === 3 ? integer(args[2]!, s.span) : 1n;
           if (step === 0n) fail('zero_step', s.span);
+          const outer = context.loops;
+          const total = Math.max(
+            0,
+            Math.ceil(Number(to - from) / Number(step)),
+          );
+          let index = 0;
           for (let n = from; step > 0n ? n < to : n > to; n += step) {
+            const loop = { index: ++index, total };
+            context.loops = [...outer, { ...loop, span: s.span }];
+            yield highlight(s.span, loop);
             env.names.set(s.name, Number(n));
             const flow = yield* block(s.body, env);
+            context.loops = outer;
             if (flow?.kind === 'return') return flow;
             if (flow?.kind === 'break') break;
-            yield highlight(s.span);
+            if (index === total) highlight(s.span);
           }
+          if (!total) highlight(s.span);
           break;
         }
       }
@@ -225,14 +246,18 @@ function* execute(program: Program, opts: RunOptions): Steps<void> {
   yield* block(program.body, frame(program.body, null));
 }
 export function createRun(program: Program, options: RunOptions): Run {
+  const context: { loops: LoopStack } = { loops: [] };
   let terminal: RunStep | undefined;
   function* start(): Steps<void> {
     const [error] = check(program, { commands: options.commands });
     if (error) throw new Fault(error);
-    yield* execute(program, options);
+    yield* execute(program, options, context);
   }
   const iter = start();
   return {
+    get loops() {
+      return context.loops;
+    },
     next(hostValue) {
       if (terminal) return terminal;
       try {

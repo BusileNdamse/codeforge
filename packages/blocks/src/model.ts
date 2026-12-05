@@ -199,3 +199,12 @@ export function duplicate(
     options,
   );
 }
+
+export function unrolledSize(doc: BlockDoc): number {
+  return doc.blocks.reduce(
+    (sum, b) =>
+      sum +
+      (b.type === 'command' ? 1 : b.times * unrolledSize({ blocks: b.body })),
+    0,
+  );
+}

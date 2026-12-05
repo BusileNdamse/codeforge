@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import type { Room } from '@codeforge/content';
 export interface RoomVisit {
+  painter?: typeof import('./rooms').drawMachine | undefined;
   room: Room;
   lit: boolean;
   repairStart: number | null;

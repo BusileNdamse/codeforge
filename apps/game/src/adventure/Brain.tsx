@@ -11,10 +11,12 @@ const nodes = [
   [88, 80],
 ] as const;
 export function Circuits({
+  repeating = 0,
   power,
   learned,
   spark = false,
 }: {
+  repeating?: number;
   power: number;
   learned: boolean;
   spark?: boolean;
@@ -40,14 +42,16 @@ export function Circuits({
             cy={y}
             r="12"
             fill={
-              (i === 0 && power > 0) || (i === 6 && spark)
+              (i === 1 && repeating > 0) ||
+              (i === 0 && power > 0) ||
+              (i === 6 && spark)
                 ? '#f6c16f'
                 : '#28444f'
             }
             stroke="#ebd6a8"
             strokeWidth="2"
           />
-          {!i && (
+          {(i === 0 || (i === 1 && repeating > 0)) && (
             <circle
               cx={x}
               cy={y}
@@ -55,7 +59,9 @@ export function Circuits({
               fill="none"
               stroke="#ffca73"
               pathLength="13"
-              strokeDasharray={(learned ? 13 : power) + ' 13'}
+              strokeDasharray={
+                (i === 1 ? repeating : learned ? 13 : power) + ' 13'
+              }
             />
           )}
           <text
@@ -65,7 +71,9 @@ export function Circuits({
             fontSize="12"
             fontWeight="bold"
             fill={
-              (i === 0 && power > 0) || (i === 6 && spark)
+              (i === 1 && repeating > 0) ||
+              (i === 0 && power > 0) ||
+              (i === 6 && spark)
                 ? '#243943'
                 : '#fff5df'
             }
@@ -78,6 +86,7 @@ export function Circuits({
   );
 }
 export default function Brain({
+  repeating = 0,
   power,
   learned,
   back,
@@ -86,6 +95,7 @@ export default function Brain({
   skills,
   spark = false,
 }: {
+  repeating?: number;
   power: number;
   learned: boolean;
   back: () => void;
@@ -108,7 +118,12 @@ export default function Brain({
             With all of them, I can learn by myself. That’s AI!
           </p>
         </div>
-        <Circuits power={power} learned={learned} spark={spark} />
+        <Circuits
+          repeating={repeating}
+          power={power}
+          learned={learned}
+          spark={spark}
+        />
         <button onClick={skills}>What you can do now</button>
         {learned && <button onClick={teach}>Teach Bolt again</button>}
         <ol className="skills-route">
@@ -122,9 +137,13 @@ export default function Brain({
                 <span>{region}</span>
                 <em>
                   {i
-                    ? i === 6 && spark
-                      ? 'First spark'
-                      : 'Ahead'
+                    ? i === 1 && repeating
+                      ? repeating === 13
+                        ? 'Learned'
+                        : 'Learning now · ' + repeating + ' / 13'
+                      : i === 6 && spark
+                        ? 'First spark'
+                        : 'Ahead'
                     : learned
                       ? 'Learned'
                       : 'Learning now · ' + power + ' / 13'}

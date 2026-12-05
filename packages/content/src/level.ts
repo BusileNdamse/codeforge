@@ -1,3 +1,4 @@
+import { en } from './messages/en';
 import { z } from 'zod';
 import { worldSchema } from '@codeforge/engine';
 import { levelIdSchema } from './id';
@@ -17,6 +18,9 @@ export type ConceptTag = z.infer<typeof conceptTagSchema>;
 const key = z.string().min(1);
 export const roomSchema = z.strictObject({
   theme: z.enum([
+    'sandstone',
+    'mesa',
+    'amethyst',
     'lamplight',
     'power bay',
     'observatory',
@@ -32,6 +36,19 @@ export const roomSchema = z.strictObject({
     'core chamber',
   ]),
   machine: z.enum([
+    'track',
+    'signal',
+    'turbine',
+    'cable',
+    'gate',
+    'water',
+    'points',
+    'crystal',
+    'platform',
+    'freight',
+    'beacon',
+    'dynamo',
+    'clock',
     'lamp',
     'charger',
     'tower',
@@ -78,6 +95,15 @@ export const levelSchema = z.strictObject({
   titleKey: key,
   missionKey: key,
   room: roomSchema,
+  messages: z.record(z.string(), key).optional(),
+  story: z
+    .strictObject({
+      system: key,
+      intro: z.array(key).min(1),
+      win: z.array(key).min(1),
+      failure: key,
+    })
+    .optional(),
   ui: z.strictObject({
     mode: z.enum(['instant', 'plan']),
     controls: z.array(
@@ -125,3 +151,7 @@ export const levelSchema = z.strictObject({
   referenceSolution: z.string().min(1),
 });
 export type LevelDefinition = z.output<typeof levelSchema>;
+
+export function levelText(level: LevelDefinition, key: string) {
+  return level.messages?.[key] ?? en[key];
+}

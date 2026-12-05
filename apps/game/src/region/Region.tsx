@@ -22,8 +22,8 @@ import { actionError } from '../lib/actionError';
 import '../story/story.css';
 const Opening = lazy(() => import('../story/Opening'));
 import {
-  awakeningLab as levels,
-  en,
+  awakeningLab,
+  levelText,
   lessons,
   appearance,
   discoveries,
@@ -50,7 +50,15 @@ const Reveal = lazy(() => import('../adventure/PythonPlan'));
 const Ending = lazy(() => import('../adventure/Ending'));
 const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
   Skills = lazy(() => import('../adventure/Skills'));
+const Sky = lazy(() => import('../canyon/Sky'));
+const CanyonMap = lazy(() => import('../canyon/Railway'));
+const Cinema = lazy(() => import('../canyon/Cinema'));
+const Teach = lazy(() => import('../canyon/Teach'));
 type Screen =
+  | 'sky'
+  | 'journey'
+  | 'teach'
+  | 'train'
   | 'skills'
   | 'lesson'
   | 'glitch'
@@ -83,6 +91,11 @@ export default function Region({
       store.settings.openingVersion >= openingVersion ? 'map' : 'opening',
     ),
     [index, choose] = useState(0);
+  const [canyonPack, setPack] = useState<typeof import('../canyon/machines')>();
+  const levels = canyonPack?.loopCanyon ?? awakeningLab;
+  const canyon = levels[0]!.region === 'loop-canyon';
+  const mapName = canyon ? 'Loop Canyon' : 'Awakening Lab';
+  const arrive = useCallback(() => show('map'), []);
   const [menu, setMenu] = useState(false),
     [offer, setOffer] = useState(false);
   const startPlayer = useCallback(() => show('player'), []);
@@ -95,6 +108,18 @@ export default function Region({
   const [winning, won] = useState(false),
     [attempt, again] = useState(0),
     [error, notify] = useState('');
+  useEffect(() => {
+    if (!store.settings.inCanyon || !store.get()['lab-boss']) return;
+    let active = true;
+    void import('../canyon/machines')
+      .then((pack) => {
+        if (active) setPack(pack);
+      })
+      .catch((e) => notify(actionError(e)));
+    return () => {
+      active = false;
+    };
+  }, [store]);
   const [lit, setLit] = useState(false),
     [repairStart, beginRepair] = useState<number | null>(null);
   const [returning, markReturn] = useState<number | null>(null);
@@ -117,6 +142,26 @@ export default function Region({
     return () => clearTimeout(id);
   }, [caught]);
   const level = levels[index]!;
+  function selectIsland(toCanyon: boolean) {
+    if (!toCanyon) {
+      change({ inCanyon: false });
+      setPack(undefined);
+      choose(0);
+      show('map');
+      return;
+    }
+    if (!store.get()['lab-boss']) return;
+    void import('../canyon/machines')
+      .then(async (pack) => {
+        const seen = store.settings.journeySeen;
+        await store.configure({ journeySeen: true, inCanyon: true });
+        setPack(pack);
+        choose(0);
+        setMenu(false);
+        show(seen ? 'map' : 'journey');
+      })
+      .catch((e) => notify(actionError(e)));
+  }
   function showBrain(from: 'map' | 'bay') {
     brainFrom(from);
     show('brain');
@@ -175,8 +220,8 @@ export default function Region({
     [store.data.companion],
   );
   const submit = useCallback((run: Submission) => store.submit(run), [store]);
-  const title = en[level.titleKey]!,
-    goal = en[level.missionKey]!;
+  const title = levelText(level, level.titleKey)!,
+    goal = levelText(level, level.missionKey)!;
   const theme =
     screen === 'opening'
       ? 'opening'
@@ -206,11 +251,11 @@ export default function Region({
     heading.current?.focus();
     document.title =
       (screen === 'map'
-        ? 'Awakening Lab'
+        ? mapName
         : screen === 'ending'
           ? 'Power restored!'
           : title) + ' · CodeForge';
-  }, [screen, title]);
+  }, [screen, title, mapName]);
   useEffect(
     () => (screen === 'map' ? activateWaitingUpdate() : undefined),
     [screen],
@@ -224,7 +269,7 @@ export default function Region({
     if (i < 0 || i >= levels.length || (i > 0 && !progress[levels[i - 1]!.id]))
       return;
     setMenu(false);
-    const suggest = i === 3 && !settings.predictionOfferSeen;
+    const suggest = !canyon && i === 3 && !settings.predictionOfferSeen;
     setOffer(suggest);
     if (suggest) change({ predictionOfferSeen: true });
     markReturn(null);
@@ -232,7 +277,17 @@ export default function Region({
     beginRepair(null);
     choose(i);
     won(false);
-    show(i < 5 ? 'player' : 'briefing');
+    show(
+      canyon
+        ? levels[i]!.starterSource
+          ? 'briefing'
+          : i === 0 && !progress['can-01']
+            ? 'teach'
+            : 'player'
+        : i < 5
+          ? 'player'
+          : 'briefing',
+    );
   }
   const solved = useCallback(
     (size: number, usedHints: boolean, paid: Rewards, source = '') => {
@@ -284,6 +339,26 @@ export default function Region({
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
+  if (screen === 'sky')
+    return (
+      <>
+        {notice}
+        <Sky
+          power={awakeningLab.filter((l) => progress[l.id]).length}
+          next={
+            levels.find((l) => !progress[l.id])?.story?.system ??
+            (!canyon
+              ? lessons[levels.findIndex((l) => !progress[l.id])]?.system
+              : undefined)
+          }
+          resume={() => brief(levels.findIndex((l) => !progress[l.id]))}
+          unlocked={!!progress['lab-boss']}
+          enter={selectIsland}
+        />
+      </>
+    );
+  if (screen === 'journey') return <Cinema arrival done={arrive} look={look} />;
+  if (screen === 'teach') return <Teach done={startPlayer} />;
   if (screen === 'glitch')
     return (
       <GlitchScene
@@ -308,7 +383,14 @@ export default function Region({
   if (screen === 'brain')
     return (
       <Brain
-        power={solvedCount}
+        power={awakeningLab.filter((l) => progress[l.id]).length}
+        repeating={
+          progress['can-boss']
+            ? 13
+            : Object.keys(progress).filter(
+                (id) => id.startsWith('can-') && progress[id],
+              ).length
+        }
         learned={!!progress['lab-boss']}
         look={look}
         teach={() => show('lesson')}
@@ -326,7 +408,10 @@ export default function Region({
           {store.data.profile.skills?.lesson && (
             <button onClick={() => show('phone-card')}>Face recognition</button>
           )}
-          {levels
+          {Object.keys(discoveries)
+            .filter(hasDiscovery)
+            .filter((id) => progress[id])
+            .map((id) => ({ id }))
             .filter((l) => hasDiscovery(l.id) && progress[l.id])
             .map(
               (l) =>
@@ -345,7 +430,7 @@ export default function Region({
                   </button>
                 ),
             )}
-          {!levels.some((l) => hasDiscovery(l.id) && progress[l.id]) && (
+          {!Object.keys(discoveries).some((id) => progress[id]) && (
             <p>Restore the signal tower to find your first card.</p>
           )}
         </article>
@@ -365,11 +450,13 @@ export default function Region({
           ? { back: () => show('gallery') }
           : {
               next: () =>
-                viewCard === 'lab-03'
+                viewCard === 'lab-03' || viewCard === 'can-01'
                   ? show('reveal')
-                  : viewCard === 'lab-boss'
-                    ? show('ending')
-                    : reward(),
+                  : viewCard === 'can-boss'
+                    ? show('train')
+                    : viewCard === 'lab-boss'
+                      ? show('ending')
+                      : reward(),
             })}
       />
     );
@@ -377,6 +464,7 @@ export default function Region({
   if (screen === 'reveal')
     interlude = (
       <Reveal
+        canyon={canyon}
         source={solution}
         done={reward}
         show={python}
@@ -389,6 +477,7 @@ export default function Region({
         }}
       />
     );
+  if (screen === 'train') interlude = <Cinema done={reward} look={look} />;
   if (screen === 'ending')
     interlude = (
       <Ending store={store} done={reward} look={look} progress={progress} />
@@ -419,6 +508,7 @@ export default function Region({
   if (screen === 'bay')
     return (
       <Bay
+        canyonLevels={canyonPack?.loopCanyon}
         store={store}
         onBack={() => show('map')}
         brain={() => showBrain('bay')}
@@ -435,7 +525,14 @@ export default function Region({
     return (
       <>
         {notice}
-        <RoomContext.Provider value={{ room: level.room, lit, repairStart }}>
+        <RoomContext.Provider
+          value={{
+            painter: canyonPack?.canyonMachine,
+            room: level.room,
+            lit,
+            repairStart,
+          }}
+        >
           <div
             className="mission-shell"
             hidden={!!interlude}
@@ -492,7 +589,9 @@ export default function Region({
         )}
         {repairStart !== null && (
           <button ref={skip} className="repair-skip" onClick={finishRepair}>
-            <span>{lessons[index]!.system} powering up · Skip</span>
+            <span>
+              {(level.story ?? lessons[index]!).system} powering up · Skip
+            </span>
           </button>
         )}
         {winning && (
@@ -501,7 +600,8 @@ export default function Region({
             award={award}
             next={() => {
               won(false);
-              if (level.boss) show('restored');
+              if (level.id === 'can-boss') show('map');
+              else if (level.boss) show('restored');
               else brief(index + 1);
             }}
             retry={() => {
@@ -536,12 +636,14 @@ export default function Region({
                 className="profile-dot"
                 style={{ background: store.data.profile.colour }}
               />{' '}
-              {store.data.profile.nickname} · Region 1
+              {store.data.profile.nickname} · Region {canyon ? 2 : 1}
             </p>
             <h1 tabIndex={-1} ref={heading}>
-              Awakening Lab
+              {mapName}
             </h1>
-            <p>Lab power: {solvedCount} / 13</p>
+            <p>
+              {canyon ? 'Track repaired' : 'Lab power'}: {solvedCount} / 13
+            </p>
             <p className="sr-only">
               {solvedCount} of {levels.length} missions solved
             </p>
@@ -570,7 +672,10 @@ export default function Region({
             {solvedCount === 13
               ? 'Replay a room'
               : 'Continue: ' +
-                lessons[levels.findIndex((l) => !progress[l.id])]!.system +
+                (
+                  levels.find((l) => !progress[l.id])?.story ??
+                  lessons[levels.findIndex((l) => !progress[l.id])]!
+                ).system +
                 ' ▶'}
           </button>
           <button
@@ -602,15 +707,22 @@ export default function Region({
               Settings
             </button>
           </div>
+          <button onClick={() => show('sky')}>Sky map</button>
         </header>
-        <Building
-          progress={progress}
-          enter={brief}
-          returning={returning}
-          look={look}
-        />
-        {progress['lab-boss'] && (
-          <p className="next-region">Region 2 · Coming soon</p>
+        {canyon ? (
+          <CanyonMap progress={progress} enter={brief} />
+        ) : (
+          <Building
+            progress={progress}
+            enter={brief}
+            returning={returning}
+            look={look}
+          />
+        )}
+        {!canyon && progress['lab-boss'] && (
+          <button className="next-region" onClick={() => show('sky')}>
+            Travel to Loop Canyon
+          </button>
         )}
       </main>
     );
@@ -621,7 +733,7 @@ export default function Region({
           {level.boss
             ? 'Boss mission'
             : 'Mission ' + String(level.order).padStart(2, '0')}{' '}
-          · Awakening Lab
+          · {mapName}
         </p>
         <h1 ref={heading} tabIndex={-1}>
           {title}
@@ -631,7 +743,12 @@ export default function Region({
             <p className="mission-copy">{goal}</p>
             <div className="preview">
               <RoomContext.Provider
-                value={{ room: level.room, lit, repairStart: null }}
+                value={{
+                  painter: canyonPack?.canyonMachine,
+                  room: level.room,
+                  lit,
+                  repairStart: null,
+                }}
               >
                 <WorldView
                   look={look}

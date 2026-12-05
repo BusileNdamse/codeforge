@@ -282,3 +282,22 @@ it('keeps an earlier header error ahead of a later unreadable line', () => {
     span: { line: 1 },
   });
 });
+
+it('reports upcoming iteration numbers for descending and nested ranges', () => {
+  const run = createRun(
+    program('for i in range(5, 0, -2):\n    for j in range(2):\n        pass'),
+    { commands },
+  );
+  const counters = [];
+  for (let step = run.next(); step.kind === 'statement'; step = run.next()) {
+    if (step.loop)
+      counters.push([step.span.line, step.loop.index, step.loop.total]);
+  }
+  expect(counters).toEqual(
+    [1, 2, 3].flatMap((i) => [
+      [1, i, 3],
+      [2, 1, 2],
+      [2, 2, 2],
+    ]),
+  );
+});

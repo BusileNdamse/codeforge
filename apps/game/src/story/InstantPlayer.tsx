@@ -68,6 +68,7 @@ export function InstantPlayer({
     const run: Timeline = {
       frames: [
         {
+          loops: [],
           kind: 'action',
           index: 0,
           state: next.state,
@@ -76,7 +77,7 @@ export function InstantPlayer({
           events: next.events,
           span,
         },
-        { kind: 'end', index: 1, state: next.state, span },
+        { loops: [], kind: 'end', index: 1, state: next.state, span },
       ],
       trail: [],
       outcome: success

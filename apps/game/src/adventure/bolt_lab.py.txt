@@ -1,6 +1,6 @@
-# Bolt's lab belongs to you. Try changing the last lines to make a new plan.
+# Bolt's adventure belongs to you. Try changing the last lines to make a new plan.
 # Install Python from python.org. Open this file in IDLE and press F5.
-# In a terminal, try: python3 bolt_lab.py --text
+# In a terminal, try: python3 __FILE__ --text
 import atexit
 import sys
 
@@ -22,7 +22,7 @@ if not text_mode:
     import time
     import turtle
     screen = turtle.Screen()
-    screen.title("Bolt's generator room")
+    screen.title("__TITLE__")
     screen.bgcolor("#203b49")
     screen.setup(650, 480)
     screen.tracer(0)
@@ -104,7 +104,7 @@ def action(name):
     if ("b" not in items.values() and not cargo
         and all(ROOM[cy][cx]=="P" for (cx,cy),v in items.items() if v=="c")
         and [x,y]==TARGET and (x,y) in waved):
-        finish("Bolt reached the generator! Power restored.")
+        finish("__WIN__")
 
 
 def move(): action("move")

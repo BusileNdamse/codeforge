@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { entries, fromSource } from '@codeforge/blocks';
+import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
 import { createWorld, applyAction } from '@codeforge/engine';
 import { COMMANDS, prepare, simulate } from '@codeforge/runner';
 import { programSize } from '@codeforge/lang';
-import { regions, en, levelSchema, type LevelDefinition } from '../src';
+import { regions, levelText, levelSchema, type LevelDefinition } from '../src';
 import {
   openingLines,
   lessons,
@@ -13,11 +13,14 @@ import {
 } from '../src/messages/bolt.en';
 import console from 'node:console';
 
-function blocks(source: string) {
+function document(source: string) {
   let id = 0;
   const read = fromSource(source, () => String(++id));
   if (!('doc' in read)) throw Error(read.unsupported);
-  return entries(read.doc).map(({ block, depth }) => ({
+  return read.doc;
+}
+function blocks(source: string) {
+  return entries(document(source)).map(({ block, depth }) => ({
     command: block.type === 'command' ? block.name : 'repeat',
     token:
       depth +
@@ -60,7 +63,11 @@ it('has unique level IDs across regions', () => {
 for (const levels of allRegions)
   describe(levels[0]!.region, () => {
     it('has contiguous orders, one final boss, and at most one new command per stop', () => {
-      const seen = new Set<string>();
+      const seen = new Set<string>(
+        levels[0]!.region === 'loop-canyon'
+          ? regions['awakening-lab'].flatMap((l) => l.commands)
+          : [],
+      );
       expect(levels.filter((l) => l.boss)).toEqual([levels.at(-1)]);
       for (const [i, l] of levels.entries()) {
         expect(l.order).toBe(i + 1);
@@ -74,6 +81,7 @@ for (const levels of allRegions)
         levels.map((l) => ({
           id: l.id,
           size: run(l.referenceSolution, l).size,
+          unrolledSize: unrolledSize(document(l.referenceSolution)),
           starTarget: l.starTarget,
           blockLimit: l.blockLimit,
         })),
@@ -109,6 +117,43 @@ for (const levels of allRegions)
         expect(ref.map((b) => b.command)).not.toContain('repeat');
         expect(level.blockLimit).toBe(size + (level.boss ? 6 : 4));
       }
+      if (level.region === 'loop-canyon') {
+        expect(
+          Math.max(level.world.map.length, level.world.map[0]!.length),
+        ).toBeLessThanOrEqual(9);
+        expect(ref.some((b) => b.command === 'repeat')).toBe(true);
+        expect(level.concepts).toContain('loop.repeat');
+        expect(level.concepts.includes('loop.nested')).toBe(
+          entries(document(level.referenceSolution)).some(
+            (e) => e.depth > 0 && e.block.type === 'repeat',
+          ),
+        );
+        if (level.starterSource)
+          expect(level.concepts).toEqual(
+            expect.arrayContaining(['debug.find', 'debug.fix']),
+          );
+        for (const line of [
+          ...level.story!.intro,
+          ...level.story!.win,
+          level.story!.failure,
+        ])
+          expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
+
+        if (!level.starterSource)
+          expect(level.blockLimit).toBeLessThan(
+            unrolledSize(document(level.referenceSolution)),
+          );
+        else {
+          const starter = blocks(level.starterSource);
+          expect(starter).toHaveLength(ref.length);
+          expect(starter.map((b) => b.command)).toEqual(
+            ref.map((b) => b.command),
+          );
+          expect(
+            starter.filter((b, i) => b.token !== ref[i]!.token),
+          ).toHaveLength(1);
+        }
+      }
       if (level.starterSource !== undefined) {
         const buggy = run(level.starterSource, level);
         expect(buggy.outcome.kind).not.toBe('success');
@@ -129,14 +174,14 @@ for (const levels of allRegions)
         nudge.textKey,
         example.textKey,
       ]) {
-        expect(en[key]).toBeTruthy();
-        expect(en[key]).not.toMatch(
+        expect(levelText(level, key)).toBeTruthy();
+        expect(levelText(level, key)).not.toMatch(
           /\b(inputs?|arguments?|expressions?|tokens?|operands?)\b/iu,
         );
       }
-      expect(en[level.missionKey]!.split(/\s+/u).length).toBeLessThanOrEqual(
-        15,
-      );
+      expect(
+        levelText(level, level.missionKey)!.split(/\s+/u).length,
+      ).toBeLessThanOrEqual(15);
       const pairs = (sequence: string[]) =>
         sequence.slice(1).map((v, i) => sequence[i] + '|' + v);
       const referencePairs = new Set(pairs(ref.map((b) => b.token)));
@@ -161,4 +206,16 @@ it('provides short Bolt bubbles for every lesson, reaction and clue', () => {
   ];
   for (const line of lines)
     expect(line.split(/\s+/u).length, line).toBeLessThanOrEqual(10);
+});
+
+it('teaches nesting in at least three late canyon missions', () => {
+  expect(
+    regions['loop-canyon']
+      .slice(8)
+      .filter((l) =>
+        entries(document(l.referenceSolution)).some(
+          (e) => e.depth > 0 && e.block.type === 'repeat',
+        ),
+      ).length,
+  ).toBeGreaterThanOrEqual(3);
 });

@@ -177,7 +177,7 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
     'A spark of learning',
     'Teach Bolt to spot snacks',
     'Gyro Spinner installed!',
-    'Loop Canyon - coming soon',
+    'Next stop: Loop Canyon',
   ].entries()) {
     const moment = page.locator('[data-ending="' + scene + '"]');
     await expect(moment.getByRole('heading', { name: heading })).toBeVisible({
@@ -209,7 +209,9 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
     page.getByRole('img', { name: /with the Gyro Spinner/ }),
   ).toBeVisible();
   await button(page, 'Map').click();
-  await expect(page.getByText('Region 2 · Coming soon')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Travel to Loop Canyon' }),
+  ).toBeVisible();
 });
 test('profile picker, bay, shop and reward results pass axe', async ({
   page,

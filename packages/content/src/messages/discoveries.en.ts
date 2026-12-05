@@ -1,4 +1,11 @@
 export const discoveryMessages = {
+  'robots.washer': 'A washing machine repeats its spin cycle again and again.',
+  'robots.welder':
+    'Factory robot arms repeat the same weld thousands of times.',
+  'robots.cartoon':
+    'Cartoons are pictures shown again and again, a little different each time.',
+  'robots.training':
+    'AI learns by looking at examples again and again. Thousands of loops!',
   'robots.rover':
     'Rovers on Mars get a list of commands, then do them in order. Just like pressing GO!',
   'robots.warehouse':

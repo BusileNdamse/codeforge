@@ -36,6 +36,7 @@ export function layoutWorld(
   };
 }
 export interface Scene {
+  painter?: typeof drawMachine | undefined;
   room?: Room | undefined;
   light?: number;
   repairTime?: number;
@@ -167,7 +168,13 @@ export function drawWorld(
     drawSocket(c, s.room);
     c.restore();
     roomLight(c, l, s.bolt.x, s.bolt.y, s.light ?? 0);
-    drawMachine(c, s.room, s.light ?? 0, s.repairTime ?? 0, s.reduced ?? false);
+    (s.painter ?? drawMachine)(
+      c,
+      s.room,
+      s.light ?? 0,
+      s.repairTime ?? 0,
+      s.reduced ?? false,
+    );
   }
   for (const goal of s.room ? [] : state.definition.goals) {
     if (

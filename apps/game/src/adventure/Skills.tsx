@@ -25,19 +25,18 @@ export default function Skills({
   const [cert, show] = useState(false),
     [error, fail] = useState('');
   const e = data.profile.skills;
-  const longest = Math.max(
-    e?.longest ?? 0,
-    ...data.levels
-      .filter((l) => !['lab-01', 'lab-02'].includes(l.levelId))
-      .map((l) => l.bestSize ?? 0),
-  );
+  const boss = data.levels.find((row) => row.levelId === 'lab-boss');
+  const winningSize =
+    e?.bossSource?.trim().split('\n').length ??
+    boss?.firstSize ??
+    boss?.bestSize;
   const skills = [
     [
-      longest > 0,
-      'You can write an algorithm: your longest saved plan had ' +
-        longest +
+      !!winningSize,
+      'You can write an algorithm: your winning plan restored the generator in ' +
+        winningSize +
         ' instructions.',
-      'Build a plan and run it.',
+      'Restore the generator with your plan.',
     ],
     [
       !!e?.python?.length,
@@ -68,11 +67,20 @@ export default function Skills({
       'Teach Bolt to spot snacks.',
     ],
   ] as const;
+  const loopSkills = [
+    ...(e?.saving
+      ? [`You can use loops: one repeat block replaced ${e.saving} blocks.`]
+      : []),
+    ...(e?.nested
+      ? ['You can nest loops: you repeated a pattern inside another repeat.']
+      : []),
+  ];
   if (cert)
     return (
       <Certificate
         name={data.profile.nickname}
         look={appearance(data.companion)}
+        loopSkills={loopSkills}
         skills={skills.filter(([ok]) => ok).map(([, line]) => line)}
         back={() => show(false)}
       />
@@ -96,6 +104,16 @@ export default function Skills({
             </li>
           ))}
         </ul>
+        {loopSkills.length > 0 && (
+          <section>
+            <h2>Loop Canyon</h2>
+            <ul className="proof-list">
+              {loopSkills.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         <div className="stage-buttons">
           <button onClick={() => show(true)}>Certificate</button>
           {e?.bossSource && (
@@ -114,6 +132,35 @@ export default function Skills({
               }
             >
               Take your code home
+            </button>
+          )}
+          {e?.canyonSource && (
+            <button
+              onClick={() =>
+                void Promise.all([
+                  import('./takeHome'),
+                  import('@codeforge/content/loop-canyon'),
+                ])
+                  .then(([{ takeHome }, { loopCanyon }]) =>
+                    download(
+                      new Blob(
+                        [
+                          takeHome(
+                            e.canyonSource!,
+                            loopCanyon.find((level) => level.boss),
+                          ),
+                        ],
+                        {
+                          type: 'text/x-python',
+                        },
+                      ),
+                      'bolt_canyon.py',
+                    ),
+                  )
+                  .catch((err) => fail(actionError(err)))
+              }
+            >
+              Take home bolt_canyon.py
             </button>
           )}
           <button onClick={done}>
