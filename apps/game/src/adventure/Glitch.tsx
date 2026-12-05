@@ -108,7 +108,11 @@ export function GlitchScene({
               </li>
             ))}
         </ol>
-        <p>“Hehe! Good luck!”</p>
+        <p>
+          {swapped
+            ? 'Bolt: Glitch swapped one of my blocks. Tap the wrong one to change it!'
+            : 'Hehe! Good luck!'}
+        </p>
         <button onClick={done}>Skip Glitch</button>
       </div>
     </main>

@@ -289,3 +289,35 @@
 .gap-preview span {
   background: var(--paper);
 }
+
+.swap-picker {
+  padding: 0.5rem;
+  background: #fff3d9;
+  color: #173737;
+  border: 2px solid #205d62;
+  border-radius: 8px;
+}
+.swap-picker strong {
+  display: block;
+}
+.swap-picker button {
+  min-height: 44px;
+}
+.edit-bar h2 {
+  position: relative;
+}
+[data-added='true'] {
+  animation: added-outline 2s ease-out;
+}
+@keyframes added-outline {
+  0%,
+  80% {
+    outline: 3px dashed #932d12;
+    outline-offset: -3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-added='true'] {
+    animation-timing-function: step-end;
+  }
+}

@@ -5,6 +5,7 @@ import { PointHand } from '../story/PointHand';
 import { actionError } from '../lib/actionError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  entries,
   fromSource,
   history,
   sourceToBlock,
@@ -160,6 +161,9 @@ export function LevelPlayer({
   const [modeNote, setModeNote] = useState(''),
     [showPython, setShowPython] = useState(false);
   const blocks = editor.mode === 'blocks';
+  const [starterIds] = useState(
+    () => new Set(entries(editor.h.doc).map((e) => e.block.id)),
+  );
   const compiled = useMemo(() => toSource(editor.h.doc), [editor.h.doc]);
   const problems = useMemo(
     () => validate(editor.h.doc, options),
@@ -505,28 +509,40 @@ export function LevelPlayer({
                   ? 'idle'
                   : 'curious';
   const variants = reactions[reactionKey] ?? reactions.runtime_error!;
-  const lines = fold
+  const extendedFailure =
+    !!mission?.starterSource &&
+    failed &&
+    entries(editor.h.doc).length > starterIds.size;
+  const lines = extendedFailure
     ? [
-        fold === 'moves'
-          ? "Six moves? That's a lot of blocks. Watch this!"
-          : 'One repeat holds all six moves!',
+        'Glitch hid a wrong block in my plan. Try changing one, not adding more!',
       ]
-    : predictionLine
-      ? [predictionLine]
-      : failed
-        ? [
-            mission?.story
-              ? reactionKey === 'too_many_actions'
-                ? 'I kept going and going!'
-                : mission.story.failure
-              : variants[variant % variants.length]!,
-            clues[reactionKey] ?? clues.runtime_error!,
-          ]
-        : battery
-          ? [prompts.snack]
-          : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
-            ? [prompts.go]
-            : (lesson?.intro ?? []);
+    : fold
+      ? [
+          fold === 'moves'
+            ? "Six moves? That's a lot of blocks. Watch this!"
+            : 'One repeat holds all six moves!',
+        ]
+      : predictionLine
+        ? [predictionLine]
+        : failed
+          ? [
+              mission?.story
+                ? reactionKey === 'too_many_actions'
+                  ? 'I kept going and going!'
+                  : mission.story.failure
+                : variants[variant % variants.length]!,
+              clues[reactionKey] ?? clues.runtime_error!,
+            ]
+          : battery
+            ? [prompts.snack]
+            : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
+              ? [prompts.go]
+              : mission?.starterSource && !ran
+                ? [
+                    'Glitch swapped one of my blocks. Tap the wrong one to change it!',
+                  ]
+                : (lesson?.intro ?? []);
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
   return (
@@ -723,6 +739,15 @@ export function LevelPlayer({
               python={codeAvailable && codeVisible ? compiled : undefined}
               mission={mission}
               previewTurn={previewTurn}
+              addedIds={
+                extendedFailure
+                  ? new Set(
+                      entries(editor.h.doc)
+                        .filter((e) => !starterIds.has(e.block.id))
+                        .map((e) => e.block.id),
+                    )
+                  : undefined
+              }
               guidePalette={
                 mission?.id === 'lab-03' && !editor.h.doc.blocks.length
               }
