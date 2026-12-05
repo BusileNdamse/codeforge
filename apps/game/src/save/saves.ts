@@ -574,7 +574,7 @@ export class Saves {
     id: string,
     operation:
       | { run: AttemptData; stars?: number }
-      | { learning: LearningAction }
+      | { learning: LearningAction; practiceAttempt?: Submission }
       | { item: string; action: ShopAction }
       | { lesson: import('@codeforge/learning').LessonResult }
       | { python: string },
@@ -583,6 +583,12 @@ export class Saves {
       'run' in operation && operation.run.levelId.startsWith('can-')
         ? (await import('@codeforge/content/loop-canyon')).loopCanyon
         : awakeningLab;
+    const attempt =
+      'run' in operation
+        ? operation.run
+        : 'learning' in operation
+          ? operation.practiceAttempt
+          : undefined;
     const at = Date.now();
     const apply = (data: PlayerData) => {
       const clock = () => new Date(at);
@@ -632,11 +638,11 @@ export class Saves {
       if (!saved) throw Error('This player was removed.');
       const data = copyPlayer(saved),
         paid = apply(data);
-      if ('run' in operation) {
+      if (attempt) {
         const own = this.attempts.filter((a) => a.profileId === id);
         if (own.length >= 2000)
           this.attempts.splice(this.attempts.indexOf(own[0]!), 1);
-        this.attempts.push({ ...operation.run, profileId: id, at });
+        this.attempts.push({ ...attempt, profileId: id, at });
       }
       this.memory.set(id, data);
       return { data, paid };
@@ -672,10 +678,9 @@ export class Saves {
         reflections: reflections?.data ?? [],
       };
       let persist = false;
-      if ('run' in operation) {
-        const run = operation.run,
-          attempts = tx.objectStore('attempts');
-        await attempts.add({ ...run, profileId: id, at });
+      if (attempt) {
+        const attempts = tx.objectStore('attempts');
+        await attempts.add({ ...attempt, profileId: id, at });
         const excess = (await attempts.index('profile').count(id)) - 2000;
         if (excess > 0) {
           let cursor = await attempts
@@ -806,8 +811,11 @@ export class IndexedDbProgressStore implements ProgressStore {
   ) {
     this.accept((await this.saves.update(this.data.profile.id, change)).data);
   }
-  async learn(learning: LearningAction) {
-    const result = await this.saves.update(this.data.profile.id, { learning });
+  async learn(learning: LearningAction, practiceAttempt?: Submission) {
+    const result = await this.saves.update(this.data.profile.id, {
+      learning,
+      ...(practiceAttempt && { practiceAttempt }),
+    });
     this.accept(result.data);
     return result.paid;
   }

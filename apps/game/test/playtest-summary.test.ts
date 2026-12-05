@@ -25,7 +25,12 @@ it('shares only the selected nickname, retains feedback and trims the oldest att
     ],
     progress: [],
     skillsChecks: [],
-    reflections: [],
+    reflections: [
+      {
+        profileId: id,
+        data: [{ levelId: 'lab-04', at: 20, face: 'okay', tricky: 'turning' }],
+      },
+    ],
     reviews: [],
     mastery: [],
     sessions: [
@@ -63,6 +68,7 @@ it('shares only the selected nickname, retains feedback and trims the oldest att
   expect(text).toContain('visit-5 ·');
   expect(text).not.toContain('visit-4 ·');
   expect(text).toContain('4/5 · I liked the lights.');
+  expect(text).toContain('lab-04 · okay · turning');
   expect(text).toContain('visit-19 · Not finished · hints: 1');
   data.feedback[0]!.text = 'Long comment. '.repeat(20);
   data.feedback.push(

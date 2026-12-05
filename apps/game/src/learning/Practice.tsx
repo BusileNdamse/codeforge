@@ -1,6 +1,7 @@
+import winText from '../i18n/english/Win.json';
 import englishCopy from '../i18n/english/Practice.json';
 import { display, message } from '../i18n/messages';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { createWorld } from '@codeforge/engine';
 import {
   rewards,
@@ -30,6 +31,10 @@ export default function Practice({
 }) {
   const [paid, finish] = useState<Rewards>(),
     [error, fail] = useState('');
+  const nextButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (paid) nextButton.current?.focus({ preventScroll: true });
+  }, [paid]);
   const config = useMemo(
     () => ({
       definition: mission.world,
@@ -44,13 +49,16 @@ export default function Practice({
     (run: Submission) =>
       watchingBug(mission.starterSource, run.source)
         ? Promise.resolve(rewards(0, 0, false))
-        : store.learn({
-            type: 'run',
-            id,
-            concepts: mission.concepts,
-            solved: run.outcome === 'success',
-            hints: run.hintsUsed,
-          }),
+        : store.learn(
+            {
+              type: 'run',
+              id,
+              concepts: mission.concepts,
+              solved: run.outcome === 'success',
+              hints: run.hintsUsed,
+            },
+            run,
+          ),
     [store, id, mission],
   );
   const solved = useCallback(
@@ -70,27 +78,32 @@ export default function Practice({
     <>
       {error && <p role="alert">{display(error)}</p>}
       {paid ? (
-        <main className="region station-page">
-          <article className="station-card">
-            <h1>
+        <main className="win-shade">
+          <article
+            className="station-card success-overlay"
+            aria-labelledby="practice-win"
+          >
+            <h1 id="practice-win">
               {review
                 ? message(englishCopy.maintenanceComplete)
                 : message(englishCopy.niceNowTryTheFullMission)}
             </h1>
-            {review && (
-              <p>
-                {message(englishCopy.creditsCredits, { credits: paid.credits })}
-              </p>
-            )}
-            <Cards
-              tags={paid.learned ?? []}
-              title={message(englishCopy.whatYouJustLearned)}
-            />
-            <button onClick={back}>
-              {review
-                ? message(englishCopy.backToMap)
-                : message(englishCopy.returnToFullMission)}
+            <button className="go" ref={nextButton} onClick={back}>
+              {message(winText.next)}
             </button>
+            <div className="reward-details">
+              {review && (
+                <p>
+                  {message(englishCopy.creditsCredits, {
+                    credits: paid.credits,
+                  })}
+                </p>
+              )}
+              <Cards
+                tags={paid.learned ?? []}
+                title={message(englishCopy.whatYouJustLearned)}
+              />
+            </div>
           </article>
         </main>
       ) : (

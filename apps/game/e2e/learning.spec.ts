@@ -52,7 +52,9 @@ test('turn mastery schedules and rotates maintenance, pays once and resets after
   await button(page, 'GO').click();
   await expect(page.getByText('5 credits', { exact: true })).toBeVisible();
   await auditLearning(page);
-  await button(page, 'Back to map').click();
+  await expect(button(page, 'Next')).toBeFocused();
+  await expect(button(page, 'Next')).toBeInViewport({ ratio: 1 });
+  await button(page, 'Next').click();
   await calendar(page, 9);
   await expect(button(page, 'Try maintenance mission')).toHaveCount(0);
   await calendar(page, 10);
@@ -180,7 +182,9 @@ for (const canyon of [false, true])
       await expect(
         page.locator('.station-card').getByText(/credits|stars/i),
       ).toHaveCount(0);
-      await button(page, 'Return to full mission').click();
+      await expect(button(page, 'Next')).toBeFocused();
+      await expect(button(page, 'Next')).toBeInViewport({ ratio: 1 });
+      await button(page, 'Next').click();
       await expect(row).toHaveAttribute('data-id', id!);
       await expect(accept).toHaveCount(0);
       await button(page, 'Map').click();

@@ -25,16 +25,34 @@ export function playerSummary(
       }),
     }),
   ];
-  const feedback = data.feedback
-    .filter((f) => f.profileId === id)
+  const chapterAnswers =
+    data.reflections.find((row) => row.profileId === id)?.data ?? [];
+  const feedback = [
+    ...data.feedback
+      .filter((f) => f.profileId === id)
+      .map((f) => ({
+        at: f.at,
+        line: message(copy.feedbackRow, {
+          level: f.levelId,
+          score: f.face,
+          comment: f.text,
+        }),
+      })),
+    ...chapterAnswers
+      .filter((f) => f.face || f.tricky)
+      .map((f) => ({
+        at: f.at,
+        line: [
+          f.levelId,
+          f.face && message(f.face),
+          f.tricky && message(f.tricky),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+  ]
     .sort((a, b) => b.at - a.at)
-    .map((f) =>
-      message(copy.feedbackRow, {
-        level: f.levelId,
-        score: f.face,
-        comment: f.text,
-      }),
-    );
+    .map((row) => row.line);
   const outcomes = {
     success: copy.completed,
     incomplete: copy.incomplete,

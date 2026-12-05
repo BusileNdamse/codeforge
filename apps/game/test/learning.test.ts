@@ -36,13 +36,19 @@ it('adds practice evidence with no campaign rewards, keeps feelings independent 
   const store = await saves.select(player.id);
   const id = newEpisode();
   await store.learn({ type: 'easier', levelId: 'lab-04-small' });
-  await store.learn({
-    type: 'run',
-    id,
-    concepts: ['turn'],
-    solved: true,
-    hints: 2,
-  });
+  await store.learn(
+    {
+      type: 'run',
+      id,
+      concepts: ['turn'],
+      solved: true,
+      hints: 2,
+    },
+    { levelId: 'lab-04-small', outcome: 'success', size: 3, hintsUsed: 2 },
+  );
+  expect((await saves.results()).attempts).toMatchObject([
+    { levelId: 'lab-04-small', outcome: 'success', hintsUsed: 2 },
+  ]);
   expect(store.data.wallet).toEqual({ credits: 0, crystals: 0 });
   expect(store.data.levels).toEqual([]);
   expect(store.data.mastery.values.turn.probability).toBeLessThan(0.2);
