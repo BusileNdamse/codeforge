@@ -1,3 +1,5 @@
+import { grovePreview } from '../lib/grovePreview';
+import grove from '../i18n/english/Grove.json';
 import englishCopy from '../i18n/english/Brain.json';
 import { display, message } from '../i18n/messages';
 import { useState } from 'react';
@@ -140,7 +142,11 @@ export default function Brain({
                 onClick={() => select(selected === i ? null : i)}
               >
                 <strong>{display(name)}</strong>
-                <span>{display(region)}</span>
+                <span>
+                  {i === 2 && !grovePreview
+                    ? message(grove.uncharted)
+                    : display(region)}
+                </span>
                 <em>
                   {i
                     ? i === 1 && repeating
