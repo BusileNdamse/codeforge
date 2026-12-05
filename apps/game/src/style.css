@@ -158,13 +158,40 @@ html .read-speaker {
   min-height: 40px;
   max-width: 100%;
 }
-.island-settings .check-setting {
+.island-settings .setting-switch {
   display: flex;
   align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  width: 100%;
+  text-align: left;
 }
-.island-settings input[type='checkbox'] {
-  width: 22px;
-  min-height: 22px;
+.switch-track {
+  width: 2.4rem;
+  padding: 2px;
+  border: 2px solid #25474a;
+  border-radius: 2rem;
+  flex: none;
+  margin-left: auto;
+  background: #fff4dc;
+}
+.switch-track::before {
+  content: '';
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: #25474a;
+  border-radius: 50%;
+}
+[aria-checked='true'] .switch-track {
+  background: #245c56;
+}
+[aria-checked='true'] .switch-track::before {
+  margin-left: auto;
+  background: white;
+}
+.voice-list {
+  white-space: pre-line;
 }
 .bolt-dock form {
   display: grid;
@@ -178,6 +205,23 @@ html[data-text-size='extra'] .hint-panel {
 @media (max-width: 740px) {
   html[data-text-size='extra'] .mission-player .world-view canvas {
     max-height: 17vh;
+  }
+  html[data-text-size='extra'] .mission-player .work-body {
+    padding-block: 2px;
+    gap: 3px;
+  }
+  html[data-text-size='extra'] .mission-player .program-scroll {
+    padding-block: 1px;
+  }
+  html[data-text-size='extra'] .mission-player .edit-bar h2 {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  html[data-text-size='extra'] .mission-goal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
   }
   html[data-text-size='extra'] .mission-player .block-tree {
     min-height: 125px;
@@ -213,8 +257,24 @@ html[data-easy-read='true'] .mission-goal {
 }
 
 /* Localized labels must wrap even when a font has no convenient break point. */
-button, label, summary, h1, h2, h3, p, small, td, th, .room-door, .station-card, .playtest, .bolt-dock {
+button,
+label,
+summary,
+h1,
+h2,
+h3,
+p,
+small,
+td,
+th,
+.room-door,
+.station-card,
+.playtest,
+.bolt-dock {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
-code, pre { hyphens: none; }
+code,
+pre {
+  hyphens: none;
+}

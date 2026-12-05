@@ -1,3 +1,4 @@
+import { useVoiceReport } from '../audio/useVoiceReport';
 import englishCopy from '../i18n/english/Device.json';
 import { display, message } from '../i18n/messages';
 import { serviceWorkers } from '../offline-update';
@@ -133,6 +134,7 @@ export default function Device({
     }
     raf.current = requestAnimationFrame(frame);
   }
+  const voices = useVoiceReport();
   const report = [
     [englishCopy.app, buildLabel()],
     [englishCopy.browserAndOS, navigator.userAgent],
@@ -146,6 +148,7 @@ export default function Device({
     ],
     [englishCopy.audioContext, audio],
     [englishCopy.heardSound, heard],
+    [englishCopy.speechVoices, voices],
     [englishCopy.smoothness, timing],
     [englishCopy.persistentStorage, persistent],
     [
@@ -159,7 +162,11 @@ export default function Device({
   ]
     .map(
       ([k, v]) =>
-        message(k!) + ': ' + (k === englishCopy.browserAndOS ? v : message(v!)),
+        message(k!) +
+        ': ' +
+        (k === englishCopy.browserAndOS || k === englishCopy.speechVoices
+          ? v
+          : message(v!)),
     )
     .join('\n');
   async function copyReport() {

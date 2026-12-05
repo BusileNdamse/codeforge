@@ -26,5 +26,8 @@
   "appValue": "App {value}",
   "widthHeightPixelRatioDevicePixelRatio": "{width} × {height} · pixel ratio {devicePixelRatio}",
   "audioState": "Audio: {state}",
-  "audioContextState": "AudioContext: {state}"
+  "audioContextState": "AudioContext: {state}",
+  "sound": "Sound",
+  "on": "On",
+  "off": "Off"
 }

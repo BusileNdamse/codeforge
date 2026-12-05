@@ -1,38 +1,72 @@
+import deviceCopy from '../i18n/english/Device.json';
+import { useVoiceReport } from '../audio/useVoiceReport';
 import englishCopy from '../i18n/english/Settings.json';
 import { useVoice } from '../audio/Speaker';
-import { available, languageNames, display, message } from '../i18n/messages';
+import {
+  available,
+  languageNames,
+  display,
+  message,
+  presentation,
+} from '../i18n/messages';
 import { languages, textSizes } from '../save/settings';
 import { serviceWorkers } from '../offline-update';
 import { buildLabel } from '../lib/build';
 import { useSyncExternalStore } from 'react';
 import { testSound, diagnostics, subscribeAudio } from '../audio/audio';
 import type { Settings as Preferences } from '../save/settings';
+function SettingSwitch({
+  label,
+  on,
+  toggle,
+}: {
+  label: string;
+  on: boolean;
+  toggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={on}
+      className="setting-switch"
+      onClick={toggle}
+    >
+      <span>{label}</span>
+      <span className="switch-track" aria-hidden="true" />
+      <span aria-hidden="true">
+        {message(on ? englishCopy.on : englishCopy.off)}
+      </span>
+    </button>
+  );
+}
 export function Settings({
+  canyonUnlocked,
   value,
   change,
   replay,
   back,
 }: {
   value: Preferences;
+  canyonUnlocked: boolean;
   change: (s: Partial<Preferences>) => void;
   replay: () => void;
   back: () => void;
 }) {
-  const voice = useVoice(value.locale);
+  const voice = useVoice(presentation().locale);
+  const voiceReport = useVoiceReport();
   const state = useSyncExternalStore(subscribeAudio, diagnostics);
   return (
     <main className="island-settings">
       <section>
         <h1>{message(englishCopy.settings)}</h1>
         {voice ? (
-          <label className="check-setting">
-            <input
-              type="checkbox"
-              checked={value.readAloud}
-              onChange={(e) => change({ readAloud: e.target.checked })}
-            />
-            {message(englishCopy.readAloud)}
-          </label>
+          <SettingSwitch
+            label={message(englishCopy.readAloud)}
+            on={value.readAloud}
+            toggle={() => change({ readAloud: !value.readAloud })}
+          />
         ) : (
           <p>
             {message(
@@ -43,19 +77,23 @@ export function Settings({
         <label>
           {message(englishCopy.language)}
           <select
-            value={value.locale}
+            value={
+              available(value.locale, canyonUnlocked) ? value.locale : 'en'
+            }
             onChange={(e) => {
               const locale = languages.find(
-                (l) => l === e.target.value && available(l),
+                (l) => l === e.target.value && available(l, canyonUnlocked),
               );
               if (locale) change({ locale });
             }}
           >
-            {languages.filter(available).map((l) => (
-              <option key={l} value={l}>
-                {languageNames[l]}
-              </option>
-            ))}
+            {languages
+              .filter((l) => available(l, canyonUnlocked))
+              .map((l) => (
+                <option key={l} value={l}>
+                  {languageNames[l]}
+                </option>
+              ))}
           </select>
         </label>
         <label>
@@ -80,18 +118,17 @@ export function Settings({
             ))}
           </select>
         </label>
-        <label className="check-setting">
-          <input
-            type="checkbox"
-            checked={value.easyRead}
-            onChange={(e) => change({ easyRead: e.target.checked })}
-          />
-          {message(englishCopy.easyRead)}
-        </label>
+        <SettingSwitch
+          label={message(englishCopy.easyRead)}
+          on={value.easyRead}
+          toggle={() => change({ easyRead: !value.easyRead })}
+        />
         <details>
           <summary>{message(englishCopy.deviceCheck)}</summary>
           <p>{message(englishCopy.appValue, { value: buildLabel() })}</p>
           <p>{navigator.userAgent}</p>
+          <strong>{message(deviceCopy.speechVoices)}</strong>
+          <p className="voice-list">{voiceReport}</p>
           <p>
             {message(englishCopy.widthHeightPixelRatioDevicePixelRatio, {
               width: screen.width,
@@ -107,14 +144,11 @@ export function Settings({
           </p>
           <p>{message(englishCopy.audioState, { state: display(state) })}</p>
         </details>
-        <button
-          aria-pressed={value.muted}
-          onClick={() => change({ muted: !value.muted })}
-        >
-          {value.muted
-            ? message(englishCopy.unmute)
-            : message(englishCopy.mute)}
-        </button>
+        <SettingSwitch
+          label={message(englishCopy.sound)}
+          on={!value.muted}
+          toggle={() => change({ muted: !value.muted })}
+        />
         {(['effects', 'voice', 'music'] as const).map((k) => (
           <label key={k}>
             {k === 'voice'

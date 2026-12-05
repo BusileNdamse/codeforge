@@ -93,7 +93,9 @@ test('a populated version-two profile receives the new story once and keeps its 
   await expect(page.getByLabel('Music', { exact: true })).toHaveValue('0.5');
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.8');
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.35');
-  await expect(button(page, 'Unmute')).toBeVisible();
+  await expect(
+    page.getByRole('switch', { name: 'Sound', exact: true }),
+  ).toHaveAttribute('aria-checked', 'false');
   await page.getByText('Sound diagnostics', { exact: true }).click();
   await expect(page.getByText(/AudioContext: running/)).toBeVisible();
   await expect(button(page, 'Play test sound')).toBeVisible();
