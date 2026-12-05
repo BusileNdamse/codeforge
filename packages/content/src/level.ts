@@ -114,6 +114,8 @@ export const levelSchema = z.strictObject({
   }),
   concepts: z.array(conceptTagSchema).min(1),
   world: worldSchema,
+  variants: z.array(worldSchema).min(1).max(4).optional(),
+  conditionBlocks: z.array(z.enum(['if', 'ifElse', 'not', 'while'])).optional(),
   commands: z
     .array(
       z.enum([
@@ -135,7 +137,17 @@ export const levelSchema = z.strictObject({
     z.enum(['for', 'while', 'if', 'def', 'variables', 'arithmetic', 'boolean']),
   ),
   bugKind: z
-    .enum(['wrong', 'missing', 'extra', 'count', 'placement'])
+    .enum([
+      'wrong',
+      'missing',
+      'extra',
+      'count',
+      'placement',
+      'sensor',
+      'negation',
+      'branches',
+      'whileStop',
+    ])
     .optional(),
   starterSource: z.string().optional(),
   blockLimit: z.int().positive(),

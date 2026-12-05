@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./sensor-grove": "./src/sensor-grove.ts",
     "./practice": "./src/practice.ts",
     "./loop-canyon": "./src/loop-canyon.ts"
   },

@@ -1,4 +1,8 @@
 export const bugInstructions = {
+  sensor: 'Glitch chose the wrong eye check. Tap the block to change it!',
+  negation: 'Glitch mixed up yes and no. Check the not switch!',
+  branches: 'Glitch mixed up the two paths. Swap the branches!',
+  whileStop: 'Glitch set the wrong stopping rule. Change the eye check!',
   wrong: 'Glitch swapped one of my blocks. Tap it to change it!',
   missing: 'Glitch took one of my blocks away. Can you put it back?',
   extra: 'Glitch sneaked an extra block in. Can you find it?',
