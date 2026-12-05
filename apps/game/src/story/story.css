@@ -942,3 +942,54 @@
 .completion-story > main {
   min-height: 100%;
 }
+
+.mission-player .block-row .python-line {
+  text-align: left;
+}
+.mission-player[data-region='sensor-grove'] .python-line code,
+.mission-player .else-label code {
+  text-align: left;
+  white-space: pre-wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mission-player .wide-code,
+.mission-player .mission-code {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.mission-player .wide-code .toggle-language {
+  border-left: 1px solid currentColor;
+  padding-left: 0.4em;
+  margin-left: 0.4em;
+  line-height: 1;
+}
+.else-python {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+}
+@media (min-width: 761px) {
+  .mission-player .wide-code + .python-caption {
+    display: none;
+  }
+  .mission-player .block-tree[data-python='true'] .block-row {
+    flex-wrap: wrap;
+  }
+  .mission-player .block-tree[data-python='true'] .block-row .python-line,
+  .mission-player .block-tree[data-python='true'] .else-python {
+    order: 5;
+    flex: 0 1 48%;
+    margin-left: auto;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 3px 5px;
+  }
+  .mission-player .block-tree[data-python='true'] .block-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

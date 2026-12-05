@@ -2,6 +2,7 @@ import grove from '../i18n/english/Grove.json';
 import { createWorld } from '@codeforge/engine';
 import { blockCount } from '@codeforge/blocks';
 import goalText from '../i18n/english/Goals.json';
+import blockCopy from '../i18n/english/BlockEditor.json';
 import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
 import { missingGoal } from './goals';
 import englishCopy from '../i18n/english/LevelPlayer.json';
@@ -119,6 +120,12 @@ interface PlayerProps {
   ) => void;
 }
 function stopReason(run: Timeline) {
+  if (
+    run.failedWorld &&
+    run.outcome.kind === 'world_failure' &&
+    run.outcome.reason === 'nothing_to_pick_up'
+  )
+    return grove.emptyPickup;
   return 'exhaustedWhile' in run.outcome && run.outcome.exhaustedWhile
     ? grove.loop
     : missingGoal(run.frames[run.frames.length - 1]!.state, !!run.failedWorld);
@@ -958,10 +965,16 @@ export function LevelPlayer({
                 codeAvailable && (
                   <button
                     className="wide-code"
+                    aria-label={message(englishCopy.code)}
                     aria-pressed={!!codeVisible}
                     onClick={toggleCode}
                   >
                     {message(englishCopy.code)}
+                    {codeVisible && (
+                      <span className="toggle-language">
+                        {message(blockCopy.python)}
+                      </span>
+                    )}
                   </button>
                 )
               }
