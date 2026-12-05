@@ -413,27 +413,28 @@ export const sensorGrove: LevelDefinition[] = lessons.map((l, i) => {
     ...(l.bug && { bugKind: l.bug, starterSource: l.starter! }),
   };
 });
-const practiceNudges = [
-  'The upper path is clear. Try two moves.',
-  'Move to the battery. Look down before you pick it up.',
-  'Look ahead. If the path is clear, move.',
-  'Tap the eye check. Look for a battery.',
-  'Try your battery check on just one tile.',
-  'A wall is ahead. Check before you turn.',
-  'Swap the choices. Wave if the path is blocked.',
-  'Keep walking until the glow.',
-  'Take one step. Is there a battery here?',
-  'Tap the loop. Tell it to keep going until the glow.',
-  'This short path is straight. Stop on the glow.',
-  'The box is one step away. Move once more to the stripes.',
-  'Practise just the delivery. Move, pick up, move and drop.',
-];
+const practiceHints = [
+  ['The light is straight ahead.', 'Move twice.'],
+  ['The battery is one step ahead.', 'Move. Check for a battery.'],
+  ['The light is one step ahead.', 'Check the path. Then move.'],
+  ['The battery is one step ahead.', 'Move. Check for a battery.'],
+  ['The battery is one step ahead.', 'Move. Check for a battery.'],
+  ['The light is around the corner.', 'Check ahead. Turn at the wall.'],
+  ['A wall blocks the way ahead.', 'Check ahead. Wave at the wall.'],
+  ['The light is straight ahead.', 'Keep moving until the light.'],
+  ['The battery is one step ahead.', 'Move. Check for a battery.'],
+  ['The light is straight ahead.', 'Keep moving until the light.'],
+  ['The light is straight ahead.', 'Keep moving until the light.'],
+  ['The box is one step ahead.', 'Move. Grab the box.'],
+  ['The box is one step ahead.', 'Move. Grab the box.'],
+] as const;
 export function grovePractice(level: LevelDefinition): LevelDefinition {
   const l = lessons[level.order - 1]!;
   const { easierVariant, ...rest } = level;
   delete rest.starterSource;
   delete rest.bugKind;
-  const nudge = practiceNudges[level.order - 1]!;
+  delete rest.pattern;
+  const [nudge, example] = practiceHints[level.order - 1]!;
   const size = l.small.split('\n').length;
   return {
     ...rest,
@@ -446,9 +447,9 @@ export function grovePractice(level: LevelDefinition): LevelDefinition {
     blockLimit: size + 2,
     messages: {
       ...level.messages,
-      goal: 'Try the shorter path. Finish the goals shown.',
+      goal: nudge,
       nudge,
-      example: nudge,
+      example,
     },
     story: {
       ...level.story!,
