@@ -43,6 +43,8 @@ for (const server of ['dev', 'production'] as const) {
       await expect(page.locator('.wallet')).toHaveText(
         '25 credits · 1 crystal',
       );
+      // Let outstanding local asset requests finish before Playwright closes the context.
+      await page.unrouteAll({ behavior: 'wait' });
     },
   );
 }
