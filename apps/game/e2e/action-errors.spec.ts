@@ -1,4 +1,5 @@
-import { mapAction } from './region-support';
+import { build, discoveriesBeforeReward, mapAction } from './region-support';
+import { seedLab } from './save-support';
 import { expect, test, type Page } from '@playwright/test';
 import { button, openMap, brief, start } from './region-support';
 
@@ -53,6 +54,10 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
     await expect(page.getByRole('alert')).toHaveText(message);
     await logged;
     if (action === 'save') {
+      await expect(button(page, 'Next')).toBeFocused();
+      await expect(page.locator('.completion-strip')).toBeInViewport({
+        ratio: 1,
+      });
       await button(page, 'wave').click();
       await expect(
         page.getByRole('heading', { name: 'Mission complete!' }),
@@ -60,3 +65,18 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
     }
   });
 }
+
+test('a solved plan can retry the interrupted save from Next', async ({
+  page,
+}) => {
+  await seedLab(page, ['lab-03']);
+  await brief(page, 2);
+  await build(page, 'move()\nmove()\nmove()\nwave()');
+  await failNextTransaction(page);
+  await button(page, 'GO').click();
+  await expect(page.getByRole('alert')).toHaveText(message);
+  await expect(button(page, 'Next')).toBeFocused();
+  await button(page, 'Next').click();
+  await discoveriesBeforeReward(page);
+  await expect(page.locator('.success-overlay .go')).toBeFocused();
+});

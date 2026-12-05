@@ -15,5 +15,6 @@
   "hint": "Want a clue? Tap the hint button.",
   "longer": "Keep building a longer plan",
   "room": "The short plan is full. You can keep building.",
-  "earn": "Use {count} blocks or fewer to earn the short-plan star."
+  "earn": "Use {count} blocks or fewer to earn the short-plan star.",
+  "saveAgain": "Your plan worked. Tap Next to try saving it again."
 }

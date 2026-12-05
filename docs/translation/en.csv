@@ -227,6 +227,7 @@
 "ui.Goals.longer","P1","Keep building a longer plan","Game interface or accessible label on the Goals screen.","54","","Keep building a longer plan"
 "ui.Goals.room","P1","The short plan is full. You can keep building.","Game interface or accessible label on the Goals screen.","92","","The short plan is full. You can keep building."
 "ui.Goals.earn","P1","Use {count} blocks or fewer to earn the short-plan star.","Game interface or accessible label on the Goals screen.","112","count","Use {count} blocks or fewer to earn the short-plan star."
+"ui.Goals.saveAgain","P1","Your plan worked. Tap Next to try saving it again.","Game interface or accessible label on the Goals screen.","100","","Your plan worked. Tap Next to try saving it again."
 "ui.Grown.noEntriesYet","P3","No entries yet","Game interface or accessible label on the Grown screen.","32","","No entries yet"
 "ui.Grown.grownUpArea","P1","Grown-up area","Game interface or accessible label on the Grown screen.","32","","Grown-up area"
 "ui.Grown.askAGrownUpToJoinYou","P3","Ask a grown-up to join you.","Game interface or accessible label on the Grown screen.","54","","Ask a grown-up to join you."

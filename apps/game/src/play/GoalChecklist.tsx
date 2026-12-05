@@ -3,6 +3,7 @@ import { checkGoals, type WorldState } from '@codeforge/engine';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { sound } from '../audio/audio';
 import { message } from '../i18n/messages';
+import winText from '../i18n/english/Win.json';
 import copy from '../i18n/english/Goals.json';
 import { goalCopy, missingGoal } from './goals';
 
@@ -56,4 +57,23 @@ export function MissingGoal({ world }: { world: WorldState }) {
       {message(line)}
     </p>
   ) : null;
+}
+
+export function CompletedSaveRetry({ next }: { next: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => button.current?.focus({ preventScroll: true }), []);
+  return (
+    <section
+      className="completion-strip"
+      aria-label={message(winText.missionComplete)}
+    >
+      <div>
+        <strong>{message(winText.missionComplete)}</strong>
+        <p>{message(copy.saveAgain)}</p>
+      </div>
+      <button ref={button} onClick={next}>
+        {message(winText.next)}
+      </button>
+    </section>
+  );
 }

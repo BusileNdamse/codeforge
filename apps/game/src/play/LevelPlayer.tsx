@@ -1,5 +1,5 @@
 import goalText from '../i18n/english/Goals.json';
-import { Goals, MissingGoal } from './GoalChecklist';
+import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
 import { missingGoal } from './goals';
 import englishCopy from '../i18n/english/LevelPlayer.json';
 import { display, message } from '../i18n/messages';
@@ -381,6 +381,7 @@ export function LevelPlayer({
           (payment ??= Promise.resolve()
             .then(() => onAttempt(submission))
             .catch((error: unknown) => {
+              payment = undefined;
               setSaveError(actionError(error));
               return null;
             }));
@@ -629,6 +630,15 @@ export function LevelPlayer({
           {display(saveError)}
         </p>
       )}
+      {saveError && finished && timeline?.outcome.kind === 'success' && (
+        <CompletedSaveRetry
+          next={() => {
+            setSaveError('');
+            counted.current = false;
+            finishRun();
+          }}
+        />
+      )}
       {finished && <RunFinished onFinish={finishRun} />}
       {mission && (
         <header className="mission-bar">
@@ -654,7 +664,7 @@ export function LevelPlayer({
             {muted ? message(englishCopy.unmute) : message(englishCopy.mute)}
           </button>
           <button
-            className={failures === 2 && !hints ? 'hint-pulse' : undefined}
+            className={failures === 2 && hints < 4 ? 'hint-pulse' : undefined}
             onClick={() => {
               if (hints < 4) nextHint();
               document
@@ -735,7 +745,7 @@ export function LevelPlayer({
               silent={playing}
               mood={mood}
               lines={
-                failed && failures >= 2 && !hints
+                failed && failures >= 2 && hints < 4
                   ? [...lines, goalText.hint]
                   : lines
               }
@@ -997,7 +1007,7 @@ export function LevelPlayer({
                       {hints < 4 && (
                         <button
                           className={
-                            failures === 2 && hints === 0
+                            failures === 2 && hints < 4
                               ? 'hint-pulse'
                               : undefined
                           }
