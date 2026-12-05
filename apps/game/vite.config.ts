@@ -65,7 +65,11 @@ export default defineConfig(({ mode }) => ({
     target: targets,
     cssTarget: targets,
     rolldownOptions: {
-      input: { game: 'index.html', sw: 'worker/sw.ts' },
+      input: {
+        game: 'index.html',
+        sw: 'worker/sw.ts',
+        ...(mode === 'toy-review' && { mission: 'e2e/fixtures/mission.html' }),
+      },
       output: {
         entryFileNames: (chunk) =>
           chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js',
