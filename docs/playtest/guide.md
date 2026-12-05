@@ -4,6 +4,8 @@
 
 **Give them 20–30 minutes** Hand over the phone. Let your child choose the buttons, hints and rooms. They can skip a quiz or stop at any time. If they pause, give them time. Help only after they have been stuck for two minutes. Note the level, what they expected and any help you gave.
 
+**What a child can do in Sensor Grove** Children use `if` and `else` to choose an action, and `while` to keep moving until a condition changes. After the boss, invite your child to point out one difference in the new grove and explain why a plan that worked earlier might fail there.
+
 **Listen after they play** Record a short voice note if they agreed. Ask one question at a time.
 
 1. What was fun?

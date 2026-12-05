@@ -27,9 +27,16 @@ export default function Cards({
                   {display(b)}
                   {presentation().locale !== 'en' && (
                     <code className="command-caption">
-                      {b.trim().startsWith('Repeat ')
-                        ? 'for i in range(' + b.trim().slice(7) + '):'
-                        : b.trim().toLowerCase().replace(/ /g, '_') + '()'}
+                      {(b.trim() === 'If the path is clear'
+                        ? 'if path_clear():'
+                        : b.trim() === 'Else'
+                          ? 'else:'
+                          : b.trim() === 'While not at the goal'
+                            ? 'while not at_goal():'
+                            : undefined) ??
+                        (b.trim().startsWith('Repeat ')
+                          ? 'for i in range(' + b.trim().slice(7) + '):'
+                          : b.trim().toLowerCase().replace(/ /g, '_') + '()')}
                     </code>
                   )}
                 </li>

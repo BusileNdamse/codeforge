@@ -48,7 +48,9 @@ export default function Reflection({
       </h3>
       <div>
         {face
-          ? trickyOptions[canyon ? 1 : 0]!.map((v) => (
+          ? trickyOptions[
+              levelId.startsWith('grove-') ? 2 : canyon ? 1 : 0
+            ]!.map((v) => (
               <button
                 disabled={busy}
                 key={v}

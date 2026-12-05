@@ -29,5 +29,13 @@
   "quizForRobotValueOf6": "Quiz for {robot} · {value} of 6",
   "robotStartsAtStartFacingRight": "{robot} starts at {start}, facing right.",
   "yourPlanValue": "Your plan: {value}",
-  "turnTowardGoal": "{robot} turns {direction} toward the goal. Find the next block to fix."
+  "turnTowardGoal": "{robot} turns {direction} toward the goal. Find the next block to fix.",
+  "quizProgress": "Quiz for {robot} · {value} of {total}",
+  "branchA": "If the path is clear, move. Else turn right. The path is blocked. Which block runs?",
+  "branchB": "If there is a battery, wave. Else move. The floor is empty. Which block runs?",
+  "whileA": "While away from the glow, {robot} moves. When does the loop stop?",
+  "whileB": "While there is no battery here, {robot} moves. When does the loop stop?",
+  "reachesGlow": "When it reaches the glow",
+  "batteryFound": "When it finds a battery",
+  "afterOneStep": "After exactly one step"
 }
