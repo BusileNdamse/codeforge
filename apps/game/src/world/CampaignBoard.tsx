@@ -11,7 +11,7 @@ import type { TrailPoint } from '@codeforge/runner';
 import { prepare, simulate } from '@codeforge/runner';
 import type { WorldViewProps } from './WorldView';
 import { RoomContext, repairDuration } from './RoomContext';
-import { ToyBoard, type ToyFrame } from './ToyBoard';
+import { ToyBoard, type ToyFrame, type BoardRenderer } from './ToyBoard';
 import { screenX, screenY, type BoardView } from './projection';
 import { message, display } from '../i18n/messages';
 import copy from '../i18n/english/WorldView.json';
@@ -25,7 +25,7 @@ function patternStops(
   definition: WorldViewProps['initial']['definition'],
 ) {
   if (!level.pattern) return [];
-  const {count}=level.pattern;
+  const { count } = level.pattern;
   const ref = prepare(level.referenceSolution, {
     unlockedCommands: level.commands,
     features: level.features,
@@ -45,6 +45,7 @@ export function CampaignBoard(
 ) {
   const {
     mission,
+    canvasClock,
     initial,
     timeline,
     index,
@@ -94,7 +95,7 @@ export function CampaignBoard(
       layer = overlays.current!,
       c = el.getContext('2d');
     if (!c) return;
-    let renderer: ToyBoard | undefined,
+    let renderer: BoardRenderer | undefined,
       w = 0,
       h = 0,
       dpr = 1,
@@ -105,7 +106,8 @@ export function CampaignBoard(
       from = target,
       start = 0,
       entryStart = performance.now(),
-      fallStart = -1, winStart=-1;
+      fallStart = -1,
+      winStart = -1;
     let lastMix = -1,
       lastEntry = -1,
       disposed = false;
@@ -159,14 +161,16 @@ export function CampaignBoard(
       if (current.failure === 'fell_in_hole') {
         if (fallStart < 0) fallStart = now;
       } else fallStart = -1;
-      if(current.status==='success'){if(winStart<0)winStart=now;}else winStart=-1;
+      if (current.status === 'success') {
+        if (winStart < 0) winStart = now;
+      } else winStart = -1;
       const repair = info.visit?.repairStart;
       scene.state = current;
       scene.previous =
         f?.kind === 'action'
           ? (p.timeline?.frames[p.index - 1]?.state ?? p.initial)
           : current;
-      scene.progress = p.progress;
+      scene.progress = canvasClock?.progress ?? p.progress;
       scene.index = p.timeline ? p.index : Infinity;
       scene.trail = info.trail;
       scene.light = info.visit?.lit
@@ -208,12 +212,14 @@ export function CampaignBoard(
         host.dataset.blend = String(mix);
         host.dataset.tile = String(cam.a - cam.c);
       }
-      host.dataset.light = scene.light >= 1 ? 'lit' : 'dim';
+      const light = scene.light >= 1 ? 'lit' : 'dim';
+      if (host.dataset.light !== light) host.dataset.light = light;
+      if (p.playing && canvasClock) return; // Playback already supplies the next frame.
       if (
         mix !== target ||
         entry > 0 ||
         (repair != null && scene.light < 1) ||
-        (winStart>=0 && now-winStart<850 && !quiet) ||
+        (winStart >= 0 && now - winStart < 850 && !quiet) ||
         (fallStart >= 0 && scene.fallAge < 600 && !quiet)
       )
         next();
@@ -222,7 +228,13 @@ export function CampaignBoard(
     }
     function resize() {
       const rect = el.getBoundingClientRect(),
-        density = Math.min(window.devicePixelRatio || 1, 2);
+        // Keep offscreen composites close to a phone-sized raster on high-DPI devices.
+        // The overlay, controls and all text retain native device resolution.
+        density = Math.min(
+          window.devicePixelRatio || 1,
+          2,
+          Math.max(1, Math.sqrt(125000 / (rect.width * rect.height))),
+        );
       if (
         !rect.width ||
         !rect.height ||
@@ -248,6 +260,7 @@ export function CampaignBoard(
       paint();
     }
     repaint.current = paint;
+    const unsubscribe = canvasClock?.subscribe(paint);
     resize();
     const observer =
       typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
@@ -258,11 +271,12 @@ export function CampaignBoard(
       disposed = true;
       stop();
       repaint.current = null;
+      unsubscribe?.();
       observer?.disconnect();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', paint);
     };
-  }, [initial, mission.region, mission.room, marks]);
+  }, [initial, mission.region, mission.room, marks, canvasClock]);
   useLayoutEffect(() => {
     if (picking)
       hintGrid.current
@@ -278,14 +292,20 @@ export function CampaignBoard(
     width: 48,
     height: 48,
   });
-  const moveFocus = (e: KeyboardEvent<HTMLButtonElement>, x: number, y: number) => {
+  const moveFocus = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    x: number,
+    y: number,
+  ) => {
     const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0,
       dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
     if (!dx && !dy) return;
     e.preventDefault();
     e.stopPropagation();
-    const buttons=e.currentTarget.parentElement?.querySelectorAll('button');
-    const nextIndex=Math.min(rows-1,Math.max(0,y+dy))*cols+Math.min(cols-1,Math.max(0,x+dx));
+    const buttons = e.currentTarget.parentElement?.querySelectorAll('button');
+    const nextIndex =
+      Math.min(rows - 1, Math.max(0, y + dy)) * cols +
+      Math.min(cols - 1, Math.max(0, x + dx));
     buttons?.[nextIndex]?.focus();
   };
   return (

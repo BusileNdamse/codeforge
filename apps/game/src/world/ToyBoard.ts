@@ -141,10 +141,10 @@ export class ToyBoard implements BoardRenderer {
   private readonly halo: HTMLCanvasElement;
   private readonly total: number;
   private readonly skin;
-  private readonly machineFrames:HTMLCanvasElement;
-  private readonly modelWidth:number;
-  private readonly modelHeight:number;
-  private readonly modelScale=40;
+  private readonly machineFrames: HTMLCanvasElement;
+  private readonly modelWidth: number;
+  private readonly modelHeight: number;
+  private readonly modelScale = 40;
   private look: Look | undefined;
   constructor(
     private readonly w: number,
@@ -192,15 +192,21 @@ export class ToyBoard implements BoardRenderer {
     });
     // Rasterise the original room repair into a small atlas in world coordinates.
     // A morph changes only its projection, with no path construction during playback.
-    this.modelWidth=world.tiles[0]!.length;
-    this.modelHeight=world.tiles.length;
-    const fw=this.modelWidth*this.modelScale,fh=this.modelHeight*this.modelScale;
-    this.machineFrames=buffer(fw*3,fh*3);
-    const machine=this.machineFrames.getContext('2d')!;
-    for(let step=0;step<9;step++){
-      machine.save();machine.translate((step%3)*fw,Math.floor(step/3)*fh);machine.scale(this.modelScale,this.modelScale);
-      machine.beginPath();machine.rect(0,0,this.modelWidth,this.modelHeight);machine.clip();
-      this.painter(machine,this.room,step/8,step/4,false);machine.restore();
+    this.modelWidth = world.tiles[0]!.length;
+    this.modelHeight = world.tiles.length;
+    const fw = this.modelWidth * this.modelScale,
+      fh = this.modelHeight * this.modelScale;
+    this.machineFrames = buffer(fw * 3, fh * 3);
+    const machine = this.machineFrames.getContext('2d')!;
+    for (let step = 0; step < 9; step++) {
+      machine.save();
+      machine.translate((step % 3) * fw, Math.floor(step / 3) * fh);
+      machine.scale(this.modelScale, this.modelScale);
+      machine.beginPath();
+      machine.rect(0, 0, this.modelWidth, this.modelHeight);
+      machine.clip();
+      this.painter(machine, this.room, step / 8, step / 4, false);
+      machine.restore();
     }
     this.total = world.items.filter((i) => i.kind === 'battery').length;
     this.background = ctx.createLinearGradient(0, 0, w * 0.38, h);
@@ -219,16 +225,11 @@ export class ToyBoard implements BoardRenderer {
     const s = this.skin,
       unit = p.a - p.c,
       depth = unit * 0.135 * t;
-    c.fillStyle = this.background;
-    c.fillRect(0, 0, this.w, this.h);
-    if (lit) {
-      c.fillStyle = s[7];
-      c.globalAlpha = 0.73;
-      c.fillRect(0, 0, this.w, this.h);
-      c.globalAlpha = 1;
-    }
     // An offset silhouette grounds the whole model before its individual blocks are painted.
-    if (t > 0)
+    if (t > 0) {
+      c.save();
+      c.shadowBlur = Math.max(1, depth * 0.6);
+      c.shadowColor = '#172d3655';
       for (const tile of this.tiles) {
         quad(
           c,
@@ -241,6 +242,8 @@ export class ToyBoard implements BoardRenderer {
           '#18232e45',
         );
       }
+      c.restore();
+    }
     for (const tile of this.tiles) {
       const x = screenX(p, tile.x + 0.016, tile.y + 0.016),
         y = screenY(p, tile.x + 0.016, tile.y + 0.016);
@@ -320,15 +323,23 @@ export class ToyBoard implements BoardRenderer {
     }
     this.machine(c, p, lit ? 1 : 0);
   }
-  private machine(
-    c: Context,
-    p: Projection,
-    light: number,
-  ) {
+  private machine(c: Context, p: Projection, light: number) {
     c.save();
     c.transform(p.a, p.b, p.c, p.d, p.x, p.y);
-    const step=Math.round(light*8),fw=this.modelWidth*this.modelScale,fh=this.modelHeight*this.modelScale;
-    c.drawImage(this.machineFrames,(step%3)*fw,Math.floor(step/3)*fh,fw,fh,0,0,this.modelWidth,this.modelHeight);
+    const step = Math.round(light * 8),
+      fw = this.modelWidth * this.modelScale,
+      fh = this.modelHeight * this.modelScale;
+    c.drawImage(
+      this.machineFrames,
+      (step % 3) * fw,
+      Math.floor(step / 3) * fh,
+      fw,
+      fh,
+      0,
+      0,
+      this.modelWidth,
+      this.modelHeight,
+    );
     c.restore();
   }
   private layer(view: BoardView, lit: boolean) {
@@ -350,6 +361,35 @@ export class ToyBoard implements BoardRenderer {
       this.cache[key] = result;
     }
     return result;
+  }
+  // Map an endpoint texture into the live coordinate system. Both images share
+  // the exact interpolated corners, even on an interrupted/reversed morph.
+  private drawLayer(
+    c: Context,
+    view: BoardView,
+    lit: boolean,
+    opacity: number,
+  ) {
+    if (opacity <= 0) return;
+    const source = view === 'toy' ? this.iso : this.simple,
+      p = this.camera;
+    const determinant = source.a * source.d - source.b * source.c;
+    const a = (p.a * source.d - p.c * source.b) / determinant,
+      b = (p.b * source.d - p.d * source.b) / determinant;
+    const cx = (p.c * source.a - p.a * source.c) / determinant,
+      d = (p.d * source.a - p.b * source.c) / determinant;
+    c.save();
+    c.transform(
+      a,
+      b,
+      cx,
+      d,
+      p.x - a * source.x - cx * source.y,
+      p.y - b * source.x - d * source.y,
+    );
+    c.globalAlpha = opacity;
+    c.drawImage(this.layer(view, lit), 0, 0, this.w, this.h);
+    c.restore();
   }
   private robot(
     face: Facing,
@@ -411,28 +451,23 @@ export class ToyBoard implements BoardRenderer {
     p.x = this.w * 0.5 + (p.x - this.w * 0.5) * zoom;
     p.y = this.h * 0.5 + (p.y - this.h * 0.5) * zoom + entry * this.h * 0.026;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    const view = t === 1 ? 'toy' : 'simple',
-      bright = Math.max(s.light, s.state.status === 'success' ? 1 : 0);
-    if (t === 0 || t === 1) {
-      c.save();
-      c.translate(
-        (1 - zoom) * this.w * 0.5,
-        (1 - zoom) * this.h * 0.5 + entry * this.h * 0.026,
-      );
-      c.scale(zoom, zoom);
-      if (entry) {
-        c.fillStyle = this.background;
-        c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h);
-      }
-      c.drawImage(this.layer(view, bright >= 1), 0, 0, this.w, this.h);
-      if (bright > 0 && bright < 1) {
-        c.globalAlpha = bright;
-        c.drawImage(this.layer(view, true), 0, 0, this.w, this.h);
-      }
-      c.restore();
-    } else this.terrain(c, p, t, bright > 0.5);
-    if (s.light > 0 && s.light < 1)
-      this.machine(c, p, s.light);
+    const bright = Math.max(s.light, s.state.status === 'success' ? 1 : 0);
+    c.fillStyle = this.background;
+    c.fillRect(0, 0, this.w, this.h);
+    if (bright) {
+      c.fillStyle = this.skin[7];
+      c.globalAlpha = bright * 0.73;
+      c.fillRect(0, 0, this.w, this.h);
+      c.globalAlpha = 1;
+    }
+    const lit = bright >= 1;
+    this.drawLayer(c, 'simple', lit, 1 - t);
+    this.drawLayer(c, 'toy', lit, t);
+    if (bright > 0 && bright < 1) {
+      this.drawLayer(c, 'simple', true, bright * (1 - t));
+      this.drawLayer(c, 'toy', true, bright * t);
+    }
+    if (s.light > 0 && s.light < 1) this.machine(c, p, s.light);
     const unit = p.a - p.c,
       botSize = unit * (0.96 - 0.09 * t);
     const state = s.state,
@@ -594,15 +629,23 @@ export class ToyBoard implements BoardRenderer {
     }
     c.restore();
     if (state.carrying || (dropping && progress < 1)) {
-      const landing=dropping && progress>.8 ? Math.sin((progress-.8)*5*Math.PI) : 0;
-      const lift = lifting ? progress : dropping ? Math.max(0,1-progress/.8) : 1;
-      const crateSize=unit*(.7-.16*lift);
+      const landing =
+        dropping && progress > 0.8
+          ? Math.sin((progress - 0.8) * 5 * Math.PI)
+          : 0;
+      const lift = lifting
+        ? progress
+        : dropping
+          ? Math.max(0, 1 - progress / 0.8)
+          : 1;
+      const crateSize = unit * (0.7 - 0.16 * lift);
       stamp(
         c,
         this.art.box,
         px,
-        py - unit * (0.08 + 0.69 * lift) - hop*unit*lift,
-        crateSize*(1+.12*landing),crateSize*(1-.15*landing),
+        py - unit * (0.08 + 0.69 * lift) - hop * unit * lift,
+        crateSize * (1 + 0.12 * landing),
+        crateSize * (1 - 0.15 * landing),
       );
     }
     if (
@@ -614,7 +657,7 @@ export class ToyBoard implements BoardRenderer {
         c,
         this.art.battery,
         px + phase * unit * 0.28,
-        py - unit * (0.06 + phase * 0.38 + progress*.085),
+        py - unit * (0.06 + phase * 0.38 + progress * 0.085),
         unit * (0.64 - 0.52 * progress),
       );
       oval(

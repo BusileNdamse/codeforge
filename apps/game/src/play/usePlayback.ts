@@ -9,7 +9,26 @@ import {
 
 // Keep fractional progress in unscaled milliseconds so pausing or changing speed
 // doesn't restart a move. One animation callback can cross several zero-time frames.
-export function usePlayback(timeline: Timeline | null) {
+export class CanvasClock {
+  private fraction = 1;
+  private listener: (() => void) | null = null;
+  get progress() {
+    return this.fraction;
+  }
+  setProgress(value: number, paint = false) {
+    this.fraction = value;
+    if (paint) this.listener?.();
+  }
+  subscribe(listener: () => void) {
+    this.listener = listener;
+    return () => {
+      if (this.listener === listener) this.listener = null;
+    };
+  }
+}
+// The campaign canvas can draw a fractional hop without rendering the editor again.
+export function usePlayback(timeline: Timeline | null, animateCanvas = false) {
+  const [canvasClock] = useState(() => new CanvasClock());
   const clock = useRef({ state: initialPlayback, elapsed: 0, last: 0 });
   const [view, setView] = useState({ state: initialPlayback, progress: 1 });
   const send = useCallback(
@@ -34,12 +53,10 @@ export function usePlayback(timeline: Timeline | null) {
         action.type === 'STEP_FORWARD'
       )
         c.elapsed = duration ?? 0;
-      setView({
-        state: next,
-        progress: duration ? Math.min(1, c.elapsed / duration) : 1,
-      });
+      canvasClock.setProgress(duration ? Math.min(1, c.elapsed / duration) : 1);
+      setView({ state: next, progress: canvasClock.progress });
     },
-    [timeline],
+    [timeline, canvasClock],
   );
   useEffect(() => {
     if (view.state.status !== 'playing' || !timeline) return;
@@ -47,6 +64,7 @@ export function usePlayback(timeline: Timeline | null) {
     function tick(now: number) {
       const c = clock.current;
       if (c.state.status !== 'playing' || !timeline) return;
+      const previousState = c.state;
       c.elapsed += Math.max(0, now - c.last) * c.state.speed;
       c.last = now;
       let duration = frameDuration(timeline.frames[c.state.frameIndex]!, 1);
@@ -55,10 +73,10 @@ export function usePlayback(timeline: Timeline | null) {
         c.state = playback(c.state, { type: 'ADVANCE' }, timeline.frames);
         duration = frameDuration(timeline.frames[c.state.frameIndex]!, 1);
       }
-      setView({
-        state: c.state,
-        progress: duration ? c.elapsed / duration : 1,
-      });
+      const sameFrame = animateCanvas && c.state === previousState;
+      canvasClock.setProgress(duration ? c.elapsed / duration : 1, sameFrame);
+      if (!sameFrame)
+        setView({ state: c.state, progress: canvasClock.progress });
       if (c.state.status === 'playing') handle = requestAnimationFrame(tick);
     }
     function visibilityChanged() {
@@ -74,6 +92,6 @@ export function usePlayback(timeline: Timeline | null) {
       cancelAnimationFrame(handle);
       document.removeEventListener('visibilitychange', visibilityChanged);
     };
-  }, [timeline, view.state.status]);
-  return { ...view, send };
+  }, [timeline, view.state.status, animateCanvas, canvasClock]);
+  return { ...view, send, canvasClock };
 }
