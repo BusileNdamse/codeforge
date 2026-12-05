@@ -18,67 +18,67 @@ export const openingLines = [
 ];
 export const lessons = [
   {
-    intro: ["Tap wave to say hello."],
+    intro: ['Tap wave to say hello.'],
     win: ['I waved! That was your first instruction!'],
     system: 'Wake light',
   },
   {
-    intro: ["Move to my light."],
+    intro: ['Move to my light.'],
     win: ['Two steps! My charger is humming.'],
     system: 'Charging light',
   },
   {
-    intro: ["Walk to the ring. Wave there."],
+    intro: ['Walk to the ring. Wave there.'],
     win: ['A list of instructions is called a program.', 'You just wrote one!'],
     system: 'Signal tower',
   },
   {
-    intro: ["Turn toward the light."],
+    intro: ['Turn toward the light.'],
     win: ['I turned the corner! Hello, hallway lights!'],
     system: 'Hallway lights',
   },
   {
-    intro: ["Take the left turn."],
+    intro: ['Take the left turn.'],
     win: ['Left turn! The lift is awake!'],
     system: 'Lift',
   },
   {
-    intro: ["Fix my turn."],
+    intro: ['Fix my turn.'],
     win: ['You fixed my route! The fan spins again.'],
     system: 'Air vents',
   },
   {
-    intro: ["Pick up my battery."],
+    intro: ['Pick up my battery.'],
     win: ['Slurp! The pump is running!'],
     system: 'Water pump',
   },
   {
-    intro: ["Pick up both batteries."],
+    intro: ['Pick up both batteries.'],
     win: ['Both batteries! The greenhouse lights are on.'],
     system: 'Greenhouse',
   },
   {
-    intro: ["Fix my battery plan."],
+    intro: ['Fix my battery plan.'],
     win: ['One more step woke the radio!'],
     system: 'Radio',
   },
   {
-    intro: ["Go around the hole."],
+    intro: ['Go around the hole.'],
     win: ['Solid ground! The bridge is ready.'],
     system: 'Bridge',
   },
   {
-    intro: ["Put the box on stripes."],
+    intro: ['Put the box on stripes.'],
     win: ['Delivery complete! The crane is awake.'],
     system: 'Crane',
   },
   {
-    intro: ["Fix my box delivery."],
+    intro: ['Fix my box delivery.'],
     win: ['Nice repair! The workshop doors opened.'],
     system: 'Workshop doors',
   },
   {
-    intro: ["Batteries go in my tummy.", "The box goes on the stripes!"],
+    intro: ['Batteries go in my tummy.', 'The box goes on the stripes!'],
     win: ['We did it! Beep-boop!'],
     system: 'Generator',
   },
@@ -107,10 +107,7 @@ export const reactions: Record<string, readonly [string, string, ...string[]]> =
       'My arms are already full!',
       'Two boxes? I only have two hands!',
     ],
-    nothing_to_drop: [
-      'I dropped… absolutely nothing!',
-      'Where did my box go?',
-    ],
+    nothing_to_drop: ['I dropped… absolutely nothing!', 'Where did my box go?'],
     tile_occupied: [
       'Oops! This spot has company.',
       'Someone parked something here!',

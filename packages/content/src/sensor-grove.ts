@@ -95,8 +95,8 @@ interface Lesson {
   nudge: string;
   example: string;
   idea: string;
-  controls: LevelDefinition["ui"]["controls"];
-  pattern?: LevelDefinition["pattern"];
+  controls: LevelDefinition['ui']['controls'];
+  pattern?: LevelDefinition['pattern'];
   worlds: WorldDefinition[];
   source: string;
   blind: string;
@@ -112,10 +112,10 @@ const shortCheck = 'move()\n' + inspect;
 const lessons: Lesson[] = [
   {
     title: 'Two paths',
-    goal: "Find one safe path.",
-    nudge: "The lower path stays open.",
-    example: "Turn right. Move. Turn left.",
-    controls: ["go", "undo", "clear", "speed"],
+    goal: 'Find one safe path.',
+    nudge: 'The lower path stays open.',
+    example: 'Turn right. Move. Turn left.',
+    controls: ['go', 'undo', 'clear', 'speed'],
     idea: 'test two worlds',
     worlds: detours,
     source:
@@ -126,10 +126,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Eye open',
-    goal: "Check for a battery.",
-    nudge: "A battery can be beside me.",
-    example: "Move once. Check for a battery.",
-    controls: ["go", "undo", "clear"],
+    goal: 'Check for a battery.',
+    nudge: 'A battery can be beside me.',
+    example: 'Move once. Check for a battery.',
+    controls: ['go', 'undo', 'clear'],
     idea: 'if',
     worlds: batteries,
     source: eye,
@@ -139,10 +139,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Fork',
-    goal: "Look before turning.",
-    nudge: "The light can be on either side.",
-    example: "Turn left. Check the path.",
-    controls: ["go", "undo", "clear", "step", "predict", "speed"],
+    goal: 'Look before turning.',
+    nudge: 'The light can be on either side.',
+    example: 'Turn left. Check the path.',
+    controls: ['go', 'undo', 'clear', 'step', 'predict', 'speed'],
     idea: 'else',
     worlds: forks,
     source: fork,
@@ -152,10 +152,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Fix the eye',
-    goal: "Fix my battery check.",
-    nudge: "A battery can be one step ahead.",
-    example: "Move once. Check under me.",
-    controls: ["go", "undo", "clear", "step"],
+    goal: 'Fix my battery check.',
+    nudge: 'A battery can be one step ahead.',
+    example: 'Move once. Check under me.',
+    controls: ['go', 'undo', 'clear', 'step'],
     idea: 'repair a sensor',
     worlds: [...batteries].reverse(),
     source: eye,
@@ -168,11 +168,11 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Decide again and again',
-    goal: "Check after each move.",
-    nudge: "Batteries can sit along the path.",
-    example: "Repeat a move and a check.",
-    controls: ["go", "undo", "clear"],
-    pattern: {"blocks": ["move", "eye", "pick_up"], "count": 4},
+    goal: 'Check after each move.',
+    nudge: 'Batteries can sit along the path.',
+    example: 'Repeat a move and a check.',
+    controls: ['go', 'undo', 'clear'],
+    pattern: { blocks: ['move', 'eye', 'pick_up'], count: 4 },
     idea: 'if inside repeat',
     worlds: [
       [1, 3],
@@ -193,11 +193,11 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Not',
-    goal: "Turn at a wall.",
-    nudge: "The light is past the bend.",
-    example: "Check ahead before moving.",
-    controls: ["go", "undo", "clear"],
-    pattern: {"blocks": ["eye", "turn_right", "move"], "count": 4},
+    goal: 'Turn at a wall.',
+    nudge: 'The light is past the bend.',
+    example: 'Check ahead before moving.',
+    controls: ['go', 'undo', 'clear'],
+    pattern: { blocks: ['eye', 'turn_right', 'move'], count: 4 },
     idea: 'not',
     worlds: turns,
     source: turnAtWall,
@@ -207,10 +207,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Fix the branches',
-    goal: "Fix the two choices.",
-    nudge: "The light is around a corner.",
-    example: "Check whether the path is clear.",
-    controls: ["go", "undo", "clear", "step"],
+    goal: 'Fix the two choices.',
+    nudge: 'The light is around a corner.',
+    example: 'Check whether the path is clear.',
+    controls: ['go', 'undo', 'clear', 'step'],
     idea: 'repair swapped branches',
     worlds: ['E', 'S'].map((s) => path(s, [2, 2])),
     source: branch,
@@ -224,10 +224,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'While',
-    goal: "Stop at the light.",
-    nudge: "The light is ahead of me.",
-    example: "Keep moving until the light.",
-    controls: ["go", "undo", "clear", "step"],
+    goal: 'Stop at the light.',
+    nudge: 'The light is ahead of me.',
+    example: 'Keep moving until the light.',
+    controls: ['go', 'undo', 'clear', 'step'],
     idea: 'while',
     worlds: [2, 5, 7].map((n) => straight(n, [wave])),
     source: walk + '\nwave()',
@@ -237,10 +237,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Look as you go',
-    goal: "Check each tile.",
-    nudge: "A battery can be on the path.",
-    example: "Move. Check for a battery.",
-    controls: ["go", "undo", "clear"],
+    goal: 'Check each tile.',
+    nudge: 'A battery can be on the path.',
+    example: 'Move. Check for a battery.',
+    controls: ['go', 'undo', 'clear'],
     idea: 'if inside while',
     worlds: [
       straight(2, [collect], { 1: 'b' }),
@@ -254,10 +254,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Fix the stopping rule',
-    goal: "Fix my stopping rule.",
-    nudge: "The battery is on the light.",
-    example: "Stop walking at the light.",
-    controls: ["go", "undo", "clear", "step"],
+    goal: 'Fix my stopping rule.',
+    nudge: 'The battery is on the light.',
+    example: 'Stop walking at the light.',
+    controls: ['go', 'undo', 'clear', 'step'],
     idea: 'repair a while',
     worlds: [2, 4].map((n) => straight(n, [collect, wave], { [n]: 'b' })),
     source: walk + '\npick_up()\nwave()',
@@ -270,10 +270,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Follow the path',
-    goal: "Follow each bend.",
-    nudge: "The light is beyond the turn.",
-    example: "Check ahead. Move or turn.",
-    controls: ["go", "undo", "clear"],
+    goal: 'Follow each bend.',
+    nudge: 'The light is beyond the turn.',
+    example: 'Check ahead. Move or turn.',
+    controls: ['go', 'undo', 'clear'],
     idea: 'choose a path until the goal',
     worlds: ['EES', 'ESSSWW', 'EEESSSWWWNN'].map((s) => path(s, [4, 4])),
     source: follow,
@@ -283,10 +283,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Box run',
-    goal: "Stop on the box.",
-    nudge: "The box is ahead of me.",
-    example: "Move until you reach the box.",
-    controls: ["go", "undo", "clear", "speed"],
+    goal: 'Stop on the box.',
+    nudge: 'The box is ahead of me.',
+    example: 'Move until you reach the box.',
+    controls: ['go', 'undo', 'clear', 'speed'],
     idea: 'two stopping rules',
     worlds: [
       straight(3, [deliver], { 1: 'c', 3: 'P' }),
@@ -299,10 +299,10 @@ const lessons: Lesson[] = [
   },
   {
     title: 'The shifting grove',
-    goal: "Check each new tile.",
-    nudge: "The box moves between worlds.",
-    example: "Check ahead at each step.",
-    controls: ["go", "undo", "clear", "step", "predict", "speed"],
+    goal: 'Check each new tile.',
+    nudge: 'The box moves between worlds.',
+    example: 'Check ahead at each step.',
+    controls: ['go', 'undo', 'clear', 'step', 'predict', 'speed'],
     idea: 'test a rule in an unseen world',
     worlds: [
       orchard('EESS', 1, 2),
@@ -395,7 +395,7 @@ export const sensorGrove: LevelDefinition[] = lessons.map((l, i) => {
       mode: 'plan',
       controls: l.controls,
     },
-    ...(l.pattern && {pattern:l.pattern}),
+    ...(l.pattern && { pattern: l.pattern }),
     blockLimit: size + 4,
     starTarget: size,
     hints: [
@@ -425,7 +425,7 @@ const practiceNudges = [
   'Take one step. Is there a battery here?',
   'Tap the loop. Tell it to keep going until the glow.',
   'This short path is straight. Stop on the glow.',
-  'The box is one step away. The stripes is one step farther.',
+  'The box is one step away. Move once more to the stripes.',
   'Practise just the delivery. Move, pick up, move and drop.',
 ];
 export function grovePractice(level: LevelDefinition): LevelDefinition {

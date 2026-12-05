@@ -66,7 +66,7 @@ function puzzle(
     room: { ...base.room, mount: [0, 0], socket },
     ui: {
       mode: 'plan',
-      controls: base.ui.controls.filter(c=>c!=='predict'),
+      controls: base.ui.controls.filter((c) => c !== 'predict'),
     },
     world: { schemaVersion: 1, map, robot, goals, maxActions: 200 },
     features: base.features,
