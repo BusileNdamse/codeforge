@@ -160,7 +160,7 @@ export function Win({
                     : message(englishCopy.notEarned)}{' '}
                   —{' '}
                 </span>
-                {label}
+                <span>{label}</span>
               </li>
             ))}
           </ul>
