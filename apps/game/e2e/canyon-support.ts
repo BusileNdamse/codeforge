@@ -60,7 +60,7 @@ export async function seedCanyon(
 }
 export async function island(page: Page) {
   await button(page, 'Sky map').click();
-  await page.getByRole('button', { name: /Loop Canyon/ }).click();
+  await page.getByRole('button', { name: /^Loop Canyon/ }).click();
 }
 export async function canyonStop(page: Page, index: number) {
   await page

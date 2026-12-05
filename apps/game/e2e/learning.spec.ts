@@ -116,7 +116,7 @@ test('both islands show due work, and two visits use the shared daily allowance'
   ).toHaveCount(2);
   await captureLearning(page, 'sky-wrench');
   await auditLearning(page);
-  await page.getByRole('button', { name: /Loop Canyon/ }).click();
+  await page.getByRole('button', { name: /^Loop Canyon/ }).click();
   await button(page, 'Skip journey').click();
   await expect(
     page.getByText('A stretch of track needs a check!'),
