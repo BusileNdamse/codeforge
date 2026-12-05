@@ -147,7 +147,7 @@ test('a grown-up opens the selected profile while the other child keeps their ow
   await mapAction(page, 'Switch player');
   await createPlayer(page, 'Moon Otter');
   await grown(page);
-  const players = page.getByLabel('Player', { exact: true });
+  const players = page.getByRole('combobox', { name: 'Player', exact: true });
   await button(page, 'Loop Canyon').click();
   await players.selectOption({ label: 'Bright Fox' });
   await expect(button(page, 'Confirm and open region')).toHaveCount(0);
@@ -200,7 +200,7 @@ test('nested Canyon and Grove Python use a shared number and source column on ph
   await seedCanyon(page, 13);
   await island(page);
   await button(page, 'Skip journey').click();
-  await canyonStop(page, 8);
+  await canyonStop(page, 12);
   await buildLoop(
     page,
     'for i in range(3):\n    for i in range(3):\n        move()',
