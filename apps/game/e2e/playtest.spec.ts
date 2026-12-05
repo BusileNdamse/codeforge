@@ -8,7 +8,7 @@ import { gate, quiz, noEmoji } from './playtest-support';
 import type { Saves } from '../src/save/saves';
 // ISO timestamps are reserved for machine fields. Human labels can use a written month.
 const numericDate =
-  /\b(?:\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?!\d)/;
+  /\b(?:\d{1,2}\/\d{1,2}\b|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?!\d)/;
 type Results = Awaited<ReturnType<Saves['results']>>;
 test.use({
   baseURL: 'https://127.0.0.1:4174',

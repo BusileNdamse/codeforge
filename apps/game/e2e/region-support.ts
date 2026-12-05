@@ -78,15 +78,6 @@ export async function discoveriesBeforeReward(page: Page) {
 }
 export async function solve(page: Page, index: number, extra = '') {
   await executeSolution(page, index, extra);
-  const skip = page.locator('.repair-skip'),
-    result = page.getByRole('heading', { name: 'Mission complete!' });
-  await expect(skip.or(result).or(button(page, 'Collect card'))).toBeVisible({
-    timeout: 12000,
-  });
-  const reduced = await page.evaluate(
-    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
-  if (!reduced && (await skip.isVisible())) await skip.click();
   await discoveriesBeforeReward(page);
   await expect(
     page.getByRole('heading', { name: 'Mission complete!' }),

@@ -141,15 +141,16 @@ test('running block has an execution marker and a failure keeps its bubble', asy
   page,
 }) => {
   await fresh(page);
-  await page.getByLabel('Playback speed').selectOption('0.5');
+
   await button(page, 'Add move').click();
   await button(page, 'Add pick up').click();
-  await button(page, 'Run').click();
+  await button(page, 'Step forward').click();
   await expect(
     page
       .locator('[role=treeitem][aria-current=step] [data-icon=executing]')
       .first(),
   ).toBeVisible();
+  await button(page, 'Play').click();
   await expect(page.locator('.world-view')).toHaveAttribute(
     'data-outcome',
     'world_failure',

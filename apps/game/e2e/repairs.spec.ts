@@ -1,3 +1,4 @@
+import { advanceTo, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -15,6 +16,7 @@ import {
 test('a populated version-two profile receives the new story once and keeps its progress and chosen volume', async ({
   page,
 }) => {
+  await page.clock.install();
   await page.goto('./');
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -74,9 +76,12 @@ test('a populated version-two profile receives the new story once and keeps its 
     });
     db.close();
   });
+  await holdClock(page);
   await button(page, 'Play').click();
+  await advanceTo(page, page.locator('.opening'));
   await expect(page.locator('.opening')).toHaveAttribute('data-scene', '1');
   await button(page, 'Skip').click();
+  await page.clock.resume();
   await button(page, 'Map').click();
   await openMap(page);
   await expect(page.getByText('1 of 13 missions solved')).toBeVisible();
@@ -100,6 +105,7 @@ for (const index of [1, 6, 9, 12]) {
     async ({ page }) => {
       test.setTimeout(60000);
       await page.setViewportSize({ width: 390, height: 844 });
+      if (index === 6) await page.clock.install();
       const reduced = index === 9;
       await page.emulateMedia({
         reducedMotion: reduced ? 'reduce' : 'no-preference',
@@ -168,13 +174,18 @@ for (const index of [1, 6, 9, 12]) {
           attributeFilter: ['data-repair'],
         });
       });
+      if (index === 6) await holdClock(page);
       await executeSolution(page, index);
+      if (index === 6) await advanceTo(page, page.locator('.repair-skip'));
       await expect(world).toHaveAttribute(
         'data-observed-repair',
         reduced ? 'crossfade' : 'animating',
         { timeout: 12000 },
       );
-      if (index === 6) await page.locator('.repair-skip').click();
+      if (index === 6) {
+        await page.locator('.repair-skip').click();
+        await page.clock.resume();
+      }
       await discoveriesBeforeReward(page);
       await expect(page.getByRole('dialog')).toBeVisible();
       await expect(world).toHaveAttribute('data-light', 'lit');

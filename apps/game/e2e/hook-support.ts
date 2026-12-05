@@ -1,3 +1,4 @@
+import { visibleFrame } from './playback-support';
 import { expect, type Page } from '@playwright/test';
 import { button } from './region-support';
 export async function firstOpening(page: Page) {
@@ -5,15 +6,18 @@ export async function firstOpening(page: Page) {
   await button(page, 'Play').click();
   await button(page, 'New player').click();
   await button(page, 'Bright Fox').click();
-  await button(page, 'Create player').click();
-  await expect(page.locator('.opening')).toHaveAttribute('data-scene', '1');
+  await Promise.all([
+    visibleFrame(page, '.opening[data-scene="1"]'),
+    button(page, 'Create player').click(),
+  ]);
 }
-export async function nextScene(page: Page, scene: number) {
+export async function nextScene(page: Page, scene: number, paused = false) {
   const next = button(
     page,
     scene === 2 ? 'Tap Bolt to wake him up!' : 'Continue',
   );
   await next.press('Enter');
+  if (scene === 2 && paused) await page.clock.runFor(1500);
   await expect(page.locator('.opening')).toHaveAttribute(
     'data-scene',
     String(scene + 2),

@@ -201,7 +201,6 @@
 @keyframes insert-line {
   from {
     transform: translateX(20px);
-    opacity: 0.3;
   }
 }
 @keyframes jar-catch {

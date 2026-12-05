@@ -1,3 +1,4 @@
+import { auditHeldScene, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -18,13 +19,16 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const audit = async () =>
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.clock.install();
   await firstOpening(page);
+  await holdClock(page);
   for (let s = 0; s < 3; s++) {
-    await audit();
-    await nextScene(page, s);
+    await auditHeldScene(page, page.locator('.opening'));
+    await nextScene(page, s, true);
   }
-  await audit();
+  await auditHeldScene(page, page.locator('.opening'));
   await greetings(page);
+  await page.clock.resume();
   const startTime = Date.now();
   await button(page, 'Yes!').press('Enter');
   await expect(
@@ -77,14 +81,18 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
 test('Skip works in every scene and settings replay and volumes survive reload', async ({
   page,
 }) => {
+  await page.clock.install();
   await firstOpening(page);
+  await holdClock(page);
   for (let s = 0; s < 4; s++) {
     if (s) {
       await mapAction(page, 'Settings');
+      await holdClock(page);
       await button(page, 'Replay opening').click();
-      for (let i = 0; i < s; i++) await nextScene(page, i);
+      for (let i = 0; i < s; i++) await nextScene(page, i, true);
     }
     await button(page, 'Skip').click();
+    await page.clock.resume();
     await expect(button(page, 'wave')).toBeVisible();
     await button(page, 'Map').click();
   }
