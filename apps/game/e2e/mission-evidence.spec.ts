@@ -1,10 +1,29 @@
 import { test, expect } from '@playwright/test';
 import { env } from 'node:process';
+import { fakeVoice } from './reach-support';
 test.use({ viewport: { width: 390, height: 844 } });
 test('campaign, practice and running plans use the board-first layout', async ({
   page,
 }) => {
+  await fakeVoice(page);
+  const checkTargets = async () => {
+    const undersized = await page
+      .locator('main button:visible, main select:visible')
+      .evaluateAll((nodes) =>
+        nodes
+          .filter((node) => {
+            const rect = node.getBoundingClientRect();
+            return rect.width < 48 || rect.height < 48;
+          })
+          .map(
+            (node) =>
+              node.getAttribute('aria-label') ?? node.textContent?.trim(),
+          ),
+      );
+    expect(undersized).toEqual([]);
+  };
   const shot = async (name: string) => {
+    await checkTargets();
     if (env.CODEFORGE_14A_EVIDENCE)
       await page.screenshot({
         path: '../../docs/screenshots/step-14a/' + name + '.png',

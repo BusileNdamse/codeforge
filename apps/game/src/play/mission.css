@@ -451,7 +451,7 @@
   clip-path: inset(50%);
   overflow: hidden;
 }
-[data-play-screen] .clear-plan {
+.workshop.mission-player[data-play-screen] .clear-plan {
   float: right;
   min-height: 48px;
   min-width: 48px;
@@ -530,7 +530,7 @@
   padding: 0;
   min-width: 0;
 }
-[data-play-screen] .stepper button {
+.workshop.mission-player[data-play-screen] .stepper button {
   min-height: 48px;
   min-width: 48px;
 }
@@ -801,4 +801,13 @@
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
+}
+
+.mission-card .read-speaker,
+.instant-player .read-speaker,
+.workshop.mission-player[data-play-screen] .read-speaker,
+.play-header .play-sheet button,
+.play-header .play-sheet select {
+  min-width: 48px;
+  min-height: 48px;
 }
