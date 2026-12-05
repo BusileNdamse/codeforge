@@ -1,3 +1,4 @@
+import { playerSummary } from './summary';
 import englishCopy from '../i18n/english/Grown.json';
 import { coverage, languageNames, display, message } from '../i18n/messages';
 import { concepts } from '@codeforge/learning';
@@ -158,6 +159,8 @@ export default function Grown({
     [error, fail] = useState(''),
     [data, set] = useState<Results>(),
     [id, select] = useState(store.data.profile.id);
+  const [copyStatus, setCopyStatus] = useState('');
+  const [manual, setManual] = useState(false);
   useEffect(() => {
     if (!unlocked) return;
     let live = true;
@@ -225,6 +228,37 @@ export default function Grown({
       fail(actionError(e));
     }
   }
+  async function shareSummary() {
+    if (!data) return;
+    const text = playerSummary(data, id);
+    const copy = async () => {
+      if (!navigator.clipboard?.writeText) return false;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const share = async () => {
+      if (!navigator.share) return false;
+      try {
+        await navigator.share({ text });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const [copied, shared] = await Promise.all([copy(), share()]);
+    setManual(!copied && !shared);
+    setCopyStatus(
+      copied
+        ? englishCopy.copiedSummary
+        : shared
+          ? englishCopy.shared
+          : englishCopy.manualCopy,
+    );
+  }
   return (
     <main className="playtest">
       <article>
@@ -253,7 +287,14 @@ export default function Grown({
           <>
             <label>
               {message(englishCopy.player)}{' '}
-              <select value={id} onChange={(e) => select(e.target.value)}>
+              <select
+                value={id}
+                onChange={(e) => {
+                  setManual(false);
+                  setCopyStatus('');
+                  select(e.target.value);
+                }}
+              >
                 {data.profiles.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.nickname}
@@ -261,6 +302,18 @@ export default function Grown({
                 ))}
               </select>
             </label>
+            <button onClick={() => void shareSummary()}>
+              {message(englishCopy.copySummary)}
+            </button>
+            {copyStatus && <p role="status">{display(copyStatus)}</p>}
+            {manual && (
+              <textarea
+                readOnly
+                aria-label={message(englishCopy.summaryLabel)}
+                value={playerSummary(data, id)}
+                onFocus={(event) => event.target.select()}
+              />
+            )}
             <Table
               title={message(englishCopy.activePlayTime)}
               columns={[englishCopy.day, englishCopy.time]}
