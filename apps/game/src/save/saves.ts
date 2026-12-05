@@ -30,6 +30,7 @@ import type { IDBPDatabase } from 'idb';
 import {
   openSaveDatabase,
   type Profile,
+  type PlaytestRegion,
   type SavedLevel,
   type Schema,
   type Attempt,
@@ -425,6 +426,23 @@ export class Saves {
       reflections: reflections?.data ?? [],
     };
   }
+  async setPlaytestRegion(id: string, region: PlaytestRegion | null) {
+    const tx = this.db?.transaction('profiles', 'readwrite');
+    const profile = tx ? await tx.store.get(id) : this.memory.get(id)?.profile;
+    if (!profile) throw Error('This player was removed.');
+    if (region) {
+      profile.openedForPlaytest = true;
+      profile.playtestRegion = region;
+      profile.playtestOpeningPending = true;
+    } else {
+      delete profile.playtestRegion;
+      delete profile.playtestOpeningPending;
+    }
+    if (tx) {
+      await tx.store.put(profile);
+      await tx.done;
+    }
+  }
   async select(id: string) {
     if (this.db) {
       const tx = this.db.transaction('profiles', 'readwrite');
@@ -589,6 +607,7 @@ export class Saves {
       | { item: string; action: ShopAction }
       | { lesson: import('@codeforge/learning').LessonResult }
       | { installEye: true }
+      | { seenPlaytestOpening: PlaytestRegion }
       | { python: string },
   ) {
     const levels =
@@ -639,7 +658,10 @@ export class Saves {
       }
       if ('item' in operation)
         changeLook(data, operation.item, operation.action);
-      else if ('installEye' in operation) {
+      else if ('seenPlaytestOpening' in operation) {
+        if (data.profile.playtestRegion === operation.seenPlaytestOpening)
+          delete data.profile.playtestOpeningPending;
+      } else if ('installEye' in operation) {
         if (!data.companion.modules.includes('eye'))
           data.companion.modules.push('eye');
       } else if ('lesson' in operation)
@@ -663,7 +685,12 @@ export class Saves {
         const own = this.attempts.filter((a) => a.profileId === id);
         if (own.length >= 2000)
           this.attempts.splice(this.attempts.indexOf(own[0]!), 1);
-        this.attempts.push({ ...attempt, profileId: id, at });
+        this.attempts.push({
+          ...attempt,
+          profileId: id,
+          at,
+          openedForPlaytest: !!data.profile.openedForPlaytest,
+        });
       }
       this.memory.set(id, data);
       return { data, paid };
@@ -701,7 +728,12 @@ export class Saves {
       let persist = false;
       if (attempt) {
         const attempts = tx.objectStore('attempts');
-        await attempts.add({ ...attempt, profileId: id, at });
+        await attempts.add({
+          ...attempt,
+          profileId: id,
+          at,
+          openedForPlaytest: !!data.profile.openedForPlaytest,
+        });
         const excess = (await attempts.index('profile').count(id)) - 2000;
         if (excess > 0) {
           let cursor = await attempts
@@ -805,6 +837,10 @@ export class IndexedDbProgressStore implements ProgressStore {
     this.stars = this.snapshot(data);
     this.listeners.forEach((l) => l());
   }
+  async setPlaytestRegion(id: string, region: PlaytestRegion | null) {
+    await this.saves.setPlaytestRegion(id, region);
+    if (id === this.data.profile.id) this.accept(await this.saves.load(id));
+  }
   private async save(run: AttemptData, stars?: number) {
     const result = await this.saves.update(this.data.profile.id, {
       run,
@@ -829,7 +865,8 @@ export class IndexedDbProgressStore implements ProgressStore {
     change:
       | { lesson: import('@codeforge/learning').LessonResult }
       | { python: string }
-      | { installEye: true },
+      | { installEye: true }
+      | { seenPlaytestOpening: PlaytestRegion },
   ) {
     this.accept((await this.saves.update(this.data.profile.id, change)).data);
   }

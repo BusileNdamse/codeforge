@@ -15,7 +15,11 @@ export interface SkillEvidence {
   predictions?: string[];
   bugs?: string[];
 }
+export type PlaytestRegion = 'loop-canyon' | 'sensor-grove';
 export interface Profile {
+  openedForPlaytest?: boolean;
+  playtestRegion?: PlaytestRegion;
+  playtestOpeningPending?: boolean;
   skills?: SkillEvidence;
   id: string;
   nickname: string;
@@ -34,6 +38,7 @@ export interface SavedLevel {
   hintsUsedOnBest: number | null;
 }
 export interface Attempt {
+  openedForPlaytest?: boolean;
   reason?: string;
   failedWorld?: number;
   predictionCorrect?: boolean;

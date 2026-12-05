@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, it, expect, vi } from 'vitest';
-import { openSaves, colours } from '../src/save/saves';
+import { openSaves, colours, Saves } from '../src/save/saves';
 beforeEach(() => {
   vi.unstubAllGlobals();
   vi.stubGlobal('indexedDB', new IDBFactory());
@@ -239,3 +239,50 @@ it('records a correct prediction once even on incomplete concurrent runs and iso
   expect((await saves.load(q.id)).profile.skills).toBeUndefined();
   saves.db?.close();
 });
+
+it.each(['indexedDB', 'memory'])(
+  'opening and undoing only change access for the selected player in %s',
+  async (backend) => {
+    const saves =
+      backend === 'indexedDB' ? await openSaves(() => {}) : new Saves();
+    const player = await saves.create('Fox', colours[0]);
+    const other = await saves.create('Bear', colours[1]);
+    const store = await saves.select(player.id);
+    await store.submit(run);
+    await saves.record({
+      id: 'before',
+      at: 1,
+      profileId: player.id,
+      form: 'A',
+      stage: 'before',
+      answers: [],
+    });
+    const before = await saves.results();
+    const { profile, ...earned } = await saves.load(player.id);
+    for (const region of ['loop-canyon', 'sensor-grove', null] as const) {
+      await store.setPlaytestRegion(player.id, region);
+      expect(store.data.profile.playtestRegion).toBe(region ?? undefined);
+      expect(store.data.profile.openedForPlaytest).toBe(true);
+      const { profiles, ...records } = await saves.results();
+      expect({ ...records, profiles: before.profiles }).toEqual(before);
+      expect(profiles.find((p) => p.id === other.id)).toEqual(other);
+      const current = await saves.load(player.id);
+      expect(current).toEqual({
+        ...earned,
+        profile: {
+          ...profile,
+          openedForPlaytest: true,
+          ...(region && {
+            playtestRegion: region,
+            playtestOpeningPending: true,
+          }),
+        },
+      });
+    }
+    await store.submit({ ...run, outcome: 'incomplete' });
+    expect(
+      (await saves.results()).attempts.map((a) => a.openedForPlaytest),
+    ).toEqual([false, true]);
+    saves.db?.close();
+  },
+);
