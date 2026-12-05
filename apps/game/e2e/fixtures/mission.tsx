@@ -1,0 +1,102 @@
+import { createRoot } from 'react-dom/client';
+import { useState } from 'react';
+import {
+  appearance,
+  awakeningLab,
+  levelText,
+  newCompanion,
+  rewards,
+} from '@codeforge/content';
+import { loopCanyon } from '@codeforge/content/loop-canyon';
+import {
+  sensorGrove,
+  grovePractice,
+  groveReviews,
+} from '@codeforge/content/sensor-grove';
+import { practicePuzzles } from '@codeforge/content/practice';
+import { createWorld } from '@codeforge/engine';
+import { MissionCard } from '../../src/play/MissionCard';
+import { LevelPlayer } from '../../src/play/LevelPlayer';
+import { InstantPlayer } from '../../src/story/InstantPlayer';
+import { RoomContext } from '../../src/world/RoomContext';
+import { canyonMachine } from '../../src/canyon/machines';
+import '@codeforge/ui/tokens.css';
+import '../../src/style.css';
+import '../../src/story/story.css';
+import '../../src/region/region.css';
+import '../../src/adventure/payoff.css';
+import '../../src/canyon/canyon.css';
+import '../../src/grove/grove.css';
+const query = new URLSearchParams(location.search);
+const levels = [
+  ...awakeningLab,
+  ...loopCanyon,
+  ...sensorGrove,
+  ...practicePuzzles,
+  ...sensorGrove.map(grovePractice),
+  ...groveReviews,
+];
+const level = levels.find((l) => l.id === query.get('id'))!;
+const config = {
+  name: levelText(level, level.titleKey)!,
+  goal: levelText(level, level.missionKey)!,
+  definition: level.world,
+  initial: createWorld(level.world),
+  source: query.has('solution')
+    ? level.referenceSolution
+    : (level.starterSource ?? ''),
+};
+const look = appearance(newCompanion());
+function Fixture() {
+  const [card, show] = useState(true);
+  const back = () => show(true);
+  if (card)
+    return (
+      <MissionCard
+        level={level}
+        look={look}
+        back={back}
+        start={() => show(false)}
+      />
+    );
+  return (
+    <RoomContext.Provider
+      value={{
+        room: level.room,
+        lit: false,
+        repairStart: null,
+        painter: level.region === 'loop-canyon' ? canyonMachine : undefined,
+      }}
+    >
+      <div className="mission-shell">
+        {level.ui.mode === 'instant' ? (
+          <InstantPlayer
+            level={level}
+            look={look}
+            muted
+            onMute={() => {}}
+            onBack={back}
+            submit={() => Promise.resolve(rewards(0, 0, false))}
+            solved={back}
+          />
+        ) : (
+          <LevelPlayer
+            mission={level}
+            look={look}
+            level={config}
+            options={{
+              unlockedCommands: level.commands,
+              maxBlocks: level.blockLimit,
+            }}
+            unlocks={{
+              unlockedCommands: level.commands,
+              features: level.features,
+            }}
+            onBack={back}
+          />
+        )}
+      </div>
+    </RoomContext.Provider>
+  );
+}
+createRoot(document.getElementById('root')!).render(<Fixture />);
