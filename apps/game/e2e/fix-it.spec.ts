@@ -24,7 +24,7 @@ for (const canyon of [false, true])
       }
       await button(page, 'Skip Glitch').click();
       const rows = page.getByRole('treeitem');
-      const row = rows.nth(1);
+      const row = rows.nth(canyon ? 2 : 1);
       const id = await row.getAttribute('data-id');
       if (canyon) {
         await row.focus();
@@ -59,13 +59,17 @@ for (const canyon of [false, true])
       await expect(page.locator('[data-added=true]')).toHaveCount(1);
       await captureLearning(page, 'hint-' + (canyon ? 'canyon' : 'lab'));
       await button(page, 'Undo').click();
-      await rows.nth(1).locator('.block-name').click();
-      await picker
-        .getByRole('button', {
-          name: canyon ? 'move' : 'turn left',
-          exact: true,
-        })
-        .click();
+      if (canyon) {
+        await row.getByRole('button', { name: 'Drag pick up' }).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('Enter');
+      } else {
+        await row.locator('.block-name').click();
+        await picker
+          .getByRole('button', { name: 'turn left', exact: true })
+          .click();
+      }
       await button(page, 'GO').click();
       await expect(
         page.getByRole('heading', { name: 'Mission complete!' }),

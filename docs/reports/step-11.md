@@ -14,11 +14,11 @@ Each concept starts at 0.20. The default learning transition is 0.15, slip proba
 
 A solve with zero or one unsuccessful run and zero or one hint yields one correct observation for each tag. Other solves and leaving after two or more unsuccessful runs yield one incorrect observation per tag. Leaving earlier yields none. The mastery threshold is 0.85. Moving averages sequence and turning. Collecting averages collecting and carrying. Fixing bugs averages finding and fixing. Repeating averages all three loop concepts. Sensing displays “Coming later.”
 
-| One child’s visit | Evidence                                                  | Result                                                                                                                               |
-| ----------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| lab-04            | Solves after one incomplete run and the first nudge       | Sequence and turning each rise from 0.2000 to 0.6000.                                                                                |
-| lab-05            | Solves independently                                      | Turning rises from 0.6000 to 0.8903. Its first review becomes due in two days.                                                       |
-| lab-06            | Runs the buggy plan twice, then swaps the turn and solves | Turning falls to 0.5781. Finding and fixing a bug each move from 0.2000 to 0.1758. The successful repair earns both debugging cards. |
+| One child’s visit | Evidence                                                                               | Result                                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lab-04            | Solves after one incomplete run and the first nudge                                    | Sequence and turning each rise from 0.2000 to 0.6000.                                                                                                                   |
+| lab-05            | Solves independently                                                                   | Turning rises from 0.6000 to 0.8903. Its first review becomes due in two days.                                                                                          |
+| lab-06            | Watches Glitch’s unchanged starter twice, then swaps the turn and solves without hints | Turning rises from 0.8903 to 0.9773. Finding and fixing a bug each rise from 0.2000 to 0.6000. The two demonstrations supply no unsuccessful runs (Step 12 correction). |
 
 ## 4. Maintenance missions
 

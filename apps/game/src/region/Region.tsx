@@ -541,6 +541,7 @@ export default function Region({
   if (screen === 'glitch')
     return (
       <GlitchScene
+        kind={level.bugKind!}
         correct={level.referenceSolution}
         starter={level.starterSource!}
         done={startPlayer}

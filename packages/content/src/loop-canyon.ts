@@ -271,6 +271,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-05',
+    bugKind: 'count',
     messages: canyonMessages['can-05'],
     region: 'loop-canyon',
     order: 5,
@@ -473,6 +474,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-08',
+    bugKind: 'placement',
     messages: canyonMessages['can-08'],
     region: 'loop-canyon',
     order: 8,
@@ -514,7 +516,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     commands: ['move', 'pick_up'],
     features: ['for'],
-    starterSource: 'for i in range(3):\n    pick_up()\npick_up()',
+    starterSource: 'for i in range(3):\n    move()\n    pick_up()',
     blockLimit: 4,
     starTarget: 3,
     hints: [
@@ -673,6 +675,7 @@ export const loopCanyon: LevelDefinition[] = [
   },
   {
     id: 'can-11',
+    bugKind: 'count',
     messages: canyonMessages['can-11'],
     region: 'loop-canyon',
     order: 11,

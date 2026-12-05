@@ -31,6 +31,8 @@ import { WorldView } from '../world/WorldView';
 import { CodePanel, type Note } from '../workshop/CodePanel';
 import type { WorldDefinition, WorldState } from '@codeforge/engine';
 import {
+  watchingBug,
+  bugInstructions,
   levelText,
   lessons,
   prompts,
@@ -430,7 +432,8 @@ export function LevelPlayer({
         if (paid && receipt.current === attempt)
           onSolved?.(size, attempt.hints > 0, paid, attempt.source);
       });
-    } else countFailure((n) => n + 1);
+    } else if (!watchingBug(mission.starterSource, attempt.source))
+      countFailure((n) => n + 1);
   }, [mission, timeline, onSolved, prediction]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
@@ -519,7 +522,8 @@ export function LevelPlayer({
                   : 'curious';
   const variants = reactions[reactionKey] ?? reactions.runtime_error!;
   const extendedFailure =
-    !!mission?.starterSource &&
+    !!mission?.bugKind &&
+    ['wrong', 'count', 'placement'].includes(mission.bugKind) &&
     failed &&
     entries(editor.h.doc).length > starterIds.size;
   const lines = extendedFailure
@@ -534,24 +538,24 @@ export function LevelPlayer({
         ]
       : predictionLine
         ? [predictionLine]
-        : failed
-          ? [
-              mission?.story
-                ? reactionKey === 'too_many_actions'
-                  ? 'I kept going and going!'
-                  : mission.story.failure
-                : variants[variant % variants.length]!,
-              clues[reactionKey] ?? clues.runtime_error!,
-            ]
-          : battery
-            ? [prompts.snack]
-            : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
-              ? [prompts.go]
-              : mission?.starterSource && !ran
-                ? [
-                    'Glitch swapped one of my blocks. Tap the wrong one to change it!',
-                  ]
-                : (lesson?.intro ?? []);
+        : failed && mission?.bugKind
+          ? [bugInstructions[mission.bugKind]]
+          : failed
+            ? [
+                mission?.story
+                  ? reactionKey === 'too_many_actions'
+                    ? 'I kept going and going!'
+                    : mission.story.failure
+                  : variants[variant % variants.length]!,
+                clues[reactionKey] ?? clues.runtime_error!,
+              ]
+            : battery
+              ? [prompts.snack]
+              : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
+                ? [prompts.go]
+                : mission?.starterSource && !ran
+                  ? [bugInstructions[mission.bugKind ?? 'wrong']]
+                  : (lesson?.intro ?? []);
   if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);

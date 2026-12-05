@@ -47,6 +47,10 @@ it.each(practicePuzzles)('$id validates, solves and fits its budget', (l) => {
     let id = 0;
     const doc = fromSource(l.referenceSolution, () => String(++id));
     if (!('doc' in doc)) throw Error(doc.unsupported);
+    if (l.kind === 'review')
+      expect(l.blockLimit).toBe(
+        Math.min(l.starTarget + 1, unrolledSize(doc.doc) - 1),
+      );
     expect(unrolledSize(doc.doc)).toBeGreaterThan(l.blockLimit);
   }
   const parent = campaign.find((p) => p.easierVariant === l.id);

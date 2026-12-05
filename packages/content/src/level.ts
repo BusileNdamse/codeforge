@@ -134,6 +134,9 @@ export const levelSchema = z.strictObject({
   features: z.array(
     z.enum(['for', 'while', 'if', 'def', 'variables', 'arithmetic', 'boolean']),
   ),
+  bugKind: z
+    .enum(['wrong', 'missing', 'extra', 'count', 'placement'])
+    .optional(),
   starterSource: z.string().optional(),
   blockLimit: z.int().positive(),
   starTarget: z.int().positive(),

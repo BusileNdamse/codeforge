@@ -9,6 +9,7 @@ import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
 import { defaults, type Settings } from './settings';
 import { newId } from '../lib/id';
 import {
+  watchingBug,
   awakeningLab,
   newCompanion,
   rewards,
@@ -567,7 +568,11 @@ export class Saves {
       if ('run' in operation) {
         const level = levels.find((l) => l.id === operation.run.levelId);
         const paid = record(data, operation.run, at, level, operation.stars);
-        if (level && operation.stars === undefined)
+        if (
+          level &&
+          operation.stars === undefined &&
+          !watchingBug(level.starterSource, operation.run.source)
+        )
           applyLearning(
             data,
             {

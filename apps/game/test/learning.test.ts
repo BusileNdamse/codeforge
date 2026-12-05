@@ -1,3 +1,4 @@
+import { awakeningLab } from '@codeforge/content';
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import { Saves, colours } from '../src/save/saves';
@@ -58,4 +59,35 @@ it('adds practice evidence with no campaign rewards, keeps feelings independent 
     [],
     [],
   ]);
+});
+
+it('credits the lab-04 through lab-06 worked example when watching the bug twice', async () => {
+  const saves = new Saves();
+  const profile = await saves.create('Otter', colours[0]);
+  const store = await saves.select(profile.id);
+  for (const level of awakeningLab.slice(3, 6)) {
+    const episodeId = newEpisode();
+    const run = {
+      episodeId,
+      levelId: level.id,
+      size: level.starTarget,
+      hintsUsed: 0,
+    };
+    if (level.starterSource)
+      for (let i = 0; i < 2; i++)
+        await store.submit({
+          ...run,
+          outcome: 'world_failure',
+          source: level.starterSource,
+        });
+    const earned = await store.submit({
+      ...run,
+      outcome: 'success',
+      source: level.referenceSolution,
+    });
+    expect(earned.starCrystal).toBe(1);
+  }
+  expect(store.data.mastery.values.turn.observations).toBe(3);
+  expect(store.data.mastery.values.turn.probability).toBeCloseTo(0.97735, 3);
+  expect(store.data.mastery.values['debug.fix'].probability).toBeCloseTo(0.6);
 });

@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { createWorld } from '@codeforge/engine';
 import {
+  rewards,
+  watchingBug,
   appearance,
   levelText,
   type LevelDefinition,
@@ -38,13 +40,15 @@ export default function Practice({
   );
   const submit = useCallback(
     (run: Submission) =>
-      store.learn({
-        type: 'run',
-        id,
-        concepts: mission.concepts,
-        solved: run.outcome === 'success',
-        hints: run.hintsUsed,
-      }),
+      watchingBug(mission.starterSource, run.source)
+        ? Promise.resolve(rewards(0, 0, false))
+        : store.learn({
+            type: 'run',
+            id,
+            concepts: mission.concepts,
+            solved: run.outcome === 'success',
+            hints: run.hintsUsed,
+          }),
     [store, id, mission],
   );
   const solved = useCallback(

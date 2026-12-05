@@ -44,8 +44,8 @@ export const en: Readonly<Record<string, string>> = {
   'lab-11.nudge': 'Check what Bolt is carrying before using the pad.',
   'lab-11.example': 'Bolt can turn while holding a crate.',
   'lab-12.title': 'Fix it: tidy up',
-  'lab-12.mission': 'Fix the turn and carry the crate to its pad.',
-  'lab-12.nudge': 'Which way is the pad when Bolt lifts the crate?',
+  'lab-12.mission': 'Remove the extra block and carry the crate to its pad.',
+  'lab-12.nudge': 'Which move sends Bolt into the wall?',
   'lab-12.example': 'Bolt can carry a crate around a corner.',
   'lab-boss.title': 'Restore the power',
   'lab-boss.mission':

@@ -63,7 +63,9 @@ function puzzle(
     concepts: concept ? [concept] : base.concepts,
     commands,
     starTarget: size,
-    blockLimit: base.features.includes('for') ? size : size + 2,
+    blockLimit: base.features.includes('for')
+      ? size + Number(!!concept)
+      : size + 2,
     hints: [
       { type: 'nudge', textKey: 'nudge' },
       { type: 'show_failure' },
@@ -71,7 +73,7 @@ function puzzle(
       { type: 'partial', lines: 1 },
     ],
     referenceSolution: source,
-    ...(starter && { starterSource: starter }),
+    ...(starter && { starterSource: starter, bugKind: 'wrong' as const }),
   };
 }
 export const practicePuzzles: LevelDefinition[] = [
