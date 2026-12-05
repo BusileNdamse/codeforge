@@ -67,6 +67,15 @@ test('campaign, practice and running plans use the board-first layout', async ({
   )
     await page.clock.runFor(64);
   await expect(board).toHaveAttribute('data-carrying', 'true');
+  const pickupFrame = await board.getAttribute('data-frame-index');
+  for (
+    let i = 0;
+    i < 40 && (await board.getAttribute('data-frame-index')) === pickupFrame;
+    i++
+  )
+    await page.clock.runFor(32);
+  await expect(board).not.toHaveAttribute('data-frame-index', pickupFrame!);
+  await expect(board).toHaveAttribute('data-carrying', 'true');
   await expect(board).toHaveAttribute('data-batteries', '2');
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(page.locator('[data-done=true]').first()).toBeVisible();
