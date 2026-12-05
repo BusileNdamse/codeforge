@@ -29,10 +29,15 @@ export class CanvasClock {
 // The campaign canvas can draw a fractional hop without rendering the editor again.
 export function usePlayback(timeline: Timeline | null, animateCanvas = false) {
   const [canvasClock] = useState(() => new CanvasClock());
-  const clock = useRef({ state: initialPlayback, elapsed: 0, last: 0 });
+  const clock = useRef({
+    state: initialPlayback,
+    elapsed: 0,
+    last: 0,
+    leadIn: 0,
+  });
   const [view, setView] = useState({ state: initialPlayback, progress: 1 });
   const send = useCallback(
-    (action: Control, run = timeline) => {
+    (action: Control, run = timeline, leadIn = 0) => {
       const c = clock.current;
       const next = playback(c.state, action, run?.frames ?? []);
       if (
@@ -43,6 +48,7 @@ export function usePlayback(timeline: Timeline | null, animateCanvas = false) {
         c.elapsed = 0;
       if (next.status === 'playing' && c.state.status !== 'playing')
         c.last = performance.now();
+      if (action.type === 'PLAY') c.leadIn = leadIn;
       c.state = next;
       const frame = run?.frames[next.frameIndex];
       const duration = frame && frameDuration(frame, 1);
@@ -65,8 +71,16 @@ export function usePlayback(timeline: Timeline | null, animateCanvas = false) {
       const c = clock.current;
       if (c.state.status !== 'playing' || !timeline) return;
       const previousState = c.state;
-      c.elapsed += Math.max(0, now - c.last) * c.state.speed;
+      const delta = Math.max(0, now - c.last);
       c.last = now;
+      const waiting = Math.min(c.leadIn, delta);
+      c.leadIn -= waiting;
+      if (c.leadIn > 0) {
+        canvasClock.setProgress(0, true);
+        handle = requestAnimationFrame(tick);
+        return;
+      }
+      c.elapsed += (delta - waiting) * c.state.speed;
       let duration = frameDuration(timeline.frames[c.state.frameIndex]!, 1);
       while (c.state.status === 'playing' && c.elapsed >= duration) {
         c.elapsed -= duration;

@@ -18,6 +18,12 @@ import {
 import { models, sprite, type Model } from './toyArt';
 
 type Context = CanvasRenderingContext2D;
+interface Decoration {
+  x: number;
+  y: number;
+  prop: Model | undefined;
+  mark: Model | undefined;
+}
 const tau = Math.PI * 2;
 const dirs: Facing[] = ['E', 'S', 'W', 'N'];
 const dress: Record<string, readonly Model[]> = {
@@ -132,7 +138,8 @@ export class ToyBoard implements BoardRenderer {
   readonly iso: Projection;
   readonly camera: Projection;
   private readonly tiles;
-  private readonly cache = new Array<HTMLCanvasElement | undefined>(4);
+  private readonly decorations: readonly Decoration[];
+  private readonly cache = new Array<HTMLCanvasElement | undefined>(8);
   private readonly robots = new Map<Mood, (HTMLCanvasElement | undefined)[]>();
   private readonly art = Object.fromEntries(
     Object.keys(models).map((k) => [k, sprite(k as Model)]),
@@ -190,6 +197,9 @@ export class ToyBoard implements BoardRenderer {
                 : undefined;
       return { x, y, wall, prop, mark };
     });
+    this.decorations = this.tiles.filter(
+      (tile) => tile.prop || tile.mark === 'light',
+    );
     // Rasterise the original room repair into a small atlas in world coordinates.
     // A morph changes only its projection, with no path construction during playback.
     this.modelWidth = world.tiles[0]!.length;
@@ -221,7 +231,13 @@ export class ToyBoard implements BoardRenderer {
     halo.fillStyle = gradient;
     halo.fillRect(0, 0, 96, 96);
   }
-  private terrain(c: Context, p: Projection, t: number, lit: boolean) {
+  private terrain(
+    c: Context,
+    p: Projection,
+    t: number,
+    lit: boolean,
+    decorated: boolean,
+  ) {
     const s = this.skin,
       unit = p.a - p.c,
       depth = unit * 0.135 * t;
@@ -269,24 +285,6 @@ export class ToyBoard implements BoardRenderer {
           by * 0.82,
           s[4],
         );
-        if (tile.prop) {
-          oval(
-            c,
-            px,
-            py + unit * 0.07,
-            unit * 0.27,
-            unit * (0.09 + 0.04 * (1 - t)),
-            '#18373648',
-          );
-          const height = unit * (0.53 + 0.18 * t);
-          stamp(
-            c,
-            this.art[tile.prop],
-            px,
-            py - height * (0.13 + 0.15 * t),
-            height,
-          );
-        }
       } else {
         c.beginPath();
         c.moveTo(x + bx * 0.93, y + by * 0.93);
@@ -311,9 +309,7 @@ export class ToyBoard implements BoardRenderer {
           unit * 0.012,
           s[3],
         );
-        if (tile.mark === 'light') {
-          stamp(c, this.art.light, px, py - unit * 0.12, unit * 0.82);
-        } else if (tile.mark) {
+        if (tile.mark && tile.mark !== 'light') {
           c.save();
           c.transform(p.a, p.b, p.c, p.d, px, py);
           c.drawImage(this.art[tile.mark], -0.52, -0.52, 1.04, 1.04);
@@ -321,7 +317,35 @@ export class ToyBoard implements BoardRenderer {
         }
       }
     }
+    if (decorated) this.decorate(c, p, t);
     this.machine(c, p, lit ? 1 : 0);
+  }
+  private decorate(c: Context, p: Projection, t: number) {
+    const unit = p.a - p.c;
+    for (const tile of this.decorations) {
+      const px = screenX(p, tile.x + 0.5, tile.y + 0.5),
+        py = screenY(p, tile.x + 0.5, tile.y + 0.5);
+      if (tile.mark === 'light')
+        stamp(c, this.art.light, px, py - unit * 0.12, unit * 0.82);
+      if (tile.prop) {
+        oval(
+          c,
+          px,
+          py + unit * 0.07,
+          unit * 0.27,
+          unit * (0.09 + 0.04 * (1 - t)),
+          '#18373648',
+        );
+        const height = unit * (0.53 + 0.18 * t);
+        stamp(
+          c,
+          this.art[tile.prop],
+          px,
+          py - height * (0.13 + 0.15 * t),
+          height,
+        );
+      }
+    }
   }
   private machine(c: Context, p: Projection, light: number) {
     c.save();
@@ -342,8 +366,8 @@ export class ToyBoard implements BoardRenderer {
     );
     c.restore();
   }
-  private layer(view: BoardView, lit: boolean) {
-    const key = (view === 'toy' ? 2 : 0) + (lit ? 1 : 0);
+  private layer(view: BoardView, lit: boolean, decorated: boolean) {
+    const key = (view === 'toy' ? 2 : 0) + (lit ? 1 : 0) + (decorated ? 4 : 0);
     let result = this.cache[key];
     if (!result) {
       result = buffer(
@@ -357,6 +381,7 @@ export class ToyBoard implements BoardRenderer {
         view === 'toy' ? this.iso : this.simple,
         view === 'toy' ? 1 : 0,
         lit,
+        decorated,
       );
       this.cache[key] = result;
     }
@@ -369,6 +394,7 @@ export class ToyBoard implements BoardRenderer {
     view: BoardView,
     lit: boolean,
     opacity: number,
+    decorated: boolean,
   ) {
     if (opacity <= 0) return;
     const source = view === 'toy' ? this.iso : this.simple,
@@ -388,7 +414,7 @@ export class ToyBoard implements BoardRenderer {
       p.y - b * source.x - d * source.y,
     );
     c.globalAlpha = opacity;
-    c.drawImage(this.layer(view, lit), 0, 0, this.w, this.h);
+    c.drawImage(this.layer(view, lit, decorated), 0, 0, this.w, this.h);
     c.restore();
   }
   private robot(
@@ -460,13 +486,15 @@ export class ToyBoard implements BoardRenderer {
       c.fillRect(0, 0, this.w, this.h);
       c.globalAlpha = 1;
     }
-    const lit = bright >= 1;
-    this.drawLayer(c, 'simple', lit, 1 - t);
-    this.drawLayer(c, 'toy', lit, t);
+    const lit = bright >= 1,
+      morphing = t > 0 && t < 1;
+    if (t < 1) this.drawLayer(c, 'simple', lit, 1, !morphing);
+    if (t > 0) this.drawLayer(c, 'toy', lit, t, !morphing);
     if (bright > 0 && bright < 1) {
-      this.drawLayer(c, 'simple', true, bright * (1 - t));
-      this.drawLayer(c, 'toy', true, bright * t);
+      if (t < 1) this.drawLayer(c, 'simple', true, bright * (1 - t), !morphing);
+      if (t > 0) this.drawLayer(c, 'toy', true, bright * t, !morphing);
     }
+    if (morphing) this.decorate(c, p, t);
     if (s.light > 0 && s.light < 1) this.machine(c, p, s.light);
     const unit = p.a - p.c,
       botSize = unit * (0.96 - 0.09 * t);
@@ -480,12 +508,13 @@ export class ToyBoard implements BoardRenderer {
       dropping = action === 'drop';
     const fall = state.failure === 'fell_in_hole',
       respawn = fall && (s.reduced || s.fallAge >= 550);
+    const travel = fall ? Math.min(1, s.fallAge / 160) : progress;
     const bx = respawn
         ? this.world.definition.robot.x
-        : before.robot.x + (state.robot.x - before.robot.x) * progress,
+        : before.robot.x + (state.robot.x - before.robot.x) * travel,
       by = respawn
         ? this.world.definition.robot.y
-        : before.robot.y + (state.robot.y - before.robot.y) * progress;
+        : before.robot.y + (state.robot.y - before.robot.y) * travel;
     const px = screenX(p, bx + 0.5, by + 0.5),
       py = screenY(p, bx + 0.5, by + 0.5);
     stamp(c, this.halo, px, py, unit * 2.05, unit * 1.25);
@@ -572,7 +601,8 @@ export class ToyBoard implements BoardRenderer {
       ? 0
       : (moving ? phase * 0.16 : Math.sin(s.time * 0.003) * 0.018) +
         Math.abs(dance) * 0.11;
-    const fallPhase = fall && !respawn ? Math.min(1, s.fallAge / 340) : 0;
+    const fallPhase =
+      fall && !respawn ? Math.min(1, Math.max(0, (s.fallAge - 160) / 270)) : 0;
     const shrink = 1 - fallPhase,
       bodyY =
         py -

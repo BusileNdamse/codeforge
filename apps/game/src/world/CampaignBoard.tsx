@@ -12,7 +12,7 @@ import { prepare, simulate } from '@codeforge/runner';
 import type { WorldViewProps } from './WorldView';
 import { RoomContext, repairDuration } from './RoomContext';
 import { ToyBoard, type ToyFrame, type BoardRenderer } from './ToyBoard';
-import { screenX, screenY, type BoardView } from './projection';
+import { screenX, screenY, morphDuration, type BoardView } from './projection';
 import { message, display } from '../i18n/messages';
 import copy from '../i18n/english/WorldView.json';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -150,7 +150,7 @@ export function CampaignBoard(
         target = desired;
         entryStart = -Infinity;
       }
-      const elapsed = quiet ? 1 : Math.min(1, (now - start) / 600);
+      const elapsed = quiet ? 1 : Math.min(1, (now - start) / morphDuration);
       mix = from + (target - from) * easing(elapsed);
       const entry =
         quiet || target === 0

@@ -13,6 +13,7 @@ export interface Projection {
   y: number;
 }
 export type BoardView = 'simple' | 'toy';
+export const morphDuration = 600;
 export const screenX = (p: Projection, x: number, y: number) =>
   p.x + p.a * x + p.c * y;
 export const screenY = (p: Projection, x: number, y: number) =>

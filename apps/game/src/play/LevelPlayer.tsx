@@ -46,6 +46,8 @@ import {
 import { speeds, type Control, type Speed } from '../play/playback';
 import { usePlayback } from '../play/usePlayback';
 import boardCopy from '../i18n/english/WorldView.json';
+import { morphDuration } from '../world/projection';
+import { motionQuery } from '../world/motion';
 import { WorldView } from '../world/WorldView';
 import { CodePanel, type Note } from '../workshop/CodePanel';
 import type { WorldDefinition, WorldState } from '@codeforge/engine';
@@ -445,7 +447,13 @@ export function LevelPlayer({
         if (action.type === 'PLAY' && run.outcome.kind !== 'success')
           void claim();
       }
-      send(action, run);
+      const showCamera =
+        mission &&
+        action.type === 'PLAY' &&
+        preference.boardView === 'auto' &&
+        (building || picking) &&
+        !motionQuery().matches;
+      send(action, run, showCamera ? morphDuration : 0);
     },
     [
       timeline,
@@ -461,6 +469,9 @@ export function LevelPlayer({
       editor.h.doc,
       eligible,
       predictionEnabled,
+      building,
+      picking,
+      preference.boardView,
       codeVisible,
     ],
   );
