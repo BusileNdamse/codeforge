@@ -58,9 +58,22 @@ test('build the first four canyon plans, watch the count and collect the loop le
   await button(page, 'Build my loop').click();
   for (let i = 0; i < 4; i++) {
     await buildLoop(page, loopCanyon[i]!.referenceSolution);
-    await button(page, 'GO').click();
-    if (i === 0)
-      await expect(page.getByText('2 of 6', { exact: true })).toBeVisible();
+    if (i === 0) {
+      // Sample the visible counter each animation frame, including brief iterations.
+      await Promise.all([
+        page.waitForFunction(
+          () =>
+            Array.from(document.querySelectorAll('.loop-counter')).some(
+              (el) =>
+                el.textContent === '2 of 6' &&
+                el.getBoundingClientRect().height > 0,
+            ),
+          undefined,
+          { polling: 'raf', timeout: 10000 },
+        ),
+        button(page, 'GO').click(),
+      ]);
+    } else await button(page, 'GO').click();
     if (i === 0 || i === 3)
       await button(page, 'Collect card').click({ timeout: 30000 });
     if (i === 0) {
