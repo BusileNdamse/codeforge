@@ -111,8 +111,7 @@ def run(world, plan, screen, pen):
         draw()
         if failure:
             raise RunEnded(failure)
-        if all(goal(g) for g in world["goals"]):
-            raise RunEnded("success")
+
 
     # The plan uses ordinary Python calls in both text and turtle mode.
     for name in ("move","turn_left","turn_right","pick_up","drop","wave"):
@@ -134,7 +133,7 @@ def run(world, plan, screen, pen):
     try:
         sys.settrace(count_lines)
         plan()
-        outcome = "incomplete"
+        outcome = "success" if all(goal(g) for g in world["goals"]) else "incomplete"
     except RunEnded as end:
         outcome = str(end)
     finally:

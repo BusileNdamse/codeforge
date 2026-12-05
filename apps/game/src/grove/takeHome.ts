@@ -3,7 +3,7 @@ import { message } from '../i18n/messages';
 import copy from '../i18n/english/Grove.json';
 import home from '../i18n/english/TakeHome.json';
 import template from './bolt_grove.py.txt?raw';
-import { sensorGrove } from '@codeforge/content/sensor-grove';
+import { sensorGrove, unseenGrove } from '@codeforge/content/sensor-grove';
 export function groveKit(
   sources: readonly string[] = sensorGrove.map((l) => l.referenceSolution),
 ) {
@@ -45,7 +45,12 @@ export function groveKit(
     .replace('__PROGRAMS__', () => programs)
     .replace('__WORLDS__', () =>
       JSON.stringify(
-        Object.fromEntries(sensorGrove.map((l) => [l.id, l.variants])),
+        Object.fromEntries(
+          sensorGrove.map((l) => [
+            l.id,
+            l.boss ? [...l.variants!, unseenGrove] : l.variants,
+          ]),
+        ),
       ),
     )
     .replace('__PLANS__', () => plans);

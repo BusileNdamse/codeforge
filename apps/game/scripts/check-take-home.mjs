@@ -25,7 +25,7 @@ try {
         new URL('../../../packages/' + name + '/src/' + file, import.meta.url)
           .pathname,
     );
-  const { sensorGrove, memorisedPlans } = await loadPackage(
+  const { sensorGrove, memorisedPlans, unseenGrove } = await loadPackage(
     'content',
     'sensor-grove.ts',
   );
@@ -36,7 +36,10 @@ try {
   const textRun = execFileSync('python3', [groveFile, '--text'], {
     encoding: 'utf8',
   });
-  assert.equal(textRun.split('World solved!').length - 1, 8);
+  assert.equal(
+    textRun.split('World solved!').length - 1,
+    sensorGrove.reduce((n, l) => n + l.variants.length, 1),
+  );
   let traces = 0;
   for (const sources of [
     sensorGrove.map((l) => l.referenceSolution),
@@ -60,6 +63,7 @@ try {
           'turn_left',
           'turn_right',
           'wave',
+          'drop',
           'pick_up',
           'path_clear',
           'on_battery',
@@ -69,29 +73,31 @@ try {
         ],
       });
       assert.ok(prepared.ok);
-      return l.variants.map((world) => {
-        const t = simulate(prepared, world);
-        return {
-          trace: t.frames.flatMap((f) =>
-            f.kind === 'action'
-              ? [
-                  [
-                    f.command,
-                    f.state.robot.x,
-                    f.state.robot.y,
-                    f.state.robot.facing,
-                  ],
-                ]
-              : f.kind === 'query'
-                ? [[f.command, f.answer]]
-                : [],
-          ),
-          outcome:
-            t.outcome.kind === 'world_failure'
-              ? t.outcome.reason
-              : t.outcome.kind,
-        };
-      });
+      return (l.boss ? [...l.variants, unseenGrove] : l.variants).map(
+        (world) => {
+          const t = simulate(prepared, world, { runToEnd: true });
+          return {
+            trace: t.frames.flatMap((f) =>
+              f.kind === 'action'
+                ? [
+                    [
+                      f.command,
+                      f.state.robot.x,
+                      f.state.robot.y,
+                      f.state.robot.facing,
+                    ],
+                  ]
+                : f.kind === 'query'
+                  ? [[f.command, f.answer]]
+                  : [],
+            ),
+            outcome:
+              t.outcome.kind === 'world_failure'
+                ? t.outcome.reason
+                : t.outcome.kind,
+          };
+        },
+      );
     });
     assert.equal(
       run.status,
