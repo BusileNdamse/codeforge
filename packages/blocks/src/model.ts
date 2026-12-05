@@ -94,6 +94,7 @@ export const messages = {
   empty: 'Put some blocks inside this repeat.',
   limit: 'This program has too many blocks. Try a repeat!',
   depth: 'Put repeats inside each other up to three times.',
+  conditionDepth: 'Blocks can nest up to three times.',
   times: 'Choose a repeat count from 1 to 20.',
   locked: "Choose a command from this world's blocks.",
   id: 'Give each block its own spot.',
@@ -121,7 +122,7 @@ export function validate(doc: BlockDoc, options: Options = {}): Problem[] {
     if (!id || seen.has(id)) problems.push({ id, reason: 'id' });
     seen.add(id);
     if (isCondition(block)) {
-      if (depth >= 3) problems.push({ id, reason: 'depth' });
+      if (depth >= 3) problems.push({ id, reason: 'conditionDepth' });
       if (!block.body.length || block.otherwise?.length === 0)
         problems.push({ id, reason: 'empty' });
       if (options.unlockedCommands && !allowed.has(block.sensor))

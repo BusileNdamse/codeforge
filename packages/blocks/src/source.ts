@@ -12,6 +12,7 @@ import {
   condition,
   elsePath,
   command,
+  messages,
   repeat,
   type Block,
   type BlockDoc,
@@ -104,7 +105,7 @@ export function fromSource(
         }
       }
       if (s.kind === 'while' || s.kind === 'if') {
-        if (depth >= 3) return 'Blocks can nest up to three times.';
+        if (depth >= 3) return messages.conditionDepth;
         const first = s.kind === 'if' ? s.arms[0] : s;
         const test = first?.test;
         const negated = test?.kind === 'unary' && test.op === 'not';
