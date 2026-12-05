@@ -61,7 +61,9 @@ export interface Timeline {
   readonly outcome: Outcome;
   readonly trail: readonly TrailPoint[];
 }
-export type SimulateOptions = Pick<RunOptions, 'maxSteps' | 'maxCallDepth'>;
+export type SimulateOptions = Pick<RunOptions, 'maxSteps' | 'maxCallDepth'> & {
+  runToEnd?: boolean;
+};
 export function simulate(
   prepared: Prepared,
   world: WorldDefinition,
@@ -96,6 +98,12 @@ export function simulate(
     const index = frames.length;
     switch (step.kind) {
       case 'done':
+        if (options.runToEnd && checkGoals(world, state).every((g) => g.met))
+          return end({
+            kind: 'success',
+            size: prepared.size,
+            actionsUsed: state.actionsUsed,
+          });
         return end({
           kind: 'incomplete',
           unmetGoals: checkGoals(world, state)
@@ -142,7 +150,12 @@ export function simulate(
           break;
         }
         const previous = state.robot;
-        const result = applyAction(state, command.mapping);
+        const result = applyAction(
+          options.runToEnd && state.status === 'success'
+            ? { ...state, status: 'running' }
+            : state,
+          command.mapping,
+        );
         state = result.state;
         frames.push({
           index,
@@ -170,7 +183,7 @@ export function simulate(
             },
             span,
           );
-        if (state.status === 'success')
+        if (!options.runToEnd && state.status === 'success')
           return end(
             {
               kind: 'success',
@@ -199,7 +212,7 @@ export function simulateVariants(
   let failedWorld: number | undefined;
   let actionsUsed = 0;
   for (const [i, world] of worlds.entries()) {
-    const run = simulate(prepared, world, options);
+    const run = simulate(prepared, world, { runToEnd: true, ...options });
     const offset = frames.length;
     const worldNumber = i + 1;
     variantResults.push(run.outcome);

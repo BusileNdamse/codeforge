@@ -43,3 +43,13 @@ it('distinguishes a while that runs forever from a stopped loop and an unrelated
     ).outcome,
   ).not.toHaveProperty('exhaustedWhile');
 });
+
+it('plays past the glow and catches an unsafe final block in variant programs', () => {
+  const board = world('..#', [{ type: 'reach', x: 1, y: 0 }]);
+  const plan = program('move()\nmove()');
+  expect(simulate(plan, board).outcome.kind).toBe('success');
+  expect(simulateVariants(plan, [board]).outcome).toMatchObject({
+    kind: 'world_failure',
+    reason: 'bumped_wall',
+  });
+});
