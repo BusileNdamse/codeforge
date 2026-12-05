@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Saves, IndexedDbProgressStore } from '../save/saves';
+import { download as saveFile } from '../lib/download';
 import { build, buildLabel } from '../lib/build';
 import { actionError } from '../lib/actionError';
 import './playtest.css';
@@ -44,22 +45,20 @@ function Table({
   );
 }
 function download(content: string, ext: 'json' | 'csv') {
-  const url = URL.createObjectURL(
-      new Blob([content], {
-        type: ext === 'json' ? 'application/json' : 'text/csv;charset=utf-8',
-      }),
-    ),
-    a = document.createElement('a');
-  a.href = url;
-  a.download =
+  const type = ext === 'json' ? 'application/json' : 'text/csv;charset=utf-8';
+  saveFile(
+    new Blob([content], { type }),
     'codeforge-' +
-    new Date().toISOString().slice(0, 10) +
-    '-v' +
-    build.version +
-    '.' +
-    ext;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+      build.sha +
+      '-built-' +
+      build.date.replace(/[:.]/g, '-') +
+      '-' +
+      new Date().toISOString().slice(0, 10) +
+      '-v' +
+      build.version +
+      '.' +
+      ext,
+  );
 }
 function exportResults(data: Results, ext: 'json' | 'csv') {
   const names = new Map(data.profiles.map((p) => [p.id, p.nickname]));
@@ -245,6 +244,12 @@ export default function Grown({
                 [
                   'Levels predicted correctly',
                   skills?.predictions?.length ?? 0,
+                ],
+                [
+                  'Correct predictions in recorded attempts',
+                  data.attempts.filter(
+                    (a) => a.profileId === id && a.predictionCorrect,
+                  ).length,
                 ],
                 ['Bugs caught', skills?.bugs?.length ?? 0],
                 [

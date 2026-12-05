@@ -147,7 +147,6 @@ export function Win({
               </li>
             ))}
           </ul>
-          {invite}
           <RewardSummary paid={award.paid} />
           <button
             ref={first}
@@ -166,6 +165,7 @@ export function Win({
                 ? 'Power up the lab'
                 : 'Next'}
           </button>
+          {invite}
           <div>
             <button onClick={retry}>Try for more stars</button>{' '}
             <button

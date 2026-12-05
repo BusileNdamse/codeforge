@@ -16,11 +16,7 @@ export default function Device({
   back: () => void;
 }) {
   const audio = useSyncExternalStore(subscribeAudio, diagnostics);
-  const [persistent, storage] = useState(
-      typeof navigator.storage?.persisted === 'function'
-        ? 'Checking'
-        : 'Unavailable',
-    ),
+  const [persistent, storage] = useState('Checking'),
     [heard, hear] = useState('Untested'),
     [played, play] = useState(false),
     [timing, measure] = useState('Not measured'),
@@ -30,14 +26,16 @@ export default function Device({
     reportBox = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     let live = true;
-    void navigator.storage
-      ?.persisted?.()
-      .then((v) => {
-        if (live) storage(v ? 'Yes' : 'No');
-      })
-      .catch(() => {
+    async function checkStorage() {
+      try {
+        const value = await navigator.storage?.persisted?.();
+        if (live)
+          storage(value === undefined ? 'Unavailable' : value ? 'Yes' : 'No');
+      } catch {
         if (live) storage('Unavailable');
-      });
+      }
+    }
+    void checkStorage();
     return () => {
       live = false;
       cancelAnimationFrame(raf.current);

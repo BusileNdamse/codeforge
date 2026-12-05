@@ -801,3 +801,14 @@
     min-height: 32px;
   }
 }
+
+@media (max-width: 740px) {
+  .mission-player .transport-row > button[aria-pressed] {
+    flex-grow: 1.35;
+    padding: 0;
+    font-size: 12px;
+  }
+  .mission-player .transport-row > button svg[data-icon] {
+    display: none;
+  }
+}

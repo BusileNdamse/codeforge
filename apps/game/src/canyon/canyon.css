@@ -325,3 +325,17 @@
     animation: none;
   }
 }
+
+.canyon-rail-scene,
+.grove-scene {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(96%, 840px);
+  height: 42%;
+  top: 37%;
+}
+.grove-scene {
+  top: 19%;
+  width: min(80%, 540px);
+}

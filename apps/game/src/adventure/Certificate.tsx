@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Look } from '@codeforge/content';
 import { drawFace } from '../world/Face';
 import { writtenDate } from '../lib/writtenDate';
-import { download } from './Skills';
+import { download } from '../lib/download';
 import { actionError } from '../lib/actionError';
 export default function Certificate({
   name,
