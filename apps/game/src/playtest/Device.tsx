@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Device.json';
+import { display, message } from '../i18n/messages';
 import { serviceWorkers } from '../offline-update';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { awakeningLab } from '@codeforge/content';
@@ -16,10 +18,10 @@ export default function Device({
   back: () => void;
 }) {
   const audio = useSyncExternalStore(subscribeAudio, diagnostics);
-  const [persistent, storage] = useState('Checking'),
-    [heard, hear] = useState('Untested'),
+  const [persistent, storage] = useState(englishCopy.checking),
+    [heard, hear] = useState(englishCopy.untested),
     [played, play] = useState(false),
-    [timing, measure] = useState('Not measured'),
+    [timing, measure] = useState(englishCopy.notMeasured),
     [copy, copied] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null),
     raf = useRef(0),
@@ -30,9 +32,15 @@ export default function Device({
       try {
         const value = await navigator.storage?.persisted?.();
         if (live)
-          storage(value === undefined ? 'Unavailable' : value ? 'Yes' : 'No');
+          storage(
+            value === undefined
+              ? englishCopy.unavailable
+              : value
+                ? englishCopy.yes
+                : englishCopy.no,
+          );
       } catch {
-        if (live) storage('Unavailable');
+        if (live) storage(englishCopy.unavailable);
       }
     }
     void checkStorage();
@@ -49,7 +57,7 @@ export default function Device({
     terrain.height = surface.height;
     const layer = terrain.getContext('2d');
     if (!c || !layer) {
-      measure('Canvas unavailable');
+      measure(englishCopy.canvasUnavailable);
       return;
     }
     const level = awakeningLab[12]!,
@@ -70,7 +78,7 @@ export default function Device({
         focus: '#368f87',
       };
     drawTerrain(layer, layout, world, colors, level.room);
-    measure('Measuring for 5 seconds…');
+    measure(englishCopy.measuringFor5Seconds);
     let start = 0,
       last = 0,
       frames = 0,
@@ -78,7 +86,7 @@ export default function Device({
       draw = 0;
     function frame(now: number) {
       if (document.hidden) {
-        measure('Interrupted. Try again with this page visible.');
+        measure(englishCopy.interruptedTryAgainWithThisPageVisible);
         return;
       }
       if (!start) {
@@ -113,71 +121,87 @@ export default function Device({
         return;
       }
       measure(
-        `Average frame ${((now - start) / frames).toFixed(2)} ms · worst frame ${worst.toFixed(2)} ms · average draw ${(draw / (frames + 1)).toFixed(2)} ms`,
+        message(
+          englishCopy.averageFrameValueMsWorstFrameValue2MsAverageDrawValue3M,
+          {
+            value: ((now - start) / frames).toFixed(2),
+            value2: worst.toFixed(2),
+            value3: (draw / (frames + 1)).toFixed(2),
+          },
+        ),
       );
     }
     raf.current = requestAnimationFrame(frame);
   }
   const report = [
-    ['App', buildLabel()],
-    ['Browser and OS', navigator.userAgent],
+    [englishCopy.app, buildLabel()],
+    [englishCopy.browserAndOS, navigator.userAgent],
     [
-      'Screen',
-      screen.width +
-        ' × ' +
-        screen.height +
-        ' · pixel ratio ' +
-        devicePixelRatio,
+      englishCopy.screen,
+      message(englishCopy.widthHeightPixelRatioDevicePixelRatio, {
+        width: screen.width,
+        height: screen.height,
+        devicePixelRatio: devicePixelRatio,
+      }),
     ],
-    ['AudioContext', audio],
-    ['Heard sound', heard],
-    ['Smoothness', timing],
-    ['Persistent storage', persistent],
-    ['IndexedDB', saves.db ? 'Working' : 'Unavailable'],
-    ['Offline worker', serviceWorkers()?.controller ? 'Active' : 'Inactive'],
+    [englishCopy.audioContext, audio],
+    [englishCopy.heardSound, heard],
+    [englishCopy.smoothness, timing],
+    [englishCopy.persistentStorage, persistent],
+    [
+      englishCopy.indexedDB,
+      saves.db ? englishCopy.working : englishCopy.unavailable,
+    ],
+    [
+      englishCopy.offlineWorker,
+      serviceWorkers()?.controller ? englishCopy.active : englishCopy.inactive,
+    ],
   ]
-    .map(([k, v]) => k + ': ' + v)
+    .map(
+      ([k, v]) =>
+        message(k!) + ': ' + (k === englishCopy.browserAndOS ? v : message(v!)),
+    )
     .join('\n');
   async function copyReport() {
     try {
       await navigator.clipboard.writeText(report);
-      copied('Report copied.');
+      copied(englishCopy.reportCopied);
     } catch {
       reportBox.current?.focus();
       reportBox.current?.select();
-      copied('Report selected. Use your device’s Copy command.');
+      copied(englishCopy.reportSelectedUseYourDevicesCopyCommand);
     }
   }
   return (
     <main className="playtest">
       <article>
-        <h1>Device check</h1>
-        <p>Test this phone before the session.</p>
+        <h1>{message(englishCopy.deviceCheck)}</h1>
+        <p>{message(englishCopy.testThisPhoneBeforeTheSession)}</p>
         <button
           onClick={() => {
             testSound();
             play(true);
           }}
         >
-          Play test sound
+          {message(englishCopy.playTestSound)}
         </button>
         {played && (
           <div>
-            Did you hear it?{' '}
-            {['Yes', 'No'].map((s) => (
+            {message(englishCopy.didYouHearIt)}{' '}
+            {[englishCopy.yes, englishCopy.no].map((s) => (
               <button
                 key={s}
                 aria-pressed={heard === s}
                 onClick={() => hear(s)}
               >
-                {s}
+                {display(s)}
               </button>
             ))}
           </div>
         )}
         <p>
           <button disabled={timing.startsWith('Measuring')} onClick={benchmark}>
-            Run smoothness test
+            {message(englishCopy.runSmoothnessTest)}
           </button>
         </p>
         <canvas
@@ -185,15 +209,17 @@ export default function Device({
           width="320"
           height="180"
           hidden={timing === 'Not measured'}
-          aria-label="Sample generator room"
+          aria-label={message(englishCopy.sampleGeneratorRoom)}
         />
         <label>
-          Device report
+          {message(englishCopy.deviceReport)}
           <textarea rows={11} readOnly ref={reportBox} value={report} />
         </label>
-        <button onClick={() => void copyReport()}>Copy report</button>
-        <p role="status">{copy}</p>
-        <button onClick={back}>Back</button>
+        <button onClick={() => void copyReport()}>
+          {message(englishCopy.copyReport)}
+        </button>
+        <p role="status">{display(copy)}</p>
+        <button onClick={back}>{message(englishCopy.back)}</button>
       </article>
     </main>
   );

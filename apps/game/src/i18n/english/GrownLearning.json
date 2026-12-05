@@ -1,0 +1,19 @@
+{
+  "whatTheyveLearned": "What they've learned",
+  "conceptMastery": "Concept mastery",
+  "concept": "Concept",
+  "mastery": "Mastery",
+  "observations": "Observations",
+  "valueMastery": "{value} mastery",
+  "reviewsDue": "Reviews due",
+  "due": " (due)",
+  "reviewHistory": "Review history",
+  "noReviewsYet": "No reviews yet",
+  "easierVersionsUsed": "Easier versions used",
+  "noSmallerMissionsYet": "No smaller missions yet",
+  "chapterReflections": "Chapter reflections",
+  "noReflectionsYet": "No reflections yet",
+  "notYet": "not yet",
+  "noneToday": "None today",
+  "skipped": "Skipped"
+}

@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/CodePanel.json';
+import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Span } from '@codeforge/lang';
@@ -46,10 +48,15 @@ export const CodePanel = memo(function CodePanel({
           <span aria-hidden="true">
             <BlockIcon name="grid" />
           </span>{' '}
-          {readOnly ? 'Python' : 'ForgeScript'}
+          {readOnly
+            ? message(englishCopy.python)
+            : message(englishCopy.forgeScript)}
         </h2>
         <span className="meta">
-          {lines.length} {lines.length === 1 ? 'line' : 'lines'}
+          {lines.length}{' '}
+          {lines.length === 1
+            ? message(englishCopy.line)
+            : message(englishCopy.lines)}
         </span>
       </div>
       <div className="code-scroll" ref={scroll}>
@@ -100,7 +107,7 @@ export const CodePanel = memo(function CodePanel({
                   {!editing &&
                     local.map((n, j) => (
                       <p className="inline-note" key={j}>
-                        {n.text}
+                        {display(n.text)}
                       </p>
                     ))}
                 </div>
@@ -108,7 +115,11 @@ export const CodePanel = memo(function CodePanel({
             })}
           </div>
           <textarea
-            aria-label={readOnly ? 'Generated Python' : 'ForgeScript code'}
+            aria-label={
+              readOnly
+                ? message(englishCopy.generatedPython)
+                : message(englishCopy.forgeScriptCode)
+            }
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"

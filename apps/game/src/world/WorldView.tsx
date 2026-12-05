@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/WorldView.json';
+import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { useContext } from 'react';
 import { RoomContext, repairDuration } from './RoomContext';
@@ -113,7 +115,11 @@ export function WorldView({
     else window.addEventListener('resize', resize);
     resize();
     const resolution = () =>
-      matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+      matchMedia(
+        message(englishCopy.resolutionDevicePixelRatio, {
+          devicePixelRatio: window.devicePixelRatio,
+        }) + 'dppx)',
+      );
     let stopDensity = listen(resolution(), changeDensity);
     function changeDensity() {
       stopDensity();
@@ -275,7 +281,7 @@ export function WorldView({
         <div
           className="pick-grid"
           role="group"
-          aria-label="Choose a stopping tile"
+          aria-label={message(englishCopy.chooseAStoppingTile)}
           ref={pickRef}
           style={{
             left: layout.ox,
@@ -292,7 +298,10 @@ export function WorldView({
               <button
                 key={i}
                 data-start={col === x && row === y}
-                aria-label={'Column ' + col + ', row ' + row}
+                aria-label={message(englishCopy.columnColRowRow, {
+                  col: col,
+                  row: row,
+                })}
                 onClick={() => onPick?.({ x: col, y: row })}
                 onKeyDown={(e) => {
                   const dx =
@@ -319,9 +328,10 @@ export function WorldView({
       {prediction && (
         <span
           className="predicted-tile"
-          aria-label={
-            'Prediction: column ' + prediction.x + ', row ' + prediction.y
-          }
+          aria-label={message(englishCopy.predictionColumnXRowY, {
+            x: prediction.x,
+            y: prediction.y,
+          })}
           style={{
             left: layout.ox + prediction.x * layout.tile,
             top: layout.oy + prediction.y * layout.tile,
@@ -340,15 +350,21 @@ export function WorldView({
         aria-label={
           look
             ? state.carrying
-              ? 'Bolt is carrying a crate.'
+              ? message(englishCopy.robotIsCarryingACrate)
               : state.items.some((i) => i.x === x && i.y === y)
-                ? 'Bolt is standing on an item.'
+                ? message(englishCopy.robotIsStandingOnAnItem)
                 : state.definition.goals.some(
                       (g) => 'x' in g && g.x === x && g.y === y,
                     )
-                  ? 'Bolt is on the ring.'
-                  : 'Bolt on the lab floor.'
-            : `Bolt at column ${x}, row ${y}, facing ${facing}`
+                  ? message(englishCopy.robotIsOnTheRing)
+                  : message(englishCopy.robotOnTheLabFloor)
+            : display(
+                message(englishCopy.robotAtColumnXRowYFacingFacing, {
+                  x: x,
+                  y: y,
+                  facing: facing,
+                }),
+              )
         }
       />
       <div
@@ -357,7 +373,7 @@ export function WorldView({
         aria-live="polite"
         aria-atomic="true"
       >
-        {announcement}
+        {display(announcement)}
       </div>
     </div>
   );

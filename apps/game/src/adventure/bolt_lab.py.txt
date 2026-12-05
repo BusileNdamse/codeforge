@@ -1,6 +1,6 @@
 # __COMMENT__
-# Install Python from python.org. Open this file in IDLE and press F5.
-# In a terminal, try: python3 __FILE__ --text
+# __INSTALL__
+# __TERMINAL__
 import atexit
 import sys
 
@@ -132,5 +132,5 @@ def show_unfinished():
 
 atexit.register(show_unfinished)
 draw()
-# Your program
+# __PROGRAM_LABEL__
 __PROGRAM__

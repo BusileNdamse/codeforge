@@ -1,3 +1,4 @@
+import englishCopy from '../i18n/english/TakeHome.json';
 import { message } from '../i18n/messages';
 import { buildLabel } from '../lib/build';
 import { awakeningLab } from '@codeforge/content';
@@ -10,22 +11,28 @@ export function takeHome(
   const { map, robot, goals, maxActions } = boss.world;
   const target = goals.find((g) => g.type === 'reach')!;
   const values: Record<string, string> = {
-    COMMENT: message("{robot}’s adventure belongs to you. Try changing the last lines to make a new plan."),
+    INSTALL: message(englishCopy.install),
+    TERMINAL: message(englishCopy.terminal, {
+      command:
+        'python3 ' +
+        (boss.region === 'loop-canyon' ? 'bolt_canyon.py' : 'bolt_lab.py') +
+        ' --text',
+    }),
+    PROGRAM_LABEL: message(englishCopy.yourProgram),
+    COMMENT: message(englishCopy.intro),
     ROOM: JSON.stringify(map),
     START: JSON.stringify([robot.x, robot.y, robot.facing]),
     TARGET: JSON.stringify([target.x, target.y]),
     MESSAGES: JSON.stringify(
-      Object.fromEntries(Object.entries(en).map(([k, v]) => [k, v.text])),
+      Object.fromEntries(
+        Object.entries(en).map(([k, v]) => [k, message(v.text)]),
+      ),
     ),
     TITLE:
       boss.boss && boss.region === 'loop-canyon'
-        ? 'Loop Canyon station'
-        : "Bolt's generator room",
-    FILE: boss.region === 'loop-canyon' ? 'bolt_canyon.py' : 'bolt_lab.py',
-    WIN:
-      boss.region === 'loop-canyon'
-        ? 'The Loop Line is running. All aboard!'
-        : 'Bolt reached the generator! Power restored.',
+        ? englishCopy.station
+        : englishCopy.generator,
+    WIN: boss.region === 'loop-canyon' ? englishCopy.train : englishCopy.power,
     LIMIT: String(maxActions),
     PROGRAM: source.trimEnd(),
   };
@@ -34,8 +41,13 @@ export function takeHome(
     buildLabel() +
     '\n' +
     template.replace(
-      /__(COMMENT|ROOM|START|TARGET|MESSAGES|LIMIT|TITLE|WIN|FILE|PROGRAM)__/g,
-      (_, key: string) => key === 'WIN' || key === 'TITLE' ? JSON.stringify(message(values[key]!)) : values[key]!,
+      /__(COMMENT|INSTALL|TERMINAL|PROGRAM_LABEL|ROOM|START|TARGET|MESSAGES|LIMIT|TITLE|WIN|PROGRAM)__/g,
+      (_, key: string) =>
+        key === 'WIN' || key === 'TITLE'
+          ? JSON.stringify(message(values[key]!))
+          : ['COMMENT', 'INSTALL', 'TERMINAL', 'PROGRAM_LABEL'].includes(key)
+            ? values[key]!.replace(/\r?\n/g, '\n# ')
+            : values[key]!,
     )
   );
 }

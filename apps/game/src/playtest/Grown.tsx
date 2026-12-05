@@ -1,4 +1,5 @@
-import { coverage, languageNames } from '../i18n/messages';
+import englishCopy from '../i18n/english/Grown.json';
+import { coverage, languageNames, display, message } from '../i18n/messages';
 import { concepts } from '@codeforge/learning';
 import { freshLearning } from '../save/learning';
 import { GrownLearning } from '../learning/GrownLearning';
@@ -14,19 +15,21 @@ function Table({
   title,
   columns,
   rows,
+  verbatim = [],
 }: {
   title: string;
   columns: string[];
+  verbatim?: number[];
   rows: (string | number)[][];
 }) {
   return (
     <table>
-      <caption>{title}</caption>
+      <caption>{display(title)}</caption>
       <thead>
         <tr>
           {columns.map((c) => (
             <th scope="col" key={c}>
-              {c}
+              {display(c)}
             </th>
           ))}
         </tr>
@@ -36,13 +39,15 @@ function Table({
           rows.map((row, i) => (
             <tr key={i}>
               {row.map((c, j) => (
-                <td key={j}>{c}</td>
+                <td key={j}>{verbatim.includes(j) ? c : display(c)}</td>
               ))}
             </tr>
           ))
         ) : (
           <tr>
-            <td colSpan={columns.length}>No entries yet</td>
+            <td colSpan={columns.length}>
+              {message(englishCopy.noEntriesYet)}
+            </td>
           </tr>
         )}
       </tbody>
@@ -170,19 +175,22 @@ export default function Grown({
     return (
       <main className="playtest">
         <article>
-          <h1>Grown-up area</h1>
-          <p>Ask a grown-up to join you.</p>
+          <h1>{message(englishCopy.grownUpArea)}</h1>
+          <p>{message(englishCopy.askAGrownUpToJoinYou)}</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (Number(value) === left * right) {
                 fail('');
                 unlock();
-              } else fail('Try the question again.');
+              } else fail(englishCopy.tryTheQuestionAgain);
             }}
           >
             <label>
-              What is {left} × {right}?{' '}
+              {message(englishCopy.whatIsLeftRight, {
+                left: left,
+                right: right,
+              })}
               <input
                 inputMode="numeric"
                 autoComplete="off"
@@ -190,10 +198,10 @@ export default function Grown({
                 onChange={(e) => type(e.target.value)}
               />
             </label>
-            <button>Enter grown-up area</button>
+            <button>{message(englishCopy.enterGrownUpArea)}</button>
           </form>
-          {error && <p role="alert">{error}</p>}
-          <button onClick={back}>Back</button>
+          {error && <p role="alert">{display(error)}</p>}
+          <button onClick={back}>{message(englishCopy.back)}</button>
         </article>
       </main>
     );
@@ -205,7 +213,10 @@ export default function Grown({
     days.set(day, (days.get(day) ?? 0) + s.activeMs);
   }
   const duration = (ms: number) =>
-    Math.floor(ms / 60000) + ' min ' + Math.floor((ms % 60000) / 1000) + ' sec';
+    message(englishCopy.duration, {
+      minutes: Math.floor(ms / 60000),
+      seconds: Math.floor((ms % 60000) / 1000),
+    });
   const skills = p?.skills;
   async function save(ext: 'csv' | 'json' | 'mastery') {
     try {
@@ -217,15 +228,28 @@ export default function Grown({
   return (
     <main className="playtest">
       <article>
-        <h1>Playtest overview</h1>
-        <p>The robot name stays on this device, like the nickname.</p>
-        <section><h2>Translation progress</h2><ul>{(['en','xh','af'] as const).map(l=><li key={l}>{languageNames[l]} · {coverage[l]}%</li>)}</ul></section>
-        <button onClick={device}>Device check</button>
-        <button onClick={back}>Back to map</button>
+        <h1>{message(englishCopy.playtestOverview)}</h1>
+        <p>
+          {message(englishCopy.theRobotNameStaysOnThisDeviceLikeTheNickname)}
+        </p>
+        <section>
+          <h2>{message(englishCopy.translationProgress)}</h2>
+          <ul>
+            {(['en', 'xh', 'af'] as const).map((l) => (
+              <li key={l}>
+                {languageNames[l]} · {coverage[l]}%
+              </li>
+            ))}
+          </ul>
+        </section>
+        <button onClick={device}>{message(englishCopy.deviceCheck)}</button>
+        <button data-destination="map" onClick={back}>
+          {message(englishCopy.backToMap)}
+        </button>
         {data && (
           <>
             <label>
-              Player{' '}
+              {message(englishCopy.player)}{' '}
               <select value={id} onChange={(e) => select(e.target.value)}>
                 {data.profiles.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -235,66 +259,77 @@ export default function Grown({
               </select>
             </label>
             <Table
-              title="Active play time"
-              columns={['Day', 'Time']}
+              title={message(englishCopy.activePlayTime)}
+              columns={[englishCopy.day, englishCopy.time]}
               rows={[
                 [
-                  'Total',
+                  englishCopy.total,
                   duration(sessions.reduce((a, s) => a + s.activeMs, 0)),
                 ],
                 ...Array.from(days, ([d, ms]) => [d, duration(ms)]),
               ]}
             />
             <Table
-              title="Regions"
-              columns={['Region', 'Levels solved', 'Stars']}
-              rows={['Awakening Lab', 'Loop Canyon'].map((name, i) => {
-                const levels = data.progress.filter(
-                  (v) =>
-                    v.profileId === id &&
-                    v.levelId.startsWith(i ? 'can-' : 'lab-'),
-                );
-                return [
-                  name,
-                  levels.length,
-                  levels.reduce((a, v) => a + v.bestStars, 0),
-                ];
-              })}
+              title={message(englishCopy.regions)}
+              columns={[
+                englishCopy.region,
+                englishCopy.levelsSolved,
+                englishCopy.stars,
+              ]}
+              rows={[englishCopy.awakeningLab, englishCopy.loopCanyon].map(
+                (name, i) => {
+                  const levels = data.progress.filter(
+                    (v) =>
+                      v.profileId === id &&
+                      v.levelId.startsWith(i ? 'can-' : 'lab-'),
+                  );
+                  return [
+                    name,
+                    levels.length,
+                    levels.reduce((a, v) => a + v.bestStars, 0),
+                  ];
+                },
+              )}
             />
             <Table
-              title="Learning"
-              columns={['Activity', 'Result']}
+              title={message(englishCopy.learning)}
+              columns={[englishCopy.activity, englishCopy.result]}
               rows={[
                 [
-                  'Hints used in recorded attempts',
+                  englishCopy.hintsUsedInRecordedAttempts,
                   data.attempts
                     .filter((v) => v.profileId === id)
                     .reduce((a, v) => a + (v.hintsUsed ?? 0), 0),
                 ],
                 [
-                  'Levels predicted correctly',
+                  englishCopy.levelsPredictedCorrectly,
                   skills?.predictions?.length ?? 0,
                 ],
                 [
-                  'Correct predictions in recorded attempts',
+                  englishCopy.correctPredictionsInRecordedAttempts,
                   data.attempts.filter(
                     (a) => a.profileId === id && a.predictionCorrect,
                   ).length,
                 ],
-                ['Bugs caught', skills?.bugs?.length ?? 0],
+                [englishCopy.bugsCaught, skills?.bugs?.length ?? 0],
                 [
-                  'Snack lesson',
+                  englishCopy.snackLesson,
                   skills?.lesson
-                    ? skills.lesson.count +
-                      ' examples · ' +
-                      (skills.lesson.corrected ? 'corrected' : 'first rule')
-                    : 'Not completed',
+                    ? message(englishCopy.lessonCount, {
+                        count: skills.lesson.count,
+                        rule: message(
+                          skills.lesson.corrected
+                            ? englishCopy.corrected
+                            : englishCopy.firstRule,
+                        ),
+                      })
+                    : englishCopy.notCompleted,
                 ],
               ]}
             />
             <Table
-              title="Skills checks"
-              columns={['Stage', 'Form', 'Score']}
+              title={message(englishCopy.skillsChecks)}
+              columns={[englishCopy.stage, englishCopy.form, englishCopy.score]}
               rows={data.skillsChecks
                 .filter((v) => v.profileId === id)
                 .map((q) => [
@@ -306,8 +341,13 @@ export default function Grown({
                 ])}
             />
             <Table
-              title="Feedback"
-              columns={['Level', 'Feeling (1–5)', 'Comment']}
+              verbatim={[0, 2]}
+              title={message(englishCopy.feedback)}
+              columns={[
+                englishCopy.level,
+                englishCopy.feeling15,
+                englishCopy.comment,
+              ]}
               rows={data.feedback
                 .filter((v) => v.profileId === id)
                 .map((f) => [f.levelId, f.face, f.text])}
@@ -325,24 +365,25 @@ export default function Grown({
                 data.reflections.find((row) => row.profileId === id)?.data ?? []
               }
             />
-            <h2>Export results</h2>
+            <h2>{message(englishCopy.exportResults)}</h2>
             <p>
-              Nicknames, game progress, attempts, active time, quiz answers and
-              feedback, concept mastery, practice history and chapter
-              reflections stay in this browser on this device. You choose
-              whether to download and share results for all players.
+              {message(
+                englishCopy.nicknamesGameProgressAttemptsActiveTimeQuizAnswersAndFee,
+              )}
             </p>
-            <button onClick={() => void save('json')}>Export JSON</button>
+            <button onClick={() => void save('json')}>
+              {message(englishCopy.exportJSON)}
+            </button>
             <button onClick={() => void save('csv')}>
-              Export attempts CSV
+              {message(englishCopy.exportAttemptsCSV)}
             </button>
             <button onClick={() => void save('mastery')}>
-              Export mastery CSV
+              {message(englishCopy.exportMasteryCSV)}
             </button>
             <p>{buildLabel()}</p>
           </>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{display(error)}</p>}
       </article>
     </main>
   );

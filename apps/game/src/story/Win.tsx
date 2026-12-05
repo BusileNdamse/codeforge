@@ -1,3 +1,6 @@
+import common from '../i18n/english/Common.json';
+import englishCopy from '../i18n/english/Win.json';
+import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { useEffect, useRef, useState } from 'react';
@@ -42,7 +45,7 @@ export function Win({
   const line = level.story ?? lessons[level.order - 1]!;
   useEffect(() => {
     sound('success');
-    speak(line.win.join(' '), 'proud');
+    speak(line.win.map((l) => message(l)).join(' '), 'proud');
     const timers = Array.from({ length: award.stars }, (_, i) =>
       setTimeout(() => sound('star', 1 + i * 0.19), 240 + i * 180),
     );
@@ -102,13 +105,16 @@ export function Win({
           className="success-overlay"
         >
           <p className="system-on">
-            <BlockIcon name="spark" /> {line.system} online
+            <BlockIcon name="spark" />
+            {message(englishCopy.valueOnline, { value: display(line.system) })}
           </p>
-          <h2 id="win-title">Mission complete!</h2>
+          <h2 id="win-title">{message(englishCopy.missionComplete)}</h2>
           <div
             className="award-stars"
             role="img"
-            aria-label={award.stars + ' of 3 stars'}
+            aria-label={message(englishCopy.starsOf3Stars, {
+              stars: award.stars,
+            })}
           >
             {[1, 2, 3].map((i) => (
               <span key={i} style={{ animationDelay: i * 0.16 + 's' }}>
@@ -116,33 +122,38 @@ export function Win({
               </span>
             ))}
           </div>
-          <div role="status"><Speaker />
+          <div role="status">
+            <Speaker />
             {line.win.map((l) => (
-              <p key={l}>{l}</p>
+              <p key={l}>{display(l)}</p>
             ))}
           </div>
           <ul className="reasons">
             {[
-              [true, 'Solved'],
+              [true, englishCopy.solved],
               [
                 award.efficient,
-                'Within ' +
-                  level.starTarget +
-                  ' ' +
-                  (level.ui.mode === 'instant'
-                    ? level.starTarget === 1
-                      ? 'tap'
-                      : 'taps'
-                    : 'blocks'),
+                message(englishCopy.withinStarTargetValue, {
+                  starTarget: level.starTarget,
+                  value:
+                    level.ui.mode === 'instant'
+                      ? level.starTarget === 1
+                        ? message(common.tap)
+                        : message(common.taps)
+                      : 'blocks',
+                }),
               ],
-              [award.independent, 'No hints'],
+              [award.independent, englishCopy.noHints],
             ].map(([ok, label]) => (
               <li key={String(label)}>
                 <span aria-hidden="true">
                   <BlockIcon name={ok ? 'star' : 'outlineStar'} />{' '}
                 </span>
                 <span className="sr-only">
-                  {ok ? 'Earned' : 'Not earned'} —{' '}
+                  {ok
+                    ? message(englishCopy.earned)
+                    : message(englishCopy.notEarned)}{' '}
+                  —{' '}
                 </span>
                 {label}
               </li>
@@ -161,14 +172,16 @@ export function Win({
             onClick={next}
           >
             {level.id === 'can-boss'
-              ? 'Ride the Loop Line'
+              ? message(englishCopy.rideTheLoopLine)
               : level.boss
-                ? 'Power up the lab'
-                : 'Next'}
+                ? message(englishCopy.powerUpTheLab)
+                : message(englishCopy.next)}
           </button>
           {invite}
           <div>
-            <button onClick={retry}>Try for more stars</button>{' '}
+            <button onClick={retry}>
+              {message(englishCopy.tryForMoreStars)}
+            </button>{' '}
             <button
               ref={last}
               onKeyDown={(e) => {
@@ -179,7 +192,7 @@ export function Win({
               }}
               onClick={map}
             >
-              Map
+              {message(englishCopy.map)}
             </button>
           </div>
         </div>

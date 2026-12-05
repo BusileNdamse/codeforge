@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Quiz.json';
+import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
 import { canvasPalette, drawBolt } from '../world/bolt';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -37,7 +39,7 @@ function QuizBolt() {
       height={80}
       style={{ width: 40, height: 40 }}
       role="img"
-      aria-label="Bolt facing right"
+      aria-label={message(englishCopy.robotFacingRight)}
     />
   );
 }
@@ -51,7 +53,10 @@ function PictureGrid({
   pick?: (cell: string) => void;
 }) {
   return (
-    <div className="picture-grid" aria-label="Three by three grid">
+    <div
+      className="picture-grid"
+      aria-label={message(englishCopy.threeByThreeGrid)}
+    >
       {cells.map((cell) => {
         const inside =
           cell === start ? (
@@ -64,7 +69,7 @@ function PictureGrid({
         return pick ? (
           <button
             key={cell}
-            aria-label={'Tile ' + cell}
+            aria-label={message(englishCopy.tileCell, { cell: cell })}
             onClick={() => pick(cell)}
           >
             {inside}
@@ -104,17 +109,20 @@ export default function Quiz({
     b ? 'turn_left(),move(),pick_up()' : 'turn_right(),move(),pick_up()',
     b ? 'turn_right()' : 'turn_left()',
     b ? '8' : '6',
-    'It may miss the new battery',
+    englishCopy.itMayMissTheNewBattery,
   ];
   const prompts = [
-    'Where will Bolt stop?',
-    'Which block is the bug?',
-    'Tap the three blocks in order to collect the battery.',
+    englishCopy.whereWillRobotStop,
+    englishCopy.whichBlockIsTheBug,
+    englishCopy.tapTheThreeBlocksInOrderToCollectTheBattery,
     b
-      ? 'Which line makes Bolt turn right?'
-      : 'Which line makes Bolt turn left?',
-    `Repeat ${b ? 4 : 3} times: move, move. How many steps?`,
-    `Bolt only ever saw ${b ? 'green' : 'yellow'} batteries. What will he think of a ${b ? 'red' : 'blue'} battery?`,
+      ? englishCopy.whichLineMakesRobotTurnRight
+      : englishCopy.whichLineMakesRobotTurnLeft,
+    message(englishCopy.repeatMoves, { count: b ? 4 : 3 }),
+    message(englishCopy.unfamiliarBattery, {
+      training: message(b ? englishCopy.green : englishCopy.yellow),
+      newColour: message(b ? englishCopy.red : englishCopy.blue),
+    }),
   ];
   async function answer(value: string) {
     if (busy) return;
@@ -153,25 +161,32 @@ export default function Quiz({
     target = b ? 'B1' : 'B3';
   return (
     <main className="playtest">
-      <article><Speaker />
+      <article>
+        <Speaker />
         {n === 6 ? (
           <>
             <BlockIcon name="star" />
-            <h1>Quiz finisher</h1>
-            <p>Thanks! Bolt learned a lot about you.</p>
-            <button onClick={done}>Continue</button>
+            <h1>{message(englishCopy.quizFinisher)}</h1>
+            <p>{message(englishCopy.thanksRobotLearnedALotAboutYou)}</p>
+            <button onClick={done}>{message(englishCopy.continue)}</button>
           </>
         ) : (
           <>
-            <small>Quiz for Bolt · {n + 1} of 6</small>
-            <h1>{prompts[n]}</h1>
+            <small>
+              {message(englishCopy.quizForRobotValueOf6, { value: n + 1 })}
+            </small>
+            <h1>{display(prompts[n])}</h1>
             {n < 3 && (
               <p>
-                Bolt starts at {start}, facing right.
+                {message(englishCopy.robotStartsAtStartFacingRight, {
+                  start: display(start),
+                })}
                 {n === 1
-                  ? ' Reach ' + target + ', then wave.'
+                  ? message(englishCopy.reachTargetThenWave, { target: target })
                   : n === 2
-                    ? ' The battery is at ' + target + '.'
+                    ? message(englishCopy.theBatteryIsAtTarget, {
+                        target: target,
+                      })
                     : ''}
               </p>
             )}
@@ -193,8 +208,9 @@ export default function Quiz({
               <>
                 <PictureGrid start={start} target={target} />
                 <p>
-                  Bolt turns {b ? 'left' : 'right'} toward the goal. Find the
-                  next block to fix.
+                  {message(englishCopy.robotTurns)}
+                  {b ? message(englishCopy.left) : message(englishCopy.right)}
+                  {message(englishCopy.towardTheGoalFindTheNextBlockToFix)}
                 </p>
                 <div className="quiz-options">
                   {[
@@ -213,7 +229,11 @@ export default function Quiz({
               <>
                 <PictureGrid start={start} target={target} />
                 <p>
-                  Your plan: {order.join(', then ') || 'Choose the first block'}
+                  {message(englishCopy.yourPlanValue, {
+                    value: display(
+                      order.join(', then ') || englishCopy.chooseTheFirstBlock,
+                    ),
+                  })}
                 </p>
                 <div className="quiz-options">
                   {[
@@ -235,7 +255,7 @@ export default function Quiz({
                   ))}
                 </div>
                 <button disabled={!order.length} onClick={() => setOrder([])}>
-                  Start again
+                  {message(englishCopy.startAgain)}
                 </button>
               </>
             )}
@@ -253,7 +273,9 @@ export default function Quiz({
             {n === 5 && (
               <svg
                 role="img"
-                aria-label="Three training batteries and a new battery"
+                aria-label={message(
+                  englishCopy.threeTrainingBatteriesAndANewBattery,
+                )}
                 width="236"
                 height="66"
                 viewBox="0 0 236 66"
@@ -305,9 +327,9 @@ export default function Quiz({
                       ? ['2', '4', '6', '8']
                       : ['2', '3', '5', '6']
                     : [
-                        'It knows every battery',
-                        'It may miss the new battery',
-                        'It changes the battery colour',
+                        englishCopy.itKnowsEveryBattery,
+                        englishCopy.itMayMissTheNewBattery,
+                        englishCopy.itChangesTheBatteryColour,
                       ]
                 ).map((v) => (
                   <button
@@ -315,12 +337,12 @@ export default function Quiz({
                     key={v}
                     onClick={() => void answer(v)}
                   >
-                    {n === 3 ? <code>{v}</code> : v}
+                    {n === 3 ? <code>{v}</code> : display(v)}
                   </button>
                 ))}
               </div>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{display(error)}</p>}
           </>
         )}
       </article>

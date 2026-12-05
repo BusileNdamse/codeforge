@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Glitch.json';
+import { message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
 import { bugInstructions, type BugKind } from '@codeforge/content';
 import { PointHand } from '../story/PointHand';
@@ -82,7 +84,7 @@ export function GlitchScene({
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   useEffect(() => {
-    speak('Hehe! Good luck!', 'happy');
+    speak(englishCopy.heheGoodLuck, 'happy');
     const change = setTimeout(() => {
         swap(true);
         sound('turn');
@@ -100,9 +102,12 @@ export function GlitchScene({
       data-glitch={swapped ? 'changed' : 'original'}
     >
       <div className="stage-content">
-        <p className="stage-kicker">Fix it</p>
-        <h1>Glitch messed with my plan!</h1>
-        <Speaker text={swapped ? bugInstructions[kind] : "Hehe! Good luck!"} /><Gremlin />
+        <p className="stage-kicker">{message(englishCopy.fixIt)}</p>
+        <h1>{message(englishCopy.glitchMessedWithMyPlan)}</h1>
+        <Speaker
+          text={swapped ? bugInstructions[kind] : englishCopy.heheGoodLuck}
+        />
+        <Gremlin />
         <ol className="glitch-plan">
           {planEdits(correct, starter)
             .filter((row) =>
@@ -115,8 +120,14 @@ export function GlitchScene({
               </li>
             ))}
         </ol>
-        <p>{swapped ? 'Bolt: ' + bugInstructions[kind] : 'Hehe! Good luck!'}</p>
-        <button onClick={done}>Skip Glitch</button>
+        <p>
+          {swapped
+            ? message(englishCopy.robotBugInstructions, {
+                bugInstructions: message(bugInstructions[kind]),
+              })
+            : message(englishCopy.heheGoodLuck)}
+        </p>
+        <button onClick={done}>{message(englishCopy.skipGlitch)}</button>
       </div>
     </main>
   );

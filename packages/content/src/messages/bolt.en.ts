@@ -11,7 +11,7 @@ export const moods = [
 export type Mood = (typeof moods)[number];
 export const openingLines = [
   'Whoa! Hello!',
-  "I'm Bolt.",
+  "I'm {robot}.",
   "I only do what I'm told.",
   "Teach me well and one day I'll learn by myself!",
   'Will you give me instructions?',

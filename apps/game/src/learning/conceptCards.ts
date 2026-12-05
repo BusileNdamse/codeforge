@@ -8,7 +8,7 @@ export const cards: Record<Concept, [string, string, string[], string]> = {
   ],
   turn: [
     'Turning',
-    'A turn changes which way Bolt faces before the next move.',
+    'A turn changes which way {robot} faces before the next move.',
     ['Turn right', 'Move'],
     'orientation',
   ],
@@ -20,19 +20,19 @@ export const cards: Record<Concept, [string, string, string[], string]> = {
   ],
   carry: [
     'Carrying',
-    'Bolt can hold a crate while travelling to its delivery pad.',
+    '{robot} can hold a crate while travelling to its delivery pad.',
     ['Pick up', 'Move', 'Drop'],
     'state',
   ],
   avoid: [
     'Avoiding holes',
-    'Trace a safe path before sending Bolt across the room.',
+    'Trace a safe path before sending {robot} across the room.',
     ['Turn left', 'Move'],
     'path planning',
   ],
   'debug.find': [
     'Finding a bug',
-    'Step through a plan to find where Bolt first goes off course.',
+    'Step through a plan to find where {robot} first goes off course.',
     ['Move', 'Turn left'],
     'tracing',
   ],

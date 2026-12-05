@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Feedback.json';
+import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
 import { useState } from 'react';
 import type { IndexedDbProgressStore } from '../save/saves';
@@ -5,7 +7,13 @@ import { newId } from '../lib/id';
 import { buildLabel } from '../lib/build';
 import { actionError } from '../lib/actionError';
 import './playtest.css';
-const labels = ['Very unhappy', 'Unhappy', 'Okay', 'Happy', 'Very happy'];
+const labels = [
+  englishCopy.veryUnhappy,
+  englishCopy.unhappy,
+  englishCopy.okay,
+  englishCopy.happy,
+  englishCopy.veryHappy,
+];
 export default function Feedback({
   store,
   levelId,
@@ -39,14 +47,15 @@ export default function Feedback({
   }
   return (
     <main className="playtest">
-      <article><Speaker />
-        <h1>Tell us how it's going</h1>
-        <p>How do you feel about playing today?</p>
+      <article>
+        <Speaker />
+        <h1>{message(englishCopy.tellUsHowItsGoing)}</h1>
+        <p>{message(englishCopy.howDoYouFeelAboutPlayingToday)}</p>
         <div className="feedback-faces">
           {labels.map((label, i) => (
             <button
               key={label}
-              aria-label={label}
+              aria-label={display(label)}
               aria-pressed={face === i + 1}
               onClick={() => pick(i + 1)}
             >
@@ -79,21 +88,23 @@ export default function Feedback({
           ))}
         </div>
         <label>
-          What do you like? What's hard?
+          {message(englishCopy.whatDoYouLikeWhatsHard)}
           <textarea
             maxLength={280}
             value={text}
             onChange={(e) => edit(e.target.value)}
           />
         </label>
-        <small>Optional. Leave out names and contact details.</small>
+        <small>
+          {message(englishCopy.optionalLeaveOutNamesAndContactDetails)}
+        </small>
         <p>
           <button disabled={!face || busy} onClick={() => void save()}>
-            Save feedback
+            {message(englishCopy.saveFeedback)}
           </button>
-          <button onClick={done}>Back</button>
+          <button onClick={done}>{message(englishCopy.back)}</button>
         </p>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{display(error)}</p>}
       </article>
     </main>
   );

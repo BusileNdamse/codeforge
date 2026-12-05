@@ -1,0 +1,13 @@
+{
+  "back": "Back",
+  "robotSBrain": "{robot}’s brain",
+  "everySkillYouTeachMeBecomesPartOfMyBrain": "Every skill you teach me becomes part of my brain.",
+  "withAllOfThemICanLearnByMyselfThatsAI": "With all of them, I can learn by myself. That’s AI!",
+  "whatYouCanDoNow": "What you can do now",
+  "teachRobotAgain": "Teach {robot} again",
+  "learned": "Learned",
+  "learningNowRepeating13": "Learning now · {repeating} / 13",
+  "firstSpark": "First spark",
+  "ahead": "Ahead",
+  "learningNowPower13": "Learning now · {power} / 13"
+}

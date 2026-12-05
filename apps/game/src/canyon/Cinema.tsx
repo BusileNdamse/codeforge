@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Cinema.json';
+import { display, message } from '../i18n/messages';
 import { useEffect, useState } from 'react';
 import { Island } from '../adventure/Building';
 import { CanyonRide } from './CanyonRide';
@@ -7,14 +9,17 @@ import { sound, speak } from '../audio/audio';
 import { BoltPortrait } from '../world/BoltPortrait';
 import type { Look } from '@codeforge/content';
 const journey = [
-  ['The lab dock', 'Our airship is ready!'],
-  ['Above the clouds', 'A railway that goes round and round?'],
-  ['Loop Canyon', 'My Gyro Spinner is tingling!'],
+  [englishCopy.theLabDock, englishCopy.ourAirshipIsReady],
+  [englishCopy.aboveTheClouds, englishCopy.aRailwayThatGoesRoundAndRound],
+  [englishCopy.loopCanyon, englishCopy.myGyroSpinnerIsTingling],
 ];
 const ending = [
-  ['The Loop Line', 'The rails are lighting up!'],
-  ['All aboard!', 'Round and round we go!'],
-  ['Sensor Grove · Coming later', 'I wonder what I could SEE with that...'],
+  [englishCopy.theLoopLine, englishCopy.theRailsAreLightingUp],
+  [englishCopy.allAboard, englishCopy.roundAndRoundWeGo],
+  [
+    englishCopy.sensorGroveComingLater,
+    englishCopy.iWonderWhatICouldSEEWithThat,
+  ],
 ];
 export default function Cinema({
   arrival = false,
@@ -80,7 +85,9 @@ export default function Cinema({
         </svg>
       )}
       <button className="cinema-skip" onClick={done}>
-        {arrival ? 'Skip journey' : 'Skip ending'}
+        {arrival
+          ? message(englishCopy.skipJourney)
+          : message(englishCopy.skipEnding)}
       </button>
       {arrival ? (
         <svg
@@ -115,10 +122,13 @@ export default function Cinema({
       <article>
         <BoltPortrait look={look} mood="curious" />
         <div>
-          <h1>{title}</h1>
-          <p>{line}</p><Speaker text={line}/>
+          <h1>{display(title)}</h1>
+          <p>{display(line)}</p>
+          <Speaker text={line} />
           <button onClick={() => (scene === 2 ? done() : set(scene + 1))}>
-            {scene === 2 ? 'Continue' : 'Next moment'}
+            {scene === 2
+              ? message(englishCopy.continue)
+              : message(englishCopy.nextMoment)}
           </button>
         </div>
       </article>

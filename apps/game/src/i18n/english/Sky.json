@@ -1,0 +1,10 @@
+{
+  "skyMap": "Sky map",
+  "maintenanceMissionAvailable": "Maintenance mission available",
+  "forgeLab": "Forge Lab",
+  "labPowerPower13": "Lab power · {power} / 13",
+  "boardTheAirship": "Board the airship",
+  "restoreTheLabGenerator": "Restore the lab generator",
+  "comingLater": "Coming later",
+  "continueNext": "Continue: {next} "
+}

@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Skills.json';
+import { display, message, quantity } from '../i18n/messages';
 import { download } from '../lib/download';
 import { lazy, useState } from 'react';
 import type { PlayerData } from '../save/saves';
@@ -24,46 +26,42 @@ export default function Skills({
   const skills = [
     [
       !!winningSize,
-      'You can write an algorithm: your winning plan restored the generator in ' +
-        winningSize +
-        ' instructions.',
-      'Restore the generator with your plan.',
+      message(englishCopy.algorithm, { count: winningSize }),
+      englishCopy.restoreTheGeneratorWithYourPlan,
     ],
     [
       !!e?.python?.length,
-      'You can read real Python: ' + e?.python?.join(', ') + '.',
-      'Explore your plan in Python.',
+      message(englishCopy.realPython, { commands: e?.python?.join(', ') }),
+      englishCopy.exploreYourPlanInPython,
     ],
     [
       !!e?.bugs?.length,
-      'You can debug: you caught ' +
-        e?.bugs?.length +
-        ' ' +
-        (e?.bugs?.length === 1 ? 'bug.' : 'bugs.'),
-      'Catch Glitch in a Fix it mission.',
+      quantity(
+        e?.bugs?.length ?? 0,
+        englishCopy.bugsOne,
+        englishCopy.bugsOther,
+      ),
+      englishCopy.catchGlitchInAFixItMission,
     ],
     [
       !!e?.predictions?.length,
-      'You can predict code: ' +
-        e?.predictions?.length +
-        ' correct ' +
-        (e?.predictions?.length === 1 ? 'prediction.' : 'predictions.'),
-      'Predict where Bolt will stop.',
+      quantity(
+        e?.predictions?.length ?? 0,
+        englishCopy.predictionOne,
+        englishCopy.predictionOther,
+      ),
+      englishCopy.predictWhereRobotWillStop,
     ],
     [
       !!e?.lesson,
-      'You know how AI learns: you taught Bolt from ' +
-        e?.lesson?.count +
-        ' examples.',
-      'Teach Bolt to spot snacks.',
+      message(englishCopy.teachExamples, { count: e?.lesson?.count }),
+      englishCopy.teachRobotToSpotSnacks,
     ],
   ] as const;
   const loopSkills = [
-    ...(e?.saving
-      ? [`You can use loops: one repeat block replaced ${e.saving} blocks.`]
-      : []),
+    ...(e?.saving ? [message(englishCopy.saving, { count: e.saving })] : []),
     ...(e?.nested
-      ? ['You can nest loops: you repeated a pattern inside another repeat.']
+      ? [englishCopy.youCanNestLoopsYouRepeatedAPatternInsideAnotherRepeat]
       : []),
   ];
   if (cert)
@@ -79,17 +77,19 @@ export default function Skills({
   return (
     <main className="payoff-stage" data-skills>
       <div className="stage-content">
-        <p className="stage-kicker">Inventor field notes</p>
-        <h1>What you can do now</h1>
+        <p className="stage-kicker">
+          {message(englishCopy.inventorFieldNotes)}
+        </p>
+        <h1>{message(englishCopy.whatYouCanDoNow)}</h1>
         <ul className="proof-list">
           {skills.map(([earned, line, goal]) => (
             <li key={goal}>
               {earned ? (
-                line
+                display(line)
               ) : (
                 <>
-                  <b>Next: </b>
-                  {goal}
+                  <b>{message(englishCopy.next)}</b>
+                  {display(goal)}
                 </>
               )}
             </li>
@@ -97,16 +97,18 @@ export default function Skills({
         </ul>
         {loopSkills.length > 0 && (
           <section>
-            <h2>Loop Canyon</h2>
+            <h2>{message(englishCopy.loopCanyon)}</h2>
             <ul className="proof-list">
               {loopSkills.map((line) => (
-                <li key={line}>{line}</li>
+                <li key={line}>{display(line)}</li>
               ))}
             </ul>
           </section>
         )}
         <div className="stage-buttons">
-          <button onClick={() => show(true)}>Certificate</button>
+          <button onClick={() => show(true)}>
+            {message(englishCopy.certificate)}
+          </button>
           {e?.bossSource && (
             <button
               onClick={() =>
@@ -122,7 +124,7 @@ export default function Skills({
                   .catch((e) => fail(actionError(e)))
               }
             >
-              Take your code home
+              {message(englishCopy.takeYourCodeHome)}
             </button>
           )}
           {e?.canyonSource && (
@@ -151,14 +153,16 @@ export default function Skills({
                   .catch((err) => fail(actionError(err)))
               }
             >
-              Take home bolt_canyon.py
+              {message(englishCopy.takeHomeBoltCanyonPy)}
             </button>
           )}
           <button onClick={done}>
-            {ending ? 'Continue to reward' : 'Back to brain'}
+            {ending
+              ? message(englishCopy.continueToReward)
+              : message(englishCopy.backToBrain)}
           </button>
         </div>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{display(error)}</p>}
       </div>
     </main>
   );

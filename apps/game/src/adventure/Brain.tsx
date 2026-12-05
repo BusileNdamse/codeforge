@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Brain.json';
+import { display, message } from '../i18n/messages';
 import { useState } from 'react';
 import { brainParts, type Look } from '@codeforge/content';
 import { BoltPortrait } from '../world/BoltPortrait';
@@ -108,14 +110,14 @@ export default function Brain({
   return (
     <main className="adventure-page">
       <article>
-        <button onClick={back}>Back</button>
-        <h1>Bolt’s brain</h1>
+        <button onClick={back}>{message(englishCopy.back)}</button>
+        <h1>{message(englishCopy.robotSBrain)}</h1>
         <div className="brain-intro">
           <BoltPortrait look={look} mood="curious" />
           <p>
-            Every skill you teach me becomes part of my brain.
+            {message(englishCopy.everySkillYouTeachMeBecomesPartOfMyBrain)}
             <br />
-            With all of them, I can learn by myself. That’s AI!
+            {message(englishCopy.withAllOfThemICanLearnByMyselfThatsAI)}
           </p>
         </div>
         <Circuits
@@ -124,8 +126,12 @@ export default function Brain({
           learned={learned}
           spark={spark}
         />
-        <button onClick={skills}>What you can do now</button>
-        {learned && <button onClick={teach}>Teach Bolt again</button>}
+        <button onClick={skills}>{message(englishCopy.whatYouCanDoNow)}</button>
+        {learned && (
+          <button onClick={teach}>
+            {message(englishCopy.teachRobotAgain)}
+          </button>
+        )}
         <ol className="skills-route">
           {brainParts.map(([name, region, skill, example], i) => (
             <li key={name}>
@@ -133,24 +139,28 @@ export default function Brain({
                 aria-expanded={selected === i}
                 onClick={() => select(selected === i ? null : i)}
               >
-                <strong>{name}</strong>
-                <span>{region}</span>
+                <strong>{display(name)}</strong>
+                <span>{display(region)}</span>
                 <em>
                   {i
                     ? i === 1 && repeating
                       ? repeating === 13
-                        ? 'Learned'
-                        : 'Learning now · ' + repeating + ' / 13'
+                        ? message(englishCopy.learned)
+                        : message(englishCopy.learningNowRepeating13, {
+                            repeating: repeating,
+                          })
                       : i === 6 && spark
-                        ? 'First spark'
-                        : 'Ahead'
+                        ? message(englishCopy.firstSpark)
+                        : message(englishCopy.ahead)
                     : learned
-                      ? 'Learned'
-                      : 'Learning now · ' + power + ' / 13'}
+                      ? message(englishCopy.learned)
+                      : message(englishCopy.learningNowPower13, {
+                          power: power,
+                        })}
                 </em>
               </button>
-              <p>{skill}</p>
-              {selected === i && <p className="example">{example}</p>}
+              <p>{display(skill)}</p>
+              {selected === i && <p className="example">{display(example)}</p>}
             </li>
           ))}
         </ol>

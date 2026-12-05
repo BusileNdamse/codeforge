@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Building.json';
+import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
 import {
   useEffect,
@@ -291,7 +293,7 @@ export function Building({
         </svg>
         <ol
           className="floor-grid"
-          aria-label="Forge Lab rooms, from roof to basement"
+          aria-label={message(englishCopy.forgeLabRoomsFromRoofToBasement)}
         >
           {awakeningLab.map((l, i) => {
             const stars = progress[l.id] ?? 0,
@@ -309,7 +311,7 @@ export function Building({
                   height="65"
                   aria-hidden="true"
                 />
-                <strong>{system}</strong>
+                <strong>{display(system)}</strong>
                 <span className="room-status">
                   {state === 'locked' ? (
                     <>
@@ -326,12 +328,17 @@ export function Building({
                           strokeWidth="2"
                         />
                       </svg>{' '}
-                      Locked
+                      {message(englishCopy.locked)}
                     </>
                   ) : stars ? (
                     <>
-                      Repaired{' '}
-                      <span role="img" aria-label={stars + ' of 3 stars'}>
+                      {message(englishCopy.repaired)}{' '}
+                      <span
+                        role="img"
+                        aria-label={message(englishCopy.starsOf3Stars, {
+                          stars: stars,
+                        })}
+                      >
                         {Array.from({ length: 3 }, (_, i) => (
                           <BlockIcon
                             key={i}
@@ -339,10 +346,10 @@ export function Building({
                           />
                         ))}
                       </span>{' '}
-                      · Replay
+                      {message(englishCopy.replay)}
                     </>
                   ) : (
-                    'Next'
+                    englishCopy.next
                   )}
                 </span>
               </>

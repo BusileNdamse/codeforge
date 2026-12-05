@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Workshop.json';
+import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { useState } from 'react';
 import { COMMANDS, type PrepareOptions } from '@codeforge/runner';
@@ -22,7 +24,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
             <span aria-hidden="true">
               <BlockIcon name="grid" />{' '}
             </span>
-            Practice world
+            {message(englishCopy.practiceWorld)}
           </span>
           <select
             value={choice}
@@ -30,7 +32,7 @@ export default function Workshop({ onBack }: { onBack: () => void }) {
           >
             {levels.map((l, i) => (
               <option key={l.name} value={i}>
-                {l.name}
+                {display(l.name)}
               </option>
             ))}
           </select>

@@ -5,18 +5,29 @@ let pending: ReturnType<typeof setTimeout> | undefined;
 let duckTimer: ReturnType<typeof setInterval> | undefined;
 let current: SpeechSynthesisUtterance | undefined;
 function engine() {
-  return typeof window !== 'undefined' && typeof window.SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : undefined;
+  return typeof window !== 'undefined' &&
+    typeof window.SpeechSynthesisUtterance === 'function'
+    ? window.speechSynthesis
+    : undefined;
 }
 function voice(language: string) {
   const base = language.toLowerCase().split('-')[0];
-  const voices = engine()?.getVoices().filter(v => v.localService) ?? [];
-  return voices.find(v => v.lang.toLowerCase() === language.toLowerCase()) ?? voices.find(v => v.lang.toLowerCase().split(/[-_]/)[0] === base);
+  const voices =
+    engine()
+      ?.getVoices?.()
+      .filter((v) => v.localService) ?? [];
+  return (
+    voices.find((v) => v.lang.toLowerCase() === language.toLowerCase()) ??
+    voices.find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === base)
+  );
 }
-export function hasVoice(language = preferences.locale) { return !!voice(language); }
+export function hasVoice(language = preferences.locale) {
+  return !!voice(language);
+}
 export function observeVoices(fn: () => void) {
   const synth = engine();
-  synth?.addEventListener?.('voiceschanged',fn);
-  return () => synth?.removeEventListener?.('voiceschanged',fn);
+  synth?.addEventListener?.('voiceschanged', fn);
+  return () => synth?.removeEventListener?.('voiceschanged', fn);
 }
 export function stopReading() {
   clearTimeout(pending);
@@ -35,26 +46,34 @@ export function planRunning(value: boolean) {
   running = value;
   if (value) stopReading();
 }
-export function read(text: string, duck: (seconds:number) => void, delay = 0) {
+export function read(text: string, duck: (seconds: number) => void, delay = 0) {
   stopReading();
   const selected = voice(preferences.locale);
-  if (!selected || running || !preferences.readAloud || preferences.muted || !preferences.voice || !text.trim()) return;
+  if (
+    !selected ||
+    running ||
+    !preferences.readAloud ||
+    preferences.muted ||
+    !preferences.voice ||
+    !text.trim()
+  )
+    return;
   pending = setTimeout(() => {
     if (running) return;
     const phrase = new SpeechSynthesisUtterance(text);
     phrase.voice = selected;
     phrase.lang = selected.lang;
-    phrase.rate = .9;
+    phrase.rate = 0.9;
     phrase.volume = preferences.voice;
     current = phrase;
     phrase.onstart = () => {
-      duck(.7);
-      duckTimer = setInterval(() => duck(.7),500);
+      duck(0.7);
+      duckTimer = setInterval(() => duck(0.7), 500);
     };
     phrase.onend = phrase.onerror = () => {
       clearInterval(duckTimer);
       current = undefined;
     };
     engine()?.speak(phrase);
-  },delay);
+  }, delay);
 }

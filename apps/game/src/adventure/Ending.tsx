@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Ending.json';
+import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
 import { lazy, useEffect, useState } from 'react';
 import { endingLines, type Look } from '@codeforge/content';
@@ -26,7 +28,9 @@ export default function Ending({
     if (scene === 0) sound('generator');
     if (scene === 3) sound('boot');
     speak(
-      endingLines[scene]!.slice(1).join(' '),
+      endingLines[scene]!.slice(1)
+        .map((l) => message(l))
+        .join(' '),
       scene === 1 ? 'surprised' : 'proud',
     );
     const id = setTimeout(
@@ -37,7 +41,7 @@ export default function Ending({
   }, [scene]);
   const skip = (
     <button className="skip-ending" onClick={done}>
-      Skip ending
+      {message(englishCopy.skipEnding)}
     </button>
   );
   if (scene === 2)
@@ -113,13 +117,16 @@ export default function Ending({
             </div>
           )}
         </div>
-        <div className="ending-caption"><Speaker />
-          <h1>{lines[0]}</h1>
+        <div className="ending-caption">
+          <Speaker />
+          <h1>{display(lines[0])}</h1>
           {lines.slice(1).map((l) => (
-            <p key={l}>{l}</p>
+            <p key={l}>{display(l)}</p>
           ))}
           <button onClick={() => set(scene + 1)}>
-            {scene === 4 ? 'Continue' : 'Next moment'}
+            {scene === 4
+              ? message(englishCopy.continue)
+              : message(englishCopy.nextMoment)}
           </button>
         </div>
       </div>

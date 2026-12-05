@@ -1,3 +1,5 @@
+import englishCopy from './i18n/english/App.json';
+import { message } from './i18n/messages';
 import { BlockIcon } from './blocks/BlockIcon';
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { BoltPortrait } from './world/BoltPortrait';
@@ -11,13 +13,13 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
     visited = useRef(false);
   useLayoutEffect(() => {
     if (screen === 'title') {
-      document.title = 'CodeForge';
+      document.title = englishCopy.codeForge;
       if (visited.current) heading.current?.focus();
     } else visited.current = true;
   }, [screen]);
   if (screen !== 'title')
     return (
-      <Suspense fallback={<main>Opening the lab…</main>}>
+      <Suspense fallback={<main>{message(englishCopy.openingTheLab)}</main>}>
         <LocalGame onBack={() => show('title')} />
       </Suspense>
     );
@@ -29,21 +31,22 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
         </div>
         <div className="intro">
           <h1 ref={heading} tabIndex={-1}>
-            CodeForge
+            {message(englishCopy.codeForge)}
           </h1>
           <p>
-            Climb into the sleeping Forge Lab. A little robot is waiting for
-            you.
+            {message(
+              englishCopy.climbIntoTheSleepingForgeLabALittleRobotIsWaitingForYou,
+            )}
           </p>
           <Button onClick={() => show('region')}>
-            Play{' '}
+            {message(englishCopy.play)}{' '}
             <span aria-hidden="true">
               <BlockIcon name="forward" />
             </span>
           </Button>
         </div>
       </main>
-      <footer>Your progress stays on this device.</footer>
+      <footer>{message(englishCopy.yourProgressStaysOnThisDevice)}</footer>
     </div>
   );
 }

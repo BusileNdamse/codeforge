@@ -1,3 +1,5 @@
+import englishCopy from '../i18n/english/Sky.json';
+import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { brainParts } from '@codeforge/content';
 import './canyon.css';
@@ -28,10 +30,11 @@ export default function Sky({
   return (
     <main className="sky-page">
       <header>
-        <h1>Sky map</h1>
+        <h1>{message(englishCopy.skyMap)}</h1>
         {next && (
           <button className="map-primary" onClick={resume}>
-            Continue: {next} <BlockIcon name="executing" />
+            {message(englishCopy.continueNext, { next: display(next) })}
+            <BlockIcon name="executing" />
           </button>
         )}
       </header>
@@ -149,7 +152,7 @@ export default function Sky({
               <span
                 className="wrench"
                 role="img"
-                aria-label="Maintenance mission available"
+                aria-label={message(englishCopy.maintenanceMissionAvailable)}
               >
                 <svg
                   width="23"
@@ -164,15 +167,17 @@ export default function Sky({
                 </svg>
               </span>
             )}
-            <strong>{i === 0 ? 'Forge Lab' : region}</strong>
+            <strong>
+              {i === 0 ? message(englishCopy.forgeLab) : display(region)}
+            </strong>
             <small>
               {i === 0
-                ? 'Lab power · ' + power + ' / 13'
+                ? message(englishCopy.labPowerPower13, { power: power })
                 : i === 1
                   ? unlocked
-                    ? 'Board the airship'
-                    : 'Restore the lab generator'
-                  : 'Coming later'}
+                    ? message(englishCopy.boardTheAirship)
+                    : message(englishCopy.restoreTheLabGenerator)
+                  : message(englishCopy.comingLater)}
             </small>
           </button>
         ))}

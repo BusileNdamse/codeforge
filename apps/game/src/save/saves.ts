@@ -6,7 +6,13 @@ import {
   type LearningAction,
 } from './learning';
 import { entries, fromSource, unrolledSize } from '@codeforge/blocks';
-import { defaults, languages, textSizes, validRobotName, type Settings } from './settings';
+import {
+  defaults,
+  languages,
+  textSizes,
+  validRobotName,
+  type Settings,
+} from './settings';
 import { newId } from '../lib/id';
 import {
   watchingBug,
@@ -450,7 +456,12 @@ export class Saves {
       offered,
       journey,
       inCanyon,
-      quizOffered, robotName, locale, readAloud, textSize, easyRead,
+      quizOffered,
+      robotName,
+      locale,
+      readAloud,
+      textSize,
+      easyRead,
     ] = await Promise.all(
       (
         [
@@ -464,14 +475,22 @@ export class Saves {
           'predictionOfferSeen',
           'journeySeen',
           'inCanyon',
-          'quizOffered','robotName','locale','readAloud','textSize','easyRead',
+          'quizOffered',
+          'robotName',
+          'locale',
+          'readAloud',
+          'textSize',
+          'easyRead',
         ] as const
       ).map((k) => store.get([id, k])),
     );
     return {
-      robotName: typeof robotName === 'string' && validRobotName(robotName) ? robotName : defaults.robotName,
-      locale: languages.find(l => l === locale) ?? defaults.locale,
-      textSize: textSizes.find(s => s === textSize) ?? defaults.textSize,
+      robotName:
+        typeof robotName === 'string' && validRobotName(robotName)
+          ? robotName
+          : defaults.robotName,
+      locale: languages.find((l) => l === locale) ?? defaults.locale,
+      textSize: textSizes.find((s) => s === textSize) ?? defaults.textSize,
       easyRead: easyRead === true,
       readAloud: readAloud !== false,
       openingVersion: typeof seen === 'number' ? seen : 0,

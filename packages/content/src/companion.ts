@@ -1,17 +1,17 @@
 export const modules = {
   motor: {
     name: 'Motor Core',
-    description: 'Lets Bolt move, turn, lift, drop and wave.',
+    description: 'Lets {robot} move, turn, lift, drop and wave.',
     gives: ['move', 'turn_left', 'turn_right', 'pick_up', 'drop', 'wave'],
   },
   gyro: {
     name: 'Gyro Spinner',
-    description: 'Lets Bolt repeat a group of blocks in Region 2.',
+    description: 'Lets {robot} repeat a group of blocks in Region 2.',
     gives: ['repeat'],
   },
   eye: {
     name: 'Eye Sensor',
-    description: 'Lets Bolt check the path and look for items.',
+    description: 'Lets {robot} check the path and look for items.',
     gives: [
       'path_clear',
       'on_battery',

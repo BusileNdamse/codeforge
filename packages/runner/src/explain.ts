@@ -57,13 +57,21 @@ export function explain(outcome: Outcome, world: WorldDefinition): Feedback[] {
   }
 }
 export function feedbackText(entry: Feedback): string;
-export function feedbackText(entry: Feedback, mode: 'text' | 'blocks'): string;
+export function feedbackText(
+  entry: Feedback,
+  mode: 'text' | 'blocks',
+  translate?: (template: string, params: Feedback['params']) => string,
+): string;
 export function feedbackText(
   entry: Feedback,
   mode: 'text' | 'blocks' = 'text',
+  translate?: (template: string, params: Feedback['params']) => string,
 ): string {
-  const template = en[entry.messageKey].text;
-  return (
-    mode === 'blocks' ? template.replace(/^Line \{line\}: /u, '') : template
-  ).replace(/\{(\w+)\}/gu, (_, key: string) => String(entry.params[key] ?? ''));
+  const source = en[entry.messageKey].text;
+  const template =
+    mode === 'blocks' ? source.replace(/^Line \{line\}: /u, '') : source;
+  if (typeof translate === 'function') return translate(template, entry.params);
+  return template.replace(/\{(\w+)\}/gu, (_, key: string) =>
+    String(entry.params[key] ?? (key === 'robot' ? 'Bolt' : '')),
+  );
 }

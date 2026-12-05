@@ -1,4 +1,5 @@
-import { presentation } from '../i18n/messages';
+import englishCopy from '../i18n/english/BlockEditor.json';
+import { presentation, display, message } from '../i18n/messages';
 import { PointHand } from '../story/PointHand';
 import {
   Fragment,
@@ -43,7 +44,7 @@ import './blocks.css';
 const actions = COMMANDS.filter((c) => c.kind === 'action');
 const label = (b: Block) =>
   b.type === 'repeat'
-    ? 'repeat ' + b.times + ' times'
+    ? message(englishCopy.repeatTimesTimes, { times: b.times })
     : b.name.replace(/_/g, ' ');
 type Destination = Path | 'trash';
 import type { LevelDefinition } from '@codeforge/content';
@@ -174,7 +175,7 @@ export const BlockEditor = memo(function BlockEditor({
     if (edit.reason) {
       setNotice(
         edit.reason === 'limit' && !allowRepeat
-          ? 'Your program is full. Remove a block to add another.'
+          ? englishCopy.yourProgramIsFullRemoveABlockToAddAnother
           : messages[edit.reason],
       );
       return;
@@ -330,15 +331,15 @@ export const BlockEditor = memo(function BlockEditor({
       }
       setOver(dest);
       setNotice(
-        'Drop ' +
-          (dest.parent
+        message(englishCopy.dropValueAtPositionValue2, {
+          value: dest.parent
             ? 'inside ' + label(byId.get(dest.parent)!.block)
-            : 'in the program') +
-          ' at position ' +
-          (dest.index +
+            : englishCopy.inTheProgram,
+          value2:
+            dest.index +
             1 -
-            Number(dest.parent === entry.parent && dest.index > entry.index)) +
-          '.',
+            Number(dest.parent === entry.parent && dest.index > entry.index),
+        }),
       );
       return;
     }
@@ -410,12 +411,14 @@ export const BlockEditor = memo(function BlockEditor({
           aria-label={
             list.length
               ? undefined
-              : 'Drop here. Empty program. Choose a palette block to start.'
+              : message(
+                  englishCopy.dropHereEmptyProgramChooseAPaletteBlockToStart,
+                )
           }
           data-parent={parent ?? ''}
           data-drop-index={index}
         >
-          <span>Drop here</span>
+          <span>{message(englishCopy.dropHere)}</span>
         </div>
       </div>
     );
@@ -431,8 +434,32 @@ export const BlockEditor = memo(function BlockEditor({
           const e = byId.get(b.id)!,
             current = b.id === active,
             chosen = selected?.block.id === b.id;
-          const spoken =
-            label(b) + ', block ' + (i + 1) + ' of ' + blocks.length + context;
+          const counter = counters?.get(b.id);
+          const codeCaption =
+            b.type === 'repeat'
+              ? 'for i in range(' + b.times + '):'
+              : b.name + '()';
+          const visibleLabel =
+            b.type === 'repeat'
+              ? message(englishCopy.repeat)
+              : message(label(b));
+          const translated = presentation().locale !== 'en';
+          const caption =
+            translated && !python
+              ? visibleLabel + ' ' + codeCaption
+              : visibleLabel;
+          const description =
+            b.type === 'repeat' && counter
+              ? caption + ' ' + counter + ' ' + b.times
+              : translated
+                ? caption
+                : label(b);
+          const spoken = message(englishCopy.rowPosition, {
+            block: description,
+            index: i + 1,
+            total: blocks.length,
+            context,
+          });
           const problem = problems.find((p) => p.id === b.id);
           return (
             <Fragment key={b.id}>
@@ -475,7 +502,9 @@ export const BlockEditor = memo(function BlockEditor({
                   }}
                 >
                   <button
-                    aria-label={'Select ' + label(b)}
+                    aria-label={message(englishCopy.selectValue, {
+                      value: translated ? caption : label(b),
+                    })}
                     className="block-name"
                     onClick={() => {
                       chooseBlock(b.id);
@@ -492,12 +521,22 @@ export const BlockEditor = memo(function BlockEditor({
                         }
                       />
                     </span>{' '}
-                    {b.type === 'repeat' ? 'repeat' : label(b)}
-                    {!python && presentation().locale !== 'en' && <code className="command-caption">{b.type === 'repeat' ? 'for i in range('+b.times+'):' : b.name+'()'}</code>}
+                    {b.type === 'repeat'
+                      ? message(englishCopy.repeat)
+                      : display(label(b))}
+                    {!python && presentation().locale !== 'en' && (
+                      <code className="command-caption">
+                        {' '}
+                        {b.type === 'repeat'
+                          ? 'for i in range(' + b.times + '):'
+                          : b.name + '()'}
+                      </code>
+                    )}
                   </button>
                   {counters?.has(b.id) && (
                     <strong className="loop-counter">
-                      {counters.get(b.id)}
+                      {' '}
+                      {display(counters.get(b.id))}
                     </strong>
                   )}
                   {python && pythonLines && (
@@ -520,10 +559,10 @@ export const BlockEditor = memo(function BlockEditor({
                       className="stepper"
                       id={'count-' + b.id}
                       role="group"
-                      aria-label="Repeat count"
+                      aria-label={message(englishCopy.repeatCount)}
                     >
                       <button
-                        aria-label="Decrease repeat count"
+                        aria-label={message(englishCopy.decreaseRepeatCount)}
                         disabled={b.times <= 1}
                         onClick={() =>
                           apply(setTimes(doc, b.id, b.times - 1), b.id)
@@ -536,7 +575,7 @@ export const BlockEditor = memo(function BlockEditor({
                         b.body.length > 0 &&
                         b.times < 6 && <PointHand />}
                       <button
-                        aria-label="Increase repeat count"
+                        aria-label={message(englishCopy.increaseRepeatCount)}
                         disabled={b.times >= 20}
                         onClick={() =>
                           apply(setTimes(doc, b.id, b.times + 1), b.id)
@@ -549,7 +588,9 @@ export const BlockEditor = memo(function BlockEditor({
                   <button
                     id={'handle-' + b.id}
                     className="handle"
-                    aria-label={'Drag ' + label(b)}
+                    aria-label={message(englishCopy.dragValue, {
+                      value: label(b),
+                    })}
                     aria-pressed={drag === b.id}
                     onPointerDown={(ev) => pointerDown(ev, b.id)}
                     onPointerMove={(ev) => {
@@ -589,7 +630,7 @@ export const BlockEditor = memo(function BlockEditor({
                         setDrag(b.id);
                         setOver({ parent, index: i });
                         setNotice(
-                          'Use arrow keys to move. Press Enter to drop.',
+                          englishCopy.useArrowKeysToMovePressEnterToDrop,
                         );
                       }
                     }}
@@ -606,15 +647,17 @@ export const BlockEditor = memo(function BlockEditor({
                     {children(
                       b.body,
                       b.id,
-                      ', inside repeat ' + b.times + ' times',
+                      message(englishCopy.insideRepeatTimesTimes, {
+                        times: b.times,
+                      }),
                     )}
                   </div>
                 )}
                 {(problem || (current && failure)) && (
                   <p className="block-note" id={'note-' + b.id}>
                     {current && failure
-                      ? failure
-                      : problem && messages[problem.reason]}
+                      ? display(failure)
+                      : display(problem && messages[problem.reason])}
                   </p>
                 )}
               </div>
@@ -634,17 +677,17 @@ export const BlockEditor = memo(function BlockEditor({
       data-loop-editor={mission?.features.includes('for') || undefined}
       data-running={running || undefined}
       className="work-card block-editor"
-      aria-label="Block editor"
+      aria-label={message(englishCopy.blockEditor)}
     >
       {!mission && (
         <div className="card-head">
-          <h2>Blocks</h2>
+          <h2>{message(englishCopy.blocks)}</h2>
           <span className="meta">
             {list.length}
             {options.maxBlocks !== undefined
-              ? ' / ' + options.maxBlocks
+              ? display(' / ' + options.maxBlocks)
               : ''}{' '}
-            blocks
+            {message(englishCopy.blocks2)}
           </span>
         </div>
       )}
@@ -652,9 +695,9 @@ export const BlockEditor = memo(function BlockEditor({
         <section
           ref={swapPanel}
           className="swap-picker"
-          aria-label="Swap for..."
+          aria-label={message(englishCopy.swapFor)}
         >
-          <strong>Swap for...</strong>
+          <strong>{message(englishCopy.swapFor)}</strong>
           {swapping.block.type === 'repeat' &&
             [swapping.block.times - 1, swapping.block.times + 1]
               .filter((n) => n >= 1 && n <= 20)
@@ -671,7 +714,12 @@ export const BlockEditor = memo(function BlockEditor({
                     setSwapId(undefined);
                   }}
                 >
-                  Repeat {n} times
+                  {message(englishCopy.repeatNTimes, { n })}
+                  {presentation().locale !== 'en' && (
+                    <code className="command-caption">
+                      {' for i in range(' + n + '):'}
+                    </code>
+                  )}
                 </button>
               ))}
           {[
@@ -696,7 +744,13 @@ export const BlockEditor = memo(function BlockEditor({
                 setSwapId(undefined);
               }}
             >
-              <BlockIcon name={name} /> {name.replace(/_/g, ' ')}
+              <BlockIcon name={name} /> {display(name.replace(/_/g, ' '))}
+              {presentation().locale !== 'en' && (
+                <code className="command-caption">
+                  {' '}
+                  {name === 'repeat' ? 'for i in range(3):' : name + '()'}
+                </code>
+              )}
             </button>
           ))}
           <button
@@ -706,7 +760,7 @@ export const BlockEditor = memo(function BlockEditor({
               focus(swapping.block.id);
             }}
           >
-            Cancel
+            {message(englishCopy.cancel)}
           </button>
         </section>
       )}
@@ -717,19 +771,36 @@ export const BlockEditor = memo(function BlockEditor({
             <button
               className="ghost-block"
               key={i}
-              aria-label={'Copy ' + name.replace(/_/g, ' ')}
+              aria-label={message(englishCopy.copyValue, {
+                value:
+                  message(name.replace(/_/g, ' ')) +
+                  (presentation().locale !== 'en'
+                    ? ' ' +
+                      (name === 'repeat' ? 'for i in range(3):' : name + '()')
+                    : ''),
+              })}
               onClick={() =>
                 add(
                   name === 'repeat' ? repeat(3, nextId) : command(name, nextId),
                 )
               }
             >
-              <BlockIcon name={name} /> {name.replace(/_/g, ' ')}
+              <BlockIcon name={name} /> {display(name.replace(/_/g, ' '))}
+              {presentation().locale !== 'en' && (
+                <code className="command-caption">
+                  {' '}
+                  {name === 'repeat' ? 'for i in range(3):' : name + '()'}
+                </code>
+              )}
             </button>
           ))}
         </div>
       )}
-      <div inert={demonstrating} className="palette" aria-label="Block palette">
+      <div
+        inert={demonstrating}
+        className="palette"
+        aria-label={message(englishCopy.blockPalette)}
+      >
         {actions
           .filter(
             (c) =>
@@ -740,7 +811,11 @@ export const BlockEditor = memo(function BlockEditor({
             <button
               key={c.name}
               data-turn={c.name.startsWith('turn_') ? c.name : undefined}
-              aria-label={'Add ' + c.name.replace(/_/g, ' ')}
+              aria-label={message(englishCopy.addValue, {
+                value:
+                  message(c.name.replace(/_/g, ' ')) +
+                  (presentation().locale !== 'en' ? ' ' + c.name + '()' : ''),
+              })}
               onClick={() => {
                 if (mission) sound('add');
                 add(command(c.name, nextId));
@@ -749,8 +824,10 @@ export const BlockEditor = memo(function BlockEditor({
               <span aria-hidden="true">
                 <BlockIcon name={c.name} />
               </span>{' '}
-              {c.name.replace(/_/g, ' ')}
-              {presentation().locale !== 'en' && <code className="command-caption">{c.name+'()'}</code>}
+              {display(c.name.replace(/_/g, ' '))}
+              {presentation().locale !== 'en' && (
+                <code className="command-caption"> {c.name + '()'}</code>
+              )}
               {mission?.id === 'can-01' &&
                 c.name === 'move' &&
                 selected?.block.type === 'repeat' &&
@@ -762,9 +839,19 @@ export const BlockEditor = memo(function BlockEditor({
           <button
             className="loop-button"
             onClick={() => add(repeat(3, nextId))}
-            aria-label="Add repeat"
+            aria-label={
+              presentation().locale === 'en'
+                ? message(englishCopy.addRepeat)
+                : message(englishCopy.addValue, {
+                    value: message(englishCopy.repeat3) + ' for i in range(3):',
+                  })
+            }
           >
-            <BlockIcon name="repeat" /> repeat
+            <BlockIcon name="repeat" />
+            {message(englishCopy.repeat3)}
+            {presentation().locale !== 'en' && (
+              <code className="command-caption"> for i in range(3):</code>
+            )}
             {mission?.id === 'can-01' && !list.length && <PointHand />}
           </button>
         )}
@@ -772,22 +859,26 @@ export const BlockEditor = memo(function BlockEditor({
       <div inert={demonstrating} className="edit-bar">
         {mission ? (
           <h2>
-            Bolt's plan
+            {message(englishCopy.robotSPlan)}
             {mission.starterSource && !h.past.length && <PointHand />}
           </h2>
         ) : (
-          <h3>Program</h3>
+          <h3>{message(englishCopy.program)}</h3>
         )}
         {planAction}
-        {python && <span className="python-caption">Python</span>}
+        {python && (
+          <span className="python-caption">{message(englishCopy.python)}</span>
+        )}
         {(!mission || mission.ui.controls.includes('undo')) && (
           <button disabled={!h.past.length} onClick={() => update(undo(h))}>
-            <BlockIcon name="reset" /> Undo
+            <BlockIcon name="reset" />
+            {message(englishCopy.undo)}
           </button>
         )}
         {!mission && (
           <button disabled={!h.future.length} onClick={() => update(redo(h))}>
-            <BlockIcon name="forward" /> Redo
+            <BlockIcon name="forward" />
+            {message(englishCopy.redo)}
           </button>
         )}
         {(!mission || mission.ui.controls.includes('clear')) && (
@@ -798,7 +889,7 @@ export const BlockEditor = memo(function BlockEditor({
               update(record(h, { blocks: [] }));
             }}
           >
-            Clear
+            {message(englishCopy.clear)}
           </button>
         )}
       </div>
@@ -806,7 +897,7 @@ export const BlockEditor = memo(function BlockEditor({
         inert={demonstrating}
         className={'block-tree' + (drag ? ' dragging' : '')}
         role="tree"
-        aria-label="Program blocks"
+        aria-label={message(englishCopy.programBlocks)}
         ref={tree}
         tabIndex={list.length ? -1 : 0}
       >
@@ -816,7 +907,7 @@ export const BlockEditor = memo(function BlockEditor({
         {mission && selected && (
           <button
             className="more-block"
-            aria-label="More block actions"
+            aria-label={message(englishCopy.moreBlockActions)}
             aria-expanded={more}
             onClick={() => setMore(!more)}
           >
@@ -829,7 +920,8 @@ export const BlockEditor = memo(function BlockEditor({
               disabled={!selected || selected.index === 0}
               onClick={() => selected && shift(selected, -1)}
             >
-              <BlockIcon name="move" /> Move up
+              <BlockIcon name="move" />
+              {message(englishCopy.moveUp)}
             </button>
             <button
               disabled={
@@ -842,7 +934,8 @@ export const BlockEditor = memo(function BlockEditor({
               }
               onClick={() => selected && shift(selected, 1)}
             >
-              <BlockIcon name="down" /> Move down
+              <BlockIcon name="down" />
+              {message(englishCopy.moveDown)}
             </button>
             <button
               disabled={!selected}
@@ -851,7 +944,7 @@ export const BlockEditor = memo(function BlockEditor({
                 apply(duplicate(doc, selected.block.id, nextId, options))
               }
             >
-              Duplicate
+              {message(englishCopy.duplicate)}
             </button>
           </>
         )}
@@ -861,7 +954,8 @@ export const BlockEditor = memo(function BlockEditor({
           disabled={!selected && !drag}
           onClick={() => selected && discard(selected)}
         >
-          <BlockIcon name="trash" /> Trash
+          <BlockIcon name="trash" />
+          {message(englishCopy.trash)}
         </button>
       </div>
       {drag &&
@@ -873,12 +967,12 @@ export const BlockEditor = memo(function BlockEditor({
             data-trash=""
             onClick={() => dropAt(drag, 'trash')}
           >
-            Drop in trash
+            {message(englishCopy.dropInTrash)}
           </button>,
           document.querySelector('.transport')!,
         )}
       <div aria-live="polite" className="block-notice">
-        {notice}
+        {display(notice)}
       </div>
     </section>
   );

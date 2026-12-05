@@ -19,14 +19,25 @@ export function problem(
   }
   return { code, messageKey, params, span, severity: 'error' };
 }
-export function message(error: LangError): string {
+export function message(error: LangError): string;
+export function message(
+  error: LangError,
+  translate: (template: string, params: Record<string, string>) => string,
+): string;
+export function message(
+  error: LangError,
+  translate?: (template: string, params: Record<string, string>) => string,
+): string {
   try {
-    return en[error.messageKey].text.replace(
+    const template = en[error.messageKey].text;
+    if (typeof translate === 'function')
+      return translate(template, error.params);
+    return template.replace(
       /\{(\w+)\}/gu,
-      (_, key: string) => error.params[key] ?? '',
+      (_, key: string) => error.params[key] ?? (key === 'robot' ? 'Bolt' : ''),
     );
   } catch {
-    return en.bad_input.text;
+    return en.bad_input.text.replace('{robot}', 'Bolt');
   }
 }
 export class Fault extends Error {

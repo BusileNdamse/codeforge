@@ -1,3 +1,6 @@
+import { Speaker } from '../audio/Speaker';
+import englishCopy from '../i18n/english/Reflection.json';
+import { display, message } from '../i18n/messages';
 import { useState } from 'react';
 import { trickyOptions } from './conceptCards';
 import type { IndexedDbProgressStore } from '../save/saves';
@@ -37,7 +40,12 @@ export default function Reflection({
   if (done) return null;
   return (
     <section className="reflection">
-      <h3>{face ? 'What was tricky?' : 'How did that feel?'}</h3>
+      <Speaker />
+      <h3>
+        {face
+          ? message(englishCopy.whatWasTricky)
+          : message(englishCopy.howDidThatFeel)}
+      </h3>
       <div>
         {face
           ? trickyOptions[canyon ? 1 : 0]!.map((v) => (
@@ -46,7 +54,7 @@ export default function Reflection({
                 key={v}
                 onClick={() => void answer(face, v)}
               >
-                {v}
+                {display(v)}
               </button>
             ))
           : ['great', 'good', 'okay', 'tricky'].map((v, i) => (
@@ -74,14 +82,14 @@ export default function Reflection({
                     fill="none"
                   />
                 </svg>
-                {v}
+                {display(v)}
               </button>
             ))}
       </div>
       <button disabled={busy} onClick={() => void answer(face || undefined)}>
-        Skip reflection
+        {message(englishCopy.skipReflection)}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{display(error)}</p>}
     </section>
   );
 }

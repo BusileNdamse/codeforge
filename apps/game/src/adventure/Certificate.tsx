@@ -1,4 +1,5 @@
-import { message } from '../i18n/messages';
+import englishCopy from '../i18n/english/Certificate.json';
+import { message, display } from '../i18n/messages';
 import { buildLabel } from '../lib/build';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Look } from '@codeforge/content';
@@ -33,14 +34,14 @@ export default function Certificate({
     c.strokeRect(24, 24, 952, canvas.height - 48);
     c.fillStyle = '#25414b';
     c.font = 'bold 25px sans-serif';
-    c.fillText('CODEFORGE   /   AWAKENING LAB', 65, 90);
+    c.fillText(message(englishCopy.labBanner), 65, 90);
     c.font = 'bold 58px Georgia';
-    c.fillText('Inventor certificate', 64, 184);
+    c.fillText(message(englishCopy.inventorCertificate), 64, 184);
     c.font = 'bold 48px sans-serif';
     c.fillText(name, 66, 266);
     c.font = '25px sans-serif';
     c.fillText(writtenDate(new Date()), 68, 315);
-    c.fillText(message('Robot companion: {robot}'), 68, 352);
+    c.fillText(message(englishCopy.robotCompanionRobot), 68, 352);
     const bolt = document.createElement('canvas');
     bolt.width = bolt.height = 240;
     document.body.appendChild(bolt);
@@ -54,7 +55,7 @@ export default function Certificate({
     c.font = '26px sans-serif';
     for (const skill of [
       ...skills,
-      ...(loopSkills.length ? ['Loop Canyon', ...loopSkills] : []),
+      ...(loopSkills.length ? [englishCopy.loopCanyon, ...loopSkills] : []),
     ]) {
       c.font =
         skill === 'Loop Canyon' ? 'bold 32px Georgia' : '26px sans-serif';
@@ -91,22 +92,23 @@ export default function Certificate({
   return (
     <main className="payoff-stage">
       <div className="stage-content">
-        <h1>Inventor certificate</h1>
+        <h1>{message(englishCopy.inventorCertificate)}</h1>
         <canvas
           width="1000"
           height={loopSkills.length ? 1030 : 780}
           ref={ref}
           role="img"
-          aria-label={
-            message('{name}’s certificate. Robot companion: {robot}. ', {name}) + [...skills, ...loopSkills].join(' ')
-          }
+          aria-label={display(
+            message(englishCopy.nameSCertificateRobotCompanionRobot, { name }) +
+              [...skills, ...loopSkills].join(' '),
+          )}
         />
         <div className="stage-buttons">
           <button
             disabled={!file}
             onClick={() => file && download(file, file.name)}
           >
-            Save image
+            {message(englishCopy.saveImage)}
           </button>
           {share && (
             <button
@@ -117,12 +119,12 @@ export default function Certificate({
                 })
               }
             >
-              Share
+              {message(englishCopy.share)}
             </button>
           )}
-          <button onClick={back}>Back to skills</button>
+          <button onClick={back}>{message(englishCopy.backToSkills)}</button>
         </div>
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{display(error)}</p>}
       </div>
     </main>
   );
