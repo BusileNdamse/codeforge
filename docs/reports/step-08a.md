@@ -249,7 +249,7 @@ The initial JavaScript is 71,656 gzip bytes against an 85,000-byte budget. The c
 | moods         | [phone-moods.png](../screenshots/step-08a/phone-moods.png)                 | [desktop-moods.png](../screenshots/step-08a/desktop-moods.png)                 |
 | settings      | [phone-settings.png](../screenshots/step-08a/phone-settings.png)           | [desktop-settings.png](../screenshots/step-08a/desktop-settings.png)           |
 
-The 16.48-second, 390 × 844 phone recording begins at the title screen, includes player creation and holds on the third success overlay after the credits finish counting. Playwright records picture only. The game plays synthesized audio during the live flow. [first-five-minutes.webm](../screenshots/step-08a/first-five-minutes.webm)
+The 16.48-second, 390 × 844 phone recording begins at the title screen, includes player creation and holds on the third success overlay after the credits finish counting. Playwright records picture only. The game plays synthesized audio during the live flow. [first-five-minutes.webm](https://github.com/BusileNdamse/codeforge/blob/ed91fb28db1956a305e97c50fee11ba034508c9b/docs/screenshots/step-08a/first-five-minutes.webm)
 
 ## 11. Deviations from this prompt, and why
 

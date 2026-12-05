@@ -273,7 +273,7 @@ Phone captures are 390 × 844. Desktop captures are 1280 × 800. Each contact sh
 | [phone-teaching-moves.png](../screenshots/step-09/phone-teaching-moves.png)   | [desktop-teaching-moves.png](../screenshots/step-09/desktop-teaching-moves.png)   |
 | [phone-teaching-repeat.png](../screenshots/step-09/phone-teaching-repeat.png) | [desktop-teaching-repeat.png](../screenshots/step-09/desktop-teaching-repeat.png) |
 
-The phone film includes the flight, first repeat, nested playback and station ending with the game’s master audio. [loop-canyon.webm](../screenshots/step-09/loop-canyon.webm)
+The phone film includes the flight, first repeat, nested playback and station ending with the game’s master audio. [loop-canyon.webm](https://github.com/BusileNdamse/codeforge/blob/ed91fb28db1956a305e97c50fee11ba034508c9b/docs/screenshots/step-09/loop-canyon.webm)
 
 ## 12. Deviations from this prompt, and why
 

@@ -205,7 +205,7 @@ The initial JavaScript is **74,186 gzip bytes** against the 85,000-byte budget. 
 
 ## 11. Screenshots and video
 
-95 PNG files include 390 × 844 and 1280 × 800 views, with separate 1000 × 780 certificate downloads. The 46.6-second phone recording follows GO through the generator repair, city card, entire lesson, Gyro ceremony, canyon and skills screen. It contains VP9 video and game audio in Opus. [payoff.webm](../screenshots/step-08d/payoff.webm)
+95 PNG files include 390 × 844 and 1280 × 800 views, with separate 1000 × 780 certificate downloads. The 46.6-second phone recording follows GO through the generator repair, city card, entire lesson, Gyro ceremony, canyon and skills screen. It contains VP9 video and game audio in Opus. [payoff.webm](https://github.com/BusileNdamse/codeforge/blob/ed91fb28db1956a305e97c50fee11ba034508c9b/docs/screenshots/step-08d/payoff.webm)
 
 | Scene                 | Phone                                                                                      | Desktop                                                                                        |
 | --------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |

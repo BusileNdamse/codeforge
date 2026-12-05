@@ -266,7 +266,7 @@ Initial JavaScript is **74,129 gzip bytes** against 85,000. The whole app is **2
 | map-half        | [phone-map-half.png](../screenshots/step-08c/phone-map-half.png)               | [desktop-map-half.png](../screenshots/step-08c/desktop-map-half.png)               |
 | python-reveal   | [phone-python-reveal.png](../screenshots/step-08c/phone-python-reveal.png)     | [desktop-python-reveal.png](../screenshots/step-08c/desktop-python-reveal.png)     |
 
-The 39.5-second phone recording opens on a returning player’s map, follows the delivery repair and discovery, shows its room lighting on return, then follows the first generator clear through the full ending and reward. The recording starts from ten saved clears and omits the intervening lab-12 solve. Both chapters use the same profile. VP9 video and Opus audio were captured from the game. [adventure.webm](../screenshots/step-08c/adventure.webm)
+The 39.5-second phone recording opens on a returning player’s map, follows the delivery repair and discovery, shows its room lighting on return, then follows the first generator clear through the full ending and reward. The recording starts from ten saved clears and omits the intervening lab-12 solve. Both chapters use the same profile. VP9 video and Opus audio were captured from the game. [adventure.webm](https://github.com/BusileNdamse/codeforge/blob/ed91fb28db1956a305e97c50fee11ba034508c9b/docs/screenshots/step-08c/adventure.webm)
 
 ## 13. Deviations from this prompt, and why
 
