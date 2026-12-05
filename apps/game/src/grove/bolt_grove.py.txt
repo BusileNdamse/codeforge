@@ -1,0 +1,178 @@
+# CodeForge · __TITLE__
+# __INSTALL__
+# __TERMINAL__
+# __INTRO__
+import argparse
+import json
+import sys
+
+__PROGRAMS__
+
+WORLDS = __WORLDS__
+PLANS = __PLANS__
+LABELS = __LABELS__
+DIRECTIONS = "NESW"
+DELTAS = [(0,-1), (1,0), (0,1), (-1,0)]
+
+class RunEnded(Exception):
+    pass
+
+def run(world, plan, screen, pen):
+    robot = world["robot"]
+    x, y, facing = robot["x"], robot["y"], robot["facing"]
+    tiles = world["map"]
+    items = {(col,row):cell for row,line in enumerate(tiles) for col,cell in enumerate(line) if cell in "bc"}
+    cargo, waves, trace, steps = False, set(), [], 0
+
+    def draw():
+        if not screen:
+            return
+        import time
+        pen.clear()
+        for row,line in enumerate(tiles):
+            for col,tile in enumerate(line):
+                pen.goto(48*(col-len(line)/2),48*(len(tiles)/2-row))
+                pen.shape("square")
+                pen.shapesize(2.2,2.2)
+                pen.color({"#":"#426070","o":"#182a30","P":"#96d7be"}.get(tile,"#e8e2bf"))
+                pen.stamp()
+                if (col,row) in items:
+                    pen.color("#463719")
+                    pen.write(items[col,row].upper(),align="center")
+                elif any(g.get("x")==col and g.get("y")==row for g in world["goals"]):
+                    pen.color("#196947")
+                    pen.write("*",align="center")
+        pen.goto(48*(x-len(tiles[0])/2),48*(len(tiles)/2-y))
+        pen.color("#b65719")
+        pen.shape("turtle")
+        pen.shapesize(1.3,1.3)
+        pen.setheading(90-90*DIRECTIONS.index(facing))
+        pen.stamp()
+        screen.update()
+        time.sleep(.22)
+
+    def ahead():
+        dx,dy = DELTAS[DIRECTIONS.index(facing)]
+        return x+dx,y+dy
+
+    def obstacle(nx,ny):
+        if not (0 <= ny < len(tiles) and 0 <= nx < len(tiles[ny])):
+            return "left_the_map"
+        return {"#":"bumped_wall","o":"fell_in_hole"}.get(tiles[ny][nx])
+
+    def goal(g):
+        position = (g.get("x"),g.get("y"))
+        if g["type"]=="reach":
+            return (x,y)==position
+        if g["type"]=="wave":
+            return position in waves if "x" in g else bool(waves)
+        if g["type"]=="collect_all_batteries":
+            return "b" not in items.values()
+        return not cargo and all(tiles[cy][cx]=="P" for (cx,cy),v in items.items() if v=="c")
+
+    def query(name):
+        answer = {"path_clear":obstacle(*ahead()) is None,"on_battery":items.get((x,y))=="b",
+                  "on_crate":items.get((x,y))=="c","carrying_crate":cargo,
+                  "at_goal":any((g.get("x"),g.get("y"))==(x,y) for g in world["goals"])}[name]
+        trace.append([name,answer])
+        return answer
+
+    def action(name):
+        nonlocal x,y,facing,cargo,steps
+        steps += 1
+        failure = None
+        if steps > world["maxActions"]:
+            failure = "too_many_actions"
+        elif name=="move":
+            nx,ny = ahead()
+            failure = obstacle(nx,ny)
+            if failure in (None,"fell_in_hole"):
+                x,y = nx,ny
+        elif name in ("turn_left","turn_right"):
+            facing = DIRECTIONS[(DIRECTIONS.index(facing)+(1 if name=="turn_right" else -1))%4]
+        elif name=="wave":
+            waves.add((x,y))
+        elif name=="pick_up":
+            item = items.get((x,y))
+            if not item:
+                failure = "nothing_to_pick_up"
+            elif item=="c" and cargo:
+                failure = "hands_full"
+            elif items.pop((x,y))=="c":
+                cargo = True
+        elif name=="drop":
+            if not cargo:
+                failure = "nothing_to_drop"
+            elif (x,y) in items:
+                failure = "tile_occupied"
+            else:
+                items[x,y],cargo = "c",False
+        trace.append([name,x,y,facing])
+        draw()
+        if failure:
+            raise RunEnded(failure)
+        if all(goal(g) for g in world["goals"]):
+            raise RunEnded("success")
+
+    # The plan uses ordinary Python calls in both text and turtle mode.
+    for name in ("move","turn_left","turn_right","pick_up","drop","wave"):
+        plan.__globals__[name] = lambda name=name: action(name)
+    for name in ("path_clear","on_battery","on_crate","carrying_crate","at_goal"):
+        plan.__globals__[name] = lambda name=name: query(name)
+    draw()
+    lines_left = 256 + 32 * world["maxActions"]
+    def count_lines(frame,event,arg):
+        nonlocal lines_left
+        if frame.f_code is not plan.__code__:
+            return None
+        if event == "line":
+            lines_left -= 1
+            if lines_left < 0:
+                raise RunEnded("too_many_steps")
+        return count_lines
+    previous_trace = sys.gettrace()
+    try:
+        sys.settrace(count_lines)
+        plan()
+        outcome = "incomplete"
+    except RunEnded as end:
+        outcome = str(end)
+    finally:
+        sys.settrace(previous_trace)
+    return {"trace":trace, "outcome":outcome}
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--text",action="store_true")
+    parser.add_argument("--trace",action="store_true")
+    parser.add_argument("--level",choices=PLANS)
+    parser.add_argument("--world",type=int)
+    args = parser.parse_args()
+    screen = pen = None
+    if not args.text and not args.trace:
+        import turtle
+        screen = turtle.Screen()
+        screen.tracer(0)
+        pen = turtle.Turtle(visible=False)
+        pen.penup()
+    results = []
+    for level in [args.level] if args.level else PLANS:
+        for number,world in enumerate(WORLDS[level],1):
+            if args.world and number!=args.world:
+                continue
+            label = level + ' · ' + LABELS['world'].format(number=number)
+            if screen:
+                screen.title(label)
+            result = run(world,PLANS[level],screen,pen)
+            results.append(result)
+            if not args.trace:
+                reason = LABELS[result["outcome"]].format(line=sum(len(entry)==4 for entry in result["trace"]))
+                print(label + " · " + reason)
+                if args.text:
+                    for step in result["trace"]:
+                        print(*step)
+    if args.trace:
+        print(json.dumps(results))
+    if screen:
+        screen.exitonclick()
+    raise SystemExit(0 if results and all(r["outcome"]=="success" for r in results) else 1)
