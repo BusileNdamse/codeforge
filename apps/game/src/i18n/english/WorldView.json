@@ -2,7 +2,7 @@
   "chooseAStoppingTile": "Choose a stopping tile",
   "columnColRowRow": "Column {col}, row {row}",
   "predictionColumnXRowY": "Prediction: column {x}, row {y}",
-  "robotIsCarryingACrate": "{robot} is carrying a crate.",
+  "robotIsCarryingACrate": "{robot} is carrying a box.",
   "robotIsStandingOnAnItem": "{robot} is standing on an item.",
   "robotIsOnTheRing": "{robot} is on the ring.",
   "robotOnTheLabFloor": "{robot} on the lab floor.",

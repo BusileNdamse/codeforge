@@ -1,7 +1,10 @@
+import { PlayHeader } from './PlayHeader';
+import play from '../i18n/english/Play.json';
+import { targetTiles } from './goals';
+import './mission.css';
 import grove from '../i18n/english/Grove.json';
-import { createWorld } from '@codeforge/engine';
+import { checkGoals, createWorld, type Goal } from '@codeforge/engine';
 import { blockCount } from '@codeforge/blocks';
-import goalText from '../i18n/english/Goals.json';
 import blockCopy from '../i18n/english/BlockEditor.json';
 import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
 import { missingGoal } from './goals';
@@ -9,7 +12,6 @@ import englishCopy from '../i18n/english/LevelPlayer.json';
 import { display, message } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
 import { planRunning } from '../audio/narration';
-import { Speaker } from '../audio/Speaker';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { Gremlin } from '../adventure/Glitch';
 import { PointHand } from '../story/PointHand';
@@ -20,13 +22,14 @@ import {
   entries,
   fromSource,
   history,
+  record,
+  undo,
   sourceToBlock,
   toSource,
   validate,
   type History,
   type Options,
 } from '@codeforge/blocks';
-import { PlanBlock } from '../blocks/PlanBlock';
 import { BlockEditor } from '../blocks/BlockEditor';
 import { message as explainError, type LangError } from '@codeforge/lang';
 import {
@@ -50,8 +53,6 @@ import {
   levelText,
   lessons,
   prompts,
-  reactions,
-  clues,
   type Mood,
   type LevelDefinition,
 } from '@codeforge/content';
@@ -96,15 +97,11 @@ interface PlayerProps {
   onBack: () => void;
   smaller?: () => void;
   suspended?: boolean;
-  teachRepeat?: boolean;
   picker?: ReactNode;
   muted?: boolean;
   onMute?: () => void;
   predictionEnabled?: boolean;
   togglePrediction?: () => void;
-  offerPrediction?: boolean;
-  dismissOffer?: () => void;
-  codeAvailable?: boolean;
   codeVisible?: boolean;
   toggleCode?: () => void;
   mission?: LevelDefinition;
@@ -143,20 +140,16 @@ export function LevelPlayer({
   unlocks,
   onBack,
   picker,
-  teachRepeat,
   smaller,
   suspended,
   mission,
   muted,
   onMute,
   onSolved,
-  codeAvailable,
   codeVisible,
   toggleCode,
   predictionEnabled,
   togglePrediction,
-  offerPrediction,
-  dismissOffer,
   onAttempt,
   look,
 }: PlayerProps) {
@@ -172,15 +165,20 @@ export function LevelPlayer({
     [prediction, mark] = useState<{ x: number; y: number } | null>(null);
   const [predictionLine, sayPrediction] = useState('');
   const [predictionPrize, showPrize] = useState(false);
-  const [declined, decline] = useState(false);
-  const eligible = !mission?.kind && !!mission && mission.order >= 4;
+  const [hintOpen, setHintOpen] = useState(false);
+  const [highlight, setHighlight] = useState<{
+    id: number;
+    tiles: { x: number; y: number }[];
+  }>();
+  const lastFailedPlan = useRef<string | undefined>(undefined);
+  const [localPython, setLocalPython] = useState(false);
+  const eligible = !!mission?.ui.controls.includes('predict');
   const [hints, reveal] = useState(0),
     [failures, countFailure] = useState(0);
-  const reactionCounts = useRef(new Map<string, number>());
-  const [variant, chooseVariant] = useState(0);
+
   const [turn, previewTurn] = useState<string>();
   const [ran, markRun] = useState(false);
-  const [expanded, expand] = useState(0);
+
   const receipt = useRef<{
     claim: () => Promise<import('@codeforge/content').Rewards | null>;
     hints: number;
@@ -193,25 +191,10 @@ export function LevelPlayer({
     [],
   );
   const counted = useRef(false);
-  const [fold, setFold] = useState<'moves' | 'repeat' | undefined>(
-    teachRepeat ? 'moves' : undefined,
-  );
-  const [moreControls, setMoreControls] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
   const [editor, setEditor] = useState(() =>
-    initialEditor(
-      teachRepeat ? Array(6).fill('move()').join('\n') : level.source,
-      !!mission?.conditionBlocks?.length,
-    ),
+    initialEditor(level.source, !!mission?.conditionBlocks?.length),
   );
-  useEffect(() => {
-    if (fold !== 'moves') return;
-    const timer = setTimeout(() => {
-      setEditor(initialEditor('for i in range(6):\n    move()'));
-      setFold('repeat');
-    }, 2600);
-    return () => clearTimeout(timer);
-  }, [fold]);
   const [saveError, setSaveError] = useState('');
   const [modeNote, setModeNote] = useState(''),
     [showPython, setShowPython] = useState(false);
@@ -226,7 +209,7 @@ export function LevelPlayer({
   );
   const source = blocks ? compiled.source : editor.text;
   const invalid =
-    !!fold || (blocks && (problems.length > 0 || !editor.h.doc.blocks.length));
+    blocks && (problems.length > 0 || !editor.h.doc.blocks.length);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [errors, setErrors] = useState<LangError[]>([]);
   const { state, progress, send } = usePlayback(timeline);
@@ -291,6 +274,7 @@ export function LevelPlayer({
   }, [errors, finished, world.failure, feedback, blocks]);
   const reset = useCallback(() => {
     counted.current = false;
+    setHighlight(undefined);
     receipt.current = null;
     setSaveError('');
     markRun(false);
@@ -405,16 +389,6 @@ export function LevelPlayer({
         (finished || !receipt.current)
       ) {
         setSaveError('');
-        if (run.outcome.kind !== 'success') {
-          const reason =
-            explain(
-              run.outcome,
-              run.frames[run.frames.length - 1]!.state.definition,
-            )[0]?.messageKey ?? 'runtime_error';
-          const n = reactionCounts.current.get(reason) ?? 0;
-          chooseVariant(n);
-          reactionCounts.current.set(reason, n + 1);
-        }
         const submission = {
           levelId: mission.id,
           ...(run.failedWorld && { failedWorld: run.failedWorld }),
@@ -478,7 +452,7 @@ export function LevelPlayer({
         !(target instanceof HTMLElement) ||
         e.defaultPrevented ||
         target.closest(
-          'textarea,input,select,[role=tree],[role=dialog],[contenteditable=true]',
+          'textarea,input,select,dialog,[role=tree],[role=dialog],[contenteditable=true]',
         )
       )
         return;
@@ -536,32 +510,46 @@ export function LevelPlayer({
         if (paid && receipt.current === attempt)
           onSolved?.(size, attempt.hints > 0, paid, attempt.source);
       });
-    } else if (!watchingBug(mission.starterSource, attempt.source))
+    } else if (
+      !watchingBug(mission.starterSource, attempt.source) &&
+      lastFailedPlan.current !== attempt.source
+    ) {
+      lastFailedPlan.current = attempt.source;
       countFailure((n) => n + 1);
+    }
   }, [mission, timeline, onSolved, prediction]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
-    if (hints === 1 && !invalid) {
-      let run = timeline;
-      if (!run) {
-        const prepared = prepare(source, unlocks);
-        if (prepared.ok) run = simulatePlan(prepared);
-      }
-      if (run && run.outcome.kind !== 'success') {
-        setTimeline(run);
-        send({ type: 'SEEK', index: run.frames.length - 1 }, run);
+    if (!mission) return;
+    const n = Math.min(hints + 1, 3);
+    reveal(n);
+    setHintOpen(true);
+    if (n === 2 && timeline && timeline.outcome.kind !== 'success')
+      send({ type: 'SEEK', index: timeline.frames.length - 1 }, timeline);
+    if (n === 3 && hints < 3 && blocks) {
+      const ref = fromSource(mission.referenceSolution, nextId);
+      if ('doc' in ref && ref.doc.blocks[0]) {
+        const first = ref.doc.blocks[0];
+        const block =
+          first.type === 'command'
+            ? first
+            : { ...first, body: first.body.slice(0, 1) };
+        const tail = editor.h.doc.blocks.slice(
+          editor.h.doc.blocks.length ? 1 : 0,
+        );
+        commit(record(editor.h, { blocks: [block, ...tail] }));
       }
     }
-    expand(hints + 1);
-    reveal(hints + 1);
   }
-  const partial = useMemo(() => {
-    if (!mission || hints < 4) return [];
-    const read = fromSource(mission.referenceSolution, nextId);
-    return 'doc' in read
-      ? read.doc.blocks.slice(0, mission.hints[3].lines)
-      : [];
-  }, [mission, hints]);
+  function pointAt(goal: Goal, stopped = false) {
+    const tiles = targetTiles(world, goal);
+    if (
+      stopped &&
+      !tiles.some((t) => t.x === world.robot.x && t.y === world.robot.y)
+    )
+      tiles.push(world.robot);
+    setHighlight((v) => ({ id: (v?.id ?? 0) + 1, tiles }));
+  }
   const { x, y, facing } = world.robot;
   const position = message(englishCopy.columnXRowYFacingValue, {
     x: x,
@@ -592,7 +580,7 @@ export function LevelPlayer({
   const lesson = mission
     ? (mission.story ?? lessons[mission.order - 1])
     : undefined;
-  const reactionKey = feedback[0]?.messageKey ?? 'runtime_error';
+
   const battery =
     frame?.kind === 'action' &&
     frame.events.some((e) => e.type === 'picked_up' && e.item === 'battery');
@@ -636,40 +624,35 @@ export function LevelPlayer({
                 : playing
                   ? 'idle'
                   : 'curious';
-  const variants = reactions[reactionKey] ?? reactions.runtime_error!;
   const extendedFailure =
     !!mission?.bugKind &&
-    ['wrong', 'count', 'placement'].includes(mission.bugKind) &&
     failed &&
     entries(editor.h.doc).length > starterIds.size;
-  const lines = extendedFailure
-    ? [englishCopy.glitchHidAWrongBlockInMyPlanTryChangingOneNotAddingMore]
-    : fold
-      ? [
-          fold === 'moves'
-            ? englishCopy.sixMovesThatsALotOfBlocksWatchThis
-            : englishCopy.oneRepeatHoldsAllSixMoves,
-        ]
-      : predictionLine
-        ? [predictionLine]
-        : failed && mission?.bugKind
-          ? [bugInstructions[mission.bugKind]]
-          : failed
-            ? [
-                mission?.story
-                  ? reactionKey === 'too_many_actions'
-                    ? englishCopy.iKeptGoingAndGoing
-                    : mission.story.failure
-                  : variants[variant % variants.length]!,
-                clues[reactionKey] ?? clues.runtime_error!,
-              ]
-            : battery
-              ? [prompts.snack]
-              : mission?.id === 'lab-03' && editor.h.doc.blocks.length > 0
-                ? [prompts.go]
-                : mission?.starterSource && !ran
-                  ? [bugInstructions[mission.bugKind ?? 'wrong']]
-                  : (lesson?.intro ?? []);
+  const hintLine = mission
+    ? hints === 1
+      ? levelText(mission, mission.hints[0].textKey)
+      : hints === 2
+        ? levelText(mission, mission.hints[2].textKey)
+        : play.starter
+    : '';
+  const line = hintOpen
+    ? hintLine
+    : predictionLine ||
+      (battery
+        ? prompts.snack
+        : mission?.bugKind
+          ? bugInstructions[mission.bugKind]
+          : mission?.id === 'lab-boss'
+            ? lesson?.intro.map((t) => message(t)).join(' ')
+            : lesson?.intro[0]);
+  const pythonOpen = toggleCode ? codeVisible : localPython;
+  const togglePython = () =>
+    toggleCode ? toggleCode() : setLocalPython((v) => !v);
+  const completedIds = new Set(
+    timeline?.frames
+      .slice(0, state.frameIndex)
+      .flatMap((f) => (f.span ? [compiled.map.byLine.get(f.span.line)] : [])),
+  );
   if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
@@ -680,8 +663,8 @@ export function LevelPlayer({
         (blocks ? ' blocks-mode' : '') +
         (mission ? ' mission-player' : '')
       }
+      data-play-screen={mission ? true : undefined}
       data-region={mission?.region}
-      data-fold={fold}
     >
       {saveError && (
         <p className="save-notice" role="alert">
@@ -699,50 +682,17 @@ export function LevelPlayer({
       )}
       {finished && <RunFinished onFinish={finishRun} />}
       {mission && (
-        <header className="mission-bar">
-          <button onClick={onBack}>
-            {mission.kind === 'easier'
-              ? message(englishCopy.returnToFullMission)
-              : message(englishCopy.map)}
-          </button>
-          <h1 className="mission-name" ref={heading} tabIndex={-1}>
-            {display(level.name)}
-          </h1>
-          {codeAvailable && (
-            <button
-              className="mission-code"
-              aria-pressed={!!codeVisible}
-              onClick={toggleCode}
-            >
-              {message(englishCopy.code)}
-            </button>
-          )}
-
-          <button onClick={onMute} aria-pressed={muted}>
-            {muted ? message(englishCopy.unmute) : message(englishCopy.mute)}
-          </button>
-          <button
-            className={failures === 2 && hints < 4 ? 'hint-pulse' : undefined}
-            onClick={() => {
-              if (hints < 4) nextHint();
-              document
-                .querySelector('.hint-panel')
-                ?.scrollIntoView({ block: 'nearest' });
-            }}
-          >
-            {!hints
-              ? message(englishCopy.needAHint)
-              : hints < 4
-                ? message(englishCopy.nextHint)
-                : message(englishCopy.hints)}
-          </button>
-        </header>
-      )}
-      {mission && (
-        <div className="mission-goal">
-          <Goals world={world} audible={ran} failed={!!failed} />
-          <Speaker text={level.goal} disabled={playing} />
-        </div>
+        <PlayHeader
+          title={mission.id === 'lab-boss' ? play.title : level.name}
+          mission={mission}
+          back={onBack}
+          hints={hints}
+          hint={nextHint}
+          python={pythonOpen}
+          onPython={blocks ? togglePython : undefined}
+          muted={muted}
+          onMute={onMute}
+        />
       )}
       <div className="work-bar">
         <div className="bar-inner">
@@ -773,6 +723,14 @@ export function LevelPlayer({
               {world.tiles[0]?.length} × {world.tiles.length}
             </span>
           </div>
+          {mission && (
+            <Goals
+              world={world}
+              audible={ran}
+              failed={!!failed}
+              point={pointAt}
+            />
+          )}
           {picking && (
             <p className="prediction-prompt" role="status">
               {message(englishCopy.whereWillIStopTapATile)}
@@ -795,6 +753,7 @@ export function LevelPlayer({
                 return (
                   <button
                     key={i}
+                    aria-label={message(grove.world, { number: i + 1 })}
                     aria-pressed={i + 1 === worldNumber}
                     aria-describedby={met ? 'world-completed' : undefined}
                     data-met={met}
@@ -805,13 +764,15 @@ export function LevelPlayer({
                     }}
                   >
                     {met && <BlockIcon name="check" />}
-                    {message(grove.world, { number: i + 1 })}
+                    {i + 1}
                   </button>
                 );
               })}
             </div>
           )}
           <WorldView
+            view={mission ? 'simple' : undefined}
+            highlight={highlight}
             picking={picking}
             prediction={prediction}
             onPick={(p) => control({ type: 'PLAY' }, p)}
@@ -831,42 +792,64 @@ export function LevelPlayer({
               {message(englishCopy.label1CrystalForPredictingTheStoppingTile)}
             </p>
           )}
-          {mission && (
-            <SpeechBubble
-              silent={playing}
-              mood={mood}
-              lines={
-                failed && failures >= 2 && hints < 4
-                  ? [...lines, goalText.hint]
-                  : lines
-              }
-              look={look}
-            />
+          {mission && line && (!failed || hintOpen) && !picking && (
+            <div className="board-message">
+              <SpeechBubble
+                silent={playing}
+                mood={mood}
+                lines={[line]}
+                look={look}
+              />
+              {hintOpen && (
+                <div className="hint-panel">
+                  {hints < 3 && (
+                    <button onClick={nextHint}>{message(play.next)}</button>
+                  )}
+                  <button onClick={() => setHintOpen(false)}>
+                    {message(play.done)}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
-          {mission && failed && (
-            <MissingGoal
-              world={world}
-              worldNumber={frame?.worldNumber}
-              reason={timeline ? stopReason(timeline) : undefined}
-            />
-          )}
-          {smaller && failures >= 3 && !declined && (
-            <section className="smaller-offer">
-              <strong>
-                {message(englishCopy.wantToPractiseOnASmallerVersionFirst)}
-              </strong>
+          {mission && failed && !hintOpen && (
+            <div className="board-toast">
+              {predictionLine && <small>{message(predictionLine)}</small>}
+              {extendedFailure && <small>{message(play.swapTip)}</small>}
+              <MissingGoal
+                world={world}
+                worldNumber={frame?.worldNumber}
+                reason={timeline ? stopReason(timeline) : undefined}
+              />
               <button
                 onClick={() => {
-                  decline(true);
-                  smaller();
+                  const g = checkGoals(definition, world).find(
+                    (g) => !g.met,
+                  )?.goal;
+                  if (g) pointAt(g, true);
                 }}
               >
-                {message(englishCopy.trySmallerVersion)}
+                {message(play.show)}
               </button>
-              <button onClick={() => decline(true)}>
-                {message(englishCopy.keepMyMission)}
+              <button
+                onClick={() => {
+                  reset();
+                  setHintOpen(false);
+                }}
+              >
+                {message(play.retry)}
               </button>
-            </section>
+              {smaller && failures >= 3 && (
+                <button
+                  onClick={() => {
+                    countFailure(0);
+                    smaller();
+                  }}
+                >
+                  {message(play.easier)}
+                </button>
+              )}
+            </div>
           )}
           {!mission && finished && (
             <section
@@ -907,25 +890,26 @@ export function LevelPlayer({
           )}
         </section>
         <div className="program-scroll">
-          <header className="work-heading">
-            {mission?.starterSource && (
-              <span
-                className="hiding-glitch"
-                aria-label={message(englishCopy.glitchIsHiding)}
-              >
-                <Gremlin />
-              </span>
-            )}
-            <div>
-              {!mission && (
+          {mission?.starterSource && (
+            <span
+              className="hiding-glitch sr-only"
+              aria-label={message(englishCopy.glitchIsHiding)}
+              role="img"
+            >
+              <Gremlin />
+            </span>
+          )}
+          {!mission && (
+            <header className="work-heading">
+              <div>
                 <h1 ref={heading} tabIndex={-1}>
                   {message(englishCopy.workshop)}
                 </h1>
-              )}
-              <p>{display(level.goal)}</p>
-            </div>
-            {picker}
-          </header>
+                <p>{display(level.goal)}</p>
+              </div>
+              {picker}
+            </header>
+          )}
           {!mission && (
             <div
               className="mode-strip"
@@ -961,24 +945,9 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
-              planAction={
-                codeAvailable && (
-                  <button
-                    className="wide-code"
-                    aria-label={message(englishCopy.code)}
-                    aria-pressed={!!codeVisible}
-                    onClick={toggleCode}
-                  >
-                    {message(englishCopy.code)}
-                    {codeVisible && (
-                      <span className="toggle-language">
-                        {message(blockCopy.python)}
-                      </span>
-                    )}
-                  </button>
-                )
-              }
-              python={codeAvailable && codeVisible ? compiled : undefined}
+              completedIds={completedIds}
+              python={mission && pythonOpen ? compiled : undefined}
+              closePython={togglePython}
               mission={mission}
               previewTurn={previewTurn}
               addedIds={
@@ -1006,125 +975,7 @@ export function LevelPlayer({
                   ]),
                 )
               }
-              ghost={expanded === 4 ? partial : []}
-              hintPanel={
-                fold ? (
-                  <div className="repeat-guide">
-                    <button
-                      disabled={fold === 'moves'}
-                      onClick={() => {
-                        setEditor(initialEditor(''));
-                        setFold(undefined);
-                      }}
-                    >
-                      {message(englishCopy.buildMyLoop)}
-                    </button>
-                  </div>
-                ) : (
-                  mission &&
-                  hints > 0 && (
-                    <section
-                      className="hint-panel"
-                      aria-label={message(englishCopy.hints)}
-                    >
-                      <Speaker disabled={playing} />
-                      <strong>
-                        {mission.kind
-                          ? message(englishCopy.tryAPlanWith)
-                          : message(englishCopy.solveItIn)}{' '}
-                        {mission.starTarget}{' '}
-                        {mission.starTarget === 1
-                          ? message(englishCopy.block)
-                          : message(englishCopy.blocks2)}{' '}
-                        {mission.kind ? '' : message(englishCopy.forAStar)}
-                      </strong>
-                      {hints === 1 && !mission.kind && (
-                        <p>
-                          {message(
-                            englishCopy.hintsAreFreeTheThirdStarIsForSolvingWithoutThem,
-                          )}
-                        </p>
-                      )}
-                      {hints > 1 && (
-                        <div className="hint-chips">
-                          {Array.from({ length: hints }, (_, i) => i + 1)
-                            .filter((n) => n !== expanded)
-                            .map((n) => (
-                              <button key={n} onClick={() => expand(n)}>
-                                {message(englishCopy.hint)}
-                                {n}
-                              </button>
-                            ))}
-                        </div>
-                      )}
-                      {expanded === 1 && (
-                        <p>
-                          {display(
-                            levelText(mission, mission.hints[0].textKey),
-                          )}
-                        </p>
-                      )}
-                      {expanded === 2 && (
-                        <p>
-                          {finished
-                            ? display(
-                                feedback
-                                  .map((f) => feedbackText(f, 'blocks'))
-                                  .join(' '),
-                              )
-                            : message(
-                                englishCopy.runYourBlocksToSeeWhereRobotStops,
-                              )}
-                        </p>
-                      )}
-                      {expanded === 3 && (
-                        <>
-                          <p>
-                            {display(
-                              levelText(mission, mission.hints[2].textKey),
-                            )}
-                          </p>
-                          <ol
-                            className="mini-blocks"
-                            aria-label={message(englishCopy.exampleBlocks)}
-                          >
-                            {mission.hints[2].source
-                              .split('\n')
-                              .map((line, i) => (
-                                <li key={i}>
-                                  <PlanBlock line={line} />
-                                </li>
-                              ))}
-                          </ol>
-                        </>
-                      )}
-                      {expanded === 4 && (
-                        <p>
-                          {partial.length
-                            ? message(englishCopy.tapAFadedBlockToCopyIt)
-                            : message(
-                                englishCopy.tryChoosingTheFirstBlockYourself,
-                              )}
-                        </p>
-                      )}
-                      {hints < 4 && (
-                        <button
-                          className={
-                            failures === 2 && hints < 4
-                              ? 'hint-pulse'
-                              : undefined
-                          }
-                          onClick={nextHint}
-                        >
-                          {hints === 0
-                            ? message(englishCopy.needAHint)
-                            : message(englishCopy.nextHint)}
-                        </button>
-                      )}
-                    </section>
-                  )
-                )
-              }
+              ghost={[]}
               h={editor.h}
               commit={commit}
               nextId={nextId}
@@ -1132,8 +983,7 @@ export function LevelPlayer({
               extendPlan={
                 mission && !longPlan ? () => allowLongPlan(true) : undefined
               }
-              demonstrating={!!fold}
-              problems={fold ? [] : problems}
+              problems={problems}
               active={
                 frame?.span
                   ? sourceToBlock(compiled.map, frame.span)
@@ -1150,14 +1000,19 @@ export function LevelPlayer({
               }
             />
           )}
-          {!mission && (
+          {(!mission || !blocks) && (
             <div
               className={
-                blocks
-                  ? 'python-panel ' + (showPython ? 'open' : 'closed')
-                  : 'text-panel'
+                mission && blocks
+                  ? 'mission-python'
+                  : blocks
+                    ? 'python-panel ' + (showPython ? 'open' : 'closed')
+                    : 'text-panel'
               }
             >
+              {mission && blocks && (
+                <button onClick={togglePython}>{message(play.close)}</button>
+              )}
               <CodePanel
                 source={source}
                 change={edit}
@@ -1173,16 +1028,17 @@ export function LevelPlayer({
           className="work-card transport"
           aria-label={message(englishCopy.playbackControls)}
         >
-          {offerPrediction && (
-            <p className="prediction-prompt">
-              {message(englishCopy.wantToGuessWhereIllStopBeforeIGo)}{' '}
-              <button onClick={dismissOffer}>
-                {message(englishCopy.gotIt)}
+          <div className="transport-row">
+            {mission && blocks && (
+              <button
+                aria-label={message(blockCopy.undo)}
+                disabled={!editor.h.past.length}
+                onClick={() => commit(undo(editor.h))}
+              >
+                <BlockIcon name="reset" />
               </button>
-            </p>
-          )}
-          <div className="transport-row" data-more={moreControls}>
-            {eligible && (
+            )}
+            {eligible && !playing && (
               <button
                 aria-pressed={!!predictionEnabled}
                 onClick={() => {
@@ -1191,7 +1047,8 @@ export function LevelPlayer({
                   togglePrediction?.();
                 }}
               >
-                {message(englishCopy.predict)}
+                <BlockIcon name="target" />
+                <span className="sr-only">{message(englishCopy.predict)}</span>
               </button>
             )}
             {visible('go') &&
@@ -1202,11 +1059,11 @@ export function LevelPlayer({
                   }
                   data-transport
                   disabled={invalid}
-                  onClick={() => control({ type: playing ? 'PAUSE' : 'PLAY' })}
+                  onClick={() =>
+                    playing ? reset() : control({ type: 'PLAY' })
+                  }
                 >
-                  {playing
-                    ? message(englishCopy.pause)
-                    : message(englishCopy.gO)}
+                  {playing ? message(play.stop) : message(englishCopy.gO)}
                   {mission.id === 'lab-03' && !invalid && !ran && <PointHand />}
                 </button>
               ) : (
@@ -1239,7 +1096,7 @@ export function LevelPlayer({
                   </button>
                 </>
               ))}
-            {visible('step') && (
+            {visible('step') && (!mission || !playing) && (
               <>
                 {' '}
                 {!mission && (
@@ -1260,23 +1117,25 @@ export function LevelPlayer({
                   <span aria-hidden="true">
                     <BlockIcon name="forward" />
                   </span>{' '}
-                  {mission
-                    ? message(englishCopy.step)
-                    : message(englishCopy.stepForward)}
+                  {mission ? (
+                    <span className="sr-only">{message(englishCopy.step)}</span>
+                  ) : (
+                    message(englishCopy.stepForward)
+                  )}
                   {mission?.order === 6 && !timeline && <PointHand />}
                 </button>
               </>
             )}
-            {mission &&
-              (visible('speed') || visible('reset') || visible('timeline')) && (
-                <button
-                  className="more-controls"
-                  aria-expanded={moreControls}
-                  onClick={() => setMoreControls(!moreControls)}
-                >
-                  {message(englishCopy.more)}
-                </button>
-              )}
+            {mission && (playing || visible('speed')) && (
+              <button
+                aria-label={message(play.speed) + ' ' + state.speed + '×'}
+                onClick={() =>
+                  send({ type: 'SET_SPEED', speed: state.speed === 1 ? 2 : 1 })
+                }
+              >
+                {state.speed}×
+              </button>
+            )}
             <div className="transport-extra">
               {visible('reset') && (
                 <button
@@ -1289,7 +1148,7 @@ export function LevelPlayer({
                   {message(englishCopy.reset)}
                 </button>
               )}
-              {visible('speed') && (
+              {!mission && visible('speed') && (
                 <label className="speed">
                   <span>
                     <BlockIcon name="power" />
@@ -1320,7 +1179,6 @@ export function LevelPlayer({
                   aria-pressed={showTimeline}
                   onClick={() => {
                     setShowTimeline(!showTimeline);
-                    setMoreControls(false);
                   }}
                 >
                   {message(englishCopy.timeline)}

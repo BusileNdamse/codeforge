@@ -278,9 +278,10 @@ export function drawWorld(
     }
     const proximity = 1 / (1 + Math.abs(s.bolt.x - x) + Math.abs(s.bolt.y - y));
     c.save();
+    ring(x + 0.5, y + 0.5, 0.45, '#08292e', 0.045);
     c.shadowColor = '#fff28c';
     c.shadowBlur = l.tile * 0.13;
-    ring(x + 0.5, y + 0.5, 0.36, '#ffe88c', 0.042 + 0.02 * proximity);
+    ring(x + 0.5, y + 0.5, 0.388, '#fff0a8', 0.055 + 0.02 * proximity);
     c.restore();
     const pulse = s.motion ? 0.035 * Math.sin(s.progress * Math.PI) : 0;
     ring(x + 0.5, y + 0.5, 0.32 + pulse, p.teal, 0.034);
