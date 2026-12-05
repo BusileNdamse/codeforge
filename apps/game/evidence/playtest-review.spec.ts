@@ -23,6 +23,7 @@ for (const phone of [true, false])
       await firstOpening(page);
       await button(page, 'Skip').click();
       await quiz(page, false, shot);
+      await button(page, "Let's go!").click();
       await button(page, 'wave').click();
       await button(page, 'Map').click();
       await mapAction(page, "Tell us how it's going");

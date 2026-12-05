@@ -4,13 +4,14 @@ import { watchScreenText, noEmoji } from '../e2e/playtest-support';
 import { mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
-import { button, mapAction, openMap } from '../e2e/region-support';
+import { button, mapAction, openMap, showPython } from '../e2e/region-support';
 import {
   seedCanyon,
   buildLoop,
   canyonStop,
   island,
 } from '../e2e/canyon-support';
+import { quiz } from '../e2e/playtest-support';
 import { board, contactSheet, type Pair } from './room-sheet';
 import { recordReview } from './record-review';
 const playtest = process.env.CODEFORGE_STEP === '10';
@@ -71,16 +72,13 @@ for (const device of ['phone', 'desktop']) {
       for (const [i, level] of loopCanyon.entries()) {
         await expect(page.locator('.canyon-map')).toBeVisible();
         if (i === 0 || i === 6) await shot(i ? 'map-half' : 'map-fresh');
-        if (i === 0 || level.starterSource) await holdClock(page);
-        await canyonStop(page, i);
+        if (level.starterSource) await holdClock(page);
         if (i === 0) {
-          await advanceTo(page, page.locator('[data-fold=moves]'));
+          await page.locator('[data-level="can-01"] button').click();
+          await expect(page.locator('.mission-pattern')).toBeVisible();
           await shot('teaching-moves');
-          await advanceTo(page, page.locator('[data-fold=repeat]'));
-          await shot('teaching-repeat');
-          await button(page, 'Build my loop').click();
-          await page.clock.resume();
-        }
+          await button(page, "Let's go!").click();
+        } else await canyonStop(page, i);
         if (level.starterSource) {
           await advanceTo(page, page.locator('[data-glitch=changed]'));
           await shot(level.id + '-glitch');
@@ -88,33 +86,20 @@ for (const device of ['phone', 'desktop']) {
           await expect(page.locator('.mission-player')).toBeVisible();
           await button(page, 'Clear').click();
         }
+        if (await page.locator('.mission-python').isVisible())
+          await button(page, 'Close').click();
         const world = page.locator('.world-view');
         await expect(world).toHaveAttribute('data-light', 'dim');
         const before = await board(page);
         await buildLoop(page, level.referenceSolution);
+        if (i === 0) await shot('teaching-repeat');
         if (playtest && i === 12) {
-          const code = button(page, 'Code');
-          if ((await code.getAttribute('aria-pressed')) === 'true')
-            await code.click();
-          await page.locator('[data-row]').first().scrollIntoViewIfNeeded();
-          await expect(code).toHaveAttribute('aria-pressed', 'false');
-          if (phone)
-            await page.locator('.block-tree').evaluate((tree) => {
-              const area = tree.closest('.program-scroll')!;
-              area.scrollTop +=
-                tree.getBoundingClientRect().top -
-                area.getBoundingClientRect().top;
-            });
+          await expect(page.locator('.mission-python')).toHaveCount(0);
           await shot('can-boss-controls');
-          await code.click();
+          await showPython(page);
           await expect(page.locator('.python-line code').first()).toBeVisible();
           await shot('can-boss-code');
-          await code.click();
-        }
-        if (i !== 0 && i !== 8) {
-          if (phone) await button(page, 'More').click();
-          await page.getByLabel('Playback speed').selectOption('4');
-          if (phone) await button(page, 'More').click();
+          await button(page, 'Close').click();
         }
         if (i === 0 || i === 8) await holdClock(page);
         await button(page, 'GO').click();
@@ -152,6 +137,7 @@ for (const device of ['phone', 'desktop']) {
           }
           await button(page, 'Skip ending').click();
           await page.clock.resume();
+          await quiz(page, false);
         }
         await expect(
           page.getByRole('heading', { name: 'Mission complete!' }),
@@ -206,10 +192,10 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
       const flight = Date.now();
       await expect(page.locator('.canyon-map')).toBeVisible({ timeout: 26000 });
       if (!playtest) clips.push([flight, Date.now()]);
-      await canyonStop(page, 0);
-      await expect(page.locator('[data-fold]')).toBeVisible();
+      await page.locator('[data-level="can-01"] button').click();
+      await expect(page.locator('.mission-pattern')).toBeVisible();
       await wait(4200);
-      await button(page, 'Build my loop').click();
+      await button(page, "Let's go!").click();
       await button(page, 'Map').click();
       await canyonStop(page, 12);
       await buildLoop(page, loopCanyon[12]!.referenceSolution);
@@ -226,6 +212,8 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
       await button(page, 'Collect card').click({ timeout: 30000 });
       await visibleFrame(page, '[data-cinema=ending]');
       const ride = Date.now();
+      await button(page, 'Skip ending').click();
+      await quiz(page, false);
       await expect(
         page.getByRole('heading', { name: 'Mission complete!' }),
       ).toBeVisible({ timeout: 22000 });
