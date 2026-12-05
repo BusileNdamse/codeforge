@@ -31,7 +31,10 @@ export const lessons = [
     system: 'Charging pad',
   },
   {
-    intro: ['New trick! Build me a list of blocks.'],
+    intro: [
+      'New trick! Build me a list of blocks.',
+      'Try the moves first. Add a wave last.',
+    ],
     win: ['A list of instructions is called a program.', 'You just wrote one!'],
     system: 'Signal tower',
   },
@@ -84,7 +87,7 @@ export const lessons = [
     system: 'Workshop doors',
   },
   {
-    intro: ['Ready to wake the Great Core?'],
+    intro: ['First, get the nearest battery.'],
     win: ['We did it! Beep-boop!'],
     system: 'Generator',
   },
