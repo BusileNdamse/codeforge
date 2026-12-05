@@ -43,7 +43,7 @@ def export():
         dst = ROOT/f'docs/translation/{lang}.csv'
         dst.parent.mkdir(parents=True, exist_ok=True)
         with dst.open('w', newline='', encoding='utf-8') as stream:
-            out = csv.writer(stream,lineterminator='\n')
+            out = csv.writer(stream,lineterminator='\n',quoting=csv.QUOTE_ALL)
             out.writerow(FIELDS)
             for row in inventory:
                 key, text, context = row['key'], row['text'], row['context']
