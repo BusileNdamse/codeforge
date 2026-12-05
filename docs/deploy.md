@@ -1,0 +1,15 @@
+# Put CodeForge on the playtest phone
+
+1. Create a free Cloudflare account. In Workers & Pages, choose Create application, continue to **Pages**, then import an existing Git repository. Connect GitHub and grant access to **BusileNdamse/codeforge**. [Pages Git setup](https://developers.cloudflare.com/pages/get-started/git-integration/)
+2. Choose `main` for production, leave the root at the repository root and select no framework preset. Set the build command to `pnpm --filter @codeforge/game build` and output directory to `apps/game/dist`.
+3. Use the v3 build image. Set `NODE_VERSION=24.21.0` and `PNPM_VERSION=10.28.2` for production and preview. The workspace has a pnpm lockfile and a pinned packageManager field. The explicit override selects the pnpm version on Pages. Leave automatic dependency installation enabled. Verify the install log uses pnpm. [Build image](https://developers.cloudflare.com/pages/configuration/build-image/)
+4. Save and deploy. Open the generated HTTPS address. Keep analytics, beacons and script injection disabled. Use the same production hostname for each return visit on a phone. Each hostname has separate local saves.
+5. A pull request from a branch in this repo gets a preview. Find the URL in the GitHub deployment check or Pages dashboard. The branch alias follows new builds and the hash URL identifies a single build. [Preview deployments](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
+
+## First phone visit
+
+- Open the HTTPS URL, create a throwaway nickname, skip or finish Bolt’s questions and solve the first room.
+- Open Menu → Grown-up area. Run Device check, listen for sound and copy the report. Compare the SHA to the deployment.
+- Reopen the same URL in airplane mode after the worker is active. Check the profile, room and audio. Restore connectivity.
+- After the next deployment, return to the map and check that the updated build appears with the saved stars.
+- Export the throwaway results. Open the JSON and CSV locally and check the nickname, build and attempt. Delete the test profile before the child arrives.
