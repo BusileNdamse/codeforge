@@ -5,6 +5,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Companion, Wallet } from '@codeforge/content';
 export interface SkillEvidence {
   lesson?: import('@codeforge/learning').LessonResult;
+  groveStar?: boolean;
   bossSource?: string;
   canyonSource?: string;
   saving?: number;

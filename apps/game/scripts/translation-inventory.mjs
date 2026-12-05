@@ -22,6 +22,7 @@ function priorityOf(key) {
   )
     return 'P3';
   if (
+    /^(concept\.condition|reflection\.2\.|brain\.2\.3)/.test(key) ||
     key === 'editor.conditionDepth' ||
     /^(grove-|ui\.Grove\.|story\.bugInstructions\.(sensor|negation|branches|whileStop))/.test(
       key,

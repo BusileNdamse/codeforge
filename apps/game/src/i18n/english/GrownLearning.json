@@ -18,5 +18,7 @@
   "skipped": "Skipped",
   "started": "started",
   "success": "success",
-  "failed": "failed"
+  "failed": "failed",
+  "canDo": "What a child can do",
+  "groveSkills": "In Sensor Grove, children write programs that decide with if and else and keep going with while. They explain why a plan that works once can fail in a new world."
 }

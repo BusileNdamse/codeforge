@@ -72,7 +72,7 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   );
   await expect(
     page.getByRole('table', { name: 'Skills checks' }),
-  ).toContainText('6 / 6');
+  ).toContainText('8 / 8');
   expect(await page.locator('main').innerText()).not.toMatch(numericDate);
   await button(page, 'Device check').click();
   await audit();
@@ -121,7 +121,7 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   );
   expect(data.build.sha).toMatch(/^[a-f0-9]{8}$/);
   expect(data.profiles[0]?.nickname).toBe('Bright Fox');
-  expect(data.skillsChecks[0]?.answers).toHaveLength(6);
+  expect(data.skillsChecks[0]?.answers).toHaveLength(8);
   expect(data.feedback[0]?.text).toBe('The train was fun');
   expect(data.attempts[0]?.levelId).toBe('lab-01');
   expect(data.sessions.some((s) => s.activeMs > 0)).toBe(true);
@@ -177,7 +177,7 @@ test('opening skip and first lab boss offer form B and feedback', async ({
   );
   await expect(
     page.getByRole('table', { name: 'Skills checks' }),
-  ).toContainText('lab-bossB6 / 6');
+  ).toContainText('lab-bossB8 / 8');
 });
 
 test('shared-device tables and exports keep each nickname’s measurements together', async ({

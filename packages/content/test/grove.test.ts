@@ -5,22 +5,83 @@ import { levelSchema } from '../src/level';
 import {
   sensorGrove,
   grovePractice,
+  groveReviews,
   memorisedPlans,
+  groveIdeas,
+  unseenGrove,
+  familiarBossPlan,
 } from '../src/sensor-grove';
 import { prepare, simulateVariants } from '@codeforge/runner';
 import { fromSource, toSource, blockCount } from '@codeforge/blocks';
 describe('Sensor Grove', () => {
+  it.each(groveReviews)(
+    '$id rehearses a Grove concept on its own board',
+    (l) => {
+      expect(levelSchema.parse(l)).toEqual(l);
+      const p = prepare(l.referenceSolution, {
+        features: l.features,
+        unlockedCommands: l.commands,
+      });
+      if (!p.ok) throw Error(JSON.stringify(p.errors));
+      expect(simulateVariants(p, l.variants).outcome.kind).toBe('success');
+    },
+  );
+  it('makes an empty pickup and a missed battery visible on the paired paths', () => {
+    const l = sensorGrove[1]!;
+    const run = (s: string) => {
+      const p = prepare(s, {
+        features: l.features,
+        unlockedCommands: l.commands,
+      });
+      if (!p.ok) throw Error(JSON.stringify(p.errors));
+      return simulateVariants(p, l.variants!);
+    };
+    expect(run(memorisedPlans[1]!).variantResults?.[1]).toMatchObject({
+      kind: 'world_failure',
+      reason: 'nothing_to_pick_up',
+    });
+    expect(run('move()\nmove()\nmove()').variantResults?.[0]).toMatchObject({
+      kind: 'incomplete',
+      unmetGoals: [{ type: 'collect_all_batteries' }],
+    });
+  });
+  it('scores the fixed extra world independently from the three boss worlds', () => {
+    const l = sensorGrove[12]!;
+    expect(unseenGrove.goals).toEqual(l.world.goals);
+    for (const [source, bonus] of [
+      [l.referenceSolution, true],
+      [familiarBossPlan, false],
+    ] as const) {
+      const p = prepare(source, {
+        features: l.features,
+        unlockedCommands: l.commands,
+      });
+      if (!p.ok) throw Error(JSON.stringify(p.errors));
+      expect(simulateVariants(p, l.variants!).outcome.kind).toBe('success');
+      expect(
+        simulateVariants(p, [unseenGrove]).outcome.kind === 'success',
+      ).toBe(bonus);
+    }
+  });
   for (const [i, level] of sensorGrove.entries())
     it(level.id + ' checks each world from a fresh start', () => {
       expect(levelSchema.parse(level)).toEqual(level);
       const worlds = level.variants!;
+      expect(worlds.length).toBeGreaterThanOrEqual(2);
+      expect(worlds.length).toBeLessThanOrEqual(3);
+      for (const w of worlds) expect(w.goals).toEqual(worlds[0]!.goals);
+      expect(new Set(groveIdeas).size).toBe(13);
+      const previous = sensorGrove[i - 1]?.conditionBlocks ?? [];
+      expect(
+        level.conditionBlocks!.filter((k) => !previous.includes(k)).length,
+      ).toBeLessThanOrEqual(1);
       const execute = (source: string) => {
         const p = prepare(source, {
           features: level.features,
           unlockedCommands: level.commands,
         });
         if (!p.ok) throw Error(JSON.stringify(p.errors));
-        return simulateVariants(p, worlds);
+        return simulateVariants(p, worlds, { runToEnd: true });
       };
       const good = execute(level.referenceSolution);
       expect(good.variantResults?.map((r) => r.kind)).toEqual(
@@ -36,13 +97,13 @@ describe('Sensor Grove', () => {
         kind: 'success',
         size: level.starTarget,
       });
-      if (i)
+      if (i && !level.boss)
         expect(level.starTarget).toBeLessThanOrEqual(
           sensorGrove[i - 1]!.starTarget * 1.5,
         );
       const bad = execute(memorisedPlans[i]!);
       expect(bad.failedWorld).toBe(2);
-      expect(bad.variantResults).toHaveLength(bad.failedWorld!);
+      expect(bad.variantResults).toHaveLength(worlds.length);
       expect(bad.frames.at(-1)!.worldNumber).toBe(bad.failedWorld);
       const practice = grovePractice(level);
       expect(levelSchema.parse(practice)).toEqual(practice);
@@ -80,7 +141,7 @@ describe('Sensor Grove', () => {
 });
 
 // Exhaust all shared action sequences, merging equivalent pairs of board states.
-// A solved board stays solved while the second world continues playing.
+// Continue acting on every board, even after it has passed its glow.
 it.each(sensorGrove.slice(1))(
   '$id requires observing the world, even if the child backtracks',
   (level) => {
@@ -98,7 +159,9 @@ it.each(sensorGrove.slice(1))(
       const next: WorldState[][] = [];
       for (const pair of queue)
         for (const c of actions) {
-          const states = pair.map((s) => applyAction(s, c.mapping).state);
+          const states = pair.map(
+            (s) => applyAction({ ...s, status: 'running' }, c.mapping).state,
+          );
           if (states.some((s) => s.failure)) continue;
           expect(states.every((s) => s.status === 'success')).toBe(false);
           const key = JSON.stringify(

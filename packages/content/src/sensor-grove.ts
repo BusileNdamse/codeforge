@@ -1,73 +1,328 @@
-import type { Goal, WorldDefinition } from '@codeforge/engine';
+import type { Facing, Goal, WorldDefinition } from '@codeforge/engine';
 import type { LevelDefinition } from './level';
 
-function world(
-  rows: string[],
-  x: number,
-  y: number,
-  goals: readonly Goal[],
+const offsets = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] } as const;
+type Tile = 'b' | 'c' | 'P';
+type Point = readonly [number, number];
+const collect: Goal = { type: 'collect_all_batteries' };
+const deliver: Goal = { type: 'deliver_all_crates' };
+
+// Carve backwards from a fixed destination. Moving the entrance keeps even the
+// coordinates of the checklist goals identical across a mission's worlds.
+function path(
+  steps: string,
+  end: Point,
+  goals: Goal[] = [],
+  items: Readonly<Record<number, Tile>> = {},
+  facing: Facing = 'E',
 ): WorldDefinition {
+  let [x, y] = end;
+  const points: Point[] = [[x, y]];
+  for (const direction of [...steps].reverse()) {
+    const [dx, dy] = offsets[direction as Facing];
+    x -= dx;
+    y -= dy;
+    points.unshift([x, y]);
+  }
+  const width = Math.max(...points.map((p) => p[0])) + 2;
+  const height = Math.max(...points.map((p) => p[1])) + 2;
+  const rows = Array.from({ length: height }, () =>
+    Array<string>(width).fill('#'),
+  );
+  points.forEach(([col, row], i) => {
+    rows[row]![col] = items[i] ?? '.';
+  });
   return {
     schemaVersion: 1,
-    map: rows,
-    robot: { x, y, facing: 'E' },
-    goals,
-    maxActions: 32,
+    map: rows.map((row) => row.join('')),
+    robot: { x, y, facing },
+    goals: [{ type: 'reach', x: end[0], y: end[1] }, ...goals],
+    maxActions: 48,
   };
 }
-const paths = ['#####', '#...#', '#...#', '#####'];
-const detour = [
-  world(paths, 1, 1, [{ type: 'reach', x: 3, y: 1 }]),
-  world(['#####', '#.o.#', '#...#', '#####'], 1, 1, [
-    { type: 'reach', x: 3, y: 1 },
-  ]),
-];
-// Crossing the empty signpost world without checking would enter a hole in the battery world.
+const first = path('EE', [3, 1]);
+const detours = ['#...#', '#.o.#'].map((row) => ({
+  ...first,
+  map: ['#####', row, '#...#', '#####'],
+}));
 const batteries = [
-  world(['#####', '#.bo#', '#####'], 1, 1, [{ type: 'collect_all_batteries' }]),
-  world(['#####', '#...#', '#####'], 1, 1, [{ type: 'wave', x: 3, y: 1 }]),
+  path('EEE', [4, 1], [collect], { 1: 'b' }),
+  path('EEE', [4, 1], [collect]),
 ];
-const fork = [
-  world(['#####', '##.##', '#..##', '#####'], 2, 2, [
-    { type: 'reach', x: 2, y: 1 },
-  ]),
-  world(['#####', '#####', '#..##', '##.##', '#####'], 2, 2, [
-    { type: 'reach', x: 2, y: 3 },
-  ]),
+const forks = [path('N', [2, 2]), path('S', [2, 2])];
+const wave: Goal = { type: 'wave', x: 8, y: 1 };
+const straight = (
+  length: number,
+  goals: Goal[] = [],
+  items: Readonly<Record<number, Tile>> = {},
+) => path('E'.repeat(length), [8, 1], goals, items);
+const turns = ['EESS', 'ESSS', 'EEES'].map((s) => path(s, [4, 4]));
+const inspect = 'if on_battery():\n    pick_up()';
+const eye = 'move()\n' + inspect + '\nmove()\nmove()';
+const fork =
+  'turn_left()\nif path_clear():\n    move()\nelse:\n    turn_right()\n    turn_right()\n    move()';
+const repeatScan =
+  'for i in range(4):\n    move()\n    if on_battery():\n        pick_up()';
+const turnAtWall =
+  'for i in range(4):\n    if not path_clear():\n        turn_right()\n    move()';
+const branch =
+  'if path_clear():\n    move()\nelse:\n    turn_right()\n    move()';
+const walk = 'while not at_goal():\n    move()';
+const scan = walk + '\n    if on_battery():\n        pick_up()';
+const follow =
+  'while not at_goal():\n    if path_clear():\n        move()\n    else:\n        turn_right()';
+const carry =
+  'while not on_crate():\n    move()\npick_up()\n' + walk + '\ndrop()';
+const boss =
+  follow +
+  '\n    if on_battery():\n        pick_up()\n    if on_crate():\n        pick_up()\ndrop()';
+function orchard(steps: string, crate: number, battery: number) {
+  return path(steps, [5, 4], [collect, deliver], {
+    [crate]: 'c',
+    [battery]: 'b',
+    [steps.length]: 'P',
+  });
+}
+export const unseenGrove = orchard('EEESSSWW', 3, 2);
+export const familiarBossPlan =
+  'move()\npick_up()\n' +
+  follow +
+  '\n    if on_battery():\n        pick_up()\ndrop()';
+
+interface Lesson {
+  title: string;
+  goal: string;
+  nudge: string;
+  example: string;
+  idea: string;
+  worlds: WorldDefinition[];
+  source: string;
+  blind: string;
+  small: string;
+  practice: WorldDefinition;
+  bug?: LevelDefinition['bugKind'];
+  starter?: string;
+  smallStarter?: string;
+}
+const shortBattery = path('E', [2, 1], [collect], { 1: 'b' });
+const shortCrate = path('EE', [3, 1], [deliver], { 1: 'c', 2: 'P' });
+const shortCheck = 'move()\n' + inspect;
+const lessons: Lesson[] = [
+  {
+    title: 'Two paths',
+    goal: 'Reach the glow in both worlds.',
+    nudge: 'Look at both paths. Where is the hole?',
+    example: 'Try the lower path.',
+    idea: 'test two worlds',
+    worlds: detours,
+    source:
+      'turn_right()\nmove()\nturn_left()\nmove()\nmove()\nturn_left()\nmove()',
+    blind: 'move()\nmove()',
+    practice: detours[0]!,
+    small: 'move()\nmove()',
+  },
+  {
+    title: 'Eye open',
+    goal: 'Get every battery. Reach the glow.',
+    nudge: 'Move once. Is there a battery under your feet?',
+    example: 'Only pick up when the eye sees a battery.',
+    idea: 'if',
+    worlds: batteries,
+    source: eye,
+    blind: eye.replace(inspect, 'pick_up()'),
+    practice: shortBattery,
+    small: shortCheck,
+  },
+  {
+    title: 'Fork',
+    goal: 'Choose a path at the fork. Reach the glow.',
+    nudge: 'Look left first. If that path is closed, turn around.',
+    example: 'Else tells Bolt what to do when the answer is no.',
+    idea: 'else',
+    worlds: forks,
+    source: fork,
+    blind: 'turn_left()\nmove()',
+    practice: path('N', [2, 2], [], {}, 'N'),
+    small: 'if path_clear():\n    move()',
+  },
+  {
+    title: 'Fix the eye',
+    goal: 'Fix the eye check. Get every battery and reach the glow.',
+    nudge: 'Glitch is looking for a crate. What should the eye look for?',
+    example: 'Tap the eye check. Choose the battery.',
+    idea: 'repair a sensor',
+    worlds: [...batteries].reverse(),
+    source: eye,
+    blind: 'move()\nmove()\nmove()',
+    bug: 'sensor',
+    starter: eye.replace('on_battery', 'on_crate'),
+    practice: shortBattery,
+    small: shortCheck,
+    smallStarter: shortCheck.replace('on_battery', 'on_crate'),
+  },
+  {
+    title: 'Decide again and again',
+    goal: 'Collect every battery along the row.',
+    nudge: 'Each time you move, look down.',
+    example: 'Put the eye check inside the repeat.',
+    idea: 'if inside repeat',
+    worlds: [
+      [1, 3],
+      [2, 4],
+      [1, 4],
+    ].map((spots) =>
+      path(
+        'EEEE',
+        [5, 1],
+        [collect],
+        Object.fromEntries(spots.map((i) => [i, 'b'])),
+      ),
+    ),
+    source: repeatScan,
+    blind: 'move()\npick_up()\nmove()\nmove()\npick_up()\nmove()',
+    practice: shortBattery,
+    small: shortCheck,
+  },
+  {
+    title: 'Not',
+    goal: 'Turn at the bend. Reach the glow.',
+    nudge: 'Not clear means something is in the way.',
+    example: 'Turn right only when the path is blocked.',
+    idea: 'not',
+    worlds: turns,
+    source: turnAtWall,
+    blind: 'move()\nmove()\nturn_right()\nmove()\nmove()',
+    practice: path('S', [1, 2]),
+    small: 'if not path_clear():\n    turn_right()\nmove()',
+  },
+  {
+    title: 'Fix the branches',
+    goal: 'Put the two choices back in place.',
+    nudge: 'If the path is clear, which arm should move?',
+    example: 'Tap the if. Swap the branches.',
+    idea: 'repair swapped branches',
+    worlds: ['E', 'S'].map((s) => path(s, [2, 2])),
+    source: branch,
+    blind: 'move()',
+    bug: 'branches',
+    starter:
+      'if path_clear():\n    turn_right()\n    move()\nelse:\n    move()',
+    practice: { ...path('S', [2, 2]), goals: [{ type: 'wave' }] },
+    small: 'if path_clear():\n    move()\nelse:\n    wave()',
+    smallStarter: 'if path_clear():\n    wave()\nelse:\n    move()',
+  },
+  {
+    title: 'While',
+    goal: 'Walk to the glow. Wave there.',
+    nudge: 'A repeat counts. A while keeps checking.',
+    example: 'Keep walking while you are away from the glow.',
+    idea: 'while',
+    worlds: [2, 5, 7].map((n) => straight(n, [wave])),
+    source: walk + '\nwave()',
+    blind: 'for i in range(2):\n    move()\nwave()',
+    practice: straight(2),
+    small: walk,
+  },
+  {
+    title: 'Look as you go',
+    goal: 'Reach the glow with every battery.',
+    nudge: 'Look for a battery after each step.',
+    example: 'Put the battery check inside the while.',
+    idea: 'if inside while',
+    worlds: [
+      straight(2, [collect], { 1: 'b' }),
+      straight(4, [collect], { 2: 'b', 4: 'b' }),
+      straight(5, [collect], { 3: 'b' }),
+    ],
+    source: scan,
+    blind: 'move()\npick_up()\nmove()',
+    practice: shortBattery,
+    small: shortCheck,
+  },
+  {
+    title: 'Fix the stopping rule',
+    goal: 'Walk to the glow. Pick up its battery and wave.',
+    nudge: 'Glitch made the loop stop before the first step.',
+    example: 'Keep going while you are not at the goal.',
+    idea: 'repair a while',
+    worlds: [2, 4].map((n) => straight(n, [collect, wave], { [n]: 'b' })),
+    source: walk + '\npick_up()\nwave()',
+    blind: 'move()\nmove()\npick_up()\nwave()',
+    bug: 'negation',
+    starter: walk.replace('not ', '') + '\npick_up()\nwave()',
+    practice: straight(2),
+    small: walk,
+    smallStarter: walk.replace('not ', ''),
+  },
+  {
+    title: 'Follow the path',
+    goal: 'Follow each winding path to the glow.',
+    nudge: 'Look ahead. Move if you can. Otherwise turn right.',
+    example: 'After a turn, let the while check again.',
+    idea: 'choose a path until the goal',
+    worlds: ['EES', 'ESSSWW', 'EEESSSWWWNN'].map((s) => path(s, [4, 4])),
+    source: follow,
+    blind: 'move()\nmove()\nturn_right()\nmove()',
+    practice: path('EE', [3, 1]),
+    small: walk,
+  },
+  {
+    title: 'Crate run',
+    goal: 'Find the crate. Deliver it to the striped pad.',
+    nudge: 'Stop the first loop when you stand on the crate.',
+    example: 'After pickup, walk to the glow. Drop the crate there.',
+    idea: 'two stopping rules',
+    worlds: [
+      straight(3, [deliver], { 1: 'c', 3: 'P' }),
+      straight(5, [deliver], { 3: 'c', 5: 'P' }),
+    ],
+    source: carry,
+    blind: 'move()\npick_up()\nmove()\nmove()\ndrop()',
+    practice: shortCrate,
+    small: 'move()\npick_up()\nmove()\ndrop()',
+  },
+  {
+    title: 'The shifting grove',
+    goal: 'Gather every battery. Bring the crate to the glowing pad.',
+    nudge: 'Follow the path. Look down for batteries and a crate.',
+    example: 'At the glow, drop the crate you carried.',
+    idea: 'test a rule in an unseen world',
+    worlds: [
+      orchard('EESS', 1, 2),
+      orchard('EEES', 1, 3),
+      orchard('ESSS', 1, 3),
+    ],
+    source: boss,
+    blind:
+      'move()\npick_up()\nmove()\npick_up()\nturn_right()\nmove()\nmove()\ndrop()',
+    practice: shortCrate,
+    small: 'move()\npick_up()\nmove()\ndrop()',
+  },
 ];
-const checkBattery = 'move()\nif on_battery():\n    pick_up()\nmove()\nwave()';
-export const memorisedPlans = [
-  'move()\nmove()',
-  'move()\npick_up()\nmove()\nwave()',
-  'turn_left()\nmove()',
-  'move()\nif on_crate():\n    pick_up()\nmove()\nwave()',
-];
-function level(
-  order: number,
-  title: string,
-  goal: string,
-  nudge: string,
-  example: string,
-  source: string,
-  variants: WorldDefinition[],
-  target: number,
-): LevelDefinition {
-  const id = 'grove-0' + order;
+export const memorisedPlans = lessons.map((l) => l.blind);
+export const groveIdeas = lessons.map((l) => l.idea);
+export const sensorGrove: LevelDefinition[] = lessons.map((l, i) => {
+  const order = i + 1,
+    id =
+      order === 13 ? 'grove-boss' : 'grove-' + String(order).padStart(2, '0');
+  const size = l.source.split('\n').length;
   return {
     id,
-    region: 'sensor-grove',
     order,
-    boss: false,
+    region: 'sensor-grove',
+    boss: order === 13,
     titleKey: 'title',
     missionKey: 'goal',
-    messages: { title, goal, nudge, example },
+    messages: {
+      title: l.title,
+      goal: l.goal,
+      nudge: l.nudge,
+      example: l.example,
+    },
     story: {
-      system: title,
-      intro: [nudge],
-      win:
-        order === 3
-          ? ['Both worlds worked!', 'Your rule can work in a new world too.']
-          : ['Both worlds worked!'],
+      system: l.title,
+      intro: [l.nudge],
+      win: ['Your rule worked in every world!'],
       failure: 'My leaves are all tangled!',
     },
     room: {
@@ -78,19 +333,22 @@ function level(
       socket: [1, 1],
     },
     concepts:
-      order === 4
-        ? ['debug.fix', 'collect']
-        : order === 3
-          ? ['turn']
-          : order === 2
-            ? ['collect']
-            : ['seq'],
-    world: variants[0]!,
-    variants,
+      order === 1
+        ? ['seq']
+        : order >= 8
+          ? [
+              'loop.while',
+              ...(order === 9 || order === 11 || order === 13
+                ? ['condition.branch' as const]
+                : []),
+            ]
+          : ['condition.branch', ...(l.bug ? ['debug.fix' as const] : [])],
+    world: l.worlds[0]!,
+    variants: l.worlds,
     commands: [
       'move',
-      'turn_right',
       'turn_left',
+      'turn_right',
       'wave',
       ...(order >= 2
         ? ([
@@ -102,132 +360,101 @@ function level(
             'at_goal',
           ] as const)
         : []),
+      ...(order >= 12 ? ['drop' as const] : []),
     ],
-    features: order === 1 ? ['for'] : ['for', 'if'],
-    conditionBlocks: order === 1 ? [] : order === 2 ? ['if'] : ['if', 'ifElse'],
+    features: [
+      'for',
+      ...(order >= 2 ? ['if' as const] : []),
+      ...(order >= 6 ? ['boolean' as const] : []),
+      ...(order >= 8 ? ['while' as const] : []),
+    ],
+    conditionBlocks: [
+      ...(order >= 2 ? ['if' as const] : []),
+      ...(order >= 3 ? ['ifElse' as const] : []),
+      ...(order >= 6 ? ['not' as const] : []),
+      ...(order >= 8 ? ['while' as const] : []),
+    ],
     ui: {
       mode: 'plan',
       controls: ['go', 'clear', 'undo', 'step', 'speed', 'reset'],
     },
-    blockLimit: target + 4,
-    starTarget: target,
+    blockLimit: size + 4,
+    starTarget: size,
     hints: [
       { type: 'nudge', textKey: 'nudge' },
       { type: 'show_failure' },
       {
         type: 'example',
         textKey: 'example',
-        source:
-          order === 1
-            ? 'turn_right()\nmove()'
-            : order === 3
-              ? 'if path_clear():\n    move()\nelse:\n    turn_right()'
-              : 'if on_battery():\n    pick_up()',
+        source: l.small,
       },
       { type: 'partial', lines: 1 },
     ],
     easierVariant: id + '-small',
-    referenceSolution: source,
-    ...(order === 4 && {
-      bugKind: 'sensor',
-      starterSource: memorisedPlans[3]!,
-    }),
+    referenceSolution: l.source,
+    ...(l.bug && { bugKind: l.bug, starterSource: l.starter! }),
   };
-}
-export const sensorGrove = [
-  level(
-    1,
-    'Two paths',
-    'Reach the glow in both worlds.',
-    'Look at both paths. Where is the hole?',
-    'Try the lower path.',
-    'turn_right()\nmove()\nturn_left()\nmove()\nmove()\nturn_left()\nmove()',
-    detour,
-    7,
-  ),
-  level(
-    2,
-    'Eye open',
-    'Pick up the battery. In the empty world, go to the sign and wave.',
-    'Move once. Check for a battery. If the floor is empty, keep walking.',
-    'Pick up only when the eye sees a battery.',
-    checkBattery,
-    batteries,
-    5,
-  ),
-  level(
-    3,
-    'Fork',
-    'Choose a path at the fork. Reach the glow.',
-    'Look left first. If that path is closed, turn around.',
-    'Else tells Bolt what to do when the answer is no.',
-    'turn_left()\nif path_clear():\n    move()\nelse:\n    turn_right()\n    turn_right()\n    move()',
-    fork,
-    7,
-  ),
-  level(
-    4,
-    'Fix the eye',
-    'Fix the eye check. Look for the battery.',
-    'Glitch is looking for a crate. What should the eye look for?',
-    'Tap the eye check. Choose what Bolt needs to see.',
-    checkBattery,
-    batteries.slice().reverse(),
-    5,
-  ),
-];
-const singleWorldLessons = [
-  {
-    world: detour[0]!,
-    goal: 'Reach the glow in this world.',
-    nudge: 'The top path is clear. Try two moves.',
-    source: 'move()\nmove()',
-    target: 2,
-  },
-  {
-    world: batteries[0]!,
-    goal: 'Pick up the battery.',
-    nudge: 'Move once. Check the tile under your feet.',
-    source: 'move()\nif on_battery():\n    pick_up()',
-    target: 3,
-  },
-  {
-    world: { ...fork[0]!, robot: { ...fork[0]!.robot, facing: 'N' as const } },
-    goal: 'Check the path. Reach the glow.',
-    nudge: 'Look ahead. Is the path clear?',
-    source: 'if path_clear():\n    move()',
-    target: 2,
-  },
-  {
-    world: batteries[0]!,
-    goal: 'Fix the check. Pick up the battery.',
-    nudge: 'Tap the eye check. Look for a battery.',
-    source: 'move()\nif on_battery():\n    pick_up()',
-    target: 3,
-  },
+});
+const practiceNudges = [
+  'The upper path is clear. Try two moves.',
+  'Move to the battery. Look down before you pick it up.',
+  'Look ahead. If the path is clear, move.',
+  'Tap the eye check. Look for a battery.',
+  'Try your battery check on just one tile.',
+  'A wall is ahead. Check before you turn.',
+  'Swap the choices. Wave if the path is blocked.',
+  'Keep walking until the glow.',
+  'Take one step. Is there a battery here?',
+  'Tap the loop. Tell it to keep going until the glow.',
+  'This short path is straight. Stop on the glow.',
+  'The crate is one step away. The pad is one step farther.',
+  'Practise just the delivery. Move, pick up, move and drop.',
 ];
 export function grovePractice(level: LevelDefinition): LevelDefinition {
-  const { easierVariant, starterSource, bugKind, ...rest } = level;
-  const small = singleWorldLessons[level.order - 1]!;
+  const l = lessons[level.order - 1]!;
+  const { easierVariant, ...rest } = level;
+  delete rest.starterSource;
+  delete rest.bugKind;
+  const nudge = practiceNudges[level.order - 1]!;
+  const size = l.small.split('\n').length;
   return {
     ...rest,
     id: easierVariant!,
+    boss: false,
     kind: 'easier',
-    world: small.world,
-    variants: [small.world],
-    starTarget: small.target,
-    blockLimit: small.target + 2,
-    referenceSolution: small.source,
-    messages: { ...level.messages, goal: small.goal, nudge: small.nudge },
+    variants: [l.practice],
+    world: l.practice,
+    starTarget: size,
+    blockLimit: size + 2,
+    messages: {
+      ...level.messages,
+      goal: 'Try the shorter path. Finish the goals shown.',
+      nudge,
+      example: nudge,
+    },
     story: {
       ...level.story!,
-      intro: [small.nudge],
+      intro: [nudge],
       win: ['You worked out this world!'],
     },
-    ...(starterSource &&
-      bugKind && {
-        starterSource: small.source.replace('on_battery', 'on_crate'),
-        bugKind,
-      }),
+    referenceSolution: l.small,
+    ...(l.smallStarter && { bugKind: l.bug!, starterSource: l.smallStarter }),
   };
 }
+
+export const groveReviews = [1, 2, 7, 9].map((i) => {
+  const small = grovePractice(sensorGrove[i]!);
+  const world =
+    i === 1
+      ? path('E', [3, 2], [collect], { 1: 'b' })
+      : i === 2
+        ? path('N', [3, 3], [], {}, 'N')
+        : path('E'.repeat(i === 7 ? 3 : 4), [6, 2]);
+  return {
+    ...small,
+    world,
+    variants: [world],
+    kind: 'review' as const,
+    id: 'review-' + small.id,
+  };
+});

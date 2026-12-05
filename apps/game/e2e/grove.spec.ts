@@ -5,9 +5,11 @@ import { env } from 'node:process';
 import { wideFont } from './reach-support';
 import { seedCanyon } from './canyon-support';
 import { button, mapAction } from './region-support';
-import { sensorGrove } from '@codeforge/content/sensor-grove';
+import { seedReviews, calendar } from './learning-support';
+import { contrastPhases } from './playback-support';
+import { familiarBossPlan, sensorGrove } from '@codeforge/content/sensor-grove';
 
-test.use({ baseURL: 'http://127.0.0.1:5180', reducedMotion: 'reduce' });
+test.use({ baseURL: 'http://127.0.0.1:4173', reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }, info) => {
   if (env.CODEFORGE_WIDE_FONT || info.project.name === 'wide-font')
     await wideFont(page);
@@ -19,6 +21,10 @@ async function enter(page: Page, size = 'normal') {
   await button(page, 'Back to map').click();
   await button(page, 'Sky map').click();
   await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
+  await button(page, 'Next').click();
+  if (page.viewportSize()?.width === 390 && size === 'normal')
+    await evidence(page, 'opening');
+  await button(page, 'Explore the beds').click();
   await expect(
     page.getByRole('heading', { name: 'Sensor Grove', exact: true }),
   ).toBeVisible();
@@ -26,32 +32,88 @@ async function enter(page: Page, size = 'normal') {
 async function add(page: Page, name: string) {
   await button(page, 'Add ' + name).click();
 }
-async function repair(page: Page) {
-  await page.locator('.block-name').filter({ hasText: 'on a crate' }).click();
-  await button(page, 'on a battery').click();
+const phrases: Record<string, string> = {
+  path_clear: 'path is clear',
+  on_battery: 'on a battery',
+  on_crate: 'on a crate',
+  carrying_crate: 'carrying a crate',
+  at_goal: 'at the goal',
+};
+async function buildPlan(page: Page, source: string) {
+  const headers: string[] = [];
+  const lines = source.split('\n');
+  for (const [i, line] of lines.entries()) {
+    const depth = line.search(/\S/) / 4,
+      token = line.trim();
+    if (headers.length > depth) {
+      const row = page.locator('[data-row="' + headers[depth] + '"]');
+      await row.locator('.block-name').click();
+      if (token === 'else:') {
+        await button(page, 'Add inside else').click();
+        headers.length = depth + 1;
+        continue;
+      }
+      if (
+        await row.locator('..').evaluate((n) => !n.classList.contains('repeat'))
+      )
+        await button(page, 'Add after this block').click();
+      headers.length = depth;
+    }
+    if (token.startsWith('for ')) {
+      await add(page, 'repeat');
+      const row = page.locator('[data-row][aria-selected=true]');
+      headers.push((await row.getAttribute('data-row'))!);
+      const count = Number(/range\((\d+)\)/.exec(token)![1]);
+      for (let n = 3; n < count; n++)
+        await row
+          .getByRole('button', { name: 'Increase repeat count' })
+          .click();
+    } else if (/^(if|while) /.test(token)) {
+      const arms =
+        lines
+          .slice(i + 1)
+          .find((l) => l.search(/\S/) <= depth * 4)
+          ?.trim() === 'else:';
+      const kind = token.startsWith('while')
+        ? 'while'
+        : arms
+          ? 'if / else'
+          : 'if';
+      await add(page, kind);
+      const row = page.locator('[data-row][aria-selected=true]');
+      headers.push((await row.getAttribute('data-row'))!);
+      const sensor = /(\w+)\(\):$/.exec(token)![1]!;
+      if (sensor !== (kind === 'if' ? 'on_battery' : 'path_clear')) {
+        await row.locator('.block-name').click();
+        await button(page, phrases[sensor]!).click();
+      }
+      if (token.includes('not ')) {
+        await row.locator('.block-name').click();
+        await button(page, 'not').click();
+      }
+    } else await add(page, token.replace('()', '').replace(/_/g, ' '));
+  }
 }
 async function solve(page: Page, i: number) {
-  if (i === 0) {
-    for (const line of sensorGrove[0]!.referenceSolution.split('\n'))
-      await add(page, line.replace('()', '').replace(/_/g, ' '));
-  } else if (i === 1) {
-    await add(page, 'move');
-    await add(page, 'if');
-    await add(page, 'pick up');
-    await button(page, 'Add after this block').click();
-    await add(page, 'move');
-    await add(page, 'wave');
-  } else if (i === 2) {
-    await add(page, 'turn left');
-    await add(page, 'if / else');
-    await add(page, 'move');
-    await button(page, 'Add inside else').click();
-    await add(page, 'turn right');
-    await add(page, 'turn right');
-    await add(page, 'move');
-  } else await repair(page);
+  const l = sensorGrove[i]!;
+  if (l.bugKind) {
+    await page
+      .locator(
+        '.block-node.if > .block-row .block-name,.block-node.while > .block-row .block-name',
+      )
+      .first()
+      .click();
+    await button(
+      page,
+      l.bugKind === 'sensor'
+        ? 'on a battery'
+        : l.bugKind === 'branches'
+          ? 'Swap the branches'
+          : 'not',
+    ).click();
+  } else await buildPlan(page, l.referenceSolution);
   await button(page, 'GO').click();
-  await page.clock.fastForward(30000);
+  await page.clock.fastForward(120000);
 }
 for (const [width, height] of [
   [360, 640],
@@ -63,9 +125,9 @@ for (const [width, height] of [
 ] as const)
   for (const size of ['normal', 'extra'])
     test(
-      'four Grove missions at ' + width + 'x' + height + ' ' + size,
+      'thirteen Grove missions at ' + width + 'x' + height + ' ' + size,
       async ({ page }) => {
-        test.setTimeout(110000);
+        test.setTimeout(240000);
         await page.setViewportSize({ width, height });
         await page.clock.install();
         await enter(page, size);
@@ -75,13 +137,13 @@ for (const [width, height] of [
         );
         await page.locator('[data-level="grove-01"] button').click();
         for (const [i, l] of sensorGrove.entries()) {
-          if (i === 3) await button(page, 'Skip Glitch').click();
+          if (l.bugKind) await button(page, 'Skip Glitch').click();
           await expect(
             page
               .getByRole('heading', { name: l.messages!.title!, exact: true })
               .first(),
           ).toBeVisible();
-          await expect(button(page, 'Add while')).toHaveCount(0);
+          await expect(button(page, 'Add while')).toHaveCount(i >= 7 ? 1 : 0);
           await expect(button(page, 'Add if / else')).toHaveCount(
             i >= 2 ? 1 : 0,
           );
@@ -93,19 +155,64 @@ for (const [width, height] of [
           await expect(next).toBeInViewport({ ratio: 1 });
           await next.click();
         }
+        await expect(
+          page.getByRole('heading', { name: 'Works in a new grove' }),
+        ).toBeVisible();
+        const capture = width === 390 && height === 844 && size === 'normal';
+        if (capture) await evidence(page, 'bonus-star');
+        await button(page, 'Next').click();
+        await expect(page.getByText('I can look before I move.')).toBeVisible();
+        if (capture) {
+          await evidence(page, 'ending');
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await contrastPhases(page, '.grove-ending');
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+        }
+        await button(page, 'Back to the grove').click();
         await expect(page.locator('.grove-map li button:enabled')).toHaveCount(
-          4,
+          13,
         );
+        await expect(page.locator('.grove-map li[data-lit=true]')).toHaveCount(
+          13,
+        );
+        if (capture) {
+          await evidence(page, 'repaired-beds');
+          await page.locator('[data-level="grove-boss"] button').click();
+          await buildPlan(page, familiarBossPlan);
+          await button(page, 'GO').click();
+          await page.clock.fastForward(120000);
+          await button(page, 'Next').click();
+          await expect(
+            page.getByText(/The three mission worlds are solved/),
+          ).toBeVisible();
+          await expect(
+            page.getByRole('heading', { name: 'Works in a new grove' }),
+          ).toHaveCount(0);
+          expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+            [],
+          );
+          await evidence(page, 'unseen-miss');
+          await button(page, 'Next').click();
+          await button(page, 'Back to the grove').click();
+          await expect(page.locator('[data-level="grove-boss"]')).toContainText(
+            'Works in a new grove',
+          );
+        }
       },
     );
 const evidence = async (page: Page, name: string) => {
   if (
-    env.CODEFORGE_GROVE_EVIDENCE &&
+    env.CODEFORGE_GROVE_RELEASE_EVIDENCE &&
     test.info().project.name !== 'wide-font' &&
     !env.CODEFORGE_WIDE_FONT
   )
     await page.screenshot({
-      path: '../../docs/screenshots/step-13a/' + name + '.png',
+      path:
+        (['world-strip', 'world-two'].includes(name)
+          ? '../../evidence/step-13b/'
+          : '../../docs/screenshots/step-13b/') +
+        name +
+        '.png',
     });
 };
 test('world preview, ordered playback, second-world failure and condition Python pass axe', async ({
@@ -121,8 +228,11 @@ test('world preview, ordered playback, second-world failure and condition Python
   const script = await readFile(await kit.path(), 'utf8');
   for (const l of sensorGrove)
     expect(script).toContain('def ' + l.id.replace('-', '_') + '():');
-  if (env.CODEFORGE_GROVE_EVIDENCE && test.info().project.name === 'isolated')
-    await kit.saveAs('../../evidence/step-13a/bolt_grove.py');
+  if (
+    env.CODEFORGE_GROVE_RELEASE_EVIDENCE &&
+    test.info().project.name === 'isolated'
+  )
+    await kit.saveAs('../../evidence/step-13b/bolt_grove.py');
   const audit = async () =>
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await audit();
@@ -145,6 +255,13 @@ test('world preview, ordered playback, second-world failure and condition Python
   await button(page, 'Clear').click();
   await solve(page, 0);
   await button(page, 'Next').click();
+  await buildPlan(page, 'move()\npick_up()\nmove()\nmove()');
+  await button(page, 'GO').click();
+  await page.clock.fastForward(60000);
+  await expect(page.locator('.missing-goal')).toContainText(
+    'World 2: There is nothing to pick up',
+  );
+  await button(page, 'Clear').click();
   await solve(page, 1);
   await button(page, 'Next').click();
   await add(page, 'repeat');
@@ -159,6 +276,12 @@ test('world preview, ordered playback, second-world failure and condition Python
   await audit();
   await page.setViewportSize({ width: 1080, height: 920 });
   await page.locator('.block-tree').scrollIntoViewIfNeeded();
+  await expect(page.locator('.else-python code')).toHaveText('    else:', {
+    useInnerText: false,
+  });
+  expect(await page.locator('.python-line code').allTextContents()).toContain(
+    '        move()',
+  );
   await evidence(page, 'condition-python');
 });
 
@@ -180,7 +303,7 @@ for (const bug of ['negation', 'branches', 'whileStop'])
           bug === 'negation'
             ? 'while at the goal'
             : bug === 'branches'
-              ? 'if / else'
+              ? 'if path is clear … else'
               : 'while path is clear',
       })
       .click();
@@ -207,7 +330,25 @@ for (const bug of ['negation', 'branches', 'whileStop'])
     await expect(page.getByRole('heading', { name: 'Finished' })).toBeVisible();
   });
 
-test('the preview gate requires the canyon boss', async ({ page }) => {
+test('a due sensing review revisits the eye check without clearing a campaign bed', async ({
+  page,
+}) => {
+  await seedCanyon(page, 13);
+  await calendar(page, 3);
+  await seedReviews(page, ['condition.branch']);
+  await button(page, 'Sky map').click();
+  await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
+  await button(page, 'Skip opening').click();
+  await button(page, 'Try a Grove maintenance mission').click();
+  await page.clock.install();
+  await buildPlan(page, 'move()\nif on_battery():\n    pick_up()');
+  await button(page, 'GO').click();
+  await page.clock.fastForward(60000);
+  await expect(page.getByText('5 credits', { exact: true })).toBeVisible();
+  await button(page, 'Next').click();
+  await expect(page.locator('.grove-map li[data-lit=true]')).toHaveCount(0);
+});
+test('the Grove gate requires the canyon boss', async ({ page }) => {
   await seedCanyon(page, 12);
   await button(page, 'Sky map').click();
   const island = page.getByRole('button', { name: /Sensor Grove/ });
@@ -216,17 +357,14 @@ test('the preview gate requires the canyon boss', async ({ page }) => {
 });
 test.describe('public build', () => {
   test.use({ baseURL: 'http://127.0.0.1:4173' });
-  test('the grove stays hidden even after the canyon boss', async ({
-    page,
-  }) => {
+  test('the grove opens after the canyon boss', async ({ page }) => {
     await seedCanyon(page, 13);
     await button(page, 'Sky map').click();
     await expect(page.getByRole('heading', { name: 'Sky map' })).toBeVisible();
     await expect(
       page.getByRole('button', { name: /Sensor Grove/ }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: /Uncharted island/ }),
-    ).toHaveAttribute('aria-disabled', 'true');
+    ).toHaveAttribute('aria-disabled', 'false');
+    await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
+    await expect(button(page, 'Skip opening')).toBeVisible();
   });
 });

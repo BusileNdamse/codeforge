@@ -8,6 +8,8 @@ export const conceptTagSchema = z.enum([
   'collect',
   'carry',
   'avoid',
+  'condition.branch',
+  'loop.while',
   'debug.find',
   'debug.fix',
   'loop.repeat',

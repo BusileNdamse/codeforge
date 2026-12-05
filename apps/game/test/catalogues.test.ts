@@ -110,12 +110,12 @@ it('keeps partial human catalogues in preview and falls back one message at a ti
   vi.stubGlobal('document', { documentElement: { dataset: {} } });
   const saved = coverage.af;
   try {
-    coverage.af = { P1: 99.99, P2: 100, P3: 100 };
+    coverage.af = { P1: 99.99, P2: 100, P3: 100, Canyon: 100 };
     expect(available('af')).toBe(false);
     await applyPresentation({ ...defaults, robotName: 'Nova' });
     expect(message('Open {robot}')).toBe('Preview Nova');
     expect(message('Back to {robot}')).toBe('Back to Nova');
-    coverage.af = { P1: 100, P2: 99.99, P3: 0 };
+    coverage.af = { P1: 100, P2: 99.99, P3: 0, Canyon: 0 };
     expect(available('af', true)).toBe(false);
     expect(available('af')).toBe(true);
     vi.stubGlobal('location', { search: '' });
@@ -124,7 +124,11 @@ it('keeps partial human catalogues in preview and falls back one message at a ti
     expect(message('Open {robot}')).toBe('Preview Nova');
     await applyPresentation(player, true);
     expect(message('Open {robot}')).toBe('Open Nova');
+    coverage.af.Canyon = 100;
+    expect(available('af', true)).toBe(true);
+    expect(available('af', true, true)).toBe(false);
     coverage.af.P2 = 100;
+    expect(available('af', true, true)).toBe(true);
     await applyPresentation(player, true);
     expect(message('Open {robot}')).toBe('Preview Nova');
     expect(available('af', true)).toBe(true);

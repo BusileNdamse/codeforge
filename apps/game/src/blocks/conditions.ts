@@ -10,9 +10,10 @@ export const sensorIcons = {
 } as const satisfies Record<Sensor, string>;
 export function conditionLabel(b: ConditionBlock) {
   return [
-    message(b.otherwise ? copy.ifElse : copy[b.type]),
+    message(copy[b.type]),
     ...(b.negated ? [message(copy.not)] : []),
     message(copy[b.sensor]),
+    ...(b.otherwise ? [message(copy.elseSuffix)] : []),
   ].join(' ');
 }
 export function conditionCode(b: ConditionBlock) {

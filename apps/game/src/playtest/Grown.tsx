@@ -275,6 +275,7 @@ export default function Grown({
               <li key={l}>
                 {languageNames[l]} ·{' '}
                 {Object.entries(coverage[l])
+                  .filter(([key]) => key.startsWith('P'))
                   .map(([priority, percent]) => priority + ' ' + percent + '%')
                   .join(' · ')}
               </li>
@@ -334,20 +335,22 @@ export default function Grown({
                 englishCopy.levelsSolved,
                 englishCopy.stars,
               ]}
-              rows={[englishCopy.awakeningLab, englishCopy.loopCanyon].map(
-                (name, i) => {
-                  const levels = data.progress.filter(
-                    (v) =>
-                      v.profileId === id &&
-                      v.levelId.startsWith(i ? 'can-' : 'lab-'),
-                  );
-                  return [
-                    name,
-                    levels.length,
-                    levels.reduce((a, v) => a + v.bestStars, 0),
-                  ];
-                },
-              )}
+              rows={[
+                englishCopy.awakeningLab,
+                englishCopy.loopCanyon,
+                englishCopy.sensorGrove,
+              ].map((name, i) => {
+                const levels = data.progress.filter(
+                  (v) =>
+                    v.profileId === id &&
+                    v.levelId.startsWith(['lab-', 'can-', 'grove-'][i]!),
+                );
+                return [
+                  name,
+                  levels.length,
+                  levels.reduce((a, v) => a + v.bestStars, 0),
+                ];
+              })}
             />
             <Table
               title={message(englishCopy.learning)}

@@ -10,6 +10,8 @@ export function GrownLearning({ mastery, reviews, reflections }: LearningData) {
   return (
     <section>
       <h2>{message(englishCopy.whatTheyveLearned)}</h2>
+      <h3>{message(englishCopy.canDo)}</h3>
+      <p>{message(englishCopy.groveSkills)}</p>
       <table className="mastery-table">
         <caption>{message(englishCopy.conceptMastery)}</caption>
         <thead>

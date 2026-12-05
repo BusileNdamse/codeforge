@@ -43,6 +43,7 @@ function SettingSwitch({
 }
 export function Settings({
   canyonUnlocked,
+  groveUnlocked,
   value,
   change,
   replay,
@@ -50,6 +51,7 @@ export function Settings({
 }: {
   value: Preferences;
   canyonUnlocked: boolean;
+  groveUnlocked?: boolean;
   change: (s: Partial<Preferences>) => void;
   replay: () => void;
   back: () => void;
@@ -78,17 +80,21 @@ export function Settings({
           {message(englishCopy.language)}
           <select
             value={
-              available(value.locale, canyonUnlocked) ? value.locale : 'en'
+              available(value.locale, canyonUnlocked, groveUnlocked)
+                ? value.locale
+                : 'en'
             }
             onChange={(e) => {
               const locale = languages.find(
-                (l) => l === e.target.value && available(l, canyonUnlocked),
+                (l) =>
+                  l === e.target.value &&
+                  available(l, canyonUnlocked, groveUnlocked),
               );
               if (locale) change({ locale });
             }}
           >
             {languages
-              .filter((l) => available(l, canyonUnlocked))
+              .filter((l) => available(l, canyonUnlocked, groveUnlocked))
               .map((l) => (
                 <option key={l} value={l}>
                   {languageNames[l]}

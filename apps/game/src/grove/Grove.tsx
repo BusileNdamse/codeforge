@@ -1,7 +1,25 @@
 import { useState, useCallback, useMemo, useSyncExternalStore } from 'react';
+import { prepare, simulateVariants, type Timeline } from '@codeforge/runner';
+import { dueConcepts, pickPuzzle } from '@codeforge/learning';
+import { Bed } from './Bed';
+import { Caption } from '../story/Opening';
+import { BoltPortrait } from '../world/BoltPortrait';
+import { UnseenTrial } from './UnseenTrial';
+import Cards from '../learning/Cards';
+import Reflection from '../learning/Reflection';
 import { createWorld } from '@codeforge/engine';
-import { sensorGrove, grovePractice } from '@codeforge/content/sensor-grove';
-import { appearance, levelText, type Rewards } from '@codeforge/content';
+import {
+  sensorGrove,
+  grovePractice,
+  unseenGrove,
+  groveReviews,
+} from '@codeforge/content/sensor-grove';
+import {
+  appearance,
+  brainParts,
+  levelText,
+  type Rewards,
+} from '@codeforge/content';
 import { LevelPlayer } from '../play/LevelPlayer';
 import { Win, type Award } from '../story/Win';
 import { GlitchScene } from '../adventure/Glitch';
@@ -23,9 +41,16 @@ export default function Grove({
   back: () => void;
 }) {
   const [index, select] = useState(0),
-    [view, show] = useState<'map' | 'player' | 'glitch'>('map');
+    [view, show] = useState<
+      'map' | 'player' | 'glitch' | 'opening' | 'upgrade' | 'bonus' | 'ending'
+    >(store.data.companion.modules.includes('eye') ? 'map' : 'opening');
   const [episode, visit] = useState(newEpisode),
     [practice, practise] = useState<string>();
+  const [bonus, setBonus] = useState<Timeline>();
+  const [review, setReview] = useState<{
+    id: string;
+    level: (typeof sensorGrove)[number];
+  }>();
   const [award, win] = useState<Award>(),
     [error, fail] = useState('');
   const progress = useSyncExternalStore(store.subscribe, store.get);
@@ -49,11 +74,27 @@ export default function Grove({
     select(i);
     visit(newEpisode());
     win(undefined);
+    setBonus(undefined);
     show(next.bugKind ? 'glitch' : 'player');
   }
   const submit = useCallback(
-    (s: Submission) => store.submit({ ...s, episodeId: episode }),
-    [store, episode],
+    (s: Submission) => {
+      let result: Timeline | undefined;
+      if (level.boss && s.outcome === 'success' && s.source) {
+        const p = prepare(s.source, {
+          features: level.features,
+          unlockedCommands: level.commands,
+        });
+        if (p.ok) result = simulateVariants(p, [unseenGrove]);
+      }
+      setBonus(result);
+      return store.submit({
+        ...s,
+        episodeId: episode,
+        ...(result?.outcome.kind === 'success' && { unseenStar: true }),
+      });
+    },
+    [store, episode, level],
   );
   const finish = useCallback(
     (size: number, hints: boolean, paid: Rewards) =>
@@ -67,6 +108,76 @@ export default function Grove({
   );
   const report = (e: unknown) => fail(actionError(e));
   const notice = error && <p role="alert">{message(error)}</p>;
+  const look = appearance(store.data.companion);
+  const due = dueConcepts(store.data.reviews, () => new Date()).find(
+    (c) => c === 'loop.while' || c === 'condition.branch',
+  );
+  async function startReview() {
+    if (!due) return;
+    const puzzle = pickPuzzle(
+      store.data.reviews,
+      due,
+      groveReviews.filter((p) => p.concepts.includes(due)).map((p) => p.id),
+    );
+    const level = groveReviews.find((p) => p.id === puzzle);
+    if (!level) return;
+    const id = newEpisode();
+    await store.learn({ type: 'review', id, concept: due, puzzle: level.id });
+    setReview({ id, level });
+  }
+  if (review)
+    return (
+      <Practice
+        id={review.id}
+        mission={review.level}
+        store={store}
+        back={() => setReview(undefined)}
+      />
+    );
+  if (view === 'opening' || view === 'upgrade') {
+    const install = () =>
+      void store
+        .evidence({ installEye: true })
+        .then(() => show('map'))
+        .catch(report);
+    return (
+      <main className="grove-story">
+        <article>
+          <Bed lit={false} />
+          <BoltPortrait
+            look={{ ...look, eye: view === 'upgrade' }}
+            mood="curious"
+          />
+          <Caption
+            key={view}
+            line={message(view === 'opening' ? copy.opening : copy.upgrade)}
+          />
+          <button
+            onClick={view === 'opening' ? () => show('upgrade') : install}
+          >
+            {message(view === 'opening' ? copy.next : copy.enterBeds)}
+          </button>
+          <button onClick={install}>{message(copy.skip)}</button>
+          {notice}
+        </article>
+      </main>
+    );
+  }
+  if (view === 'bonus' && bonus)
+    return <UnseenTrial run={bonus} look={look} done={() => show('ending')} />;
+  if (view === 'ending')
+    return (
+      <main className="grove-story grove-ending">
+        <article>
+          <h1>{message(copy.restored)}</h1>
+          <Bed lit />
+          <BoltPortrait look={look} mood="proud" />
+          <p>{message(copy.ending)}</p>
+          <p>{message(copy.teaser)}</p>
+          <button onClick={() => show('map')}>{message(copy.backBeds)}</button>
+        </article>
+      </main>
+    );
   if (view === 'map')
     return (
       <main className="grove-map">
@@ -76,19 +187,29 @@ export default function Grove({
           <p>{message(copy.instruction)}</p>
         </header>
         {notice}
+        {due && (
+          <button onClick={() => void startReview().catch(report)}>
+            {message(copy.maintenance)}
+          </button>
+        )}
         <ol>
-          {Array.from({ length: 13 }, (_, i) => {
-            const l = sensorGrove[i];
+          {sensorGrove.map((l, i) => {
+            const lit = !!progress[l.id];
             return (
-              <li key={i} data-level={l?.id}>
+              <li key={i} data-level={l.id} data-lit={lit}>
                 <button
-                  disabled={
-                    !l || (i > 0 && !progress[sensorGrove[i - 1]?.id ?? ''])
-                  }
+                  disabled={i > 0 && !progress[sensorGrove[i - 1]!.id]}
                   onClick={() => enter(i)}
                 >
                   <span>{i + 1}</span>
-                  {l ? message(levelText(l, 'title')!) : message(copy.waiting)}
+                  <Bed lit={lit} />
+                  <span>
+                    {message(levelText(l, 'title')!)}
+                    <small>{message(lit ? copy.bloom : copy.dark)}</small>
+                    {l.boss && store.data.profile.skills?.groveStar && (
+                      <small>{message(copy.bonus)}</small>
+                    )}
+                  </span>
                 </button>
               </li>
             );
@@ -124,10 +245,33 @@ export default function Grove({
       <Win
         level={level}
         award={award}
+        invite={
+          <>
+            <p className="grove-repaired">
+              <Bed lit />
+              {message(copy.bloom)}
+            </p>
+            {award.paid.learned?.includes('condition.branch') && (
+              <article className="learned-cards">
+                <h2>{message(brainParts[2][0])}</h2>
+                <p>{message(brainParts[2][3])}</p>
+              </article>
+            )}
+            <Cards
+              tags={award.paid.learned ?? []}
+              title={message(copy.learned)}
+            />
+            {level.boss && (
+              <Reflection store={store} levelId={level.id} canyon={false} />
+            )}
+          </>
+        }
         retry={() => enter(index)}
         map={() => show('map')}
         next={() =>
-          index + 1 < sensorGrove.length ? enter(index + 1) : show('map')
+          index + 1 < sensorGrove.length
+            ? enter(index + 1)
+            : show(bonus ? 'bonus' : 'ending')
         }
       />
     );
@@ -135,7 +279,11 @@ export default function Grove({
     <>
       {notice}
       <RoomContext.Provider
-        value={{ room: level.room, lit: false, repairStart: null }}
+        value={{
+          room: level.room,
+          lit: !!progress[level.id],
+          repairStart: null,
+        }}
       >
         <div className="mission-shell" hidden={!!practice} inert={!!practice}>
           <LevelPlayer

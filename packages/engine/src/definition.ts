@@ -89,7 +89,7 @@ export const worldSchema = z
           break;
         }
         case 'collect_all_batteries':
-          if (!cells.includes('b'))
+          if (!cells.includes('b') && goals.length === 1)
             issue(path, 'Add a battery for the collection goal.');
           break;
         case 'deliver_all_crates': {

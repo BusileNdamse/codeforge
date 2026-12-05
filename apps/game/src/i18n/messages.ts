@@ -10,11 +10,16 @@ export const languageNames = {
   'en-XA': 'Pseudo-English',
 };
 export const preview = import.meta.env.DEV || import.meta.env.MODE === 'test';
-export function available(locale: Language, canyonUnlocked = false) {
+export function available(
+  locale: Language,
+  canyonUnlocked = false,
+  groveUnlocked = false,
+) {
   return locale === 'en-XA'
     ? preview
     : coverage[locale].P1 === 100 &&
-        (!canyonUnlocked || coverage[locale].P2 === 100);
+        (!canyonUnlocked || coverage[locale].Canyon === 100) &&
+        (!groveUnlocked || coverage[locale].P2 === 100);
 }
 let locale: Language = 'en',
   robot = defaults.robotName;
@@ -26,6 +31,7 @@ let currentRequest = 0;
 export async function applyPresentation(
   prefs: Settings,
   canyonUnlocked = false,
+  groveUnlocked = false,
 ) {
   const generation = ++currentRequest;
   const request = preview
@@ -34,7 +40,7 @@ export async function applyPresentation(
   const next =
     request === 'xh' || request === 'af' || request === 'en-XA'
       ? request
-      : available(prefs.locale, canyonUnlocked)
+      : available(prefs.locale, canyonUnlocked, groveUnlocked)
         ? prefs.locale
         : 'en';
   const table =

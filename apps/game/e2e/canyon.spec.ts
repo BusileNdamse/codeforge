@@ -29,7 +29,7 @@ test('the generator unlocks the sky route and the airship flies once', async ({
       .getByRole('button', { name: /Loop Canyon/ })
       .filter({ hasNotText: 'Sensor Grove' }),
   ).toBeDisabled();
-  await expect(page.getByText('Coming later', { exact: true })).toHaveCount(5);
+  await expect(page.getByText('Coming later', { exact: true })).toHaveCount(4);
   await audit(page);
   await page.getByRole('button', { name: /Forge Lab/ }).click();
   await brief(page, 12);

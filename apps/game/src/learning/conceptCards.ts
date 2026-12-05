@@ -1,5 +1,17 @@
 import type { Concept } from '@codeforge/learning';
 export const cards: Record<Concept, [string, string, string[], string]> = {
+  'condition.branch': [
+    'Decisions',
+    'An if checks the world. Else chooses the other path.',
+    ['If the path is clear', '　Move', 'Else', '　Turn right'],
+    'condition',
+  ],
+  'loop.while': [
+    'Checking again',
+    'A while keeps checking before its next turn.',
+    ['While not at the goal', 'Move'],
+    'while loop',
+  ],
   seq: [
     'Program',
     'A list of instructions is called a program.',
@@ -76,4 +88,5 @@ export const trickyOptions = [
     'finding the bug',
     'nothing',
   ],
+  ['choosing a sensor', 'when to stop', 'testing another world', 'nothing'],
 ];

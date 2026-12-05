@@ -695,7 +695,16 @@ export const BlockEditor = memo(function BlockEditor({
                     <div className="else-label">
                       <strong>{message(grove.else)}</strong>
                       {python && (
-                        <code>{python.map.byId.get(elsePath(b.id))} else:</code>
+                        <span className="else-python">
+                          <small>{python.map.byId.get(elsePath(b.id))}</small>
+                          <code>
+                            {
+                              pythonLines?.[
+                                (python.map.byId.get(elsePath(b.id)) ?? 1) - 1
+                              ]
+                            }
+                          </code>
+                        </span>
                       )}
                     </div>
                     {children(b.otherwise, elsePath(b.id), message(grove.else))}
@@ -1046,6 +1055,7 @@ export const BlockEditor = memo(function BlockEditor({
       </div>
       <div
         inert={demonstrating}
+        data-python={!!python}
         className={'block-tree' + (drag ? ' dragging' : '')}
         role="tree"
         aria-label={message(englishCopy.programBlocks)}

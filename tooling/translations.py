@@ -23,7 +23,7 @@ def atomic(path, text):
         stream.write(text)
     Path(stream.name).replace(path)
 
-def coverage_for(priorities, tables):
+def coverage_for(priorities, tables, canyon_texts):
     coverage = {}
     for lang in ['en', 'xh', 'af']:
         coverage[lang] = {}
@@ -32,7 +32,11 @@ def coverage_for(priorities, tables):
             count = len(texts) if lang == 'en' else len(texts.intersection(tables[lang]))
             percent = 10000 * count // len(texts) if texts else 10000
             coverage[lang][priority] = percent // 100 if percent % 100 == 0 else percent / 100
+        coverage[lang]['Canyon'] = 100 if lang == 'en' or canyon_texts.issubset(tables[lang]) else 0
     return coverage
+
+def canyon_message(key):
+    return not re.match(r'^(grove-|ui\.Grove\.|concept\.(condition|loop\.while)|reflection\.2\.|brain\.2\.3|editor\.conditionDepth|story\.bugInstructions\.(sensor|negation|branches|whileStop))', key)
 
 def save_coverage(path, coverage):
     rows = [f'  "{lang}": {{ ' + json.dumps(values)[1:-1] + ' }' for lang, values in coverage.items()]
@@ -43,7 +47,7 @@ def export():
     directory = ROOT/'apps/game/src/i18n'
     tables = {lang: load_json(directory/'locales'/f'{lang}.json') for lang in ['xh','af']}
     valid = {row['text']:row['priority'] for row in inventory}
-    coverage = coverage_for(valid, tables)
+    coverage = coverage_for(valid, tables, {r['text'] for r in inventory if r['priority']=='P2' and canyon_message(r['key'])})
     save_coverage(directory/'coverage.json', coverage)
     for lang in ['en','xh','af']:
         table = tables.get(lang, {})
@@ -92,7 +96,7 @@ def apply(lang, path, output):
         p=output/'locales'/f'{language}.json'
         values=table if lang==language else (load_json(p) if p.exists() else {})
         tables[language]=values
-    coverage=coverage_for(valid, tables)
+    coverage=coverage_for(valid, tables, {r['English text'] for r in master.values() if r['priority']=='P2' and canyon_message(r['key'])})
     atomic(table_path,json.dumps(table,ensure_ascii=False,indent=2)+'\n')
     save_coverage(output/'coverage.json', coverage)
 

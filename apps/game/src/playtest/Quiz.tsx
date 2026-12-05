@@ -110,6 +110,8 @@ export default function Quiz({
     b ? 'turn_right()' : 'turn_left()',
     b ? '8' : '6',
     englishCopy.itMayMissTheNewBattery,
+    b ? 'move()' : 'turn_right()',
+    b ? englishCopy.batteryFound : englishCopy.reachesGlow,
   ];
   const prompts = [
     englishCopy.whereWillRobotStop,
@@ -123,6 +125,8 @@ export default function Quiz({
       training: message(b ? englishCopy.green : englishCopy.yellow),
       newColour: message(b ? englishCopy.red : englishCopy.blue),
     }),
+    b ? englishCopy.branchB : englishCopy.branchA,
+    b ? englishCopy.whileB : englishCopy.whileA,
   ];
   async function answer(value: string) {
     if (busy) return;
@@ -136,7 +140,7 @@ export default function Quiz({
           ms: Math.round(now - since.current),
         },
       ];
-    if (n === 5) {
+    if (n === keys.length - 1) {
       wait(true);
       try {
         await store.saves.record({
@@ -163,7 +167,7 @@ export default function Quiz({
     <main className="playtest">
       <article>
         <Speaker />
-        {n === 6 ? (
+        {n === keys.length ? (
           <>
             <BlockIcon name="star" />
             <h1>{message(englishCopy.quizFinisher)}</h1>
@@ -173,7 +177,10 @@ export default function Quiz({
         ) : (
           <>
             <small>
-              {message(englishCopy.quizForRobotValueOf6, { value: n + 1 })}
+              {message(englishCopy.quizProgress, {
+                value: n + 1,
+                total: keys.length,
+              })}
             </small>
             <h1>{display(prompts[n])}</h1>
             {n < 3 && (
@@ -322,17 +329,25 @@ export default function Quiz({
             )}
             {n >= 3 && (
               <div className="quiz-options">
-                {(n === 3
-                  ? ['move()', 'turn_left()', 'turn_right()']
-                  : n === 4
-                    ? b
-                      ? ['2', '4', '6', '8']
-                      : ['2', '3', '5', '6']
-                    : [
-                        englishCopy.itKnowsEveryBattery,
-                        englishCopy.itMayMissTheNewBattery,
-                        englishCopy.itChangesTheBatteryColour,
-                      ]
+                {(n === 7
+                  ? [
+                      englishCopy.afterOneStep,
+                      englishCopy.batteryFound,
+                      englishCopy.reachesGlow,
+                    ]
+                  : n === 6
+                    ? ['turn_right()', 'wave()', 'move()']
+                    : n === 3
+                      ? ['move()', 'turn_left()', 'turn_right()']
+                      : n === 4
+                        ? b
+                          ? ['2', '4', '6', '8']
+                          : ['2', '3', '5', '6']
+                        : [
+                            englishCopy.itKnowsEveryBattery,
+                            englishCopy.itMayMissTheNewBattery,
+                            englishCopy.itChangesTheBatteryColour,
+                          ]
                 ).map((v) => (
                   <button
                     disabled={busy}
