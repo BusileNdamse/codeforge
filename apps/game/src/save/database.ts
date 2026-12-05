@@ -33,6 +33,7 @@ export interface SavedLevel {
   hintsUsedOnBest: number | null;
 }
 export interface Attempt {
+  reason?: string;
   predictionCorrect?: boolean;
   profileId: string;
   levelId: string;

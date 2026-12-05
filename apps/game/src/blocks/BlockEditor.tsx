@@ -1,3 +1,4 @@
+import goalText from '../i18n/english/Goals.json';
 import englishCopy from '../i18n/english/BlockEditor.json';
 import { presentation, display, message } from '../i18n/messages';
 import { PointHand } from '../story/PointHand';
@@ -50,6 +51,7 @@ type Destination = Path | 'trash';
 import type { LevelDefinition } from '@codeforge/content';
 import { sound } from '../audio/audio';
 interface Props {
+  extendPlan?: (() => void) | undefined;
   addedIds?: ReadonlySet<string> | undefined;
   planAction?: React.ReactNode;
   python?: ReturnType<typeof import('@codeforge/blocks').toSource> | undefined;
@@ -71,6 +73,7 @@ interface Props {
   failure: string | undefined;
 }
 export const BlockEditor = memo(function BlockEditor({
+  extendPlan,
   addedIds,
   counters,
   running,
@@ -174,9 +177,11 @@ export const BlockEditor = memo(function BlockEditor({
   function apply(edit: Edit, id?: string, focusAfter = false) {
     if (edit.reason) {
       setNotice(
-        edit.reason === 'limit' && !allowRepeat
-          ? englishCopy.yourProgramIsFullRemoveABlockToAddAnother
-          : messages[edit.reason],
+        edit.reason === 'limit' && extendPlan
+          ? goalText.room
+          : edit.reason === 'limit' && !allowRepeat
+            ? englishCopy.yourProgramIsFullRemoveABlockToAddAnother
+            : messages[edit.reason],
       );
       return;
     }
@@ -975,6 +980,16 @@ export const BlockEditor = memo(function BlockEditor({
         )}
       <div aria-live="polite" className="block-notice">
         {display(notice)}
+        {extendPlan && list.length >= (options.maxBlocks ?? Infinity) && (
+          <button
+            onClick={() => {
+              setNotice('');
+              extendPlan();
+            }}
+          >
+            {message(goalText.longer)}
+          </button>
+        )}
       </div>
     </section>
   );

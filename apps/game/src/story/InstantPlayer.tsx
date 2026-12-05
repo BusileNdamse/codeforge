@@ -1,3 +1,5 @@
+import { Goals, MissingGoal } from '../play/GoalChecklist';
+import { missingGoal } from '../play/goals';
 import englishCopy from '../i18n/english/InstantPlayer.json';
 import { display, message, presentation } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
@@ -137,6 +139,9 @@ export function InstantPlayer({
         submit({
           levelId: level.id,
           outcome: run.outcome.kind,
+          ...(!success && {
+            reason: missingGoal(next.state) ?? run.outcome.kind,
+          }),
           size,
           hintsUsed: Number(hint),
         }),
@@ -177,6 +182,11 @@ export function InstantPlayer({
           </button>
         </header>
         {error && <p role="alert">{display(error)}</p>}
+        <Goals
+          world={world}
+          failed={!!world.actionsUsed && world.status !== 'success'}
+          audible={true}
+        />
         <div className="instant-board">
           <WorldView
             look={look}
@@ -190,6 +200,9 @@ export function InstantPlayer({
             announcement=""
             count={level.order === 2 ? world.actionsUsed : undefined}
           />
+          {!!world.actionsUsed && world.status !== 'success' && (
+            <MissingGoal world={world} />
+          )}
           <SpeechBubble
             silent={busy}
             automatic={!showHint}

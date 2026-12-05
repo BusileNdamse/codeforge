@@ -158,6 +158,9 @@ for (const canyon of [false, true])
       );
       await button(page, 'GO').click();
       const accept = button(page, 'Try smaller version');
+      await expect(page.locator('.bolt-speech')).toContainText('Want a clue?');
+      await expect(accept).toHaveCount(0);
+      await button(page, 'GO').click();
       await expect(accept).toBeVisible();
       await captureLearning(page, 'smaller-' + (canyon ? 'canyon' : 'lab'));
       await auditLearning(page);

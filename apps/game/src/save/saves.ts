@@ -50,7 +50,7 @@ export interface PlayerData extends LearningData {
 }
 type AttemptData = Pick<
   Attempt,
-  'levelId' | 'outcome' | 'size' | 'hintsUsed'
+  'levelId' | 'outcome' | 'size' | 'hintsUsed' | 'reason'
 > & {
   episodeId?: string;
   source?: string;
