@@ -2,6 +2,7 @@ import { Gremlin } from '../adventure/Glitch';
 import { confirmAction } from '../lib/confirmAction';
 import { actionError } from '../lib/actionError';
 import {
+  Suspense,
   lazy,
   useEffect,
   useMemo,
@@ -256,10 +257,14 @@ export function Bay({
                 </div>
               ))}
             </section>
-            <Cards
-              tags={store.data.mastery.learned}
-              title="Things Bolt learned"
-            />
+            {store.data.mastery.learned.length > 0 && (
+              <Suspense fallback={null}>
+                <Cards
+                  tags={store.data.mastery.learned}
+                  title="Things Bolt learned"
+                />
+              </Suspense>
+            )}
             <div className="bay-card skills-card">
               <section>
                 <h2>

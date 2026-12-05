@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { captureLearning, saveLearningVideo } from './learning-support';
 import { seedLab } from './save-support';
 import { seedCanyon, canyonStop, island } from './canyon-support';
 import { button, brief, start } from './region-support';
 
-test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+test.use({ hasTouch: true });
 for (const canyon of [false, true])
   test(
     'swap a Fix it block and explain an extended plan in ' +
@@ -23,7 +24,7 @@ for (const canyon of [false, true])
       }
       await button(page, 'Skip Glitch').click();
       const rows = page.getByRole('treeitem');
-      const row = rows.nth(canyon ? 1 : 2);
+      const row = rows.nth(1);
       const id = await row.getAttribute('data-id');
       if (canyon) {
         await row.focus();
@@ -31,18 +32,44 @@ for (const canyon of [false, true])
       } else await row.locator('.block-name').tap();
       const picker = page.getByRole('region', { name: 'Swap for...' });
       await expect(picker).toBeVisible();
+      await captureLearning(page, 'swap-' + (canyon ? 'canyon' : 'lab'));
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      await picker.getByRole('button', { name: 'move', exact: true }).click();
+      const replacement = picker.getByRole('button', {
+        name: canyon ? 'move' : 'turn left',
+        exact: true,
+      });
+      if (canyon) {
+        await expect(replacement).toBeFocused();
+        await replacement.press('Enter');
+      } else await replacement.tap();
       await expect(row).toHaveAttribute('data-id', id!);
-      await expect(row).toHaveAccessibleName(/^move,/);
+      await expect(row).toHaveAccessibleName(canyon ? /^move,/ : /^turn left,/);
       await button(page, 'Undo').click();
       await button(page, 'Add move').click();
       await button(page, 'GO').click();
+      await expect(page.locator('.world-view')).toHaveAttribute(
+        'data-outcome',
+        /world_failure|incomplete/,
+      );
       await expect(
         page.getByText(
           'Glitch hid a wrong block in my plan. Try changing one, not adding more!',
         ),
       ).toBeVisible();
       await expect(page.locator('[data-added=true]')).toHaveCount(1);
+      await captureLearning(page, 'hint-' + (canyon ? 'canyon' : 'lab'));
+      await button(page, 'Undo').click();
+      await rows.nth(1).locator('.block-name').click();
+      await picker
+        .getByRole('button', {
+          name: canyon ? 'move' : 'turn left',
+          exact: true,
+        })
+        .click();
+      await button(page, 'GO').click();
+      await expect(
+        page.getByRole('heading', { name: 'Mission complete!' }),
+      ).toBeVisible();
+      if (!canyon) await saveLearningVideo(page, 'fix-it-lab-06');
     },
   );

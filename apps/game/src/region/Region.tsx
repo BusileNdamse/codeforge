@@ -788,7 +788,7 @@ export default function Region({
         {winning && (
           <Win
             invite={
-              <>
+              <Suspense fallback={null}>
                 {award.paid.learned?.length ? (
                   <Cards
                     title="What you just learned"
@@ -803,7 +803,7 @@ export default function Region({
                   />
                 )}
                 {level.boss ? invitation : null}
-              </>
+              </Suspense>
             }
             level={level}
             award={award}

@@ -1,3 +1,4 @@
+import { PointHand } from '../story/PointHand';
 import { useEffect, useState } from 'react';
 import { PlanBlock } from '../blocks/PlanBlock';
 import { sound, speak } from '../audio/audio';
@@ -81,6 +82,10 @@ export function GlitchScene({
     const change = setTimeout(() => {
         swap(true);
         sound('turn');
+        speak(
+          'Glitch swapped one of my blocks. Tap the wrong one to change it!',
+          'curious',
+        );
       }, 1350),
       end = setTimeout(done, 3000);
     return () => {
@@ -105,6 +110,7 @@ export function GlitchScene({
             .map((row, i) => (
               <li key={i} data-edit={row.kind}>
                 <PlanBlock line={row.line} />
+                {swapped && i === 0 && <PointHand />}
               </li>
             ))}
         </ol>
