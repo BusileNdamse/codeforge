@@ -32,7 +32,7 @@ export const cards: Record<Concept, [string, string, string[], string]> = {
   ],
   carry: [
     'Carrying',
-    '{robot} can hold a crate while travelling to its delivery pad.',
+    '{robot} can hold a box while travelling to the stripes.',
     ['Pick up', 'Move', 'Drop'],
     'state',
   ],
@@ -74,13 +74,7 @@ export const cards: Record<Concept, [string, string, string[], string]> = {
   ],
 };
 export const trickyOptions = [
-  [
-    'turning',
-    'counting steps',
-    'finding the bug',
-    'carrying crates',
-    'nothing',
-  ],
+  ['turning', 'counting steps', 'finding the bug', 'carrying boxes', 'nothing'],
   [
     'choosing the count',
     'what goes inside the loop',

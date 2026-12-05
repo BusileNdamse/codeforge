@@ -1,16 +1,19 @@
 import { Goals, MissingGoal, CompletedSaveRetry } from '../play/GoalChecklist';
-import { missingGoal } from '../play/goals';
+import { PlayHeader, PlayPreferences } from '../play/PlayHeader';
+import { missingGoal, targetTiles } from '../play/goals';
+import play from '../i18n/english/Play.json';
 import englishCopy from '../i18n/english/InstantPlayer.json';
 import { display, message, presentation } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
 import { planRunning } from '../audio/narration';
 import { PointHand } from '../story/PointHand';
 
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { applyAction, createWorld, checkGoals } from '@codeforge/engine';
 import { COMMANDS, type Timeline } from '@codeforge/runner';
 import {
   en,
+  levelText,
   lessons,
   reactions,
   clues,
@@ -28,7 +31,6 @@ import { actionError } from '../lib/actionError';
 import type { Submission } from '../save/saves';
 const actions = COMMANDS.filter((c) => c.kind === 'action');
 export function InstantPlayer({
-  invite,
   level,
   look,
   onBack,
@@ -46,14 +48,23 @@ export function InstantPlayer({
   submit: (s: Submission) => Promise<Rewards>;
   solved: (size: number, hints: boolean, paid: Rewards) => void;
 }) {
+  const prefs = useContext(PlayPreferences);
+  const [localPython, setPython] = useState(false);
+  const python = prefs?.value.codeVisible ?? localPython;
+  const togglePython = () =>
+    prefs ? prefs.change({ codeVisible: !python }) : setPython(!python);
   const [world, setWorld] = useState(() => createWorld(level.world)),
     [before, previous] = useState(world),
     [timeline, setTimeline] = useState<Timeline | null>(null);
-  const [hint, hintOpen] = useState(false),
+  const [hints, setHints] = useState(0),
     [error, notify] = useState(''),
     [busy, lock] = useState(false);
   const [retryCommand, setRetryCommand] = useState<(typeof actions)[number]>();
   const [showHint, setShowHint] = useState(false);
+  const [highlight, point] = useState<{
+    id: number;
+    tiles: readonly { x: number; y: number }[];
+  }>();
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -145,13 +156,13 @@ export function InstantPlayer({
             reason: missingGoal(next.state) ?? run.outcome.kind,
           }),
           size,
-          hintsUsed: Number(hint),
+          hintsUsed: hints,
         }),
         new Promise<void>((resolve) =>
           setTimeout(resolve, success ? 820 : 420),
         ),
       ]);
-      if (mounted.current && success) solved(size, hint, paid);
+      if (mounted.current && success) solved(size, hints > 0, paid);
     } catch (e) {
       if (mounted.current) {
         notify(actionError(e));
@@ -167,7 +178,7 @@ export function InstantPlayer({
   const lines = world.failure
     ? [reactions[world.failure]![0], clues[world.failure]!]
     : showHint
-      ? [level.order === 1 ? prompts.waveHint : prompts.moveHint]
+      ? [levelText(level, level.hints[hints === 1 ? 0 : 2].textKey)!]
       : world.actionsUsed
         ? level.order === 1
           ? lesson.win
@@ -176,25 +187,39 @@ export function InstantPlayer({
   return (
     <main className="instant-player">
       <section className="instant-stage">
-        <header className="island-bar">
-          <button onClick={onBack}>{message(englishCopy.map)}</button>
-          <h1>{display(en[level.titleKey])}</h1>
-
-          <button onClick={onMute} aria-pressed={muted}>
-            {muted ? message(englishCopy.unmute) : message(englishCopy.mute)}
-          </button>
-        </header>
+        <PlayHeader
+          mission={level}
+          title={en[level.titleKey]!}
+          back={onBack}
+          hint={() => {
+            setHints((n) => Math.min(2, n + 1));
+            setShowHint(true);
+          }}
+          hints={hints}
+          muted={muted}
+          python={python}
+          onPython={togglePython}
+          onMute={onMute}
+        />
         {retryCommand && (
           <CompletedSaveRetry next={() => void tap(retryCommand)} />
         )}
         {error && <p role="alert">{display(error)}</p>}
-        <Goals
-          world={world}
-          failed={!!world.actionsUsed && world.status !== 'success'}
-          audible={true}
-        />
         <div className="instant-board">
+          <Goals
+            point={(g) =>
+              point((v) => ({
+                id: (v?.id ?? 0) + 1,
+                tiles: targetTiles(world, g),
+              }))
+            }
+            world={world}
+            failed={!!world.actionsUsed && world.status !== 'success'}
+            audible={true}
+          />
           <WorldView
+            view="simple"
+            highlight={highlight}
             look={look}
             mood={world.actionsUsed ? 'happy' : 'curious'}
             initial={before}
@@ -212,12 +237,17 @@ export function InstantPlayer({
           <SpeechBubble
             silent={busy}
             automatic={!showHint}
-            lines={lines}
+            lines={lines.slice(0, 1)}
             mood={world.actionsUsed ? 'happy' : 'curious'}
             look={look}
           />
         </div>
-        {invite}
+        {python && (
+          <section className="mission-python" aria-label={message(play.python)}>
+            <button onClick={togglePython}>{message(play.close)}</button>
+            <pre>{level.commands[0]}()</pre>
+          </section>
+        )}
         <div className="instant-actions">
           {actions
             .filter((c) => level.commands.includes(c.name))
@@ -255,14 +285,6 @@ export function InstantPlayer({
               {message(englishCopy.tryAgain)}
             </button>
           )}
-          <button
-            onClick={() => {
-              hintOpen(true);
-              setShowHint(true);
-            }}
-          >
-            {message(englishCopy.needAHint)}
-          </button>
         </div>
       </section>
     </main>

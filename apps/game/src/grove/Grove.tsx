@@ -1,3 +1,4 @@
+import { MissionCard } from '../play/MissionCard';
 import { useState, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { prepare, simulateVariants, type Timeline } from '@codeforge/runner';
 import { dueConcepts, pickPuzzle } from '@codeforge/learning';
@@ -42,7 +43,14 @@ export default function Grove({
 }) {
   const [index, select] = useState(0),
     [view, show] = useState<
-      'map' | 'player' | 'glitch' | 'opening' | 'upgrade' | 'bonus' | 'ending'
+      | 'card'
+      | 'map'
+      | 'player'
+      | 'glitch'
+      | 'opening'
+      | 'upgrade'
+      | 'bonus'
+      | 'ending'
     >(
       store.data.companion.modules.includes('eye') &&
         !(
@@ -83,7 +91,7 @@ export default function Grove({
     visit(newEpisode());
     win(undefined);
     setBonus(undefined);
-    show(next.bugKind ? 'glitch' : 'player');
+    show('card');
   }
   const submit = useCallback(
     (s: Submission) => {
@@ -241,6 +249,15 @@ export default function Grove({
         </button>
       </main>
     );
+  if (view === 'card')
+    return (
+      <MissionCard
+        level={level}
+        look={look}
+        back={() => show('map')}
+        start={() => show(level.bugKind ? 'glitch' : 'player')}
+      />
+    );
   if (view === 'glitch' && level.bugKind)
     return (
       <GlitchScene
@@ -313,7 +330,7 @@ export default function Grove({
             onMute={() =>
               void store.configure({ muted: !settings.muted }).catch(report)
             }
-            codeAvailable
+
             codeVisible={settings.codeVisible}
             toggleCode={() =>
               void store

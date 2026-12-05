@@ -1,3 +1,4 @@
+import { MissionCard } from '../play/MissionCard';
 import winText from '../i18n/english/Win.json';
 import englishCopy from '../i18n/english/Practice.json';
 import { display, message } from '../i18n/messages';
@@ -29,6 +30,7 @@ export default function Practice({
   back: () => void;
   painter?: typeof import('../canyon/machines').canyonMachine | undefined;
 }) {
+  const [briefing, showCard] = useState(true);
   const [paid, finish] = useState<Rewards>(),
     [error, fail] = useState('');
   const nextButton = useRef<HTMLButtonElement>(null);
@@ -81,7 +83,14 @@ export default function Practice({
   return (
     <>
       {error && <p role="alert">{display(error)}</p>}
-      {paid ? (
+      {briefing ? (
+        <MissionCard
+          level={mission}
+          look={appearance(store.data.companion)}
+          back={() => void leave()}
+          start={() => showCard(false)}
+        />
+      ) : paid ? (
         <main className="win-shade">
           <article
             className="station-card success-overlay"
@@ -130,6 +139,12 @@ export default function Practice({
             onMute={() =>
               void store
                 .configure({ muted: !store.settings.muted })
+                .catch((e) => fail(actionError(e)))
+            }
+            codeVisible={store.settings.codeVisible}
+            toggleCode={() =>
+              void store
+                .configure({ codeVisible: !store.settings.codeVisible })
                 .catch((e) => fail(actionError(e)))
             }
             onBack={() => void leave()}

@@ -20,8 +20,8 @@ export const levels = [
     'while path_clear():\n    move()\n    if on_battery():\n        pick_up()\nturn_right()\nmove()\npick_up()',
   ),
   level(
-    'Crate delivery',
-    'Carry the crate to the delivery pad.',
+    'Box delivery',
+    'Carry the box to the stripes.',
     crates,
     'move()\npick_up()\nfor i in range(2):\n    move()\ndrop()',
   ),

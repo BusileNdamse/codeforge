@@ -15,7 +15,7 @@ import { buildLabel } from '../lib/build';
 import { useSyncExternalStore } from 'react';
 import { testSound, diagnostics, subscribeAudio } from '../audio/audio';
 import type { Settings as Preferences } from '../save/settings';
-function SettingSwitch({
+export function SettingSwitch({
   label,
   on,
   toggle,
