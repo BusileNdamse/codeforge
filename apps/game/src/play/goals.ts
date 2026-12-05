@@ -50,3 +50,21 @@ export function missingGoal(state: WorldState, numbered = false) {
   const copy = goalCopy(unmet.goal);
   return numbered ? copy.worldReason : copy.missing;
 }
+
+export function targetTiles(state: WorldState, goal: Goal) {
+  switch (goal.type) {
+    case 'reach':
+      return [{ x: goal.x, y: goal.y }];
+    case 'wave':
+      return [{ x: goal.x ?? state.robot.x, y: goal.y ?? state.robot.y }];
+    case 'collect_all_batteries':
+      return state.items.filter((i) => i.kind === 'battery');
+    case 'deliver_all_crates':
+      return [
+        ...state.items.filter((i) => i.kind === 'crate'),
+        ...state.tiles.flatMap((row, y) =>
+          [...row].flatMap((tile, x) => (tile === 'P' ? [{ x, y }] : [])),
+        ),
+      ];
+  }
+}

@@ -14,6 +14,8 @@ function recording() {
     'fillText',
     'save',
     'restore',
+    'setLineDash',
+    'strokeRect',
     'setTransform',
     'clearRect',
     'translate',

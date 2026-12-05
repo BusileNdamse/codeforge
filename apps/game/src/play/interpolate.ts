@@ -40,8 +40,12 @@ export function interpolate(
       const height = lifting ? t : 1 - t;
       item = {
         ...changed,
-        y: changed.y - height * 0.45,
-        scale: 1 - height * 0.5,
+        y:
+          changed.y +
+          (changed.kind === 'battery'
+            ? height * 0.18 - Math.sin(Math.PI * height) * 0.45
+            : -height * 0.54),
+        scale: 1 - height * (changed.kind === 'battery' ? 0.85 : 0.38),
       };
     }
   }

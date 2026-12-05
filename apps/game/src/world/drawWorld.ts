@@ -18,13 +18,48 @@ export interface Palette {
   muted: string;
   focus: string;
 }
+export function playableBounds(map: readonly string[]) {
+  let left = map[0]!.length,
+    right = 0,
+    top = map.length,
+    bottom = 0;
+  map.forEach((row, y) =>
+    [...row].forEach((tile, x) => {
+      if (tile === '#') return;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }),
+  );
+  return {
+    left: Math.max(0, left - 1),
+    right: Math.min(map[0]!.length - 1, right + 1),
+    top: Math.max(0, top - 1),
+    bottom: Math.min(map.length - 1, bottom + 1),
+  };
+}
 export function layoutWorld(
   width: number,
   height: number,
   cols: number,
   rows: number,
   dpr: number,
+  bounds?: ReturnType<typeof playableBounds>,
 ) {
+  if (bounds) {
+    const w = bounds.right - bounds.left + 1,
+      h = bounds.bottom - bounds.top + 1;
+    const tile = Math.min(width / w, height / h);
+    return {
+      width,
+      height,
+      tile,
+      dpr,
+      ox: (width - w * tile) / 2 - bounds.left * tile,
+      oy: (height - h * tile) / 2 - bounds.top * tile,
+    };
+  }
   const tile = Math.min((width * 0.94) / cols, (height * 0.92) / rows);
   return {
     width,
@@ -95,19 +130,55 @@ export function drawTerrain(
         stroke([x + 0.12, y + 0.46, x + 0.88, y + 0.46], p.muted, 0.035);
         stroke([x + 0.43, y + 0.13, x + 0.43, y + 0.46], p.muted, 0.035);
         stroke([x + 0.66, y + 0.47, x + 0.66, y + 0.77], p.muted, 0.035);
-      } else if (tile === 'o') {
-        circle(x + 0.5, y + 0.52, 0.41, p.muted);
-        circle(x + 0.5, y + 0.52, 0.32, p.ink);
-      } else if (tile === 'P') {
-        box(x + 0.12, y + 0.12, 0.76, 0.76, 0.11, p.accent);
-        box(x + 0.19, y + 0.19, 0.62, 0.62, 0.07, p.paper);
-        stroke([x + 0.28, y + 0.7, x + 0.38, y + 0.7], p.teal, 0.04);
+      } else if (tile === 'o' || tile === 'P') {
+        if (!room) groundMark(c, x, y, tile, p);
       } else {
         circle(x + 0.14, y + 0.15, 0.019, p.muted);
         circle(x + 0.86, y + 0.85, 0.019, p.muted);
       }
     }
   c.restore();
+}
+function groundMark(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tile: string,
+  p: Scene['colors'],
+) {
+  const { box, stroke, circle } = shapes(c);
+  if (tile === 'o') {
+    box(x + 0.06, y + 0.06, 0.88, 0.88, 0.15, '#a7302f');
+    for (let n = 0; n < 4; n++) {
+      stroke(
+        [x + 0.15 + n * 0.18, y + 0.09, x + 0.22 + n * 0.18, y + 0.17],
+        '#231d2b',
+        0.075,
+      );
+      stroke(
+        [x + 0.15 + n * 0.18, y + 0.83, x + 0.22 + n * 0.18, y + 0.91],
+        '#231d2b',
+        0.075,
+      );
+    }
+    circle(x + 0.5, y + 0.52, 0.41, '#100e22');
+    circle(x + 0.5, y + 0.52, 0.32, p.ink);
+  } else if (tile === 'P') {
+    box(x + 0.12, y + 0.12, 0.76, 0.76, 0.11, p.accent);
+    box(x + 0.19, y + 0.19, 0.62, 0.62, 0.07, p.paper);
+    for (let n = 0; n < 3; n++)
+      stroke(
+        [x + 0.26 + n * 0.17, y + 0.68, x + 0.4 + n * 0.17, y + 0.32],
+        '#bd812c',
+        0.09,
+      );
+    c.save();
+    c.setLineDash([0.1, 0.055]);
+    c.strokeStyle = p.ink;
+    c.lineWidth = 0.035;
+    c.strokeRect(x + 0.2, y + 0.2, 0.6, 0.6);
+    c.restore();
+  }
 }
 export function drawWorld(
   c: CanvasRenderingContext2D,
@@ -134,6 +205,10 @@ export function drawWorld(
     c.save();
     c.translate(x + 0.5, y + 0.5);
     c.scale(size, size);
+    if (kind === 'battery') {
+      c.shadowColor = '#ffd75e';
+      c.shadowBlur = l.tile * 0.13;
+    }
     if (kind === 'crate') {
       box(-0.29, -0.29, 0.58, 0.58, 0.06, p.ink);
       box(-0.24, -0.24, 0.48, 0.48, 0.03, p.accent);
@@ -183,7 +258,13 @@ export function drawWorld(
       s.reduced ?? false,
     );
   }
-  for (const goal of s.room ? [] : state.definition.goals) {
+  if (s.room)
+    state.tiles.forEach((row, y) =>
+      [...row].forEach((tile, x) => {
+        if (tile === 'P' || tile === 'o') groundMark(c, x, y, tile, p);
+      }),
+    );
+  for (const goal of state.definition.goals) {
     if (
       (goal.type !== 'reach' && goal.type !== 'wave') ||
       goal.x === undefined ||
@@ -196,7 +277,11 @@ export function drawWorld(
       continue;
     }
     const proximity = 1 / (1 + Math.abs(s.bolt.x - x) + Math.abs(s.bolt.y - y));
-    ring(x + 0.5, y + 0.5, 0.36, p.accent, 0.045 * proximity);
+    c.save();
+    c.shadowColor = '#fff28c';
+    c.shadowBlur = l.tile * 0.13;
+    ring(x + 0.5, y + 0.5, 0.36, '#ffe88c', 0.042 + 0.02 * proximity);
+    c.restore();
     const pulse = s.motion ? 0.035 * Math.sin(s.progress * Math.PI) : 0;
     ring(x + 0.5, y + 0.5, 0.32 + pulse, p.teal, 0.034);
     if (goal.type === 'wave') {
@@ -234,7 +319,13 @@ export function drawWorld(
       (s.light ?? 0) > 0.48
     )
       continue;
+    c.save();
+    if (i.kind === 'battery') {
+      c.shadowColor = '#ffe359';
+      c.shadowBlur = l.tile * 0.12;
+    }
     item(i.kind, i.x, i.y);
+    c.restore();
     if (
       state.status === 'success' &&
       i.kind === 'crate' &&
@@ -307,6 +398,23 @@ export function drawWorld(
     facing,
     s.room?.machine === 'generator' && (s.light ?? 0) > 0.75,
   );
+  const total = state.definition.map.reduce(
+    (sum, row) => sum + [...row].filter((tile) => tile === 'b').length,
+    0,
+  );
+  if (total) {
+    box(-0.23, 0.12, 0.46, 0.13, 0.035, p.ink);
+    const step = 0.4 / total;
+    for (let pip = 0; pip < total; pip++)
+      box(
+        -0.2 + pip * step,
+        0.145,
+        step * 0.75,
+        0.074,
+        0.012,
+        pip < state.batteriesCollected ? '#ffe258' : '#577073',
+      );
+  }
   if (s.turn) {
     c.rotate((b.angle * Math.PI) / 180);
     const side = s.turn === 'turn_left' ? -1 : 1;

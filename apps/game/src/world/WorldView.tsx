@@ -1,7 +1,7 @@
 import englishCopy from '../i18n/english/WorldView.json';
 import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 import { RoomContext, repairDuration } from './RoomContext';
 import { blinkDelay } from './expression';
 import { canvasPalette } from './bolt';
@@ -9,7 +9,13 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WorldState } from '@codeforge/engine';
 import type { Timeline } from '@codeforge/runner';
 import { interpolate } from '../play/interpolate';
-import { drawTerrain, drawWorld, layoutWorld, type Palette } from './drawWorld';
+import {
+  drawTerrain,
+  drawWorld,
+  layoutWorld,
+  playableBounds,
+  type Palette,
+} from './drawWorld';
 const motionQuery = () => matchMedia('(prefers-reduced-motion: reduce)');
 function listen(query: MediaQueryList, callback: () => void) {
   if (typeof query.addEventListener === 'function') {
@@ -34,6 +40,8 @@ export function WorldView({
   playing,
   finished,
   announcement,
+  view,
+  highlight,
   picking = false,
   prediction,
   onPick,
@@ -49,6 +57,9 @@ export function WorldView({
   playing: boolean;
   finished: boolean;
   announcement: string;
+  view?: 'simple' | undefined;
+  highlight?:
+    { id: number; tiles: readonly { x: number; y: number }[] } | undefined;
   picking?: boolean;
   prediction?: { x: number; y: number } | null;
   onPick?: (p: { x: number; y: number }) => void;
@@ -132,6 +143,11 @@ export function WorldView({
       stopDensity();
     };
   }, []);
+  const bounds = useMemo(
+    () =>
+      view === 'simple' ? playableBounds(initial.definition.map) : undefined,
+    [view, initial.definition],
+  );
   useLayoutEffect(() => {
     if (!palette.current || !size.w || !size.h) return;
     const layer = document.createElement('canvas');
@@ -147,13 +163,14 @@ export function WorldView({
         initial.tiles[0]!.length,
         initial.tiles.length,
         size.dpr,
+        bounds,
       ),
       initial,
       palette.current,
       room,
     );
     terrain.current = layer;
-  }, [initial, size, room]);
+  }, [initial, size, room, bounds]);
   const frame = timeline?.frames[index],
     state = frame?.state ?? initial;
   useLayoutEffect(() => {
@@ -177,6 +194,7 @@ export function WorldView({
         state.tiles[0]!.length,
         state.tiles.length,
         size.dpr,
+        bounds,
       ),
       {
         state,
@@ -227,6 +245,7 @@ export function WorldView({
     }
   }, [
     painter,
+    bounds,
     size,
     room,
     light,
@@ -250,7 +269,7 @@ export function WorldView({
   const { x, y, facing } = state.robot;
   const cols = state.tiles[0]!.length,
     rows = state.tiles.length,
-    layout = layoutWorld(size.w, size.h, cols, rows, size.dpr);
+    layout = layoutWorld(size.w, size.h, cols, rows, size.dpr, bounds);
   const pickRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (picking)
@@ -269,15 +288,10 @@ export function WorldView({
         repairStart !== null ? (reduced ? 'crossfade' : 'animating') : undefined
       }
       data-turn-preview={turn}
-      data-tile={
-        layoutWorld(
-          size.w,
-          size.h,
-          state.tiles[0]!.length,
-          state.tiles.length,
-          size.dpr,
-        ).tile
-      }
+      data-view={view}
+      data-tile={layout.tile}
+      data-batteries={state.batteriesCollected}
+      data-carrying={!!state.carrying}
       data-frame-index={index}
       data-frame-kind={frame?.kind}
       data-bolt={[x, y, facing].join(',')}
@@ -331,6 +345,19 @@ export function WorldView({
           })}
         </div>
       )}
+      {highlight?.tiles.map(({ x, y }) => (
+        <span
+          aria-hidden="true"
+          className="target-pulse"
+          key={highlight.id + '-' + x + '-' + y}
+          style={{
+            left: layout.ox + x * layout.tile,
+            top: layout.oy + y * layout.tile,
+            width: layout.tile,
+            height: layout.tile,
+          }}
+        />
+      ))}
       {prediction && (
         <span
           className="predicted-tile"
