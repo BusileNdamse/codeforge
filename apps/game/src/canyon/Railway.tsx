@@ -138,7 +138,9 @@ export function Railway({
 export default function CanyonMap({
   progress,
   enter,
+  openStops = false,
 }: {
+  openStops?: boolean;
   progress: Progress;
   enter: (i: number) => void;
 }) {
@@ -150,7 +152,8 @@ export default function CanyonMap({
       <Railway progress={progress} train={!!progress['can-boss']} />
       <div className="stop-list">
         {loopCanyon.map((level, i) => {
-          const locked = i > 0 && !progress[loopCanyon[i - 1]!.id];
+          const locked =
+            !openStops && i > 0 && !progress[loopCanyon[i - 1]!.id];
           return (
             <div key={level.id} data-level={level.id}>
               {i % 4 === 0 && (

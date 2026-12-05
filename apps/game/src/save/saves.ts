@@ -662,6 +662,8 @@ export class Saves {
         if (data.profile.playtestRegion === operation.seenPlaytestOpening)
           delete data.profile.playtestOpeningPending;
       } else if ('installEye' in operation) {
+        if (data.profile.playtestRegion === 'sensor-grove')
+          delete data.profile.playtestOpeningPending;
         if (!data.companion.modules.includes('eye'))
           data.companion.modules.push('eye');
       } else if ('lesson' in operation)

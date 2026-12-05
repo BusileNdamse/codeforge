@@ -84,12 +84,14 @@ export function Building({
   returning,
   look,
   mini = false,
+  openRooms = false,
 }: {
   progress: Progress;
   enter?: (i: number) => void;
   returning?: number | null;
   look?: Look;
   mini?: boolean;
+  openRooms?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -210,7 +212,7 @@ export function Building({
     if (
       !enter ||
       travelling !== null ||
-      (i > 0 && !progress[awakeningLab[i - 1]!.id])
+      (!openRooms && i > 0 && !progress[awakeningLab[i - 1]!.id])
     )
       return;
     const el = root.current!,
@@ -299,7 +301,7 @@ export function Building({
             const stars = progress[l.id] ?? 0,
               state = stars
                 ? 'repaired'
-                : !i || progress[awakeningLab[i - 1]!.id]
+                : openRooms || !i || progress[awakeningLab[i - 1]!.id]
                   ? 'next'
                   : 'locked',
               system = lessons[i]!.system;

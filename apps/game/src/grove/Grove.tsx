@@ -43,7 +43,15 @@ export default function Grove({
   const [index, select] = useState(0),
     [view, show] = useState<
       'map' | 'player' | 'glitch' | 'opening' | 'upgrade' | 'bonus' | 'ending'
-    >(store.data.companion.modules.includes('eye') ? 'map' : 'opening');
+    >(
+      store.data.companion.modules.includes('eye') &&
+        !(
+          store.data.profile.playtestRegion === 'sensor-grove' &&
+          store.data.profile.playtestOpeningPending
+        )
+        ? 'map'
+        : 'opening',
+    );
   const [episode, visit] = useState(newEpisode),
     [practice, practise] = useState<string>();
   const [bonus, setBonus] = useState<Timeline>();

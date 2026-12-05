@@ -1,8 +1,10 @@
+import type { PlaytestRegion } from '../save/database';
+
 export type Progress = Readonly<Partial<Record<string, number>>>;
 // Only access checks use the shortcut. Counts, rewards and certificates read earned stars.
 export function passedForAccess(
   progress: Progress,
-  region: import('../save/database').PlaytestRegion | undefined,
+  region: PlaytestRegion | undefined,
   id: string,
 ) {
   return (
