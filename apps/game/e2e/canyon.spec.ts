@@ -172,6 +172,8 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await expect(page.locator('[data-train]')).toBeVisible();
   await auditHeldScene(page, page.locator('[data-cinema=ending] [data-train]'));
   await contrastPhases(page, '[data-cinema=ending] [data-train]', true);
+  await button(page, 'Next moment').click();
+  await contrastPhases(page, '[data-cinema=ending] .lens-glint', true);
   await button(page, 'Skip ending').click();
   await page.clock.resume();
   await quiz(page, false);

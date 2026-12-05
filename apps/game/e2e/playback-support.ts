@@ -88,7 +88,17 @@ export async function contrastPhases(page: Page, screen: string, held = false) {
           animation.currentTime =
             (timing.delay ?? 0) + Number(timing.duration) * phase;
         }
-        return animations.length;
+        // The railway ending moves its train with SVG animateMotion.
+        const motions =
+          document.querySelectorAll<SVGAnimationElement>('animateMotion');
+        for (const motion of motions) {
+          const svg = motion.ownerSVGElement!;
+          svg.pauseAnimations();
+          svg.setCurrentTime(
+            motion.getStartTime() + motion.getSimpleDuration() * phase,
+          );
+        }
+        return animations.length + motions.length;
       }, fraction);
       expect(count).toBeGreaterThan(0);
       if (held) await auditHeldScene(page, cue, ['color-contrast']);
