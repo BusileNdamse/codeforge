@@ -51,6 +51,7 @@
   "copySummary": "Copy summary for WhatsApp",
   "summaryTitle": "CodeForge playtest · {nickname}",
   "stats": "{levels} levels solved · {stars} stars · {time} active",
+  "failedWorld": "Stopped in world {number}",
   "attemptRow": "{level} · {outcome} · hints: {hints}",
   "feedbackRow": "{level} · {score}/5 · {comment}",
   "recent": "Recent attempts (newest first)",
