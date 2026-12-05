@@ -32,6 +32,10 @@ for (const [width, height] of [
         else await openMap(page);
         await mapAction(page, 'Settings');
         await page.getByLabel('Text size').selectOption(size);
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-text-size',
+          size,
+        );
         await button(page, 'Back to map').click();
         if (canyon) {
           await island(page);
@@ -49,6 +53,18 @@ for (const [width, height] of [
             if (level.id === 'can-01') {
               await page.clock.fastForward(3100);
               await button(page, 'Build my loop').click();
+            }
+            if (level.id === 'lab-03' || level.id === 'can-05') {
+              await button(page, 'Add wave').click();
+              await button(page, 'GO').click();
+              await page.clock.fastForward(1500);
+              const missing = page.locator('.missing-goal');
+              await expect(missing).toContainText('wave on the hand sign');
+              await expect(missing).toBeInViewport({ ratio: 1 });
+              await expect(
+                page.locator('.goal-list [data-missing=true]'),
+              ).toHaveCount(1);
+              await button(page, 'Clear').click();
             }
             const goals = page.locator('.goal-list li');
             await expect(goals).toHaveCount(level.world.goals.length);

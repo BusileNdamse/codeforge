@@ -43,7 +43,21 @@ for (const level of [...awakeningLab, ...loopCanyon]) {
           /^Not finished yet:/,
         );
       }
-      // Walk the same route without picking anything up or delivering. Wave from the start instead.
+      if (level.starterSource) {
+        const buggy = run(level, level.starterSource);
+        expect(buggy.outcome.kind).not.toBe('success');
+        expect(missingGoal(buggy.frames.at(-1)!.state)).toMatch(
+          /^Not finished yet:/,
+        );
+      }
+      if (level.commands.includes('pick_up')) {
+        const empty = run(level, 'pick_up()');
+        expect(empty.outcome.kind).toBe('world_failure');
+        expect(missingGoal(empty.frames.at(-1)!.state)).toMatch(
+          /^Not finished yet:/,
+        );
+      }
+      // A misplaced wave cannot substitute for a wave at the sign.
       if (
         level.world.goals.some((g) => g.type === 'wave' && g.x !== undefined)
       ) {
@@ -73,6 +87,12 @@ for (const level of [...awakeningLab, ...loopCanyon]) {
         const held = trace.frames.find(
           (f) => f.state.carrying === 'crate',
         )!.state;
+        const onPad = trace.frames.find(
+          (f) =>
+            f.state.carrying &&
+            f.state.tiles[f.state.robot.y]?.[f.state.robot.x] === 'P',
+        )!.state;
+        expect(missingGoal(onPad)).toContain('striped pad');
         const dropped = applyAction(held, 'drop').state;
         expect(
           checkGoals(level.world, dropped).find(

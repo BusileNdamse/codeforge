@@ -365,14 +365,6 @@
   .pulse-go {
     animation: wake-glow 1.6s infinite;
   }
-  .success-overlay {
-    animation: card-up 0.35s ease-out;
-  }
-  @keyframes card-up {
-    from {
-      transform: translateY(35px);
-    }
-  }
 }
 .mission-player .mission-bar {
   display: flex;
@@ -495,6 +487,10 @@
   pointer-events: none;
 }
 .mission-goal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
   font-weight: 700;
   color: #e6efd9;
   background: #24494e;
@@ -583,11 +579,7 @@
   opacity: 1;
   z-index: 2;
 }
-@keyframes card-up {
-  from {
-    transform: translateY(22px);
-  }
-}
+
 .mission-player .transport-row {
   width: 100%;
   flex-wrap: wrap;
