@@ -1,3 +1,5 @@
+import { env } from 'node:process';
+import { wideFont } from './reach-support';
 import { advanceTo, holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -10,6 +12,10 @@ import {
   reachBriefing,
   discoveriesBeforeReward,
 } from './region-support';
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
+    await wideFont(page);
+});
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test('three missions earn stars and unlock the next tile; locked stops cannot open', async ({
   page,

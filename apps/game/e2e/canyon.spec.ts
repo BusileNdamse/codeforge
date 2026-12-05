@@ -1,4 +1,9 @@
-import { auditHeldScene, advanceTo, holdClock } from './playback-support';
+import {
+  contrastPhases,
+  auditHeldScene,
+  advanceTo,
+  holdClock,
+} from './playback-support';
 import { quiz } from './playtest-support';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -166,6 +171,7 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-train]')).toBeVisible();
   await auditHeldScene(page, page.locator('[data-cinema=ending] [data-train]'));
+  await contrastPhases(page, '[data-cinema=ending] [data-train]', true);
   await button(page, 'Skip ending').click();
   await page.clock.resume();
   await quiz(page, false);

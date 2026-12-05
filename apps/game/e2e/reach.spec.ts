@@ -1,3 +1,5 @@
+import { gate } from './playtest-support';
+import { wideFont } from './reach-support';
 import { readFile } from 'node:fs/promises';
 import { freshLearning } from '../src/save/learning';
 import { expect, test } from '@playwright/test';
@@ -28,6 +30,10 @@ import {
 import { holdClock } from './playback-support';
 import { env } from 'node:process';
 
+test.beforeEach(async ({ page }, info) => {
+  if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
+    await wideFont(page);
+});
 test.beforeEach(async ({ page }) => {
   if (page.viewportSize()?.width === 360)
     await page.setViewportSize({ width: 390, height: 844 });
@@ -214,9 +220,7 @@ test('devices without speech show the voice explanation once and hide replay but
       'No installed reading voice is available for this language.',
     ),
   ).toHaveCount(1);
-  await expect(page.getByRole('checkbox', { name: 'Read aloud' })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole('switch', { name: 'Read aloud' })).toHaveCount(0);
   await button(page, 'Back to map').click();
   await brief(page, 0);
   await start(page);
@@ -403,4 +407,47 @@ test('a late local voice enables reading and a remote-only list keeps it hidden'
   await page.clock.install();
   await page.clock.runFor(1000);
   expect(await utterances(page)).toEqual([]);
+});
+
+test('Settings switches work from the keyboard and the device report includes local and remote voices', async ({
+  page,
+}) => {
+  await fakeVoice(page);
+  await openMap(page);
+  await mapAction(page, 'Settings');
+  for (const [name, initial] of [
+    ['Read aloud', true],
+    ['Easy-read', false],
+    ['Sound', true],
+  ] as const) {
+    const toggle = page.getByRole('switch', { name, exact: true });
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await expect(toggle).toContainText(initial ? 'On' : 'Off');
+    await toggle.focus();
+    await toggle.press('Space');
+    await expect(toggle).toHaveAttribute('aria-checked', String(!initial));
+    await expect(toggle).toContainText(initial ? 'Off' : 'On');
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-checked', String(initial));
+  }
+  await page.getByText('Device check', { exact: true }).click();
+  await expect(page.locator('.voice-list')).toContainText(
+    'Network English · en · Remote',
+  );
+  await expect(page.locator('.voice-list')).toContainText(
+    'Device Afrikaans · af · Local',
+  );
+  await button(page, 'Back to map').click();
+  await mapAction(page, 'Grown-up area');
+  await gate(page);
+  await expect(
+    page.getByText('English · P1 100% · P2 100% · P3 100%'),
+  ).toBeVisible();
+  await button(page, 'Device check').click();
+  await expect(page.getByLabel('Device report')).toHaveValue(
+    /Device English · en-ZA · Local/,
+  );
+  await expect(page.getByLabel('Device report')).toHaveValue(
+    /Network English · en · Remote/,
+  );
 });

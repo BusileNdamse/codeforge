@@ -29,9 +29,9 @@ export function fakeVoice(page: Page) {
       configurable: true,
       value: Object.assign(new EventTarget(), {
         getVoices: () => [
-          { lang: 'en', localService: false },
-          { lang: 'af', localService: true },
-          { lang: 'en-ZA', localService: true },
+          { name: 'Network English', lang: 'en', localService: false },
+          { name: 'Device Afrikaans', lang: 'af', localService: true },
+          { name: 'Device English', lang: 'en-ZA', localService: true },
         ],
         cancel: () => {},
         speak: (utterance: SpeechSynthesisUtterance) => {
@@ -99,9 +99,14 @@ export async function noTextOverflow(page: Page) {
     if (document.documentElement.scrollWidth > innerWidth + 1)
       failures.push('document exceeds viewport');
     for (const el of document.querySelectorAll<HTMLElement>(
-      'button,.speech-text p,.block-name,.learned-cards p,.discovery p,td,th',
+      'button,.room-door strong,.room-status,.stop-list small,.stop-list em,.speech-text p,.block-name,.learned-cards p,.discovery p,td,th,h1,h2,h3,label,summary,caption,p',
     )) {
-      if (!el.getClientRects().length || !el.clientWidth) continue;
+      if (
+        !el.getClientRects().length ||
+        !el.clientWidth ||
+        el.closest('.sr-only')
+      )
+        continue;
       const style = getComputedStyle(el);
       if (
         el.scrollWidth > el.clientWidth + 2 ||
@@ -110,6 +115,52 @@ export async function noTextOverflow(page: Page) {
         (style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth)
       )
         failures.push(el.textContent?.slice(0, 70) ?? el.tagName);
+    }
+    // A child can fit its own box while a fixed-size ancestor clips a line.
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (
+        !node.textContent?.trim() ||
+        !parent ||
+        parent.closest('.sr-only,script,style,textarea,select,svg')
+      )
+        continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = Array.from(range.getClientRects());
+      if (!rects.length) continue;
+      let scrollX = false,
+        scrollY = false;
+      for (let box: HTMLElement | null = parent; box; box = box.parentElement) {
+        const css = getComputedStyle(box);
+        scrollX ||= ['scroll', 'auto'].includes(css.overflowX);
+        scrollY ||= ['scroll', 'auto'].includes(css.overflowY);
+        const x = !scrollX && ['hidden', 'clip'].includes(css.overflowX);
+        const y = !scrollY && ['hidden', 'clip'].includes(css.overflowY);
+        if (!x && !y) continue;
+        const frame = box.getBoundingClientRect();
+        if (
+          rects.some(
+            (rect) =>
+              rect.width &&
+              rect.height &&
+              ((x &&
+                (rect.left < frame.left - 2 || rect.right > frame.right + 2)) ||
+                (y &&
+                  (rect.top < frame.top - 2 ||
+                    rect.bottom > frame.bottom + 2))),
+          )
+        ) {
+          failures.push(
+            node.textContent.trim() + ' clipped by ' + box.className,
+          );
+          break;
+        }
+      }
     }
     return failures;
   });
@@ -157,4 +208,16 @@ export async function seedFieldNotes(
     },
     { mastery, source },
   );
+}
+
+export async function wideFont(page: Page) {
+  await page.addInitScript(() => {
+    const apply = () => {
+      const style = document.createElement('style');
+      style.textContent =
+        'html body,html body * { font-family: monospace !important; }';
+      document.head.appendChild(style);
+    };
+    document.addEventListener('DOMContentLoaded', apply, { once: true });
+  });
 }

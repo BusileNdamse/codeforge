@@ -112,6 +112,14 @@
   background: #ffe5ad;
   color: #342f24;
   border-color: #ffb84c;
+  position: relative;
+}
+.floor-grid [data-state='next'] .room-door::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   animation: beacon 2s ease-in-out infinite alternate;
 }
 .floor-grid [data-state='repaired'] .room-door {
@@ -219,7 +227,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .floor-grid [data-state='next'] .room-door,
+  .floor-grid [data-state='next'] .room-door::after,
   .walk-bolt {
     animation: none;
   }

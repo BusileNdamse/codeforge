@@ -10,6 +10,11 @@ export default defineConfig({
       testIgnore: /session-update\.spec/,
     },
     {
+      name: 'wide-font',
+      testMatch: /(?:region|reach)\.spec/,
+      grep: /map, briefing, player, hints and results pass axe|pseudo-English map, level editor and discovery card fit without clipped text/,
+    },
+    {
       name: 'stateful',
       workers: 1,
       fullyParallel: false,
