@@ -1013,3 +1013,38 @@
   height: 42px;
   flex: none;
 }
+
+/* Keep the plan's fitted canvas when help opens. Its buttons borrow the
+   lower edge of the board, above the existing speech line. */
+.board-message .hint-panel,
+.instant-board .hint-panel {
+  position: absolute;
+  inset: auto 0 100%;
+  background: #fff4d6;
+  border-radius: 12px 12px 0 0;
+  border-top: 2px solid #436568;
+  z-index: 2;
+}
+.workshop[data-play-screen] .board-message .hint-panel,
+.instant-board .hint-panel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+}
+[data-play-screen] .board-message .hint-panel > button,
+.instant-board .hint-panel > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 3px 6px;
+  font-size: 0.93rem;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

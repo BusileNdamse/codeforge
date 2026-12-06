@@ -257,17 +257,31 @@ export function InstantPlayer({
           {!!world.actionsUsed && world.status !== 'success' && (
             <MissingGoal world={world} />
           )}
-          <SpeechBubble
-            silent={busy}
-            automatic={!showHint}
-            lines={lines.slice(0, 1)}
-            mood={world.actionsUsed ? 'happy' : 'curious'}
-            look={look}
-          />
+          <div className="board-message">
+            <SpeechBubble
+              silent={busy}
+              automatic={!showHint}
+              lines={lines.slice(0, 1)}
+              mood={world.actionsUsed ? 'happy' : 'curious'}
+              look={look}
+            />
+            {showHint && (
+              <div className="hint-panel">
+                <button onClick={() => showDemo(true)}>
+                  {message(play.demo)}
+                </button>
+                {hints < 2 && (
+                  <button onClick={() => setHints(2)}>
+                    {message(play.next)}
+                  </button>
+                )}
+                <button onClick={() => setShowHint(false)}>
+                  {message(play.done)}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-        {showHint && (
-          <button onClick={() => showDemo(true)}>{message(play.demo)}</button>
-        )}
         {demoOpen && (
           <ShowMe
             level={level}
