@@ -23,6 +23,8 @@ for (const phone of [true, false])
       };
       await firstOpening(page);
       await button(page, 'Skip').click();
+      await button(page, 'Forge Lab').click();
+      await button(page, 'Play 1').click();
       await quiz(page, false, shot);
       await enterMission(page);
       await button(page, 'wave').click();

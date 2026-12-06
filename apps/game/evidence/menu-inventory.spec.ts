@@ -61,11 +61,14 @@ test('profiles, opening and initial menu', async ({ page }) => {
   await button(page, 'Skip').waitFor();
   await shot(page, 'opening');
   await button(page, 'Skip').click();
+  await button(page, 'Forge Lab').click();
+  await button(page, 'Play 1').click();
   await button(page, 'Quiz for Bolt').click();
   await page.getByText(/1 of 8/).waitFor();
   await shot(page, 'quiz');
   await page.reload();
   await button(page, 'Play').click();
+  await button(page, 'Forge Lab').click();
   await page
     .getByRole('heading', { name: 'Awakening Lab', exact: true })
     .waitFor();

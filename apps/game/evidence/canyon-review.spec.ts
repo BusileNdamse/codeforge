@@ -112,6 +112,7 @@ for (const device of ['phone', 'desktop']) {
           await expect(page.locator('.loop-counter')).toHaveCount(i ? 2 : 1);
           await page.locator('.loop-counter').first().scrollIntoViewIfNeeded();
           await shot(i ? 'nested-counters' : 'loop-counter');
+          await advanceTo(page, button(page, 'Collect card'));
           await page.clock.resume();
         }
         if (i === 12) {
@@ -133,7 +134,7 @@ for (const device of ['phone', 'desktop']) {
         if (i === 12) {
           await advanceTo(page, page.locator('[data-cinema=ending]'));
           await button(page, 'Next moment').click();
-          await expect(page.locator('[data-train]')).toBeVisible();
+          await advanceTo(page, page.locator('[data-train]'));
           await shot('boss-ending');
           if (playtest) {
             await button(page, 'Next moment').click();
