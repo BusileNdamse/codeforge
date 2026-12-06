@@ -1,3 +1,4 @@
+import { Picture } from '../menu/Picture';
 import englishCopy from '../i18n/english/Skills.json';
 import { display, message } from '../i18n/messages';
 import { download } from '../lib/download';
@@ -31,7 +32,7 @@ export function TakeHomeButtons({
               .catch((e) => fail(actionError(e)))
           }
         >
-          {message(englishCopy.takeYourCodeHome)}
+          <Picture icon="down" label={message(englishCopy.takeYourCodeHome)} />
         </button>
       )}
       {e?.canyonSource && (
@@ -60,7 +61,10 @@ export function TakeHomeButtons({
               .catch((err) => fail(actionError(err)))
           }
         >
-          {message(englishCopy.takeHomeBoltCanyonPy)}
+          <Picture
+            icon="down"
+            label={message(englishCopy.takeHomeBoltCanyonPy)}
+          />
         </button>
       )}
       {withGrove && (
@@ -76,7 +80,7 @@ export function TakeHomeButtons({
               .catch((err) => fail(actionError(err)))
           }
         >
-          {message(grove.kit)}
+          <Picture icon="down" label={message(grove.kit)} />
         </button>
       )}
       {error && <p role="alert">{display(error)}</p>}

@@ -27,5 +27,6 @@
   "language": "Language",
   "grown": "Grown-ups",
   "progress": "{skill}: {value}",
-  "moveFirst": "Turn {direction}. Which block needs fixing?"
+  "moveFirst": "Turn {direction}. Which block needs fixing?",
+  "bay": "Bay"
 }
