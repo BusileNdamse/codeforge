@@ -1,3 +1,5 @@
+import { afterReading, read, skipReading } from '../audio/narration';
+import { duckMusic } from '../audio/audio';
 import { useEffect, useRef } from 'react';
 import type { LevelDefinition, Look } from '@codeforge/content';
 import { demoFor, demos, demoScenes } from './demos';
@@ -46,6 +48,8 @@ export function ShowMe({
       last = performance.now(),
       which = -1,
       renderer: ToyBoard | undefined;
+    let cancelAdvance: (() => void) | undefined;
+    read(message(demo.line), duckMusic);
     function tick(now: number) {
       if (document.hidden) {
         last = now;
@@ -54,10 +58,8 @@ export function ShowMe({
       }
       elapsed += Math.max(0, now - last);
       last = now;
-      if (elapsed >= duration) {
-        finish.current();
-        return;
-      }
+      const finished = elapsed >= duration;
+      elapsed = Math.min(duration - 0.001, elapsed);
       const i = Math.floor(elapsed / expected),
         scene = scenes[i]!,
         w = el.clientWidth,
@@ -112,7 +114,8 @@ export function ShowMe({
       if (modal.dataset.chunk !== chunk) modal.dataset.chunk = chunk;
       if (modal.dataset.world !== number) modal.dataset.world = number;
       if (modal.dataset.eye !== eye) modal.dataset.eye = eye;
-      raf = requestAnimationFrame(tick);
+      if (finished) cancelAdvance = afterReading(() => finish.current());
+      else raf = requestAnimationFrame(tick);
     }
     const visible = () => {
       last = performance.now();
@@ -120,13 +123,14 @@ export function ShowMe({
     document.addEventListener('visibilitychange', visible);
     raf = requestAnimationFrame(tick);
     return () => {
+      cancelAdvance?.();
       cancelAnimationFrame(raf);
       renderer?.dispose();
       document.removeEventListener('visibilitychange', visible);
       if (modal.open && modal.close) modal.close();
       focus?.focus({ preventScroll: true });
     };
-  }, [id, level, look]);
+  }, [id, level, look, demo.line]);
   return (
     <dialog
       className="show-me"
@@ -136,7 +140,7 @@ export function ShowMe({
       aria-labelledby="demo-title"
       onCancel={(e) => {
         e.preventDefault();
-        done();
+        skipReading(done);
       }}
     >
       <h2 id="demo-title">{message(copy.demo)}</h2>
@@ -154,7 +158,7 @@ export function ShowMe({
           ))}
         </div>
       )}
-      <button data-skip-demo="" onClick={done}>
+      <button data-skip-demo="" onClick={() => skipReading(done)}>
         {message(copy.skipDemo)}
       </button>
     </dialog>

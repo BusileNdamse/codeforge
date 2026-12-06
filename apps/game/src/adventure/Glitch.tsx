@@ -1,3 +1,4 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import englishCopy from '../i18n/english/Glitch.json';
 import { message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
@@ -98,19 +99,25 @@ export function GlitchScene({
   const [swapped, swap] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
+  const proceed = useNarratedAdvance(kind);
   useEffect(() => {
     speak(englishCopy.heheGoodLuck, 'happy');
-    const change = setTimeout(() => {
-        swap(true);
-        sound('turn');
-        speak(bugInstructions[kind], 'curious');
-      }, 1350),
-      end = setTimeout(done, 3000);
+    let end: ReturnType<typeof setTimeout>;
+    const change = setTimeout(
+      () =>
+        proceed(() => {
+          swap(true);
+          sound('turn');
+          speak(bugInstructions[kind], 'curious');
+          end = setTimeout(() => proceed(done), 1650);
+        }),
+      1350,
+    );
     return () => {
       clearTimeout(change);
       clearTimeout(end);
     };
-  }, [done, kind]);
+  }, [done, kind, proceed]);
   return (
     <main
       className="payoff-stage glitch-scene"
@@ -142,7 +149,9 @@ export function GlitchScene({
               })
             : message(englishCopy.heheGoodLuck)}
         </p>
-        <button onClick={done}>{message(englishCopy.skipGlitch)}</button>
+        <button onClick={() => proceed(done, true)}>
+          {message(englishCopy.skipGlitch)}
+        </button>
       </div>
     </main>
   );

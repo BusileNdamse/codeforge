@@ -29,7 +29,50 @@ export function observeVoices(fn: () => void) {
   synth?.addEventListener?.('voiceschanged', fn);
   return () => synth?.removeEventListener?.('voiceschanged', fn);
 }
+let speaking = false;
+const queued: (() => void)[] = [];
+const listeners = new Set<() => void>();
+export const isReading = () => speaking;
+export function observeReading(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+function state(active: boolean) {
+  speaking = active;
+  listeners.forEach((fn) => fn());
+}
+const waiting = new Set<() => void>();
+export function afterReading(next: () => void) {
+  if (speaking) waiting.add(next);
+  else next();
+  return () => {
+    waiting.delete(next);
+  };
+}
+export function skipReading(next: () => void) {
+  stopReading();
+  next();
+}
+function complete() {
+  clearInterval(duckTimer);
+  current = undefined;
+  const next = queued.shift();
+  if (next) {
+    speaking = false;
+    next();
+    return;
+  }
+  state(false);
+  const callbacks = [...waiting];
+  waiting.clear();
+  callbacks.forEach((fn) => fn());
+}
 export function stopReading() {
+  waiting.clear();
+  queued.length = 0;
+  state(false);
   clearTimeout(pending);
   clearInterval(duckTimer);
   if (current) {
@@ -38,8 +81,20 @@ export function stopReading() {
     engine()?.cancel();
   }
 }
+export function finishReading() {
+  const callbacks = [...waiting];
+  stopReading();
+  callbacks.forEach((fn) => fn());
+}
 export function configureReading(settings: Settings) {
-  if (settings !== preferences) stopReading();
+  if (
+    settings.locale !== preferences.locale ||
+    !settings.readAloud ||
+    settings.muted ||
+    !settings.voice
+  ) {
+    finishReading();
+  }
   preferences = settings;
 }
 export function planRunning(value: boolean) {
@@ -47,7 +102,10 @@ export function planRunning(value: boolean) {
   if (value) stopReading();
 }
 export function read(text: string, duck: (seconds: number) => void, delay = 0) {
-  stopReading();
+  if (speaking) {
+    queued.push(() => read(text, duck, delay));
+    return;
+  }
   const selected = voice(preferences.locale);
   if (
     !selected ||
@@ -58,6 +116,7 @@ export function read(text: string, duck: (seconds: number) => void, delay = 0) {
     !text.trim()
   )
     return;
+  state(true);
   pending = setTimeout(() => {
     if (running) return;
     const phrase = new SpeechSynthesisUtterance(text);
@@ -71,8 +130,7 @@ export function read(text: string, duck: (seconds: number) => void, delay = 0) {
       duckTimer = setInterval(() => duck(0.7), 500);
     };
     phrase.onend = phrase.onerror = () => {
-      clearInterval(duckTimer);
-      current = undefined;
+      complete();
     };
     engine()?.speak(phrase);
   }, delay);
