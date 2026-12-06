@@ -27,6 +27,8 @@ export async function checkWinBudget(win: Locator) {
       []
     ).length,
   ).toBeLessThanOrEqual(8);
+  for (const action of await win.locator('.party-actions button').all())
+    await expect(action).toBeInViewport({ ratio: 1 });
   expect(
     await win.evaluate((el) => el.scrollHeight - el.clientHeight),
   ).toBeLessThanOrEqual(1);

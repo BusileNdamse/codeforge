@@ -189,7 +189,9 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await contrastPhases(page, '[data-cinema=ending] .lens-glint', true);
   await button(page, 'Skip ending').click();
   await page.clock.resume();
+  await button(page, 'See details').click();
   await quiz(page, false);
+  await button(page, 'See details').click();
   await expect(button(page, "Tell us how it's going")).toBeVisible();
   await button(page, 'Map').click();
   await expect(page.locator('[data-train]')).toBeVisible();

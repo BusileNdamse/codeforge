@@ -12,7 +12,7 @@ import { seedReviews, calendar } from './learning-support';
 import { contrastPhases } from './playback-support';
 import { familiarBossPlan, sensorGrove } from '@codeforge/content/sensor-grove';
 
-test.use({ baseURL: 'http://127.0.0.1:4173', reducedMotion: 'reduce' });
+test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }, info) => {
   if (env.CODEFORGE_WIDE_FONT || info.project.name === 'wide-font')
     await wideFont(page);

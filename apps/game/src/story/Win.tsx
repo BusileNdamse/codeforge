@@ -81,12 +81,11 @@ function PrizeChips({
 }) {
   const credits = useRef<HTMLSpanElement>(null),
     crystals = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (quiet) return;
+  useLayoutEffect(() => {
     const start = performance.now();
     let raf = 0;
     function draw(now: number) {
-      const t = Math.min(1, Math.max(0, (now - start) / 650));
+      const t = quiet ? 1 : Math.min(1, Math.max(0, (now - start) / 650));
       for (const [el, amount, key] of [
         [credits.current, paid.credits, win.creditsChip],
         [crystals.current, paid.crystals, win.crystalsChip],
@@ -98,7 +97,7 @@ function PrizeChips({
       }
       if (t < 1) raf = requestAnimationFrame(draw);
     }
-    raf = requestAnimationFrame(draw);
+    draw(start);
     return () => cancelAnimationFrame(raf);
   }, [paid, quiet]);
   return (
@@ -246,16 +245,17 @@ export function Win({
     sound('success');
     speak(message(line), 'proud');
     if (unscored) return;
+    const still = motionQuery().matches;
     const timers = [true, award.efficient, award.independent].map((met, i) =>
       setTimeout(
         () => sound(met ? 'star' : 'tap', 1 + i * 0.19),
-        quiet ? i * 75 : 220 + i * 240,
+        still ? i * 75 : 220 + i * 240,
       ),
     );
     if (award.paid.credits)
-      timers.push(setTimeout(() => sound('credit'), quiet ? 270 : 980));
+      timers.push(setTimeout(() => sound('credit'), still ? 270 : 980));
     return () => timers.forEach(clearTimeout);
-  }, [award, line, quiet, unscored]);
+  }, [award, line, unscored]);
   return (
     <div className="win-shade celebration" data-region={level.region}>
       <div

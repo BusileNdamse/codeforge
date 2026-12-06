@@ -560,10 +560,7 @@ export function LevelPlayer({
         };
         // Payment is already saved. Give the last world time to light up
         // and Glitch time to leave before the campaign changes screens.
-        if (
-          mission.boss &&
-          !matchMedia('(prefers-reduced-motion: reduce)').matches
-        )
+        if (mission.boss && !motionQuery().matches)
           bossExit.current = setTimeout(finish, 1350);
         else finish();
       });
