@@ -1,3 +1,4 @@
+import { fakeVoice } from '../e2e/reach-support';
 import { clearPlan } from '../e2e/region-support';
 import { enterMission } from '../e2e/enter-mission';
 import { advanceTo, holdClock, visibleFrame } from '../e2e/playback-support';
@@ -24,6 +25,7 @@ for (const device of ['phone', 'desktop']) {
     device + ' follows every stop from the dock to the station clock',
     async ({ page }) => {
       test.setTimeout(360000);
+      await fakeVoice(page);
       await page.clock.install();
       const scanned = await watchScreenText(page);
       await mkdir(dir, { recursive: true });
