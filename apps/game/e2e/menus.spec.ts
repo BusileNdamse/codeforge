@@ -2,7 +2,7 @@ import { playerTile } from './region-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { button, openMap } from './region-support';
-import { managePlayers } from './playtest-support';
+import { managePlayers, gate } from './playtest-support';
 import { wideFont, noTextOverflow } from './reach-support';
 import { visitMaps } from './menu-tour';
 import { visibleWords } from './menu-words';
@@ -40,7 +40,7 @@ test('map and player reading budget, mission names and keyboard order', async ({
   await button(page, 'Switch player').click();
   await expect(playerTile(page, 'Bright Fox')).toBeVisible();
   expect((await visibleWords(page, ['Bright Fox'])).length).toBeLessThanOrEqual(
-    10,
+    4,
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
@@ -115,4 +115,95 @@ test('paint preview, age-gated rename and saved avatar follow the selected playe
   await button(page, 'Switch player').click();
   await expect(playerTile(page, 'Amber Fox')).toBeVisible();
   await expect.poll(pixels).toBe(orange);
+});
+
+test('child screen reading budget and accessible picture controls', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const check = async (cap: number, selector: string, omitItems = false) => {
+    await expect(page.locator(selector).first()).toBeVisible();
+    const words = await visibleWords(page, ['Bright Fox'], omitItems);
+    expect(words.length, words.join(' ')).toBeLessThanOrEqual(cap);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [844, 390],
+      [1280, 800],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await noTextOverflow(page);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  };
+  const heightOfBolt = async (selector: string) =>
+    page.locator(selector).evaluate((node) => {
+      const canvas = node as HTMLCanvasElement;
+      const ink = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, canvas.height).data;
+      let top = canvas.height,
+        bottom = -1;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (ink[(y * canvas.width + x) * 4 + 3]! > 127) {
+            top = Math.min(top, y);
+            bottom = y;
+            break;
+          }
+        }
+      }
+      return (
+        ((bottom - top + 1) * canvas.getBoundingClientRect().height) /
+        canvas.height
+      );
+    });
+  await page.goto('./');
+  await check(6, '.launch-play');
+  await openMap(page);
+  await button(page, 'Switch player').click();
+  await check(4, '.profile-tile');
+  expect(await heightOfBolt('.profile-tile canvas')).toBeGreaterThanOrEqual(96);
+  await playerTile(page, 'Bright Fox').click();
+  await page.locator('.atlas-dock button').first().click();
+  await check(10, '.turntable', true);
+  expect(await heightOfBolt('.turntable canvas')).toBeGreaterThanOrEqual(180);
+  for (const tab of ['Hats', 'Gadgets']) {
+    await button(page, tab).click();
+    await check(10, '.wares', true);
+  }
+  await button(page, 'Skills').click();
+  await check(10, '.skill-meters');
+  await expect(page.getByRole('meter')).toHaveCount(5);
+  await page.getByRole('button', { name: /^Moving/ }).click();
+  await expect(page.locator('.skill-meters small')).toContainText(
+    'A list of instructions is called a program.',
+  );
+  await button(page, 'Bolt’s brain').click();
+  await check(10, '.neural-board');
+  await button(page, 'What you can do now').click();
+  await check(15, '.scrapbook');
+  await button(page, 'Back to brain').click();
+  await button(page, 'Back').click();
+  await button(page, 'Map').click();
+  await button(page, 'Settings').click();
+  await check(14, '.pref-tiles');
+  await button(page, "Tell us how it's going").click();
+  await check(12, '.feedback-faces');
+});
+
+test('title padlock opens the selected player’s grown-up report behind the multiplication gate', async ({
+  page,
+}) => {
+  await openMap(page);
+  await page.goto('./');
+  await button(page, 'Grown-ups').click();
+  await expect(
+    page.getByRole('heading', { name: 'Grown-up area' }),
+  ).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Regions' })).toHaveCount(0);
+  await gate(page);
+  await expect(page.getByRole('table', { name: 'Regions' })).toBeVisible();
 });

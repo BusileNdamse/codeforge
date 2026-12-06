@@ -275,6 +275,11 @@ for (const canyon of [false, true])
       await expect(feel).toHaveCount(0);
       await button(page, 'Map').click();
       await mapAction(page, 'Bolt’s bay');
+      await button(page, 'Skills').click();
+      await page
+        .locator('summary')
+        .filter({ hasText: 'Things Bolt learned' })
+        .click();
       await expect(
         page.getByRole('heading', { name: 'Things Bolt learned' }),
       ).toBeVisible();

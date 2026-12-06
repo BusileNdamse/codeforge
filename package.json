@@ -41,7 +41,9 @@
     "perf:step14c": "pnpm --filter @codeforge/game exec vite build --mode toy-review --outDir .turbo/toy-review && pnpm --filter @codeforge/game exec playwright test -c evidence/toy.config.ts toy-performance.spec.ts shine-performance.spec.ts",
     "screenshots:step14d": "pnpm --filter @codeforge/game exec vite build --mode toy-review --outDir .turbo/toy-review && pnpm --filter @codeforge/game exec playwright test -c evidence/toy.config.ts win-review.spec.ts",
     "screenshots:step15a": "pnpm --filter @codeforge/game exec vite build --mode toy-review --outDir .turbo/toy-review && pnpm --filter @codeforge/game exec playwright test -c evidence/toy.config.ts menu-inventory.spec.ts",
-    "perf:step15a": "pnpm --filter @codeforge/game exec vite build --mode toy-review --outDir .turbo/toy-review && pnpm --filter @codeforge/game exec playwright test -c evidence/toy.config.ts menu-performance.spec.ts"
+    "perf:step15a": "pnpm --filter @codeforge/game exec vite build --mode toy-review --outDir .turbo/toy-review && pnpm --filter @codeforge/game exec playwright test -c evidence/toy.config.ts menu-performance.spec.ts",
+    "screenshots:step15b": "MENU_STEP=step-15b pnpm screenshots:step15a",
+    "perf:step15b": "pnpm --filter @codeforge/game exec vite build --mode toy-review --outDir .turbo/toy-review && pnpm --filter @codeforge/game exec playwright test -c evidence/toy.config.ts menu-performance.spec.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

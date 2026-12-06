@@ -102,7 +102,9 @@ for (const phone of [true, false])
         await button(page, 'Map').click();
       }
       await mapAction(page, 'Bolt’s bay');
-      await expect(page.getByText(/Bugs caught · 3/)).toBeVisible();
+      await button(page,'Skills').click();
+      await page.locator('summary').filter({hasText:'Bugs caught · 3'}).click();
+      await expect(page.locator('.glitch-jar')).toHaveCount(3);
       await shot('bug-jars');
       await button(page, 'Map').click();
       await brief(page, 12);
@@ -127,6 +129,10 @@ for (const phone of [true, false])
       await button(page, 'Back to gallery').click();
       await button(page, 'Back to bay').click();
       await button(page, 'Bolt’s brain').click();
+      await page
+        .getByRole('button', { name: /Learning Learning Peaks/ })
+        .click();
+      await page.locator('summary').filter({ hasText: 'See more' }).click();
       await button(page, 'Teach Bolt again').click();
       await button(page, 'Start teaching').click();
       await train(page, true);

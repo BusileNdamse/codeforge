@@ -1,3 +1,4 @@
+import { visibleWords } from './menu-words';
 import { expect, type Page } from '@playwright/test';
 import { button } from './region-support';
 export async function answerGate(page: Page) {
@@ -48,6 +49,23 @@ export async function quiz(
       await expect(bolt).toHaveCSS('width', '40px');
       await expect(bolt).toHaveCSS('height', '40px');
     }
+    const question = await page.locator('.quiz-scene h1').innerText();
+    const choices = await page
+      .locator('.quiz-options button, .picture-grid button')
+      .allInnerTexts();
+    const words =
+      [question, ...choices].join(' ').match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu) ??
+      [];
+    expect(words.length, question).toBeLessThanOrEqual(30);
+    const screenWords = await visibleWords(page);
+    expect(screenWords.length, screenWords.join(' ')).toBeLessThanOrEqual(30);
+    console.log(
+      'QUIZ_WORDS',
+      b ? 'B' : 'A',
+      i + 1,
+      words.length,
+      screenWords.length,
+    );
     await visit('quiz-' + (i + 1));
     for (const label of buttons) await button(page, label).click();
   }

@@ -49,8 +49,11 @@ test('the cutaway exposes thirteen ordered keyboard stops, guards locked rooms a
   await page.clock.resume();
   await expect(button(page, '3 stars')).toBeVisible();
   await mapAction(page, 'Bolt’s brain');
-  await expect(page.getByText('Learning now · 1 / 13')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Instructions.*Learning now · 1 \/ 13/ }),
+  ).toBeVisible();
   await page.getByRole('button', { name: /Learning Learning Peaks/ }).click();
+  await page.locator('summary').filter({ hasText: 'See more' }).click();
   await expect(page.getByText(/Phones that recognise faces/)).toBeVisible();
   await audit(page);
 });
@@ -126,7 +129,9 @@ for (const [i, level] of awakeningLab.entries()) {
       await button(page, 'Back to bay').click();
       await mapAction(page, 'Bolt’s brain');
       if (level.boss)
-        await expect(page.getByText('Learned', { exact: true })).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: /Instructions.*Learned/ }),
+        ).toBeVisible();
       if (id === 'lab-03') {
         await openMap(page);
         await brief(page, 3);
@@ -175,6 +180,10 @@ test('the soundtrack waits for a gesture, changes theme, ducks and remembers its
   await openMap(page, url);
   await expect.poll(async () => (await status()).theme).toBe('map');
   await mapAction(page, 'Settings');
+  await page
+    .locator('summary')
+    .filter({ hasText: 'Sound diagnostics' })
+    .click();
   const slider = page.getByLabel('Music', { exact: true });
   await expect(slider).toHaveValue('0.5');
   await slider.focus();

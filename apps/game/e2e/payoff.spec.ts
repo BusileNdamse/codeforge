@@ -64,7 +64,7 @@ test('Predict grades the final tile on incomplete plans and pays once across rep
   }
   await button(page, 'Map').click();
   await mapAction(page, 'Bolt’s bay');
-  await expect(page.locator('.wallet')).toContainText('12 crystals');
+  await expect(page.locator('.wallet')).toHaveAccessibleName(/12 crystals/);
   await button(page, 'Bolt’s brain').click();
   await button(page, 'What you can do now').click();
   await expect(page.locator('.proof-list')).toContainText(
@@ -113,6 +113,8 @@ for (const i of [5, 8, 11])
       await discoveriesBeforeReward(page);
       await button(page, 'Map').click();
       await mapAction(page, 'Bolt’s bay');
+      await button(page, 'Skills').click();
+      await page.locator('summary').filter({ hasText: 'Bugs caught' }).click();
       await expect(
         page.getByRole('img', { name: 'Caught Glitch in ' + level.id }),
       ).toBeAttached();
@@ -228,7 +230,10 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   );
   await openMap(page);
   await mapAction(page, 'Bolt’s brain');
-  await expect(page.getByText('First spark')).toBeVisible();
+  await page
+    .getByRole('button', { name: /Learning Learning Peaks.*First spark/ })
+    .click();
+  await page.locator('summary').filter({ hasText: 'See more' }).click();
   await button(page, 'Teach Bolt again').click();
   await button(page, 'Start teaching').click();
   await train(page, true);

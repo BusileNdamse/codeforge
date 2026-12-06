@@ -804,3 +804,20 @@ html[data-text-size='extra'] .neural-board .skills-route {
   height: auto;
   min-height: 460px;
 }
+
+.garage details,
+.garage .learned-cards {
+  background: #fff1ce;
+  color: #21454a;
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.garage details summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.garage details summary svg {
+  color: #315c60;
+}

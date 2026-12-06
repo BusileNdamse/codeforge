@@ -74,6 +74,11 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   );
   await button(page, 'Map').click();
   await mapAction(page, 'Bolt’s bay');
+  await button(page, 'Skills').click();
+  await page
+    .locator('summary')
+    .filter({ hasText: 'Things Bolt learned' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Program' })).toBeVisible();
   await expect(
     page.getByText('A list of instructions is called a program.'),
@@ -100,6 +105,10 @@ test('Skip works in every scene and settings replay and volumes survive reload',
   }
   await mapAction(page, 'Settings');
   await page.getByRole('switch', { name: 'Sound', exact: true }).click();
+  await page
+    .locator('summary')
+    .filter({ hasText: 'Sound diagnostics' })
+    .click();
   await page.getByLabel('Sound effects').fill('.25');
   await page.getByLabel('Bolt’s voice').fill('.75');
   await expect(

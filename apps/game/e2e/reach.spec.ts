@@ -224,7 +224,7 @@ test('devices without speech show the voice explanation once and hide replay but
       'No installed reading voice is available for this language.',
     ),
   ).toHaveCount(1);
-  await expect(page.getByRole('switch', { name: 'Read aloud' })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Read aloud' })).toBeDisabled();
   await button(page, 'Back to map').click();
   await brief(page, 0);
   await start(page);
@@ -249,6 +249,11 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await auditLearning(page);
   await button(page, 'Save name').click();
   await expect(page.getByRole('heading', { name: 'Nova’s bay' })).toBeVisible();
+  await button(page, 'Skills').click();
+  await page
+    .locator('summary')
+    .filter({ hasText: 'Things Nova learned' })
+    .click();
   await expect(page.locator('.learned-cards article')).toContainText(
     'A turn changes which way Nova faces before the next move.',
   );
@@ -278,9 +283,10 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await page.reload();
   await button(page, 'Play').click();
   await mapAction(page, 'Nova’s bay');
-  await expect(
-    page.getByText('Lets Nova move, turn, lift, drop and wave.'),
-  ).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Motor Core' })).toHaveAttribute(
+    'title',
+    'Lets Nova move, turn, lift, drop and wave.',
+  );
   await button(page, 'Rename').click();
   await button(page, 'Restore default name').click();
   await expect(page.getByRole('heading', { name: 'Bolt’s bay' })).toBeVisible();
@@ -333,7 +339,7 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
   await mapAction(page, 'Settings');
   await page.getByLabel('Language').selectOption('en-XA');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
-  await page.locator('.island-settings section > button').last().click();
+  await page.locator('[data-destination=map]').click();
   await noTextOverflow(page);
   await page.locator('.atlas-dock button').last().click();
   await page.locator('[data-destination="grown"]').click();
@@ -374,7 +380,7 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
   }
 });
 
-test('a late local voice enables reading and a remote-only list keeps it hidden', async ({
+test('a late local voice enables reading and a remote-only list keeps reading disabled', async ({
   page,
 }) => {
   await fakeVoice(page);
@@ -390,7 +396,7 @@ test('a late local voice enables reading and a remote-only list keeps it hidden'
     speechSynthesis.dispatchEvent(new Event('voiceschanged'));
   });
   await mapAction(page, 'Settings');
-  await expect(page.getByLabel('Read aloud')).toHaveCount(0);
+  await expect(page.getByLabel('Read aloud')).toBeDisabled();
   await page.evaluate(() => {
     Object.defineProperty(speechSynthesis, 'getVoices', {
       value: () => [{ lang: 'en-ZA', localService: true }],
@@ -430,7 +436,7 @@ test('Settings switches work from the keyboard and the device report includes lo
     await toggle.press('Enter');
     await expect(toggle).toHaveAttribute('aria-checked', String(initial));
   }
-  await page.getByText('Device check', { exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Device check' }).click();
   await expect(page.locator('.voice-list')).toContainText(
     'Network English · en · Remote',
   );

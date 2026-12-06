@@ -29,3 +29,5 @@ The **toy-board-evidence** artifact contains the Step 14B phone recording and sc
 The **show-and-shine** artifact contains the 390 × 844 Step 14C screenshots and the playthrough with game audio. Run `pnpm screenshots:step14c` to record them locally. The film is written to `evidence/step-14c/watch-build-win.webm`. Run `pnpm perf:step14c` separately to measure demos and campaign runs under 4× CPU throttling.
 
 The **win-celebration** artifact contains the Step 14D generator run with audio, phone-sized win screens and hint comparisons. Run `pnpm screenshots:step14d` for the current screenshots and the local film at `evidence/step-14d/generator-win.webm`. The two “before” images were captured from the merged Step 14C build.
+
+The Evidence workflow’s **illustrated-menus** artifact contains the Step 15B phone screenshots and their word counts. Run `pnpm screenshots:step15b` to reproduce them under `evidence/step-15b/after/`.

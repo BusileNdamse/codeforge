@@ -211,6 +211,11 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
     page.getByRole('button', { name: /Repeating.*Learned/ }),
   ).toBeVisible();
   await button(page, 'What you can do now').click();
+  await page
+    .locator('details')
+    .filter({ hasText: '19 blocks' })
+    .locator('summary')
+    .click();
   await expect(
     page.getByText('You can use loops: one repeat block replaced 19 blocks.'),
   ).toBeVisible();
