@@ -566,7 +566,7 @@ export class ToyBoard implements BoardRenderer {
       h * 0.82,
     );
     const beat = Math.sin(elapsed / 165);
-    const size = Math.min(w * 0.78, h * 0.95, boss ? 340 : 286);
+    const size = Math.min(w * (boss ? 0.91 : 0.78), h * 0.95, boss ? 340 : 286);
     const x = w / 2 + beat * size * 0.035;
     const base = h * 0.94;
     oval(c, w / 2, base, size * 0.32, size * 0.06, '#061e2bb3');

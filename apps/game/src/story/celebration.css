@@ -1,4 +1,5 @@
 .win-shade.celebration {
+  z-index: 20;
   --night: #102f3b;
   --stage: #225b62;
   --rim: #9fe8cf;
@@ -24,6 +25,7 @@
   --ray: #639850;
 }
 .win-shade.celebration .success-overlay {
+  position: relative;
   display: grid;
   place-items: center;
   isolation: isolate;
@@ -264,7 +266,7 @@
 }
 .celebration .party-actions > div button,
 .celebration .party-map {
-  min-height: 44px;
+  min-height: 48px;
   background: var(--night);
   color: #fff4cf;
   border: 1px solid #90b1aa;
@@ -278,8 +280,8 @@
   position: absolute;
   left: 4px;
   top: 4px;
-  width: 42px;
-  min-height: 42px;
+  width: 48px;
+  min-height: 48px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -327,9 +329,18 @@
   font: 800 1.55rem/1.1 var(--font-display);
 }
 .win-details button {
-  min-height: 44px;
+  min-height: 48px;
   padding: 6px 12px;
 }
+.win-details header button,
+.win-details-body > button {
+  border: 2px solid #205753;
+  border-radius: 12px;
+  background: #e1f1df;
+  color: #173d40;
+  font: 750 1rem var(--font-body);
+}
+.win-details header button { background: #205753; color: #fff8df; }
 .win-details-body {
   overflow: auto;
   min-height: 0;

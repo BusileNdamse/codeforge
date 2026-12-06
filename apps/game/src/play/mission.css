@@ -949,8 +949,7 @@
 .show-me::backdrop {
   background: #102c39c9;
 }
-.show-me canvas,
-.win-room {
+.show-me canvas {
   display: block;
   width: 100%;
   height: clamp(150px, 32vh, 280px);
