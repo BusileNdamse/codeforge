@@ -65,6 +65,9 @@ for (const font of ['default', 'wide']) {
       await page.locator('[data-level=lab-01] button').click();
       await named(page, 'Quiz for {robot}').click();
       for (let n = 0; n < 8; n++) {
+        await expect(page.locator('.quiz-dots i').nth(n)).toHaveClass(
+          'current',
+        );
         await checkScreen(page, '.playtest h1');
         if (font === 'wide')
           await expect(page.locator('.playtest h1')).toHaveCSS(
@@ -77,6 +80,12 @@ for (const font of ['default', 'wide']) {
             await page.locator('.quiz-options button:enabled').first().click();
         } else await page.locator('.quiz-options button').first().click();
       }
+      await expect(
+        page.getByRole('heading', {
+          name: pseudo('Quiz finisher'),
+          exact: true,
+        }),
+      ).toBeVisible();
       await checkScreen(page, '.playtest h1');
       await named(page, 'Continue').click();
       await enterMission(page);
