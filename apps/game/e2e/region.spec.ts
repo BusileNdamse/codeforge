@@ -41,7 +41,7 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
     else if (i) expect(tile.top).toBeGreaterThan(rectangles[i - 1]!.bottom);
   }
   const locked = page.locator('[data-level=lab-02]');
-  await expect(locked).toContainText('Locked');
+  await expect(locked).toHaveAttribute('data-state', 'locked');
   await expect(locked.getByRole('button')).toHaveAttribute(
     'aria-disabled',
     'true',
@@ -84,7 +84,7 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
     ).toBeEnabled();
   }
   await openMap(page);
-  await expect(locked).toContainText('Replay');
+  await expect(locked).toHaveAttribute('data-state', 'repaired');
 });
 test('extra blocks earn two stars and an efficient replay improves the best score', async ({
   page,
@@ -97,7 +97,10 @@ test('extra blocks earn two stars and an efficient replay improves the best scor
   await solve(page, 3);
   await expect(page.getByRole('group', { name: '3 of 3 stars' })).toBeVisible();
   await button(page, 'Map').click();
-  await expect(page.locator('[data-level=lab-04]')).toContainText('Replay');
+  await expect(page.locator('[data-level=lab-04]')).toHaveAttribute(
+    'data-state',
+    'repaired',
+  );
 });
 test('hints point to the missing goal, place a first block and cost the independent star', async ({
   page,

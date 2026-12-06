@@ -15,12 +15,30 @@ test('Play and Back navigate between accessible screens', async ({ page }) => {
   await expect(heading).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: /^Continue:/ })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Switch player' }),
+  ).toBeFocused();
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  for (
+    let i = 0;
+    i < 30 && !(await settings.evaluate((el) => el === document.activeElement));
+    i++
+  )
+    await page.keyboard.press('Tab');
+  await expect(settings).toBeFocused();
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
+  const destination = page.getByRole('button', {
+    name: 'Title screen',
+    exact: true,
+  });
+  for (
+    let i = 0;
+    i < 40 &&
+    !(await destination.evaluate((el) => el === document.activeElement));
+    i++
+  )
+    await page.keyboard.press('Tab');
+  await expect(destination).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(heading).toHaveText('CodeForge');
   await expect(heading).toBeFocused();

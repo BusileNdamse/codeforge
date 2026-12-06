@@ -34,7 +34,9 @@ test('the generator unlocks the sky route and the airship flies once', async ({
       .getByRole('button', { name: /Loop Canyon/ })
       .filter({ hasNotText: 'Sensor Grove' }),
   ).toBeDisabled();
-  await expect(page.getByText('Coming later', { exact: true })).toHaveCount(4);
+  await expect(
+    page.locator('.sky-route [aria-disabled=true] .sky-lock'),
+  ).toHaveCount(6);
   await audit(page);
   await page.getByRole('button', { name: /Forge Lab/ }).click();
   await brief(page, 12);
@@ -66,7 +68,7 @@ test('the generator unlocks the sky route and the airship flies once', async ({
     page.getByRole('heading', { name: 'Loop Canyon', exact: true }),
   ).toBeVisible();
   await button(page, 'Sky map').click();
-  await page.getByRole('button', { name: /^Continue: Track joint/ }).click();
+  await page.getByRole('button', { name: 'Play 1', exact: true }).click();
   await expect(page.locator('.mission-pattern')).toBeVisible();
 });
 test('build the first four canyon plans, watch the count and collect the loop lesson', async ({
@@ -196,7 +198,10 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await button(page, 'Map').click();
   await expect(page.locator('[data-train]')).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('.train')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.trail-train')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
   await expect(page.locator('.turbine-blades').first()).toHaveCSS(
     'animation-name',
     'none',

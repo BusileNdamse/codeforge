@@ -1,12 +1,22 @@
 import { expect, type Page } from '@playwright/test';
 import { button } from './region-support';
-export async function gate(page: Page) {
+export async function answerGate(page: Page) {
   const question = page.getByLabel(/What is/);
   const match = (await page.locator('form label').innerText()).match(
     /(\d+) × (\d+)/,
   )!;
   await question.fill(String(Number(match[1]) * Number(match[2])));
   await button(page, 'Enter grown-up area').click();
+}
+export async function managePlayers(page: Page) {
+  await button(page, 'Manage players').click();
+  await answerGate(page);
+  await expect(
+    page.getByRole('heading', { name: 'Manage players' }),
+  ).toBeVisible();
+}
+export async function gate(page: Page) {
+  await answerGate(page);
   await expect(page.getByRole('table', { name: 'Regions' })).toBeVisible();
 }
 export async function quiz(

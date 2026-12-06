@@ -1,3 +1,4 @@
+import { managePlayers } from './playtest-support';
 import { mapAction } from './region-support';
 import { expect, test } from '@playwright/test';
 import { brief, button, openMap, solve, start } from './region-support';
@@ -90,9 +91,10 @@ test('memory saves, older media listeners and confirmation work without newer br
     expect(dialog.message()).toContain('Bright Fox');
     await dialog.dismiss();
   });
+  await managePlayers(page);
   await button(page, 'Hold to delete Bright Fox').press('Enter');
   await deletion;
-  await expect(button(page, 'Bright Fox')).toBeVisible();
+  await expect(page.getByLabel('Rename player')).toHaveValue('Bright Fox');
 });
 
 test('denied offline and persistent storage APIs do not interrupt a successful save', async ({

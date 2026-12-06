@@ -17,22 +17,18 @@ import { seedLab } from './save-support';
 import { teach, train, quiz } from './payoff-support';
 const audit = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-test('phone Continue and Menu lead to the next machine and earned-only field notes', async ({
+test('phone Play and dock lead to the next machine and earned-only field notes', async ({
   page,
 }) => {
   await openMap(page);
-  const next = page.getByRole('button', { name: /^Continue: Wake light/ });
+  const next = page.getByRole('button', { name: 'Play 1' });
   await expect(next).toBeVisible();
-  await expect(button(page, 'Settings')).toBeHidden();
-  await button(page, 'Menu').click();
-  await expect(button(page, 'Story')).toBeVisible();
-  await button(page, 'Bolt’s brain').click();
-  await button(page, 'What you can do now').click();
+  await expect(page.locator('.atlas-dock button')).toHaveCount(4);
+  await button(page, 'Notes').click();
   await expect(page.locator('.proof-list li')).toHaveCount(5);
   await expect(page.locator('.proof-list b')).toHaveCount(5);
   await audit(page);
-  await button(page, 'Back to brain').click();
-  await button(page, 'Back').click();
+  await button(page, 'Back to map').click();
   await next.click();
   await start(page);
   await expect(button(page, 'wave')).toBeVisible();

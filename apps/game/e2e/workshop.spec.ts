@@ -120,16 +120,30 @@ test('keyboard alone opens the Workshop, runs, pauses, steps and resets', async 
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: /^Continue:/ })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
-  await page.keyboard.press('Tab');
   await expect(
-    page.getByRole('button', { name: 'Workshop (preview)' }),
+    page.getByRole('button', { name: 'Switch player' }),
   ).toBeFocused();
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  for (
+    let i = 0;
+    i < 30 && !(await settings.evaluate((el) => el === document.activeElement));
+    i++
+  )
+    await page.keyboard.press('Tab');
+  await expect(settings).toBeFocused();
+  await page.keyboard.press('Enter');
+  const destination = page.getByRole('button', {
+    name: 'Workshop (preview)',
+    exact: true,
+  });
+  for (
+    let i = 0;
+    i < 40 &&
+    !(await destination.evaluate((el) => el === document.activeElement));
+    i++
+  )
+    await page.keyboard.press('Tab');
+  await expect(destination).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Workshop', exact: true }),

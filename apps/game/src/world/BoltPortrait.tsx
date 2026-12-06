@@ -6,11 +6,13 @@ import type { Look, Mood } from '@codeforge/content';
 import { drawFace } from './Face';
 import { blinkDelay } from './expression';
 export function BoltPortrait({
+  still = false,
   celebrate = false,
   spark = false,
   look,
   mood = celebrate ? 'proud' : 'idle',
 }: {
+  still?: boolean;
   celebrate?: boolean;
   spark?: boolean;
   look?: Look | undefined;
@@ -21,6 +23,7 @@ export function BoltPortrait({
     const canvas = ref.current!;
     drawFace(canvas, mood, false, look, spark);
     if (
+      still ||
       matchMedia('(prefers-reduced-motion: reduce)').matches ||
       mood === 'sleepy'
     )
@@ -57,7 +60,7 @@ export function BoltPortrait({
     }
     timer = setTimeout(blink, blinkDelay(seed));
     return () => clearTimeout(timer);
-  }, [look, mood, spark]);
+  }, [look, mood, spark, still]);
   return (
     <canvas
       ref={ref}

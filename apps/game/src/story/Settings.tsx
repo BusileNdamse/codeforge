@@ -49,8 +49,10 @@ export function Settings({
   value,
   change,
   replay,
+  children,
   back,
 }: {
+  children?: import('react').ReactNode;
   value: Preferences;
   canyonUnlocked: boolean;
   groveUnlocked?: boolean;
@@ -192,6 +194,7 @@ export function Settings({
           )}
         </details>
         <p>{message(englishCopy.noSoundCheckYourPhonesVolumeAndSilentMode)}</p>
+        {children}
         <button onClick={replay}>{message(englishCopy.replayOpening)}</button>
         <button onClick={back}>{message(englishCopy.backToMap)}</button>
       </section>

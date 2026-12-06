@@ -1,0 +1,176 @@
+.region.profile-place {
+  isolation: isolate;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #487480;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 16px 30px;
+}
+.profile-place > .island-sky {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.profile-deck {
+  width: min(100%, 580px);
+  padding: 20px 14px;
+  background: linear-gradient(140deg, #224c56f5, #183942f7);
+  border: 2px solid #b8c3a2;
+  border-radius: 30px;
+  box-shadow:
+    0 8px 0 #234e53,
+    0 18px 48px #1a343743;
+  color: #fff4ce;
+}
+.profile-deck h1 {
+  text-align: center;
+  color: #fff3ce;
+  font: 900 clamp(2rem, 8vw, 3.5rem)/1.02 var(--font-display);
+  letter-spacing: -0.045em;
+  margin: 0 0 20px;
+}
+.profile-deck .profile-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 480px;
+  margin: auto;
+}
+.profile-deck .profile-tile,
+.profile-deck .new-tile {
+  border-radius: 20px;
+  min-width: 0;
+  min-height: 142px;
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 5px;
+  font: 800 1.15rem/1.15 var(--font-display);
+  background: #fff0cb;
+  color: #173c42;
+  border: 2px solid #e3b678;
+  box-shadow:
+    inset 0 -5px #e7c99a,
+    0 5px #163542;
+}
+.profile-deck .profile-tile .map-avatar {
+  width: 90px;
+  height: 86px;
+}
+.profile-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #594312;
+  font: bold 0.88rem var(--font-body);
+}
+.profile-stars svg {
+  color: #95641c;
+}
+.profile-deck .new-tile {
+  background: #2e5559;
+  color: #fff2cc;
+  border: 2px dashed #abc2a7;
+  box-shadow: none;
+}
+.new-tile svg {
+  width: 33px;
+  height: 33px;
+}
+.profile-deck .profile-back,
+.profile-deck .profile-lock {
+  position: absolute;
+  top: 10px;
+}
+.profile-back {
+  left: 12px;
+}
+.profile-lock {
+  right: 12px;
+}
+.profile-deck form {
+  display: grid;
+  gap: 8px;
+}
+.paint-preview .map-avatar {
+  width: 96px;
+  height: 96px;
+  margin: auto;
+  background: #accac1;
+  border-radius: 50%;
+  border: 3px solid #f6dc98;
+}
+.paint-preview {
+  text-align: center;
+}
+.profile-deck .nickname {
+  display: grid;
+  gap: 3px;
+}
+.profile-deck .nickname input {
+  font: inherit;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 6px 12px;
+}
+.profile-deck p,
+.profile-deck fieldset {
+  margin: 0;
+}
+.profile-deck fieldset {
+  border: 0;
+  padding: 5px;
+}
+.profile-deck .swatch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 52px;
+  min-height: 52px;
+  cursor: pointer;
+}
+.profile-deck .swatch i {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #fff0c8;
+  border-radius: 50%;
+}
+.swatch:has(:checked) i {
+  outline: 3px solid #ffd06c;
+  outline-offset: 2px;
+}
+.profile-deck .swatch input {
+  position: absolute;
+  opacity: 0;
+  width: 45px;
+  height: 45px;
+}
+.swatch input:checked + i {
+  box-shadow:
+    0 0 0 3px #234650,
+    0 0 0 6px #ffce6b;
+}
+.swatch input:focus-visible + i {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+.profile-deck button {
+  min-height: 48px;
+}
+.profile-deck .region-actions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.profile-deck .go {
+  background: #ffd377;
+  color: #193e43;
+}

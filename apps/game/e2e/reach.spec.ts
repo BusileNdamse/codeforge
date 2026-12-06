@@ -1,3 +1,4 @@
+import { playerTile } from './region-support';
 import { enterMission } from './enter-mission';
 import { gate } from './playtest-support';
 import { wideFont } from './reach-support';
@@ -202,7 +203,7 @@ test('reading preferences belong to each profile and survive reload', async ({
   await expect(page.getByLabel('Text size')).toHaveValue('normal');
   await page.reload();
   await button(page, 'Play').click();
-  await button(page, 'Bright Fox').click();
+  await playerTile(page, 'Bright Fox').click();
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
   await expect(page.getByLabel('Text size')).toHaveValue('large');
@@ -334,8 +335,7 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
   await page.locator('.island-settings section > button').last().click();
   await noTextOverflow(page);
-  const menu = page.locator('.menu-trigger');
-  if (await menu.isVisible()) await menu.click();
+  await page.locator('.atlas-dock button').last().click();
   await page.locator('[data-destination="grown"]').click();
   const form = page.locator('.playtest form'),
     numbers = (await form.innerText()).match(/(\d+) × (\d+)/)!;

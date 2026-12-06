@@ -38,7 +38,9 @@ test('turn mastery schedules and rotates maintenance, pays once and resets after
   }
   await expect(button(page, 'Try maintenance mission')).toHaveCount(0);
   await calendar(page, 3);
-  await expect(page.getByText('The turning gears need a check!')).toBeVisible();
+  await expect(
+    button(page, 'Try maintenance mission').locator('svg'),
+  ).toBeVisible();
   await captureLearning(page, 'lab-maintenance');
   await auditLearning(page);
   await button(page, 'Try maintenance mission').click();
@@ -131,7 +133,7 @@ test('both islands show due work, and two visits use the shared daily allowance'
     .click();
   await button(page, 'Skip journey').click();
   await expect(
-    page.getByText('A stretch of track needs a check!'),
+    button(page, 'Try maintenance mission').locator('svg'),
   ).toBeVisible();
   await captureLearning(page, 'canyon-maintenance');
   await auditLearning(page);

@@ -1,3 +1,4 @@
+import { playerTile } from './region-support';
 import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
 import { readFile } from 'node:fs/promises';
@@ -62,7 +63,7 @@ test('gated shortcut opens each region and its story, marks exports and restores
   await island(page);
   await button(page, 'Skip journey').click();
   await expect(
-    page.locator('.stop-list button[aria-disabled=false]'),
+    page.locator('.route-stops button[aria-disabled=false]'),
   ).toHaveCount(1);
   await grown(page);
   await section.getByRole('button', { name: 'Sensor Grove' }).click();
@@ -75,7 +76,7 @@ test('gated shortcut opens each region and its story, marks exports and restores
   await page.context().setOffline(false);
   await button(page, 'Back to map').click();
   await expect(
-    page.locator('.stop-list button[aria-disabled=false]'),
+    page.locator('.route-stops button[aria-disabled=false]'),
   ).toHaveCount(13);
   await button(page, 'Sky map').click();
   await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
@@ -86,7 +87,9 @@ test('gated shortcut opens each region and its story, marks exports and restores
   await expect(page.locator('.grove-story h1')).toHaveCSS('hyphens', 'none');
   await photo(page, 'heading-after');
   await button(page, 'Explore the beds').click();
-  await expect(page.locator('.grove-map li button:enabled')).toHaveCount(1);
+  await expect(
+    page.locator('.grove-map li button[aria-disabled=false]'),
+  ).toHaveCount(1);
   await photo(page, 'map-after');
   await page.locator('[data-level="grove-01"] button').click();
   await enterMission(page);
@@ -163,7 +166,7 @@ test('a grown-up opens the selected profile while the other child keeps their ow
   await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(1);
   await page.reload();
   await button(page, 'Play').click();
-  await button(page, 'Bright Fox').click();
+  await playerTile(page, 'Bright Fox').click();
   await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(13);
   await button(page, 'Sky map').click();
   await expect(

@@ -1,0 +1,561 @@
+.region.map-page.atlas {
+  --ink: #173c41;
+  --cream: #fff1ce;
+  --gold: #ffd06c;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  max-width: none;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #436b70;
+  color: var(--cream);
+}
+.atlas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#284c5c, #638f8d 48%, #ffc48c);
+}
+.atlas-canyon::before {
+  background: linear-gradient(#523c4c, #a8735b 60%, #e6ac81);
+}
+.atlas-grove::before {
+  background: linear-gradient(#204c4d, #5c8975, #91a979);
+}
+.atlas .atlas-head,
+.atlas .atlas-bank,
+.atlas .atlas-dock,
+.atlas .atlas-launch {
+  z-index: 2;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.atlas .atlas-head {
+  padding: 8px max(10px, calc((100% - 780px) / 2)) 3px;
+  justify-content: space-between;
+}
+.atlas .atlas-head h1 {
+  text-align: center;
+  color: #fff6da;
+  font: 900 clamp(1.32rem, 5.6vw, 2.5rem)/1.04 var(--font-display);
+  letter-spacing: -0.035em;
+  margin: 0;
+  min-width: 0;
+  hyphens: none;
+  overflow-wrap: anywhere;
+}
+.atlas .round,
+.atlas-bank button,
+.atlas-launch button,
+.atlas-dock button,
+.profile-place button {
+  border: 2px solid #153b40;
+  box-shadow: 0 3px 0 #13353e;
+  background: #fff2cf;
+  color: #193e42;
+  font-weight: 800;
+}
+.atlas .round,
+.profile-place .round {
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  min-height: 50px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.round svg {
+  width: 24px;
+  height: 24px;
+}
+.map-avatar {
+  display: inline-grid;
+  place-items: center;
+}
+.map-avatar canvas {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+}
+.round .map-avatar {
+  width: 44px;
+  height: 44px;
+}
+.atlas .atlas-bank {
+  gap: 6px;
+  padding: 0 8px 5px;
+}
+.atlas .atlas-bank button {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 25px;
+  padding: 2px 13px;
+  background: #173941;
+  color: #ffe6a0;
+  border-color: #86aaa4;
+  box-shadow: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+.map-coin,
+.map-gem {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.map-coin {
+  background: #e69f39;
+  border: 3px solid #fff0a5;
+  border-radius: 50%;
+  box-shadow: inset 2px 0 #cf802c;
+}
+.map-gem {
+  background: linear-gradient(55deg, #7a9fe0 35%, #a5efff 35% 65%, #74b8e3 65%);
+  clip-path: polygon(22% 5%, 78% 5%, 100% 38%, 50% 100%, 0 38%);
+}
+.atlas-view {
+  position: relative;
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scroll-padding-block: 20px;
+}
+.atlas .atlas-launch {
+  padding: 5px 8px 8px;
+  background: #25484b;
+}
+.atlas .map-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffd172;
+  color: #203b3b;
+  border: 2px solid #ffe8a3;
+  border-radius: 22px;
+  box-shadow: 0 3px 0 #96704d;
+  min-height: 50px;
+  min-width: min(190px, 60%);
+  width: auto;
+  margin: 0;
+  padding: 5px 20px;
+  font-size: 1.3rem;
+}
+.atlas .atlas-launch > button:not(.map-primary) {
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border-radius: 50%;
+}
+.atlas .atlas-dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #183c42;
+  border-top: 2px solid #80a59b;
+  padding: 5px max(3px, calc((100% - 650px) / 2))
+    max(5px, env(safe-area-inset-bottom));
+  gap: 3px;
+}
+.atlas .atlas-dock button {
+  min-width: 0;
+  border: 0;
+  box-shadow: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 4px 1px;
+  background: #244a4e;
+  color: #fff1ce;
+  border-radius: 12px;
+  font-size: 0.87rem;
+  line-height: 1.05;
+}
+.atlas-dock svg {
+  width: 23px;
+  height: 23px;
+  color: #ffd68c;
+}
+.atlas button:focus-visible,
+.profile-place button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 6px #173941;
+}
+.trail {
+  height: 1100px;
+  max-width: 780px;
+  margin: auto;
+  position: relative;
+  background: #915e51;
+}
+.trail.garden {
+  background: #6b9a80;
+}
+.trail-land,
+.route-stops {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-stops li {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.atlas .route-stops button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid #d9caa2;
+  background: #29484c;
+  color: #fff7db;
+  box-shadow:
+    0 5px 0 #4d5145,
+    0 8px 0 #29473a38;
+  font-size: 1rem;
+}
+.atlas .route-stops [data-boss='true'] button {
+  width: 70px;
+  height: 70px;
+  border-color: #bc9bbd;
+  background: #58465a;
+}
+.atlas .route-stops [data-state='repaired'] button {
+  background: #f6c565;
+  color: #342c27;
+  border-color: #fff1ac;
+}
+.atlas .route-stops [data-next='true'] button {
+  width: 72px;
+  height: 72px;
+  background: #fff0bd;
+  border-color: #ffca68;
+  color: #233c3c;
+}
+.route-stops [data-next='true'] button::after,
+[data-next='true'] > .room-door::after {
+  pointer-events: none;
+  content: '';
+  border: 2px solid #fff3b6;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 8px #ffe49a;
+}
+.stop-number {
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+}
+.stop-lock,
+.stop-stars {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  background: #233e43;
+  color: #fff1bd;
+  padding: 2px 5px;
+}
+.stop-lock svg {
+  width: 15px;
+  height: 15px;
+}
+.stop-stars svg {
+  width: 14px;
+  height: 14px;
+  color: #ffd66c;
+}
+.stop-bolt,
+.stop-lair {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -65%);
+  pointer-events: none;
+}
+.stop-bolt .map-avatar {
+  width: 54px;
+  height: 54px;
+}
+.stop-lair svg {
+  width: 43px;
+  height: 43px;
+}
+.stop-lair + .stop-bolt {
+  left: 18%;
+}
+.trail .grove-bed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.garden .stop-number {
+  position: absolute;
+  top: 0;
+  left: -7px;
+  background: #244c49;
+  color: #fff2c8;
+  border: 2px solid #b7c4a0;
+  border-radius: 1em;
+  padding: 2px 5px;
+}
+.bonus-star {
+  position: absolute;
+  right: -8px;
+  top: 0;
+  color: #fff0a7;
+}
+.atlas .forge-island {
+  min-height: 100%;
+  border-radius: 0;
+  padding: 48px 5% 55px;
+}
+.atlas .floor-grid {
+  gap: 10px;
+  padding: 10px;
+  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.atlas .floor-grid li {
+  grid-column: auto;
+}
+.atlas .floor-grid .core-room {
+  grid-column: 1/-1;
+  width: 40%;
+}
+.atlas .floor-grid .room-door {
+  position: relative;
+  padding: 0;
+  display: block;
+  height: 88px;
+  min-height: 48px;
+  overflow: visible;
+  border-radius: 9px;
+  border-width: 3px;
+}
+.atlas .room-door .machine-window {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}
+.atlas .room-door .stop-number {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  background: #20373c;
+  color: #fff2c9;
+  border-radius: 20px;
+  padding: 3px 6px;
+  font-size: 0.84rem;
+}
+.atlas [data-state='repaired'] .room-door {
+  border-color: #ffd567;
+}
+.atlas [data-next='true'] .room-door {
+  border-color: #ffdc89;
+}
+.atlas .room-door .stop-bolt {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.atlas .room-door .stop-lair {
+  top: 38%;
+}
+@media (max-width: 580px) {
+  .atlas .floor-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .atlas .floor-grid .core-room {
+    width: 45%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas .stop-bolt .map-avatar,
+  .atlas .sky-current > svg {
+    animation: dock-bob 2.3s ease-in-out infinite alternate;
+  }
+  .atlas .route-stops [data-next='true'] button::after {
+    animation: beacon 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes dock-bob {
+  to {
+    transform: translateY(-4px);
+  }
+}
+.atlas[data-hidden='true'] *,
+.atlas[data-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .atlas .atlas-bank {
+    position: absolute;
+    left: 72px;
+    top: 8px;
+    padding: 0;
+  }
+  .atlas .atlas-head {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+  .atlas .atlas-head h1 {
+    margin-left: 150px;
+  }
+  .atlas .atlas-dock button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 48px;
+  }
+  .atlas .atlas-launch,
+  .atlas .atlas-dock {
+    padding-block: 2px;
+  }
+}
+
+.atlas .atlas-head h1:focus {
+  outline: none;
+}
+.atlas .grove-map [data-state='locked'] button {
+  background: #29484c;
+  border-color: #9cad97;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trail-train {
+    animation: rail-return 4s ease-in-out infinite alternate;
+  }
+  .atlas .floor-grid [data-next='true'] > .room-door::after {
+    animation: beacon 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes rail-return {
+  to {
+    transform: translate(18px, -7px);
+  }
+}
+
+.wallet-chip {
+  display: flex;
+  border: 2px solid #86aaa4;
+  border-radius: 25px;
+  background: #173941;
+}
+.atlas .wallet-chip button {
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  padding: 3px 8px;
+  background: transparent;
+}
+.trail .grove-bed {
+  max-width: 100%;
+}
+
+.atlas .floor-grid li:nth-child(n) {
+  margin-top: 0;
+}
+.atlas .sky-route {
+  height: 820px;
+  max-width: 760px;
+}
+.atlas .sky-route button {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  width: min(40%, 200px);
+  color: #fff5d9;
+  min-height: 58px;
+}
+.atlas .sky-route button > svg {
+  min-height: 50px;
+}
+.atlas .sky-route .sky-airship {
+  position: absolute;
+  top: -19px;
+  left: 53%;
+  width: 60px;
+  height: 38px;
+  min-height: 0;
+}
+.sky-lock {
+  display: grid;
+  place-items: center;
+  background: #28474d;
+  border: 1px solid #a6c0bc;
+  border-radius: 14px;
+  width: 30px;
+}
+.atlas-view .canyon-map {
+  display: block;
+}
+.settings-links {
+  display: grid;
+  gap: 8px;
+}
+.settings-links summary {
+  cursor: pointer;
+  min-height: 48px;
+}
+
+.atlas-backdrop {
+  display: none;
+}
+@media (min-width: 781px) {
+  .atlas-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .atlas-backdrop svg {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    z-index: auto;
+  }
+  .atlas-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#16323de6, transparent 40%, #25464b55);
+  }
+  .atlas-grove .atlas-backdrop::after {
+    background: linear-gradient(#183f39f5, #1f514947 50%, #39584977);
+  }
+}

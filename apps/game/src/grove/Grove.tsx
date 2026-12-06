@@ -1,3 +1,6 @@
+import { MapKit, type Navigation } from '../menu/MapKit';
+import { Trail } from '../menu/Trail';
+import { BlockIcon } from '../blocks/BlockIcon';
 import { MissionCard } from '../play/MissionCard';
 import { useState, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { prepare, simulateVariants, type Timeline } from '@codeforge/runner';
@@ -30,18 +33,21 @@ import { newEpisode } from '../save/episode';
 import { actionError } from '../lib/actionError';
 import { message } from '../i18n/messages';
 import copy from '../i18n/english/Grove.json';
-import { download } from '../lib/download';
 import type { Submission, IndexedDbProgressStore } from '../save/saves';
 import './grove.css';
 
 export default function Grove({
   store,
   back,
+  nav,
+  startIndex,
 }: {
   store: IndexedDbProgressStore;
+  nav: Navigation;
+  startIndex?: number | undefined;
   back: () => void;
 }) {
-  const [index, select] = useState(0),
+  const [index, select] = useState(startIndex ?? 0),
     [view, show] = useState<
       | 'card'
       | 'map'
@@ -57,7 +63,9 @@ export default function Grove({
           store.data.profile.playtestRegion === 'sensor-grove' &&
           store.data.profile.playtestOpeningPending
         )
-        ? 'map'
+        ? startIndex === undefined
+          ? 'map'
+          : 'card'
         : 'opening',
     );
   const [episode, visit] = useState(newEpisode),
@@ -132,7 +140,7 @@ export default function Grove({
   );
   const report = (e: unknown) => fail(actionError(e));
   const notice = error && <p role="alert">{message(error)}</p>;
-  const look = appearance(store.data.companion);
+  const look = appearance(store.data.companion, store.data.profile.colour);
   const due = dueConcepts(store.data.reviews, () => new Date()).find(
     (c) => c === 'loop.while' || c === 'condition.branch',
   );
@@ -202,61 +210,45 @@ export default function Grove({
         </article>
       </main>
     );
-  if (view === 'map')
-    return (
-      <main className="grove-map">
-        <header>
-          <button onClick={back}>{message(copy.sky)}</button>
-          <h1>{message(copy.title)}</h1>
-          <p>{message(copy.instruction)}</p>
-        </header>
-        {notice}
-        {due && (
-          <button onClick={() => void startReview().catch(report)}>
-            {message(copy.maintenance)}
-          </button>
-        )}
-        <ol>
-          {sensorGrove.map((l, i) => {
-            const lit = !!progress[l.id];
-            return (
-              <li key={i} data-level={l.id} data-lit={lit}>
-                <button
-                  disabled={i > 0 && !progress[sensorGrove[i - 1]!.id]}
-                  onClick={() => enter(i)}
-                >
-                  <span>{i + 1}</span>
-                  <Bed lit={lit} />
-                  <span className="bed-title">
-                    {message(levelText(l, 'title')!)}
-                  </span>
-                  <small className="bed-status">
-                    {message(lit ? copy.bloom : copy.dark)}
-                    {l.boss && store.data.profile.skills?.groveStar && (
-                      <span>{message(copy.bonus)}</span>
-                    )}
-                  </small>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-        <button
-          onClick={() =>
-            void import('./takeHome')
-              .then(({ groveKit }) =>
-                download(
-                  new Blob([groveKit()], { type: 'text/plain' }),
-                  'bolt_grove.py',
-                ),
-              )
-              .catch(report)
-          }
-        >
-          {message(copy.kit)}
-        </button>
-      </main>
+  if (view === 'map') {
+    const next = Math.max(
+      0,
+      sensorGrove.findIndex((l) => !progress[l.id]),
     );
+    return (
+      <MapKit
+        title={message(copy.title)}
+        place="grove"
+        backName={message(copy.sky)}
+        back={back}
+        nav={nav}
+        number={next + 1}
+        play={() => enter(next)}
+        extras={
+          due && (
+            <button
+              aria-label={message(copy.maintenance)}
+              onClick={() => void startReview().catch(report)}
+            >
+              <BlockIcon name="wrench" />
+            </button>
+          )
+        }
+      >
+        {notice}
+        <div className="grove-map">
+          <Trail
+            levels={sensorGrove}
+            progress={progress}
+            enter={enter}
+            look={nav.look}
+            grove
+            bonus={!!store.data.profile.skills?.groveStar}
+          />
+        </div>
+      </MapKit>
+    );
+  }
   if (view === 'card')
     return (
       <MissionCard
@@ -326,7 +318,7 @@ export default function Grove({
             key={episode}
             level={config}
             mission={level}
-            look={appearance(store.data.companion)}
+            look={appearance(store.data.companion, store.data.profile.colour)}
             options={{
               maxBlocks: level.blockLimit,
               unlockedCommands: level.commands,

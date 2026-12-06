@@ -54,7 +54,7 @@ test('active sessions pause when hidden and after two idle minutes', async ({
   expect(idle - before).toBeCloseTo(120000, -2);
   await page.clock.fastForward(20000);
   expect(await total()).toBe(idle);
-  await button(page, 'Menu').click();
+  await button(page, 'Settings').click();
   await page.clock.fastForward(5000);
   expect(await total()).toBeGreaterThanOrEqual(idle + 5000);
 });
@@ -110,7 +110,9 @@ test('HTTPS waiting worker prompts at the map then reloads with the saved player
     await expect(
       page.getByRole('heading', { name: 'Awakening Lab' }),
     ).toBeVisible();
-    await expect(page.getByText(/Bright Fox/).first()).toBeVisible();
+    await expect(button(page, 'Switch player')).toHaveAccessibleDescription(
+      'Bright Fox',
+    );
   } finally {
     await context.close();
     server.kill();

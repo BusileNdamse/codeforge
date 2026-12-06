@@ -1,3 +1,4 @@
+import { AdultGate } from './AdultGate';
 import { playerSummary } from './summary';
 import englishCopy from '../i18n/english/Grown.json';
 import { coverage, languageNames, display, message } from '../i18n/messages';
@@ -160,15 +161,7 @@ export default function Grown({
   unlocked: boolean;
   unlock: () => void;
 }) {
-  const [[left, right]] = useState(
-      () =>
-        [
-          3 + Math.floor(Math.random() * 7),
-          3 + Math.floor(Math.random() * 7),
-        ] as const,
-    ),
-    [value, type] = useState(''),
-    [error, fail] = useState(''),
+  const [error, fail] = useState(''),
     [data, set] = useState<Results>(),
     [id, select] = useState(store.data.profile.id);
   const [requested, request] = useState<PlaytestRegion>();
@@ -188,40 +181,7 @@ export default function Grown({
       live = false;
     };
   }, [unlocked, store]);
-  if (!unlocked)
-    return (
-      <main className="playtest">
-        <article>
-          <h1>{message(englishCopy.grownUpArea)}</h1>
-          <p>{message(englishCopy.askAGrownUpToJoinYou)}</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (Number(value) === left * right) {
-                fail('');
-                unlock();
-              } else fail(englishCopy.tryTheQuestionAgain);
-            }}
-          >
-            <label>
-              {message(englishCopy.whatIsLeftRight, {
-                left: left,
-                right: right,
-              })}
-              <input
-                inputMode="numeric"
-                autoComplete="off"
-                value={value}
-                onChange={(e) => type(e.target.value)}
-              />
-            </label>
-            <button>{message(englishCopy.enterGrownUpArea)}</button>
-          </form>
-          {error && <p role="alert">{display(error)}</p>}
-          <button onClick={back}>{message(englishCopy.back)}</button>
-        </article>
-      </main>
-    );
+  if (!unlocked) return <AdultGate back={back} unlock={unlock} />;
   const p = data?.profiles.find((v) => v.id === id),
     sessions = data?.sessions.filter((v) => v.profileId === id) ?? [],
     days = new Map<string, number>();

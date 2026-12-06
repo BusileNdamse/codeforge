@@ -1,3 +1,5 @@
+import { playerTile } from './region-support';
+import { managePlayers } from './playtest-support';
 import { advanceTo, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { executeSolution } from './region-support';
@@ -70,12 +72,15 @@ test('two players keep separate wallets, stars and looks', async ({ page }) => {
   await button(page, 'Map').click();
   await mapAction(page, 'Switch player');
   await createPlayer(page, 'Moon Otter');
-  await expect(page.locator('[data-level=lab-02]')).toContainText('Locked');
+  await expect(page.locator('[data-level=lab-02]')).toHaveAttribute(
+    'data-state',
+    'locked',
+  );
   await bay(page);
   await expect(page.locator('.wallet')).toContainText('0 credits');
   await button(page, 'Map').click();
   await mapAction(page, 'Switch player');
-  await button(page, 'Bright Fox').click();
+  await playerTile(page, 'Bright Fox').click();
   await bay(page);
   await expect(page.locator('.wallet')).toContainText('25 credits');
 });
@@ -111,6 +116,7 @@ test('delete requires a full hold and separate confirmation; keyboard can cancel
 }) => {
   await openMap(page);
   await mapAction(page, 'Switch player');
+  await managePlayers(page);
   const target = button(page, 'Hold to delete Bright Fox');
   await target.click({ delay: 300 });
   await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -118,11 +124,13 @@ test('delete requires a full hold and separate confirmation; keyboard can cancel
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await button(page, 'Keep player').click();
-  await expect(button(page, 'Bright Fox')).toBeVisible();
+  await expect(page.getByLabel('Rename player')).toHaveValue('Bright Fox');
   await target.click({ delay: 2100 });
   await expect(page.getByRole('dialog')).toBeVisible();
   await button(page, 'Delete player').click();
-  await expect(button(page, 'Bright Fox')).toHaveCount(0);
+  await expect(target).toHaveCount(0);
+  await button(page, 'Back').click();
+  await expect(playerTile(page, 'Bright Fox')).toHaveCount(0);
 });
 test('blocked IndexedDB offers a dismissible notice and a playable session', async ({
   page,
@@ -223,9 +231,10 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
     page.getByRole('img', { name: /with the Gyro Spinner/ }),
   ).toBeVisible();
   await button(page, 'Map').click();
+  await button(page, 'Sky map').click();
   await expect(
-    page.getByRole('button', { name: 'Travel to Loop Canyon' }),
-  ).toBeVisible();
+    page.getByRole('button', { name: /Loop Canyon.*Board the airship/ }),
+  ).toBeEnabled();
 });
 test('profile picker, bay, shop and reward results pass axe', async ({
   page,
@@ -235,7 +244,7 @@ test('profile picker, bay, shop and reward results pass axe', async ({
   await openMap(page);
   await mapAction(page, 'Switch player');
   await audit();
-  await button(page, 'Bright Fox').click();
+  await playerTile(page, 'Bright Fox').click();
   await bay(page);
   await audit();
   await button(page, 'Shop').click();

@@ -1,6 +1,10 @@
 import { enterMission } from './enter-mission';
 import { expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
+export const playerTile = (page: Page, nickname: string) =>
+  page
+    .locator('.profile-tile')
+    .filter({ has: page.getByText(nickname, { exact: true }) });
 export const button = (page: Page, name: string) =>
   name === 'Add pick up'
     ? page.getByRole('button', { name: /^Add (Grab|pick up)$/i })
@@ -14,12 +18,33 @@ export async function showPython(page: Page) {
   await page.getByRole('switch', { name: 'Show Python' }).click();
 }
 export async function mapAction(page: Page, name: string) {
-  const target = button(page, name).and(
-    page.locator('button:not(.play-header button)'),
-  );
-  await target.or(button(page, 'Menu')).first().waitFor();
-  if (!(await target.isVisible()) && (await button(page, 'Menu').isVisible()))
-    await button(page, 'Menu').click();
+  const throughSettings = [
+    'Grown-up area',
+    "Tell us how it's going",
+    'Workshop (preview)',
+    'Story',
+    'Back',
+  ];
+  if (throughSettings.includes(name) || name === 'Settings') {
+    const settings = page.locator('.island-settings');
+    await expect(settings.or(page.locator('.atlas'))).toBeVisible();
+    if (!(await settings.isVisible())) await button(page, 'Settings').click();
+    if (name === 'Settings') return;
+  }
+  const target =
+    name.endsWith('’s bay') || name.endsWith('’s brain')
+      ? button(
+          page,
+          (name.endsWith('’s bay') ? 'Bolt' : 'Brain') + ' · ' + name,
+        ).or(button(page, name))
+      : button(
+          page,
+          name === 'Story'
+            ? 'Replay opening'
+            : name === 'Back'
+              ? 'Title screen'
+              : name,
+        );
   await target.click();
 }
 export async function createPlayer(page: Page, nickname = 'Bright Fox') {

@@ -11,6 +11,7 @@ const records = new Map();
 // Shared wording takes the earliest priority of all its uses.
 function priorityOf(key) {
   if (
+    /^ui\.Menu\.(manage|rename|saveName)$/.test(key) ||
     /^ui\.(Grown|GrownLearning|Device|Audio|TakeHome)\./.test(key) ||
     /^ui\.Settings\.(audioContextState|audioState|offlineWorker|active|inactive|widthHeight|soundDiagnostics|appValue)/.test(
       key,
@@ -22,6 +23,7 @@ function priorityOf(key) {
   )
     return 'P3';
   if (
+    /^ui\.Menu\.(canyon|grove)$/.test(key) ||
     /^(concept\.condition|reflection\.2\.|brain\.2\.3)/.test(key) ||
     /^ui\.Play\.(both|worlds|stair|pattern)$/.test(key) ||
     key === 'editor.conditionDepth' ||
@@ -55,7 +57,9 @@ function priorityOf(key) {
 }
 function add(key, english, context) {
   if (typeof english !== 'string') return;
-  const text = english.replace(/\bBolt\b/g, '{robot}');
+  // The single-word dock label is the game's character name, even for renamed companions.
+  const text =
+    key === 'ui.Menu.bolt' ? english : english.replace(/\bBolt\b/g, '{robot}');
   const priority = priorityOf(key);
   const previous = records.get(text);
   if (!previous) records.set(text, { key, text, context, priority });

@@ -18,8 +18,13 @@ async function checkScreen(page: Page, selector: string) {
   await noTextOverflow(page);
 }
 async function menu(page: Page, name: string) {
-  await named(page, 'Menu').click();
-  await named(page, name).click();
+  if (name === '{robot}’s bay') {
+    await page.locator('.atlas-dock button').first().click();
+    return;
+  }
+  if (await page.locator('.atlas').isVisible())
+    await named(page, 'Settings').click();
+  if (name !== 'Settings') await named(page, name).click();
 }
 
 for (const font of ['default', 'wide']) {
@@ -27,6 +32,28 @@ for (const font of ['default', 'wide']) {
     test.beforeEach(async ({ page }) => {
       if (font === 'wide') await wideFont(page);
       await fakeVoice(page);
+    });
+    test('pseudo-English Grove, player picker and colour swatches fit at 360px', async ({
+      page,
+    }) => {
+      await seedCanyon(page, 13);
+      await page.goto('./?previewLanguage=en-XA');
+      await button(page, 'Play').click();
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.locator('.atlas-dock button').last().click();
+      await page
+        .locator('select')
+        .filter({ has: page.locator('option[value=extra]') })
+        .selectOption('extra');
+      await named(page, 'Back to map').click();
+      await named(page, 'Sky map').click();
+      await page.locator('.sky-route button').nth(2).click();
+      await page.locator('.grove-story button').last().click();
+      await checkScreen(page, '.atlas-grove');
+      await page.locator('.atlas-head .switch').click();
+      await checkScreen(page, '.profile-deck');
+      await page.locator('.new-tile').click();
+      await checkScreen(page, '.paint-preview');
     });
     test('pseudo-English quiz, reward, bay, shop, feedback, settings and grown-up tables wrap', async ({
       page,
@@ -91,7 +118,7 @@ for (const font of ['default', 'wide']) {
       await checkScreen(page, '.sky-route');
       await page.locator('.sky-route button').nth(1).click();
       await page.locator('.cinema-skip').click();
-      await checkScreen(page, '.stop-list');
+      await checkScreen(page, '.route-stops');
       await page.locator('[data-level="can-05"] button').click();
       await checkScreen(page, '.mission-card ol');
       await enterMission(page);

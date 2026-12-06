@@ -140,48 +140,44 @@ for (const [width, height] of [
         await page.setViewportSize({ width, height });
         await page.clock.install();
         await enter(page, size);
-        await expect(page.locator('.grove-map h1')).toHaveCSS(
+        await expect(page.locator('.atlas-grove h1')).toHaveCSS(
           'hyphens',
           'none',
         );
         await expect(page.locator('.grove-map li')).toHaveCount(13);
         if (width === 360 || width === 390) {
-          const cards = await page
+          const stops = await page
             .locator('.grove-map li button')
             .evaluateAll((nodes) =>
               nodes.map((node) => {
-                const bounds = node.getBoundingClientRect();
-                const rect = (selector: string) =>
-                  node.querySelector(selector)!.getBoundingClientRect();
+                const rect = node.getBoundingClientRect();
+                const number = node
+                  .querySelector('.stop-number')!
+                  .getBoundingClientRect();
+                const art = node
+                  .querySelector('.grove-bed')!
+                  .getBoundingClientRect();
                 return {
-                  title: rect('.bed-title').top - bounds.top,
-                  status: bounds.bottom - rect('.bed-status').bottom,
-                  number: rect('span').top - bounds.top,
-                  art: rect('svg').top - bounds.top,
-                  height: bounds.height,
-                  fits:
-                    node.scrollWidth <= node.clientWidth &&
-                    node.scrollHeight <= node.clientHeight,
+                  w: rect.width,
+                  h: rect.height,
+                  number: number.width,
+                  art: art.width,
                 };
               }),
             );
-          for (const card of cards) {
-            expect(card.fits).toBe(true);
-            for (const key of [
-              'number',
-              'art',
-              'title',
-              'status',
-              'height',
-            ] as const)
-              expect(Math.abs(card[key] - cards[0]![key])).toBeLessThanOrEqual(
-                1,
-              );
+          for (const stop of stops) {
+            expect(stop.w).toBeGreaterThanOrEqual(48);
+            expect(stop.h).toBeGreaterThanOrEqual(48);
+            expect(stop.w).toBe(stop.h);
+            expect(stop.number).toBeGreaterThan(0);
+            expect(stop.art).toBeGreaterThan(30);
           }
+          expect(stops[0]!.h).toBeGreaterThan(stops[1]!.h);
+          expect(stops[12]!.h).toBeGreaterThan(stops[1]!.h);
         }
-        await expect(page.locator('.grove-map li button:enabled')).toHaveCount(
-          1,
-        );
+        await expect(
+          page.locator('.grove-map li button[aria-disabled=false]'),
+        ).toHaveCount(1);
         await page.locator('[data-level="grove-01"] button').click();
         for (const [i, l] of sensorGrove.entries()) {
           await enterMission(page);
@@ -228,9 +224,9 @@ for (const [width, height] of [
           await page.emulateMedia({ reducedMotion: 'reduce' });
         }
         await button(page, 'Back to the grove').click();
-        await expect(page.locator('.grove-map li button:enabled')).toHaveCount(
-          13,
-        );
+        await expect(
+          page.locator('.grove-map li button[aria-disabled=false]'),
+        ).toHaveCount(13);
         await expect(page.locator('.grove-map li[data-lit=true]')).toHaveCount(
           13,
         );
@@ -254,9 +250,11 @@ for (const [width, height] of [
           await evidence(page, 'unseen-miss');
           await button(page, 'Next').click();
           await button(page, 'Back to the grove').click();
-          await expect(page.locator('[data-level="grove-boss"]')).toContainText(
-            'Works in a new grove',
-          );
+          await expect(
+            page
+              .locator('[data-level="grove-boss"]')
+              .getByRole('img', { name: 'Works in a new grove' }),
+          ).toBeVisible();
         }
       },
     );
@@ -281,9 +279,12 @@ test('world preview, ordered playback, second-world failure and condition Python
   test.setTimeout(110000);
   await page.setViewportSize({ width: 390, height: 844 });
   await enter(page);
+  await button(page, 'Settings').click();
+  await page.locator('summary').filter({ hasText: 'Take-home' }).click();
   const file = page.waitForEvent('download');
   await button(page, 'Take home bolt_grove.py').click();
   const kit = await file;
+  await button(page, 'Back to map').click();
   expect(kit.suggestedFilename()).toBe('bolt_grove.py');
   const script = await readFile(await kit.path(), 'utf8');
   for (const l of sensorGrove)
@@ -425,7 +426,8 @@ test('the Grove gate requires the canyon boss', async ({ page }) => {
   await button(page, 'Sky map').click();
   const island = page.getByRole('button', { name: /Sensor Grove/ });
   await expect(island).toHaveAttribute('aria-disabled', 'true');
-  await expect(island).toContainText('Finish Loop Canyon');
+  await expect(island.locator('.sky-lock')).toBeVisible();
+  await expect(island).toHaveAccessibleDescription(/Finish Loop Canyon/);
 });
 test.describe('public build', () => {
   test.use({ baseURL: 'http://127.0.0.1:4173' });

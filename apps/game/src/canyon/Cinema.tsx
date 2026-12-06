@@ -1,7 +1,7 @@
 import englishCopy from '../i18n/english/Cinema.json';
 import { display, message } from '../i18n/messages';
 import { useEffect, useState } from 'react';
-import { Island } from '../adventure/Building';
+import { Island } from '../menu/Island';
 import { CanyonRide } from './CanyonRide';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { Speaker } from '../audio/Speaker';
