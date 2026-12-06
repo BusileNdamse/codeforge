@@ -364,17 +364,19 @@ export function CampaignBoard(
       dpr = density;
       el.width = Math.round(w * dpr);
       el.height = Math.round(h * dpr);
-      renderer?.dispose();
-      renderer = new ToyBoard(
-        w,
-        h,
-        dpr,
-        initial,
-        mission.region,
-        c!,
-        mission.room,
-        latest.current.visit?.painter,
-      );
+      // A taller running board still uses the same room artwork and Bolt poses.
+      if (renderer) renderer.resize(w, h, dpr, c!);
+      else
+        renderer = new ToyBoard(
+          w,
+          h,
+          dpr,
+          initial,
+          mission.region,
+          c!,
+          mission.room,
+          latest.current.visit?.painter,
+        );
       host.dataset.fittedTile = String(renderer.iso.a - renderer.iso.c);
       lastMix = -1;
       paint();

@@ -154,7 +154,7 @@ export class ToyBoard implements BoardRenderer {
   private readonly art = Object.fromEntries(
     Object.keys(models).map((k) => [k, sprite(k as Model)]),
   ) as Record<Model, HTMLCanvasElement>;
-  private readonly background: CanvasGradient;
+  private background: CanvasGradient;
   private readonly halo: HTMLCanvasElement;
   private readonly total: number;
   private follow = 1;
@@ -169,9 +169,9 @@ export class ToyBoard implements BoardRenderer {
   private readonly modelScale = 40;
   private look: Look | undefined;
   constructor(
-    private readonly w: number,
-    private readonly h: number,
-    private readonly dpr: number,
+    private w: number,
+    private h: number,
+    private dpr: number,
     private readonly world: WorldState,
     region: LevelDefinition['region'],
     ctx: Context,
@@ -261,9 +261,7 @@ export class ToyBoard implements BoardRenderer {
       machine.restore();
     }
     this.total = world.items.filter((i) => i.kind === 'battery').length;
-    this.background = ctx.createLinearGradient(0, 0, w * 0.38, h);
-    this.background.addColorStop(0, palette[5]);
-    this.background.addColorStop(1, palette[6]);
+    this.background = this.backdrop(ctx);
     this.halo = buffer(96, 96);
     const halo = this.halo.getContext('2d')!,
       gradient = halo.createRadialGradient(48, 48, 1, 48, 48, 48);
@@ -273,12 +271,34 @@ export class ToyBoard implements BoardRenderer {
     halo.fillStyle = gradient;
     halo.fillRect(0, 0, 96, 96);
   }
+  private backdrop(ctx: Context) {
+    const gradient = ctx.createLinearGradient(0, 0, this.w * 0.38, this.h);
+    gradient.addColorStop(0, this.skin[5]);
+    gradient.addColorStop(1, this.skin[6]);
+    return gradient;
+  }
+  resize(w: number, h: number, dpr: number, ctx: Context) {
+    this.w = w;
+    this.h = h;
+    this.dpr = dpr;
+    Object.assign(
+      this.simple,
+      projection('simple', playableBounds(this.world.definition.map), w, h),
+    );
+    Object.assign(this.iso, fitModel(this.tiles, w, h));
+    this.background = this.backdrop(ctx);
+    this.clearTerrain();
+  }
+  private clearTerrain() {
+    for (const layer of this.cache) if (layer) layer.width = 0;
+    this.cache.fill(undefined);
+  }
   dispose() {
-    // Release backing stores immediately on resize, world change or dismissal.
+    // Release backing stores immediately on world change or dismissal.
     // Model sprites are shared between boards and stay cached.
     this.machineFrames.width = 0;
     this.halo.width = 0;
-    for (const tileLayer of this.cache) if (tileLayer) tileLayer.width = 0;
+    this.clearTerrain();
     for (const poses of this.robots.values())
       for (const pose of poses) if (pose) pose.width = 0;
     this.robots.clear();

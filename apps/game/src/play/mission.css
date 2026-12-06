@@ -1551,6 +1551,7 @@ html:root
   }
   .workshop.mission-player[data-running='true'] .plan-lane {
     min-height: 0;
+    max-height: 76px;
   }
   html:root :is(.board, .instant-board) .goal-list {
     position: relative;

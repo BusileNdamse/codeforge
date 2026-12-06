@@ -390,6 +390,7 @@ export const BlockEditor = memo(function BlockEditor({
       const body = el.closest<HTMLElement>('.work-body'),
         editor = el.closest<HTMLElement>('.block-editor');
       if (
+        !running &&
         body &&
         editor &&
         matchMedia('(max-width:740px) and (orientation:portrait)').matches
@@ -419,10 +420,7 @@ export const BlockEditor = memo(function BlockEditor({
             16,
         );
         el.style.maxHeight =
-          Math.max(
-            running ? 48 : 120,
-            Math.min(room, running ? 76 : window.innerHeight * 0.42),
-          ) + 'px';
+          Math.max(120, Math.min(room, window.innerHeight * 0.42)) + 'px';
       } else el.style.maxHeight = '';
       const editorBox = el.closest('.block-editor')?.getBoundingClientRect();
       if (editorBox)
