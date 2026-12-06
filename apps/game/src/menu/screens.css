@@ -579,15 +579,18 @@ main.island-settings {
   min-height: 48px;
 }
 .response-scene .feedback-faces {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(5.5em, 28%)), 1fr)
+  );
 }
 .response-scene .feedback-faces button {
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 64px;
+  margin: 0;
   border-radius: 18px;
   padding: 0.45em;
 }
@@ -645,13 +648,6 @@ main.island-settings {
 .garage .skill-meters meter {
   width: 75%;
   height: 14px;
-}
-.response-scene .feedback-faces {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.response-scene .feedback-faces button {
-  margin: 0;
 }
 .award-scene .award-plaque > canvas.bolt-portrait {
   width: 175px !important;

@@ -345,6 +345,15 @@
   line-height: 1.15;
   padding: 4px 6px;
 }
+.instant-player .instant-board .bolt-speech {
+  flex-wrap: wrap;
+}
+.instant-board .speech-text {
+  flex: 1 1 min-content;
+}
+html[lang='en'] .instant-board .speech-text p {
+  overflow-wrap: normal;
+}
 .board-message .speech-text p {
   margin: 0;
 }
