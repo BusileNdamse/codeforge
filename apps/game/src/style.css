@@ -337,3 +337,13 @@ pre {
     z-index: 2;
   }
 }
+
+html .read-speaker {
+  width: auto;
+  height: auto;
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 12px;
+  font-weight: 700;
+  line-height: 1.05;
+}

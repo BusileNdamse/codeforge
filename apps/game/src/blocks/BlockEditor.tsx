@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
 import { conditionLabel, conditionCode, sensorIcons } from './conditions';
@@ -546,7 +547,23 @@ export const BlockEditor = memo(function BlockEditor({
                       : undefined
                   }
                   data-id={b.id}
-                  aria-label={python && !mission ? undefined : spoken}
+                  aria-labelledby={
+                    python && !mission
+                      ? undefined
+                      : [
+                          'position',
+                          'caption',
+                          ...(counter ? ['counter'] : []),
+                          ...(b.type === 'repeat'
+                            ? ['decrease', 'times', 'increase']
+                            : []),
+                          ...(!mission || (chosen && more)
+                            ? ['drag-label']
+                            : []),
+                        ]
+                          .map((part) => part + '-' + b.id)
+                          .join(' ')
+                  }
                   aria-expanded={b.type !== 'command' ? true : undefined}
                   aria-selected={chosen}
                   aria-current={current ? 'step' : undefined}
@@ -562,6 +579,9 @@ export const BlockEditor = memo(function BlockEditor({
                     }
                   }}
                 >
+                  <span id={'position-' + b.id} className="sr-only">
+                    {spoken}{' '}
+                  </span>
                   <button
                     aria-label={message(englishCopy.selectValue, {
                       value: translated ? caption : label(b),
@@ -584,21 +604,20 @@ export const BlockEditor = memo(function BlockEditor({
                         }
                       />
                     </span>{' '}
-                    {mission && !isCondition(b) ? (
-                      <span className="sr-only">{label(b)}</span>
-                    ) : b.type === 'repeat' ? (
-                      message(englishCopy.repeat)
-                    ) : (
-                      display(label(b))
-                    )}
-                    {!python && presentation().locale !== 'en' && (
-                      <code className="command-caption"> {codeCaption}</code>
-                    )}
+                    <span id={'caption-' + b.id}>
+                      {' '}
+                      {visibleLabel}{' '}
+                      {!python && translated && (
+                        <code className="command-caption"> {codeCaption}</code>
+                      )}
+                    </span>
                   </button>
                   {counters?.has(b.id) && (
                     <>
                       {' '}
-                      <strong className="loop-counter">{counter}</strong>
+                      <strong id={'counter-' + b.id} className="loop-counter">
+                        {counter}
+                      </strong>
                     </>
                   )}
                   {python && !mission && pythonLines && (
@@ -631,8 +650,12 @@ export const BlockEditor = memo(function BlockEditor({
                         }
                       >
                         <BlockIcon name="minus" />
+                        <small id={'decrease-' + b.id}>
+                          {' '}
+                          {message(actionCopy.less)}{' '}
+                        </small>
                       </button>
-                      <span>
+                      <span id={'times-' + b.id}>
                         {' '}
                         {mission ? '×' : ''}
                         {b.times}{' '}
@@ -648,6 +671,10 @@ export const BlockEditor = memo(function BlockEditor({
                         }
                       >
                         <BlockIcon name="plus" />
+                        <small id={'increase-' + b.id}>
+                          {' '}
+                          {message(actionCopy.moreRepeats)}{' '}
+                        </small>
                       </button>
                     </div>
                   )}
@@ -702,6 +729,10 @@ export const BlockEditor = memo(function BlockEditor({
                     }}
                   >
                     <BlockIcon name="handle" />
+                    <small id={'drag-label-' + b.id}>
+                      {' '}
+                      {message(actionCopy.drag)}{' '}
+                    </small>
                   </button>
                 </div>
                 {b.type !== 'command' && (
@@ -1092,11 +1123,8 @@ export const BlockEditor = memo(function BlockEditor({
                 update(record(h, { blocks: [] }));
               }}
             >
-              {mission ? (
-                <BlockIcon name="trash" />
-              ) : (
-                message(englishCopy.clear)
-              )}
+              {mission && <BlockIcon name="trash" />}
+              {message(englishCopy.clear)}
             </button>
           )}
         </div>
@@ -1115,7 +1143,7 @@ export const BlockEditor = memo(function BlockEditor({
           {mission && (
             <button
               className="append-slot"
-              aria-label={message(play.slot)}
+              title={message(play.slot)}
               onClick={() => {
                 select(null);
                 setMore(false);
@@ -1128,6 +1156,7 @@ export const BlockEditor = memo(function BlockEditor({
               }}
             >
               <BlockIcon name="plus" />
+              <small>{message(actionCopy.addBlock)}</small>
             </button>
           )}
         </div>
@@ -1186,6 +1215,7 @@ export const BlockEditor = memo(function BlockEditor({
               onClick={() => setMore(!more)}
             >
               <BlockIcon name="more" />
+              <small>{message(actionCopy.moreActions)}</small>
             </button>
           )}
           {(!mission || (selected && more)) && (

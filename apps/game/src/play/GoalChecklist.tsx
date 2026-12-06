@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -63,7 +64,9 @@ export function Goals({
               {message(met ? copy.met : copy.todo)}.{' '}
             </span>
             {goal.type === 'collect_all_batteries'
-              ? world.batteriesCollected +
+              ? message(actionCopy.batteries) +
+                ' ' +
+                world.batteriesCollected +
                 ' / ' +
                 (world.batteriesCollected +
                   world.items.filter((i) => i.kind === 'battery').length)

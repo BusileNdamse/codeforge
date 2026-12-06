@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import { CampaignBoard } from './CampaignBoard';
 import englishCopy from '../i18n/english/WorldView.json';
 import { display, message } from '../i18n/messages';
@@ -321,7 +322,7 @@ function FlatWorldView({
               <button
                 key={i}
                 data-start={col === x && row === y}
-                aria-label={message(englishCopy.columnColRowRow, {
+                title={message(englishCopy.columnColRowRow, {
                   col: col,
                   row: row,
                 })}
@@ -343,7 +344,10 @@ function FlatWorldView({
                     Math.min(cols - 1, Math.max(0, col + dx));
                   pickRef.current?.querySelectorAll('button')[n]?.focus();
                 }}
-              />
+              >
+                {' '}
+                <small>{message(actionCopy.cell, { x: col, y: row })}</small>
+              </button>
             );
           })}
         </div>

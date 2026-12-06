@@ -1047,3 +1047,43 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+
+.play-header > button,
+.workshop .handle,
+.workshop .stepper button,
+[data-play-screen] .append-slot,
+[data-play-screen] .block-row .block-name {
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+.workshop .stepper button,
+.workshop .handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-play-screen] .block-row .block-name > span {
+  white-space: normal;
+}
+[data-play-screen] .handle {
+  display: none;
+}
+.play-header > button span,
+.workshop .handle small,
+.workshop .stepper small,
+[data-play-screen] .block-name > span,
+[data-play-screen] .append-slot small {
+  font-size: 0.84rem;
+}
+.play-header > button {
+  max-width: 26%;
+}
+.pick-grid button > small {
+  background: #193c42;
+  color: #fff3ce;
+  border-radius: 4px;
+  padding: 0 2px;
+  font-size: 0.75rem;
+}

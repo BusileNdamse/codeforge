@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import { PatternStrip } from './MissionCard';
 import { PlayHeader, useBoardPreference } from './PlayHeader';
 import play from '../i18n/english/Play.json';
@@ -878,7 +879,7 @@ export function LevelPlayer({
                     }}
                   >
                     {met && <BlockIcon name="check" />}
-                    {i + 1}
+                    {message(grove.world, { number: i + 1 })}
                   </button>
                 );
               })}
@@ -1182,6 +1183,7 @@ export function LevelPlayer({
                 onClick={() => commit(undo(editor.h))}
               >
                 <BlockIcon name="reset" />
+                <small>{message(blockCopy.undo)}</small>
               </button>
             )}
             {eligible && !playing && (
@@ -1283,7 +1285,9 @@ export function LevelPlayer({
                 }
               >
                 <BlockIcon name="speed" />
-                <small>{state.speed}×</small>
+                <small>
+                  {message(actionCopy.speed)} {state.speed}×
+                </small>
               </button>
             )}
             <div className="transport-extra">
