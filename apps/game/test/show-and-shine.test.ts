@@ -8,7 +8,13 @@ import {
   groveReviews,
 } from '@codeforge/content/sensor-grove';
 import { createWorld, parseWorld } from '@codeforge/engine';
-import { demoFor, demoScenes, demos, type DemoId } from '../src/play/demos';
+import {
+  demoFor,
+  introducedDemo,
+  demoScenes,
+  demos,
+  type DemoId,
+} from '../src/play/demos';
 import { nextRoute } from '../src/play/route';
 for (const id of Object.keys(demos) as DemoId[]) {
   it(id + ' uses its own solvable practice world and program', () => {
@@ -80,4 +86,11 @@ it('keeps replayable examples distinct from every campaign and practice solution
         robot: world.robot,
       });
   }
+});
+
+it('introduces the ring, turns and else when each new rule becomes playable', () => {
+  expect(introducedDemo(awakeningLab[2]!)).toBe('wave');
+  expect(introducedDemo(awakeningLab[3]!)).toBe('travel');
+  expect(introducedDemo(sensorGrove[2]!)).toBe('branch');
+  expect(introducedDemo(awakeningLab[7]!)).toBeUndefined();
 });

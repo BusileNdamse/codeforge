@@ -79,10 +79,20 @@ export const demos = {
   },
 } as const;
 export type DemoId = keyof typeof demos;
-export function demoFor(level: LevelDefinition): DemoId {
-  const exact = (Object.keys(demos) as DemoId[]).find(
-    (k) => demos[k].first === level.id,
+// These missions add a new part of an idea the child first saw on an earlier card.
+const introductions: Readonly<Partial<Record<string, DemoId>>> = {
+  'lab-03': 'wave',
+  'lab-04': 'travel',
+  'grove-03': 'branch',
+};
+export function introducedDemo(level: LevelDefinition): DemoId | undefined {
+  return (
+    introductions[level.id] ??
+    (Object.keys(demos) as DemoId[]).find((k) => demos[k].first === level.id)
   );
+}
+export function demoFor(level: LevelDefinition): DemoId {
+  const exact = introducedDemo(level);
   if (exact) return exact;
   if (level.features.includes('while')) return 'until';
   if (level.features.includes('if')) return 'branch';

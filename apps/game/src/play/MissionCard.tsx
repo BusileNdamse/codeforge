@@ -9,7 +9,7 @@ import { Gremlin } from '../adventure/Glitch';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { Speaker } from '../audio/Speaker';
 import { ShowMe } from './ShowMe';
-import { demoFor, demos } from './demos';
+import { introducedDemo } from './demos';
 import { PlayPreferences } from './PlayHeader';
 import { useContext, useEffect, useRef, useState } from 'react';
 import './mission.css';
@@ -146,15 +146,15 @@ export function MissionCard({
   back: () => void;
 }) {
   const prefs = useContext(PlayPreferences),
-    id = demoFor(level);
+    introduction = introducedDemo(level);
   const [mode, setMode] = useState<'auto' | 'manual' | null>(null);
   const seen = (prefs?.value.seenDemos ?? '').split(',').filter(Boolean);
   const closing = useRef(false);
   async function finishDemo() {
     if (closing.current) return;
     closing.current = true;
-    if (!seen.includes(id))
-      await prefs?.change({ seenDemos: [...seen, id].join(',') });
+    if (introduction && !seen.includes(level.id))
+      await prefs?.change({ seenDemos: [...seen, level.id].join(',') });
     closing.current = false;
     setMode(null);
     if (mode === 'auto') start();
@@ -211,8 +211,7 @@ export function MissionCard({
         <button
           className="card-start"
           onClick={() => {
-            if (demos[id].first === level.id && !seen.includes(id))
-              setMode('auto');
+            if (introduction && !seen.includes(level.id)) setMode('auto');
             else start();
           }}
         >
