@@ -95,7 +95,7 @@ export default function Practice({
       {briefing ? (
         <MissionCard
           level={mission}
-          look={appearance(store.data.companion)}
+          look={appearance(store.data.companion, store.data.profile.colour)}
           back={() => void leave()}
           start={() => showCard(false)}
         />
@@ -104,7 +104,7 @@ export default function Practice({
           level={mission}
           award={award}
           painter={painter}
-          look={appearance(store.data.companion)}
+          look={appearance(store.data.companion, store.data.profile.colour)}
           next={back}
           map={back}
           retry={() => {
@@ -133,7 +133,7 @@ export default function Practice({
               unlockedCommands: mission.commands,
               features: mission.features,
             }}
-            look={appearance(store.data.companion)}
+            look={appearance(store.data.companion, store.data.profile.colour)}
             muted={store.settings.muted}
             onMute={() =>
               void store

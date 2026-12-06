@@ -72,11 +72,11 @@ export const newCompanion = (): Companion => ({
   owned: [],
 });
 export type Wallet = Record<Currency, number>;
-export function appearance(c: Companion) {
+export function appearance(c: Companion, baseColour?: string) {
   const value = (kind: Kind) =>
     shop.find((i) => i.id === c.equipped[kind] && i.kind === kind)?.value;
   return {
-    body: value('body'),
+    body: value('body') ?? baseColour,
     topper: value('topper'),
     eyes: value('eyes'),
     trail: value('trail'),

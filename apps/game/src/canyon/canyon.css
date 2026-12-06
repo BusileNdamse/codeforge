@@ -1,23 +1,7 @@
-.sky-page,
 .canyon-cinema {
   min-height: 100vh;
   background: linear-gradient(#394d69, #718b94 45%, #edb593);
   color: #fff5d9;
-}
-.sky-page {
-  padding: 1rem;
-}
-
-.sky-page header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  justify-content: space-between;
-  max-width: 55rem;
-  margin: auto;
-}
-.sky-page header h1 {
-  margin: 0;
 }
 .sky-route {
   max-width: 52rem;
@@ -65,50 +49,9 @@
 .sky-route button > small {
   font-size: 0.75rem;
 }
-.stop-list small {
-  display: block;
-}
-.canyon-map {
-  max-width: 65rem;
-  margin: auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 1rem;
-}
 .railway {
   width: 100%;
   display: block;
-}
-.stop-list h2 {
-  font-size: 1rem;
-  margin: 1em 0 0.4em;
-}
-.stop-list button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  gap: 0.7rem;
-  background: #fff3d9;
-  color: #382f35;
-  border: 1px solid #9b725d;
-  padding: 0.5rem 0.75rem;
-  min-height: 48px;
-}
-.stop-list button span,
-.stop-list button em {
-  min-width: 0;
-}
-.stop-list button b {
-  color: #7d3b34;
-}
-.stop-list em {
-  margin-left: auto;
-  font-size: 0.8rem;
-}
-.stop-list [aria-disabled='true'] {
-  background: #ded1bd;
 }
 .canyon-cinema {
   position: relative;
@@ -232,14 +175,8 @@
   }
 }
 @media (max-width: 740px) {
-  .canyon-map {
-    display: block;
-  }
   .railway {
     max-height: 42vh;
-  }
-  .canyon-map .stop-list {
-    padding: 0 0.6rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

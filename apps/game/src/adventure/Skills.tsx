@@ -1,22 +1,23 @@
+import settingsCopy from '../i18n/english/Settings.json';
 import englishCopy from '../i18n/english/Skills.json';
 import { display, message, quantity } from '../i18n/messages';
-import { download } from '../lib/download';
+import { TakeHomeButtons } from './TakeHomeButtons';
 import { lazy, useState } from 'react';
 import type { PlayerData } from '../save/saves';
 import { appearance } from '@codeforge/content';
-import { actionError } from '../lib/actionError';
 const Certificate = lazy(() => import('./Certificate'));
 export default function Skills({
   data,
   done,
   ending = false,
+  fromMap = false,
 }: {
   data: PlayerData;
   done: () => void;
   ending?: boolean;
+  fromMap?: boolean;
 }) {
-  const [cert, show] = useState(false),
-    [error, fail] = useState('');
+  const [cert, show] = useState(false);
   const e = data.profile.skills;
   const boss = data.levels.find((row) => row.levelId === 'lab-boss');
   const winningSize =
@@ -68,7 +69,7 @@ export default function Skills({
     return (
       <Certificate
         name={data.profile.nickname}
-        look={appearance(data.companion)}
+        look={appearance(data.companion, data.profile.colour)}
         loopSkills={loopSkills}
         skills={skills.filter(([ok]) => ok).map(([, line]) => line)}
         back={() => show(false)}
@@ -109,60 +110,15 @@ export default function Skills({
           <button onClick={() => show(true)}>
             {message(englishCopy.certificate)}
           </button>
-          {e?.bossSource && (
-            <button
-              onClick={() =>
-                void import('./takeHome')
-                  .then(({ takeHome }) =>
-                    download(
-                      new Blob([takeHome(e.bossSource!)], {
-                        type: 'text/x-python',
-                      }),
-                      'bolt_lab.py',
-                    ),
-                  )
-                  .catch((e) => fail(actionError(e)))
-              }
-            >
-              {message(englishCopy.takeYourCodeHome)}
-            </button>
-          )}
-          {e?.canyonSource && (
-            <button
-              onClick={() =>
-                void Promise.all([
-                  import('./takeHome'),
-                  import('@codeforge/content/loop-canyon'),
-                ])
-                  .then(([{ takeHome }, { loopCanyon }]) =>
-                    download(
-                      new Blob(
-                        [
-                          takeHome(
-                            e.canyonSource!,
-                            loopCanyon.find((level) => level.boss),
-                          ),
-                        ],
-                        {
-                          type: 'text/x-python',
-                        },
-                      ),
-                      'bolt_canyon.py',
-                    ),
-                  )
-                  .catch((err) => fail(actionError(err)))
-              }
-            >
-              {message(englishCopy.takeHomeBoltCanyonPy)}
-            </button>
-          )}
+          <TakeHomeButtons data={data} />
           <button onClick={done}>
             {ending
               ? message(englishCopy.continueToReward)
-              : message(englishCopy.backToBrain)}
+              : message(
+                  fromMap ? settingsCopy.backToMap : englishCopy.backToBrain,
+                )}
           </button>
         </div>
-        {error && <p role="alert">{display(error)}</p>}
       </div>
     </main>
   );

@@ -172,8 +172,9 @@ export function Bay({
               equipped: { ...companion.equipped, [item.kind]: item.id },
             }
           : companion,
+        store.data.profile.colour,
       ),
-    [companion, shopping, item],
+    [companion, shopping, item, store.data.profile.colour],
   );
   async function change(action: ShopAction) {
     pending(true);

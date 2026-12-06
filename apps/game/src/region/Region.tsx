@@ -1,3 +1,11 @@
+import {
+  MapKit,
+  sumStars,
+  type Navigation,
+  type Destination,
+} from '../menu/MapKit';
+import { TakeHomeButtons } from '../adventure/TakeHomeButtons';
+import menuCopy from '../i18n/english/Menu.json';
 import { MissionCard } from '../play/MissionCard';
 import englishCopy from '../i18n/english/Region.json';
 import { display, message } from '../i18n/messages';
@@ -69,7 +77,9 @@ const Cards = lazy(() => import('../learning/Cards'));
 const Reflection = lazy(() => import('../learning/Reflection'));
 const Grove = lazy(() => import('../grove/Grove'));
 const Sky = lazy(() => import('../canyon/Sky'));
-const CanyonMap = lazy(() => import('../canyon/Railway'));
+const Trail = lazy(() =>
+  import('../menu/Trail').then((m) => ({ default: m.Trail })),
+);
 const Cinema = lazy(() => import('../canyon/Cinema'));
 type Screen =
   | 'grove'
@@ -127,7 +137,11 @@ export default function Region({
     [dismissedQuiz, dismissQuiz] = useState(''),
     [dismissedFace, dismissFace] = useState('');
   const [applyUpdate, setUpdate] = useState<() => void>();
-  const [menu, setMenu] = useState(false);
+  type Place = 'map' | 'sky' | 'grove';
+  const [origin, setOrigin] = useState<Place>('map'),
+    [skyOrigin, setSkyOrigin] = useState<'map' | 'grove'>('map'),
+    [notesBack, setNotesBack] = useState<Place | 'brain'>('brain'),
+    [groveStart, setGroveStart] = useState<number>();
   const [award, setAward] = useState<Award>({
     efficient: false,
     independent: false,
@@ -205,7 +219,7 @@ export default function Region({
         await store.configure({ journeySeen: true, inCanyon: true });
         setPack(pack);
         choose(0);
-        setMenu(false);
+
         show(seen ? 'map' : 'journey');
       })
       .catch((e) => notify(actionError(e)));
@@ -263,8 +277,8 @@ export default function Region({
       .catch((e) => notify(actionError(e)));
   }
   const look = useMemo(
-    () => appearance(store.data.companion),
-    [store.data.companion],
+    () => appearance(store.data.companion, store.data.profile.colour),
+    [store.data.companion, store.data.profile.colour],
   );
   const [episode, setEpisode] = useState(newEpisode);
   const [practice, setPractice] = useState<{
@@ -425,7 +439,7 @@ export default function Region({
       (i > 0 && !passedForAccess(progress, grant, levels[i - 1]!.id))
     )
       return;
-    setMenu(false);
+
     markReturn(null);
     setLit(!!progress[levels[i]!.id]);
     beginRepair(null);
@@ -520,6 +534,8 @@ export default function Region({
         back={() => {
           unlock(false);
           if (!canyonUnlocked && canyonPack) selectIsland(false);
+          else if (screen === 'settings')
+            show(origin === 'grove' && !groveUnlocked ? 'map' : origin);
           setPanel(undefined);
         }}
       />
@@ -547,6 +563,32 @@ export default function Region({
         </Suspense>
       </>
     );
+  const nextIndex = Math.max(
+    0,
+    levels.findIndex((l) => !progress[l.id]),
+  );
+  const openSky = (from: 'map' | 'grove') => {
+    setSkyOrigin(from);
+    setGroveStart(undefined);
+    show('sky');
+  };
+  const visit = (dest: Destination) => {
+    const place =
+      screen === 'sky' ? 'sky' : screen === 'grove' ? 'grove' : 'map';
+    setOrigin(place);
+    setGroveStart(undefined);
+    if (dest === 'skills') setNotesBack(place);
+    if (dest === 'brain') brainFrom('map');
+    show(dest);
+  };
+  const nav: Navigation = {
+    nickname: store.data.profile.nickname,
+    look,
+    wallet: store.data.wallet,
+    stars: sumStars(progress),
+    switchPlayer: onSwitch,
+    visit,
+  };
   if (screen === 'settings')
     return (
       <>
@@ -557,38 +599,92 @@ export default function Region({
           value={settings}
           change={change}
           replay={() => show('opening')}
-          back={() => show('map')}
-        />
+          back={() => show(origin)}
+        >
+          <div className="settings-links">
+            <button
+              onClick={() => {
+                unlock(false);
+                setPanel('grown');
+              }}
+              data-destination="grown"
+            >
+              {message(englishCopy.grownUpArea)}
+            </button>
+            <button onClick={() => setPanel('feedback')}>
+              {message(englishCopy.tellUsHowItsGoing)}
+            </button>
+            {(store.data.profile.skills?.bossSource ||
+              store.data.profile.skills?.canyonSource ||
+              groveUnlocked) && (
+              <details>
+                <summary>{message(menuCopy.takeHome)}</summary>
+                <TakeHomeButtons data={store.data} withGrove={groveUnlocked} />
+              </details>
+            )}
+            {onWorkshop && (
+              <button onClick={onWorkshop}>
+                {message(englishCopy.workshopPreview)}
+              </button>
+            )}
+            <button onClick={onBack}>{message(menuCopy.home)}</button>
+          </div>
+        </Settings>
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
   if (screen === 'grove' && groveUnlocked)
-    return <Grove store={store} back={() => show('sky')} />;
-  if (screen === 'sky')
     return (
-      <>
+      <Grove
+        store={store}
+        nav={nav}
+        startIndex={groveStart}
+        back={() => openSky('grove')}
+      />
+    );
+  if (screen === 'sky') {
+    const inGrove = skyOrigin === 'grove' && groveUnlocked;
+    const groveIndex = Math.max(
+      0,
+      Array.from({ length: 13 }, (_, i) =>
+        i === 12 ? 'grove-boss' : 'grove-' + String(i + 1).padStart(2, '0'),
+      ).findIndex((id) => !progress[id]),
+    );
+    return (
+      <MapKit
+        title={message(englishCopy.skyMap)}
+        place="sky"
+        nav={nav}
+        backName={message(englishCopy.back)}
+        back={() => show(inGrove ? 'grove' : 'map')}
+        number={(inGrove ? groveIndex : nextIndex) + 1}
+        play={() => {
+          if (inGrove) {
+            setGroveStart(groveIndex);
+            show('grove');
+          } else brief(nextIndex);
+        }}
+      >
         {notice}
         <Sky
+          current={inGrove ? 2 : canyon ? 1 : 0}
           due={[
             due.some((c) => !c.startsWith('loop.') && c !== 'condition.branch'),
             due.some((c) => c.startsWith('loop.') && c !== 'loop.while'),
             due.some((c) => c === 'condition.branch' || c === 'loop.while'),
           ]}
           power={awakeningLab.filter((l) => progress[l.id]).length}
-          next={
-            levels.find((l) => !progress[l.id])?.story?.system ??
-            (!canyon
-              ? lessons[levels.findIndex((l) => !progress[l.id])]?.system
-              : undefined)
-          }
-          resume={() => brief(levels.findIndex((l) => !progress[l.id]))}
           unlocked={canyonUnlocked}
           enter={selectIsland}
           groveUnlocked={groveUnlocked}
-          enterGrove={() => show('grove')}
+          enterGrove={() => {
+            setGroveStart(undefined);
+            show('grove');
+          }}
         />
-      </>
+      </MapKit>
     );
+  }
   if (screen === 'journey') return <Cinema arrival done={arrive} look={look} />;
   if (screen === 'glitch')
     return (
@@ -600,7 +696,13 @@ export default function Region({
       />
     );
   if (screen === 'skills')
-    return <Skills data={store.data} done={() => show('brain')} />;
+    return (
+      <Skills
+        data={store.data}
+        fromMap={notesBack !== 'brain'}
+        done={() => show(notesBack)}
+      />
+    );
   if (screen === 'lesson')
     return (
       <SnackLesson
@@ -631,9 +733,12 @@ export default function Region({
         learned={!!progress['lab-boss']}
         look={look}
         teach={() => show('lesson')}
-        skills={() => show('skills')}
+        skills={() => {
+          setNotesBack('brain');
+          show('skills');
+        }}
         spark={!!store.data.profile.skills?.lesson}
-        back={() => show(brainBack)}
+        back={() => show(brainBack === 'map' ? origin : 'bay')}
       />
     );
   if (screen === 'gallery')
@@ -756,7 +861,7 @@ export default function Region({
     return (
       <Bay
         store={store}
-        onBack={() => show('map')}
+        onBack={() => show(origin)}
         brain={() => showBrain('bay')}
         gallery={() => show('gallery')}
       />
@@ -906,147 +1011,52 @@ export default function Region({
       </>
     );
   }
-  function leaveMenu(action: () => void) {
-    setMenu(false);
-    action();
-  }
   if (screen === 'map' && practiceView) return practiceView;
   if (screen === 'map')
     return (
-      <main className="region map-page">
-        <header className="map-head">
-          <div>
-            <p className="station">
-              <i
-                className="profile-dot"
-                style={{ background: store.data.profile.colour }}
-              />
-              {message(englishCopy.nicknameRegion, {
-                nickname: store.data.profile.nickname,
-              })}
-              {canyon ? 2 : 1}
-            </p>
-            <h1 tabIndex={-1} ref={heading}>
-              {display(mapName)}
-            </h1>
-            <p>
-              {canyon
-                ? message(englishCopy.trackRepaired)
-                : message(englishCopy.labPower)}
-              : {solvedCount} / 13
-            </p>
-            <p className="sr-only">
-              {message(englishCopy.solvedCountOfLengthMissionsSolved, {
-                solvedCount: solvedCount,
-                length: levels.length,
-              })}
-            </p>
-            <progress
-              value={solvedCount}
-              max={levels.length}
-              aria-label={message(englishCopy.regionProgress)}
-            />
-          </div>
-          <button
-            className="map-primary"
-            onClick={() => {
-              const next = levels.findIndex((l) => !progress[l.id]);
-              if (next < 0)
-                document
-                  .querySelector<HTMLButtonElement>('[data-level] button')
-                  ?.focus();
-              else
-                document
-                  .querySelector<HTMLButtonElement>(
-                    '[data-level="' + levels[next]!.id + '"] button',
-                  )
-                  ?.click();
-            }}
-          >
-            {solvedCount === 13
-              ? message(englishCopy.replayARoom)
-              : message(englishCopy.continueSystem, {
-                  system: (
-                    levels.find((l) => !progress[l.id])?.story ??
-                    lessons[levels.findIndex((l) => !progress[l.id])]!
-                  ).system,
-                })}{' '}
-            <BlockIcon name="executing" />
-          </button>
-          {applyUpdate && (
-            <button onClick={applyUpdate}>
-              {message(englishCopy.updateGame)}
-            </button>
-          )}
-          <button
-            className="menu-trigger"
-            aria-expanded={menu}
-            aria-controls="map-menu"
-            onClick={() => setMenu(!menu)}
-          >
-            {message(englishCopy.menu)}
-          </button>
-          <div className="region-actions" id="map-menu" data-open={menu}>
-            <button onClick={() => leaveMenu(onBack)}>
-              {message(englishCopy.back)}
-            </button>
-            {onWorkshop && (
-              <button onClick={() => leaveMenu(onWorkshop)}>
-                {message(englishCopy.workshopPreview)}
+      <MapKit
+        place={canyon ? 'canyon' : 'lab'}
+        title={message(mapName)}
+        nav={nav}
+        backName={message(englishCopy.skyMap)}
+        back={() => openSky('map')}
+        number={nextIndex + 1}
+        play={() => brief(nextIndex)}
+        extras={
+          <>
+            {applyUpdate && (
+              <button
+                onClick={applyUpdate}
+                aria-label={message(englishCopy.updateGame)}
+              >
+                <BlockIcon name="reset" />
               </button>
             )}
-            <button onClick={() => leaveMenu(() => show('bay'))}>
-              {message(englishCopy.robotSBay)}
-            </button>
-            <button onClick={() => leaveMenu(() => showBrain('map'))}>
-              {message(englishCopy.robotSBrain)}
-            </button>
-            <button
-              data-destination="grown"
-              onClick={() =>
-                leaveMenu(() => {
-                  unlock(false);
-                  setPanel('grown');
-                })
-              }
-            >
-              {message(englishCopy.grownUpArea)}
-            </button>
-            <button onClick={() => leaveMenu(() => setPanel('feedback'))}>
-              {message(englishCopy.tellUsHowItsGoing)}
-            </button>
-            <button onClick={() => leaveMenu(onSwitch)}>
-              {message(englishCopy.switchPlayer)}
-            </button>
-            <button onClick={() => leaveMenu(() => show('opening'))}>
-              {message(englishCopy.story)}
-            </button>
-            <button onClick={() => leaveMenu(() => show('settings'))}>
-              {message(englishCopy.settings)}
-            </button>
-          </div>
-          <button onClick={() => show('sky')}>
-            {message(englishCopy.skyMap)}
-          </button>
-        </header>
+            {regionalDue && (
+              <button
+                aria-label={message(englishCopy.tryMaintenanceMission)}
+                onClick={() => void openPractice(undefined, regionalDue)}
+              >
+                <BlockIcon name="wrench" />
+              </button>
+            )}
+          </>
+        }
+      >
         {notice}
-        {regionalDue && (
-          <aside className="maintenance-card">
-            <h2>
-              {canyon
-                ? message(englishCopy.aStretchOfTrackNeedsACheck)
-                : message(englishCopy.theTurningGearsNeedACheck)}
-            </h2>
-            <button onClick={() => void openPractice(undefined, regionalDue)}>
-              {message(englishCopy.tryMaintenanceMission)}
-            </button>
-          </aside>
-        )}
+        <span className="sr-only">
+          {message(englishCopy.solvedCountOfLengthMissionsSolved, {
+            solvedCount,
+            length: levels.length,
+          })}
+        </span>
         {canyon ? (
-          <CanyonMap
-            openStops={grant === 'sensor-grove'}
+          <Trail
+            levels={levels}
             progress={progress}
             enter={brief}
+            look={look}
+            openAll={grant === 'sensor-grove'}
           />
         ) : (
           <Building
@@ -1057,12 +1067,7 @@ export default function Region({
             look={look}
           />
         )}
-        {!canyon && canyonUnlocked && (
-          <button className="next-region" onClick={() => show('sky')}>
-            {message(englishCopy.travelToLoopCanyon)}
-          </button>
-        )}
-      </main>
+      </MapKit>
     );
   return (
     <MissionCard

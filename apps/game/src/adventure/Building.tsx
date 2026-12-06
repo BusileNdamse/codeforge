@@ -1,6 +1,8 @@
+import { Island } from '../menu/Island';
+import { StopBadge, Stars, stopName } from '../menu/MapKit';
+import menu from '../i18n/english/Menu.json';
 import englishCopy from '../i18n/english/Building.json';
 import { display, message } from '../i18n/messages';
-import { BlockIcon } from '../blocks/BlockIcon';
 import {
   useEffect,
   useLayoutEffect,
@@ -13,71 +15,7 @@ import { drawMachine, roomFloor } from '../world/rooms';
 import { BoltPortrait } from '../world/BoltPortrait';
 import './adventure.css';
 import type { Progress } from '../region/progress';
-export function Island({ canyon = false }: { canyon?: boolean }) {
-  return (
-    <svg
-      className="island-sky"
-      viewBox="0 0 1000 600"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="dusk" x2=".25" y2="1">
-          <stop stopColor="#293f60" />
-          <stop offset=".55" stopColor="#589594" />
-          <stop offset="1" stopColor="#f4b887" />
-        </linearGradient>
-        <linearGradient id="cliff" x2=".2" y2="1">
-          <stop stopColor="#68555d" />
-          <stop offset="1" stopColor="#203849" />
-        </linearGradient>
-      </defs>
-      <rect width="1000" height="600" fill="url(#dusk)" />
-      <circle cx="816" cy="102" r="68" fill="#ffe6a8" opacity=".82" />
-      {[55, 240, 480, 700, 910].map((x, i) => (
-        <g
-          key={x}
-          transform={'translate(' + x + ' ' + (90 + (i % 3) * 70) + ')'}
-          fill="#f2ddbc"
-          opacity=".49"
-        >
-          <path d="M-88 9 Q-65 0 -46 5 Q-20 -29 8 -9 Q43 -8 49 3 Q68 2 83 9Z" />
-        </g>
-      ))}
-      <path
-        d="M0 370L120 218 200 320 295 260 430 360 613 207 735 298 875 185 1000 310V600H0Z"
-        fill="#517c86"
-      />
-      <path
-        d="M0 420L160 300 264 377 471 325 702 428 859 326 1000 366V600H0Z"
-        fill="#7ea4a0"
-      />
-      {canyon && (
-        <g>
-          <path
-            d="M0 600V272L195 260 310 401 392 365 425 520 504 552 557 355 655 321 715 214 1000 193V600Z"
-            fill="#894e50"
-          />
-          <path
-            d="M372 398L420 475 448 466 485 539 531 501 563 373 602 351"
-            fill="none"
-            stroke="#ffd46e"
-            strokeWidth="12"
-          />
-        </g>
-      )}
-      <path
-        d="M91 454Q284 403 488 422T910 451L822 483 746 480 680 552 619 515 543 584 495 534 401 565 358 500 262 514 213 474Z"
-        fill="url(#cliff)"
-      />
-      <path
-        d="M91 454Q285 398 485 414T910 451Q489 490 91 454Z"
-        fill="#86ad8e"
-      />
-      <path d="M362 476l35 61 25-52m230-8 25 42 38-58" fill="#94766b" />
-    </svg>
-  );
-}
+
 export function Building({
   progress,
   enter,
@@ -203,10 +141,20 @@ export function Building({
         performance.measure('building-draw', { start, end: performance.now() });
     }
     draw(true);
-    const id = setInterval(() => {
-      if (!reduced.matches && !document.hidden) draw(false);
-    }, 180);
-    return () => clearInterval(id);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    function schedule() {
+      clearInterval(timer);
+      if (!document.hidden && !reduced.matches)
+        timer = setInterval(() => draw(false), 180);
+    }
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    reduced.addListener(schedule);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', schedule);
+      reduced.removeListener(schedule);
+    };
   }, [progress]);
   function visit(i: number, target: HTMLButtonElement) {
     if (
@@ -242,6 +190,7 @@ export function Building({
       matchMedia('(prefers-reduced-motion: reduce)').matches ? 180 : 620,
     );
   }
+  const next = awakeningLab.findIndex((l) => !progress[l.id]);
   return (
     <div
       ref={root}
@@ -313,53 +262,27 @@ export function Building({
                   height="65"
                   aria-hidden="true"
                 />
-                <strong>{display(system)}</strong>
-                <span className="room-status">
-                  {state === 'locked' ? (
-                    <>
-                      <svg
-                        viewBox="0 0 18 18"
-                        width="14"
-                        height="14"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M5 8V6a4 4 0 018 0v2m-9 0h10v8H4Z"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        />
-                      </svg>{' '}
-                      {message(englishCopy.locked)}
-                    </>
-                  ) : stars ? (
-                    <>
-                      {message(englishCopy.repaired)}{' '}
-                      <span
-                        role="img"
-                        aria-label={message(englishCopy.starsOf3Stars, {
-                          stars: stars,
-                        })}
-                      >
-                        {Array.from({ length: 3 }, (_, i) => (
-                          <BlockIcon
-                            key={i}
-                            name={i < stars ? 'star' : 'outlineStar'}
-                          />
-                        ))}
-                      </span>{' '}
-                      {message(englishCopy.replay)}
-                    </>
-                  ) : (
-                    message(englishCopy.next)
-                  )}
-                </span>
+                {mini ? (
+                  <strong>{display(system)}</strong>
+                ) : (
+                  <>
+                    <StopBadge
+                      number={i + 1}
+                      locked={state === 'locked'}
+                      boss={!!l.boss}
+                      active={i === next}
+                      look={look}
+                    />
+                    {stars > 0 && <Stars count={stars} />}
+                  </>
+                )}
               </>
             );
             return (
               <li
                 data-level={l.id}
-                data-state={state}
+                data-state={state === 'next' && i !== next ? 'open' : state}
+                data-next={i === next}
                 key={l.id}
                 className={
                   (l.boss ? 'core-room ' : '') +
@@ -372,6 +295,17 @@ export function Building({
                 ) : (
                   <button
                     className="room-door"
+                    aria-label={stopName(
+                      l,
+                      stars
+                        ? menu.done
+                        : state === 'locked'
+                          ? menu.locked
+                          : i === next
+                            ? menu.next
+                            : menu.open,
+                    )}
+                    aria-current={i === next ? 'step' : undefined}
                     aria-disabled={state === 'locked'}
                     onClick={(e) => visit(i, e.currentTarget)}
                   >
