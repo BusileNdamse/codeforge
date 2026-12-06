@@ -32,8 +32,11 @@ export async function mapAction(page: Page, name: string) {
     if (name === 'Settings') return;
   }
   const target =
-    name === 'Bolt’s bay' || name === 'Bolt’s brain'
-      ? page.getByRole('button', { name: new RegExp(name + '$') })
+    name.endsWith('’s bay') || name.endsWith('’s brain')
+      ? button(
+          page,
+          (name.endsWith('’s bay') ? 'Bolt' : 'Brain') + ' · ' + name,
+        )
       : button(
           page,
           name === 'Story'
