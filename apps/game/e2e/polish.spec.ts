@@ -48,11 +48,11 @@ test('Home, island, region and mission destinations follow the location trail', 
   await shot(page, 'region');
   await button(page, 'Play 1').click();
   await enterMission(page);
-  await expect(
-    page.getByRole('navigation', { name: 'Location' }),
-  ).toContainText('Awakening Lab');
+  await expect(page.getByRole('navigation', { name: 'Location' })).toHaveCount(
+    0,
+  );
   await shot(page, 'mission');
-  await page.getByRole('link', { name: 'Awakening Lab' }).click();
+  await button(page, 'Map').click();
   await page.getByRole('link', { name: 'Sky map' }).click();
   await button(page, 'Home').click();
   await button(page, 'Play').click();

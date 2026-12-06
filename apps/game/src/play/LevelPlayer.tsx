@@ -1,3 +1,4 @@
+import { SkipReading } from '../audio/Speaker';
 import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { playableBounds } from '../world/drawWorld';
 import actionCopy from '../i18n/english/Screens.json';
@@ -15,7 +16,7 @@ import { missingGoal } from './goals';
 import englishCopy from '../i18n/english/LevelPlayer.json';
 import { display, message } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
-import { planRunning } from '../audio/narration';
+import { afterReading, planRunning } from '../audio/narration';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { nextRoute } from './route';
 import { ShowMe } from './ShowMe';
@@ -164,6 +165,17 @@ export function LevelPlayer({
   look,
 }: PlayerProps) {
   const preference = useBoardPreference();
+  const [boardExpanded, expandBoard] = useState(false);
+  useEffect(() => {
+    if (!boardExpanded) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') expandBoard(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [boardExpanded]);
+  const [bubbleHidden, hideBubble] = useState(false);
+  const [repeats, repeatLine] = useState(0);
   const [building, setBuilding] = useState(false);
   const [footprints, keepFootprints] = useState<
     readonly import('@codeforge/runner').TrailPoint[]
@@ -719,8 +731,29 @@ export function LevelPlayer({
         : mission?.bugKind
           ? bugInstructions[mission.bugKind]
           : mission?.id === 'lab-boss'
-            ? lesson?.intro.map((t) => message(t)).join(' ')
+            ? play.firstBattery
             : lesson?.intro[0]);
+  useEffect(() => {
+    if (
+      !mission ||
+      playing ||
+      hintOpen ||
+      !line ||
+      !matchMedia('(max-width:740px) and (orientation:portrait)').matches
+    )
+      return;
+    let release: (() => void) | undefined;
+    const timer = setTimeout(
+      () => {
+        release = afterReading(() => hideBubble(true));
+      },
+      Math.max(4800, message(line).length * 95),
+    );
+    return () => {
+      clearTimeout(timer);
+      release?.();
+    };
+  }, [line, hintOpen, mission, playing, repeats]);
   const pythonOpen = toggleCode ? codeVisible : localPython;
   const togglePython = () =>
     toggleCode ? toggleCode() : setLocalPython((v) => !v);
@@ -807,7 +840,12 @@ export function LevelPlayer({
         </div>
       </div>
       <div className="work-body">
-        <section className="work-card board" aria-labelledby="world-name">
+        <section
+          className="work-card board"
+          data-expanded={boardExpanded || undefined}
+          data-replay={(bubbleHidden && !hintOpen) || undefined}
+          aria-labelledby="world-name"
+        >
           <div className="card-head">
             <h2 id="world-name">
               <span aria-hidden="true">
@@ -896,6 +934,17 @@ export function LevelPlayer({
             </div>
           )}
           <WorldView
+            overviewControls={
+              mission && !playing && !picking
+                ? {
+                    zoom: 'overview-zoom',
+                    bolt:
+                      bubbleHidden && !hintOpen && line
+                        ? 'overview-bolt'
+                        : undefined,
+                  }
+                : undefined
+            }
             glitch={
               !!(mission?.boss || mission?.bugKind) &&
               (!ran || world.status === 'success')
@@ -928,41 +977,74 @@ export function LevelPlayer({
             finished={finished}
             announcement={display(announcement)}
           />
+          {mission && !playing && !picking && (
+            <div className="overview-actions">
+              {bubbleHidden && !hintOpen && <SkipReading />}
+              {bubbleHidden && !hintOpen && line && (
+                <button
+                  id="overview-bolt"
+                  aria-label={message(play.bolt)}
+                  onClick={() => {
+                    hideBubble(false);
+                    repeatLine((n) => n + 1);
+                  }}
+                >
+                  <BlockIcon name="bolt" />
+                  {message(play.bolt)}
+                </button>
+              )}
+              <button
+                id="overview-zoom"
+                aria-label={message(
+                  boardExpanded ? play.close : play.enlargeBoard,
+                )}
+                aria-expanded={boardExpanded}
+                onClick={() => expandBoard(!boardExpanded)}
+              >
+                <BlockIcon name="grid" />
+                {message(boardExpanded ? play.close : play.enlargeBoard)}
+              </button>
+            </div>
+          )}
           {mission?.pattern && <PatternStrip level={mission} />}
           {predictionPrize && (
             <p className="prediction-prompt">
               {message(englishCopy.label1CrystalForPredictingTheStoppingTile)}
             </p>
           )}
-          {mission && line && (!failed || hintOpen) && !picking && (
-            <div className="board-message">
-              <SpeechBubble
-                portrait={line === play.grumble ? <Gremlin /> : undefined}
-                silent={playing}
-                mood={mood}
-                lines={[line]}
-                look={look}
-              />
-              {hintOpen && (
-                <div className="hint-panel">
-                  <button
-                    onClick={() => {
-                      if (playing) send({ type: 'PAUSE' });
-                      showDemo(true);
-                    }}
-                  >
-                    {message(play.demo)}
-                  </button>
-                  {hints < 3 && (
-                    <button onClick={nextHint}>{message(play.next)}</button>
-                  )}
-                  <button onClick={() => setHintOpen(false)}>
-                    {message(play.done)}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+          {mission &&
+            line &&
+            (!bubbleHidden || playing || hintOpen) &&
+            (!failed || hintOpen) &&
+            !picking && (
+              <div className="board-message">
+                <SpeechBubble
+                  portrait={line === play.grumble ? <Gremlin /> : undefined}
+                  silent={playing}
+                  mood={mood}
+                  lines={[line]}
+                  look={look}
+                />
+                {hintOpen && (
+                  <div className="hint-panel">
+                    <button
+                      onClick={() => {
+                        if (playing) send({ type: 'PAUSE' });
+                        showDemo(true);
+                      }}
+                    >
+                      {message(play.demo)}
+                    </button>
+                    {hints < 3 && (
+                      <button onClick={nextHint}>{message(play.next)}</button>
+                    )}
+                    <button onClick={() => setHintOpen(false)}>
+                      {message(play.done)}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           {mission && failed && !hintOpen && (
             <div className="board-toast">
               {predictionLine && <small>{message(predictionLine)}</small>}
@@ -1043,8 +1125,14 @@ export function LevelPlayer({
         <div
           className="program-scroll"
           onClickCapture={(e) => {
-            if (!playing && (e.target as Element).closest('.palette button'))
+            if (!playing && (e.target as Element).closest('.palette button')) {
               setBuilding(true);
+              if (
+                matchMedia('(max-width:740px) and (orientation:portrait)')
+                  .matches
+              )
+                hideBubble(true);
+            }
           }}
         >
           {mission?.starterSource && (

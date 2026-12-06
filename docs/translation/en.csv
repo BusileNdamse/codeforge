@@ -584,6 +584,8 @@
 "ui.Play.clearAll","P1","Clear all","Game interface or accessible label on the Play screen.","32","","Clear all"
 "ui.Play.confirmClear","P1","Clear all blocks?","Game interface or accessible label on the Play screen.","34","","Clear all blocks?"
 "ui.Play.singleBlock","P1","1 block","Game interface or accessible label on the Play screen.","32","","1 block"
+"ui.Play.wholePlan","P1","See whole plan","Game interface or accessible label on the Play screen.","32","","See whole plan"
+"ui.Play.enlargeBoard","P1","Zoom","Game interface or accessible label on the Play screen.","32","","Zoom"
 "ui.Practice.maintenanceComplete","P1","Maintenance complete!","Game interface or accessible label on the Practice screen.","42","","Maintenance complete!"
 "ui.Practice.niceNowTryTheFullMission","P1","Nice! Now try the full mission","Game interface or accessible label on the Practice screen.","60","","Nice! Now try the full mission"
 "ui.Practice.creditsCredits","P1","{credits} credits","Game interface or accessible label on the Practice screen.","34","credits","{credits} credits"

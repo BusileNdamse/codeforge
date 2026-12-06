@@ -1,4 +1,3 @@
-import { LocationTrail, regionName } from '../menu/LocationTrail';
 import region from '../i18n/english/Region.json';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
@@ -59,6 +58,26 @@ export function PlayHeader({
   const change =
     prefs?.change ??
     ((patch: Partial<Settings>) => setLocal((v) => ({ ...v, ...patch })));
+  const name = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const heading = name.current!;
+    const words = heading.querySelector<HTMLElement>('.mission-long-title')!;
+    const fit = () => {
+      heading.dataset.short = String(words.offsetWidth > heading.clientWidth);
+    };
+    fit();
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(fit)
+        : undefined;
+    observer?.observe(heading);
+    observer?.observe(words);
+    window.addEventListener('resize', fit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [title]);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     gear = useRef<HTMLButtonElement>(null);
@@ -87,9 +106,17 @@ export function PlayHeader({
         <BlockIcon name="back" />
         {message(mission.kind === 'easier' ? copy.mission : region.map)}
       </button>
-      <h1 className="mission-name" tabIndex={-1}>
+      <h1
+        ref={name}
+        aria-label={message(title)}
+        className="mission-name"
+        tabIndex={-1}
+      >
         {mission.kind && <small>{message(copy.practice)}</small>}
-        {message(title)}
+        <span className="mission-long-title">{message(title)}</span>
+        <span className="mission-short-title" aria-hidden="true">
+          {mission.order}
+        </span>
       </h1>
       <button
         aria-label={message(copy.hintAt, { count: hints })}
@@ -111,14 +138,6 @@ export function PlayHeader({
         <BlockIcon name="gear" />
         <span>{message(copy.settings)}</span>
       </button>
-      <LocationTrail
-        parent={regionName(mission)}
-        current={String(mission.order)}
-        back={back}
-        here={() =>
-          gear.current?.closest('header')?.querySelector('h1')?.focus()
-        }
-      />
       {open && (
         <dialog
           className="play-sheet"

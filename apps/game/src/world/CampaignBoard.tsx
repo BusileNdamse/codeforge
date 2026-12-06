@@ -1,3 +1,4 @@
+import play from '../i18n/english/Play.json';
 import actionCopy from '../i18n/english/Screens.json';
 import {
   useContext,
@@ -476,6 +477,14 @@ export function CampaignBoard(
               )
         }
       />
+      {props.overviewControls && (
+        <label
+          className="tap-board"
+          htmlFor={props.overviewControls.zoom}
+          aria-label={message(play.enlargeBoard)}
+          aria-hidden="true"
+        />
+      )}
       {props.glitch && (
         <span
           className="edge-glitch"
@@ -491,6 +500,16 @@ export function CampaignBoard(
       )}
       <div className="board-overlays" ref={overlays}>
         <div className="projected-grid">
+          {props.overviewControls?.bolt && (
+            <label
+              className="tap-bolt"
+              aria-label={message(play.bolt)}
+              aria-hidden="true"
+              htmlFor={props.overviewControls.bolt}
+              data-height={state.definition.heights?.[y]?.[x]}
+              style={style(x, y)}
+            />
+          )}
           {picking && (
             <div
               ref={hintGrid}

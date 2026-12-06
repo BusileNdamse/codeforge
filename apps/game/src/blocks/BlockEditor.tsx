@@ -95,6 +95,63 @@ interface Props {
   active: string | undefined;
   failure: string | undefined;
 }
+function WholePlan({
+  blocks,
+  close,
+}: {
+  blocks: readonly Block[];
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    if (el.showModal) el.showModal();
+    else el.setAttribute('open', '');
+    return () => el.close?.();
+  }, []);
+  function group(items: readonly Block[]): React.ReactNode {
+    return (
+      <ol>
+        {items.map((b) => (
+          <li key={b.id} data-group={b.type !== 'command' || undefined}>
+            <BlockIcon
+              name={
+                b.type === 'command'
+                  ? b.name
+                  : b.type === 'repeat'
+                    ? 'repeat'
+                    : sensorIcons[b.sensor]
+              }
+            />{' '}
+            {b.type === 'command' ? message(tileWords[b.name]) : label(b)}
+            {b.type !== 'command' && group(b.body)}
+            {isCondition(b) && b.otherwise && (
+              <>
+                {message(grove.no)}
+                {group(b.otherwise)}
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className="whole-plan"
+      aria-labelledby="whole-title"
+      onCancel={close}
+    >
+      <header>
+        <h2 id="whole-title">{message(play.wholePlan)}</h2>
+        <button onClick={close}>{message(play.close)}</button>
+      </header>
+      {group(blocks)}
+    </dialog>,
+    document.body,
+  );
+}
 function ClearConfirmation({
   clear,
   close,
@@ -152,6 +209,8 @@ export const BlockEditor = memo(function BlockEditor({
   const prefs = useContext(PlayPreferences);
   const [tips, setTips] = useState(prefs?.value.editorTips ?? '');
   const [clearPrompt, setClearPrompt] = useState(false);
+  const wholeButton = useRef<HTMLButtonElement>(null);
+  const [whole, showWhole] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const lane = useRef<HTMLDivElement>(null);
   const [newest, setNewest] = useState<string>();
@@ -331,7 +390,10 @@ export const BlockEditor = memo(function BlockEditor({
           ) || 112;
         const boardExtras = Array.from(board.children).reduce(
           (sum, n) =>
-            sum + (n === world ? 0 : n.getBoundingClientRect().height),
+            sum +
+            (n === world || getComputedStyle(n).position === 'absolute'
+              ? 0
+              : n.getBoundingClientRect().height),
           0,
         );
         const other = editor.offsetHeight - el.offsetHeight;
@@ -345,7 +407,7 @@ export const BlockEditor = memo(function BlockEditor({
         );
         el.style.maxHeight =
           Math.max(
-            48,
+            running ? 48 : 120,
             Math.min(room, window.innerHeight * (running ? 0.16 : 0.42)),
           ) + 'px';
       } else el.style.maxHeight = '';
@@ -390,7 +452,6 @@ export const BlockEditor = memo(function BlockEditor({
     };
   }, [doc, mission, newest, running]);
   function add(b: Block) {
-    teach('tray');
     setNewest(b.id);
     setMore(false);
     setSwapId(undefined);
@@ -401,7 +462,9 @@ export const BlockEditor = memo(function BlockEditor({
             index: list.filter((e) => e.parent === selected.parent).length,
           }
         : cursor;
-    apply(insertAt(doc, destination, b, options), b.id);
+    const edit = insertAt(doc, destination, b, options);
+    if (!edit.reason) teach('tray');
+    apply(edit, b.id);
   }
   function discard(e: Entry, focusAfter = false) {
     setMore(false);
@@ -1297,6 +1360,27 @@ export const BlockEditor = memo(function BlockEditor({
                 <span className="scroll-cue"> · {message(play.scroll)}</span>
               )}
             </span>
+          )}
+          {mission && list.length > 0 && (
+            <button
+              ref={wholeButton}
+              className="whole-trigger"
+              onClick={() => showWhole(true)}
+            >
+              <BlockIcon name="grid" />
+              {message(play.wholePlan)}
+            </button>
+          )}
+          {whole && (
+            <WholePlan
+              blocks={doc.blocks}
+              close={() => {
+                showWhole(false);
+                requestAnimationFrame(() =>
+                  wholeButton.current?.focus({ preventScroll: true }),
+                );
+              }}
+            />
           )}
           {planAction}
           {python && !mission && (

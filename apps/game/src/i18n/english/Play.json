@@ -76,5 +76,8 @@
   "confirmClear": "Clear all blocks?",
   "yes": "Yes",
   "no": "No",
-  "singleBlock": "1 block"
+  "singleBlock": "1 block",
+  "wholePlan": "See whole plan",
+  "enlargeBoard": "Zoom",
+  "bolt": "Bolt"
 }
