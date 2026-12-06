@@ -19,6 +19,7 @@ import copy from '../i18n/english/Menu.json';
 import reg from '../i18n/english/Region.json';
 import build from '../i18n/english/Building.json';
 import type { Progress } from '../region/progress';
+import { Island } from './Island';
 import './maps.css';
 export type Destination = 'bay' | 'brain' | 'skills' | 'settings';
 export type MapPlace = 'lab' | 'canyon' | 'grove' | 'sky';
@@ -144,6 +145,11 @@ export function MapKit({
       className={'region atlas map-page atlas-' + place}
       data-hidden={hidden}
     >
+      {place !== 'lab' && (
+        <div className="atlas-backdrop" aria-hidden="true">
+          <Island canyon={place === 'canyon'} />
+        </div>
+      )}
       <header className="atlas-head">
         <button className="round" aria-label={backName} onClick={back}>
           <BlockIcon name="back" />
