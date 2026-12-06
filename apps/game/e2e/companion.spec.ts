@@ -108,8 +108,8 @@ test('shop previews, confirms a purchase, equips and removes the look', async ({
     .evaluate((node) => (node as HTMLCanvasElement).toDataURL());
   expect(preview).not.toBe(original);
   await page.getByRole('button', { name: /^Buy Coral shell / }).click();
-  const purchase=page.getByRole('dialog');
-  await expect(purchase.getByRole('img',{name:'20 credits'})).toBeVisible();
+  const purchase = page.getByRole('dialog');
+  await expect(purchase.getByRole('img', { name: '20 credits' })).toBeVisible();
   await expect(purchase).toContainText('5 left');
   await button(page, 'Not now').click();
   await expect(page.locator('.wallet')).toHaveAccessibleName(/25 credits/);

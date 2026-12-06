@@ -102,8 +102,11 @@ for (const phone of [true, false])
         await button(page, 'Map').click();
       }
       await mapAction(page, 'Bolt’s bay');
-      await button(page,'Skills').click();
-      await page.locator('summary').filter({hasText:'Bugs caught · 3'}).click();
+      await button(page, 'Skills').click();
+      await page
+        .locator('summary')
+        .filter({ hasText: 'Bugs caught · 3' })
+        .click();
       await expect(page.locator('.glitch-jar')).toHaveCount(3);
       await shot('bug-jars');
       await button(page, 'Map').click();

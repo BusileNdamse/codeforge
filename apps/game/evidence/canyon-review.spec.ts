@@ -161,7 +161,11 @@ for (const device of ['phone', 'desktop']) {
       await shot('map-complete');
       await mapAction(page, 'Bolt’s brain');
       await button(page, 'What you can do now').click();
-      await page.locator('.proof-list details').filter({hasText:'one repeat block replaced'}).locator('summary').click();
+      await page
+        .locator('.proof-list details')
+        .filter({ hasText: 'one repeat block replaced' })
+        .locator('summary')
+        .click();
       await expect(page.getByText(/one repeat block replaced/)).toBeVisible();
       await shot('field-notes');
       await button(page, 'Certificate').click();
