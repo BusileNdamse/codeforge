@@ -16,7 +16,7 @@ import { missingGoal } from './goals';
 import englishCopy from '../i18n/english/LevelPlayer.json';
 import { display, message } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
-import { afterReading, planRunning } from '../audio/narration';
+import { afterReading, planRunning, stopReading } from '../audio/narration';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { nextRoute } from './route';
 import { ShowMe } from './ShowMe';
@@ -986,6 +986,7 @@ export function LevelPlayer({
                   id="overview-bolt"
                   aria-label={message(play.bolt)}
                   onClick={() => {
+                    stopReading();
                     hideBubble(false);
                     repeatLine((n) => n + 1);
                   }}
