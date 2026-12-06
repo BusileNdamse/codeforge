@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { expect, test } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -47,7 +48,7 @@ for (const [label, levels] of [
             ).toBeLessThanOrEqual(5);
             await expect(row.locator('svg')).toBeVisible();
           }
-          await page.getByRole('button', { name: "Let's go!" }).click();
+          await enterMission(page);
           await expect(page.locator('.world-view canvas')).toBeVisible();
           await expect(page.locator('.bolt-speech:visible p')).toHaveCount(1);
           const words = await page.locator('main').evaluate((root) => {

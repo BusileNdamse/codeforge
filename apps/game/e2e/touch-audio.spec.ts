@@ -81,6 +81,7 @@ for (const enforceRelease of [false, true])
         "Let's go!",
       ])
         await button(page, name).tap();
+      await page.locator('[data-skip-demo]').tap();
       await button(page, 'wave').tap();
       await expect
         .poll(async () =>

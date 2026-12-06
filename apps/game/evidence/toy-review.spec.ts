@@ -1,3 +1,4 @@
+import { enterMission } from '../e2e/enter-mission';
 import { test, expect, type Page } from '@playwright/test';
 import {
   button,
@@ -14,7 +15,7 @@ async function open(page: Page, id: string, solution = false) {
   await page.goto(
     '/e2e/fixtures/mission.html?id=' + id + (solution ? '&solution=1' : ''),
   );
-  await button(page, "Let's go!").click();
+  await enterMission(page);
 }
 async function shot(page: Page, name: string) {
   const png = await page.screenshot({ path: folder + name + '.png' });

@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { auditHeldScene, advanceTo, holdClock } from './playback-support';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -89,7 +90,7 @@ for (const i of [5, 8, 11])
       await brief(page, i);
       await expect(button(page, "Let's go!")).toBeVisible();
       await holdClock(page);
-      await button(page, "Let's go!").click();
+      await enterMission(page);
       await expect(page.locator('.glitch-plan li')).toHaveText(
         level.referenceSolution
           .split('\n')

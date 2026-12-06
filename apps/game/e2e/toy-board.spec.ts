@@ -1,11 +1,12 @@
+import { enterMission } from './enter-mission';
 import { expect, test, type Page } from '@playwright/test';
-import { holdClock } from './playback-support';
+import { advanceTo, holdClock } from './playback-support';
 import { button, brief, start, openMap, mapAction } from './region-support';
 
 test.use({ viewport: { width: 390, height: 844 } });
 async function open(page: Page, id: string) {
   await page.goto('http://127.0.0.1:5179/e2e/fixtures/mission.html?id=' + id);
-  await button(page, "Let's go!").click();
+  await enterMission(page);
 }
 test('Auto changes the same board on edit, GO and retry, retaining the stopped trail', async ({
   page,
@@ -104,3 +105,42 @@ test('the selected player keeps the board view after reloading', async ({
   await button(page, 'Settings').click();
   await expect(page.getByLabel('Board view')).toHaveValue('simple');
 });
+
+for (const reduced of [false, true]) {
+  test(
+    'the generator camera ' +
+      (reduced
+        ? 'keeps the full model for reduced motion'
+        : 'follows Bolt and returns to the whole room'),
+    async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.emulateMedia({
+        reducedMotion: reduced ? 'reduce' : 'no-preference',
+      });
+      await page.clock.install();
+      await page.goto(
+        'http://127.0.0.1:5179/e2e/fixtures/mission.html?id=lab-boss&solution=1',
+      );
+      await enterMission(page);
+      await holdClock(page);
+      await page.clock.runFor(1000);
+      const board = page.locator('.toy-surface'),
+        tile = async () => Number(await board.getAttribute('data-tile'));
+      const whole = await tile();
+      await button(page, 'GO').click();
+      await advanceTo(
+        page,
+        board.and(page.locator('[data-action=pick_up][data-batteries="1"]')),
+      );
+      const ratio = (await tile()) / whole;
+      if (reduced) expect(ratio).toBeCloseTo(1, 1);
+      else {
+        expect(ratio).toBeGreaterThan(1.27);
+        expect(ratio).toBeLessThan(1.61);
+      }
+      await advanceTo(page, board.and(page.locator('[data-outcome=success]')));
+      await page.clock.runFor(1000);
+      expect((await tile()) / whole).toBeCloseTo(1, 1);
+    },
+  );
+}

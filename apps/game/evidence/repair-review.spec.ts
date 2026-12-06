@@ -143,7 +143,7 @@ for (const device of ['phone', 'desktop'] as const) {
           );
           await shot('success');
         }
-        await button(page, 'Try for more stars').click();
+        await button(page, 'Play again').click();
         await expect(world).toHaveAttribute('data-light', 'lit');
         await shot(level.id + '-after');
         pairs.push({

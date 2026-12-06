@@ -1,3 +1,4 @@
+import { enterMission } from '../e2e/enter-mission';
 import { test, expect } from '@playwright/test';
 import type { LevelDefinition } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -22,7 +23,7 @@ for (const id of ['lab-boss', largest(loopCanyon), largest(sensorGrove)]) {
     id + ' plays at 30 fps or better under 4x CPU throttle',
     async ({ page, context }) => {
       await page.goto('/e2e/fixtures/mission.html?id=' + id + '&solution=1');
-      await button(page, "Let's go!").click();
+      await enterMission(page);
       const devtools = await context.newCDPSession(page);
       await devtools.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       // Start in the building view, including the GO morph and every authored world.

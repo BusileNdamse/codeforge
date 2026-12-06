@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 export const button = (page: Page, name: string) =>
@@ -53,8 +54,7 @@ export async function start(page: Page) {
       .locator('.mission-player,.instant-player')
       .or(button(page, "Let's go!")),
   ).toBeVisible();
-  if (await button(page, "Let's go!").isVisible())
-    await button(page, "Let's go!").click();
+  if (await button(page, "Let's go!").isVisible()) await enterMission(page);
 }
 export async function build(page: Page, source: string) {
   await start(page);
