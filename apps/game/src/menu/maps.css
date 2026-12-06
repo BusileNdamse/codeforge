@@ -577,6 +577,10 @@ html[lang='en'] .atlas-dock button {
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+html[lang='en'] .profile-place .round.profile-lock {
+  max-width: calc(50% - 12px);
+  overflow-wrap: normal;
+}
 .round.switch .map-avatar {
   width: 34px;
   height: 34px;
@@ -643,4 +647,31 @@ html[lang='en'] .atlas-dock button {
 .atlas .atlas-bank,
 .atlas .wallet-chip {
   min-width: 0;
+}
+
+html[lang='en'] .atlas .atlas-head .round[data-icon-action='back'],
+html[lang='en'] .atlas-head .round,
+html[lang='en'] .atlas-bank button {
+  overflow-wrap: normal;
+}
+html[lang='en'] .atlas-head h1 {
+  overflow-wrap: normal;
+}
+@media (max-width: 440px) {
+  html[lang='en'] .atlas .atlas-head {
+    display: grid;
+    grid-template-columns: min-content minmax(min-content, 1fr) min-content;
+    gap: 4px;
+  }
+  html[lang='en'] .atlas .atlas-head .round {
+    max-width: none;
+    min-width: 48px;
+  }
+  html[lang='en'] .atlas .atlas-head h1 {
+    font-size: clamp(1rem, 5.6vw, 1.5rem);
+  }
+  html[lang='en'] .atlas .atlas-bank button {
+    padding-inline: 4px;
+    min-width: min-content;
+  }
 }
