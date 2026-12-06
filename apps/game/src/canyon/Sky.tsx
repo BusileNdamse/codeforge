@@ -70,6 +70,11 @@ export default function Sky({
           key={region}
           className={current === i ? 'sky-current' : undefined}
           aria-current={current === i ? 'location' : undefined}
+          aria-describedby={
+            (i === 1 && !unlocked) || (i === 2 && !groveUnlocked)
+              ? 'unlock-' + i
+              : undefined
+          }
           aria-label={[
             i === 0 ? message(englishCopy.forgeLab) : display(region),
             i === 1 && unlocked
@@ -149,6 +154,13 @@ export default function Sky({
               </text>
             )}
           </svg>
+          {((i === 1 && !unlocked) || (i === 2 && !groveUnlocked)) && (
+            <span id={'unlock-' + i} className="sr-only">
+              {message(
+                i === 1 ? englishCopy.restoreTheLabGenerator : grove.unlock,
+              )}
+            </span>
+          )}
           {due[i] && (
             <span
               className="wrench"

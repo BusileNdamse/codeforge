@@ -426,7 +426,8 @@ test('the Grove gate requires the canyon boss', async ({ page }) => {
   await button(page, 'Sky map').click();
   const island = page.getByRole('button', { name: /Sensor Grove/ });
   await expect(island).toHaveAttribute('aria-disabled', 'true');
-  await expect(island).toContainText('Finish Loop Canyon');
+  await expect(island.locator('.sky-lock')).toBeVisible();
+  await expect(island).toHaveAccessibleDescription(/Finish Loop Canyon/);
 });
 test.describe('public build', () => {
   test.use({ baseURL: 'http://127.0.0.1:4173' });
