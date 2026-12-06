@@ -2,15 +2,16 @@ import { checkControlLabels, missingControlLabels } from './control-labels';
 import { playerTile } from './region-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { button, openMap } from './region-support';
-import { managePlayers, gate } from './playtest-support';
-import { wideFont, noTextOverflow } from './reach-support';
+import { brief, button, openMap, solve } from './region-support';
+import { seedLab } from './save-support';
+import { managePlayers, gate, quiz } from './playtest-support';
+import { fakeVoice, wideFont, noTextOverflow } from './reach-support';
 import { visitMaps } from './menu-tour';
-import { visibleWords } from './menu-words';
+import { checkMenuWordMatrix, visibleWords } from './menu-words';
 
 test.beforeEach(async ({ page }, info) => {
   if (info.project.name === 'wide-font' || process.env.CODEFORGE_WIDE_FONT)
-    await wideFont(page);
+    await wideFont(page, 'body');
 });
 test('map and player reading budget, mission names and keyboard order', async ({
   page,
@@ -272,4 +273,71 @@ test('reading budget counts instructions separately from visible control caption
     'new',
     'voice',
   ]);
+});
+
+test.describe('child menu split words', () => {
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  test.beforeEach(async ({ page }) => {
+    await fakeVoice(page);
+  });
+  test('title, profiles, new player and quiz', async ({ page }) => {
+    await page.goto('./');
+    await button(page, 'Play').waitFor();
+    await checkMenuWordMatrix(page, 'Title');
+    await button(page, 'Play').click();
+    await button(page, 'New player').click();
+    await page.locator('.paint-preview').waitFor();
+    await checkMenuWordMatrix(page, 'New player');
+    await button(page, 'Bright Fox').click();
+    await button(page, 'Create player').click();
+    await button(page, 'Skip').click();
+    await button(page, 'Forge Lab').click();
+    await button(page, 'Play 1').click();
+    await quiz(page, false, (name) => checkMenuWordMatrix(page, name));
+    await button(page, 'Map').click();
+    await button(page, 'Switch player').click();
+    await playerTile(page, 'Bright Fox').waitFor();
+    await checkMenuWordMatrix(page, 'Players');
+  });
+  test('post-mission quiz', async ({ page }) => {
+    await seedLab(page);
+    await brief(page, 12);
+    await solve(page, 12);
+    await button(page, 'See details').click();
+    await quiz(page, true, (name) =>
+      checkMenuWordMatrix(page, 'Form B ' + name),
+    );
+  });
+  test('maps, garage, brain, notes, certificate, settings and feedback', async ({
+    page,
+  }) => {
+    await visitMaps(page, (place) => checkMenuWordMatrix(page, place + ' map'));
+    await page.locator('.atlas-dock button').first().click();
+    for (const name of ['Paint', 'Hats', 'Gadgets', 'Skills']) {
+      await button(page, name).click();
+      await page
+        .locator(name === 'Skills' ? '.skill-meters' : '.wares')
+        .waitFor();
+      await checkMenuWordMatrix(page, 'Garage ' + name);
+    }
+    await button(page, 'Bolt’s brain').click();
+    await page.locator('.neural-board').waitFor();
+    await checkMenuWordMatrix(page, 'Brain');
+    await button(page, 'Notes').click();
+    await button(page, 'Certificate').waitFor();
+    await checkMenuWordMatrix(page, 'Notes');
+    await button(page, 'Certificate').click();
+    await expect(button(page, 'Save image')).toBeEnabled();
+    await checkMenuWordMatrix(page, 'Certificate');
+    await button(page, 'Back to skills').click();
+    await button(page, 'Brain').click();
+    await button(page, 'Bolt').click();
+    await button(page, 'Map').click();
+    await button(page, 'Settings').click();
+    await button(page, 'Feedback').waitFor();
+    await checkMenuWordMatrix(page, 'Settings');
+    await button(page, 'Feedback').click();
+    await button(page, 'Happy').waitFor();
+    await checkMenuWordMatrix(page, 'Feedback');
+  });
 });

@@ -73,8 +73,11 @@ export async function checkControlLabels(page: Page) {
     'Every visible action needs a readable caption',
   ).toEqual([]);
 }
-export async function splitWords(page: Page) {
-  return page.evaluate(() => {
+export async function splitWords(
+  page: Page,
+  scope: 'controls' | 'screen' = 'controls',
+) {
+  return page.evaluate((scope) => {
     if (document.documentElement.lang !== 'en') return [];
     const split = new Set<string>();
     const walker = document.createTreeWalker(
@@ -85,9 +88,12 @@ export async function splitWords(page: Page) {
       const node = walker.currentNode,
         el = node.parentElement;
       if (
-        !el?.closest(
-          'button,.play-header,.transport,.goal-list,.speech-text,.mission-card,.card-messenger',
-        ) ||
+        !el ||
+        (scope === 'controls' &&
+          !el.closest(
+            'button,.play-header,.transport,.goal-list,.speech-text,.mission-card,.card-messenger',
+          )) ||
+        el.closest('script,style,option') ||
         el.closest('.sr-only,[hidden],.block-name [id^=caption]') ||
         !el.getClientRects().length ||
         getComputedStyle(el).visibility === 'hidden' ||
@@ -102,12 +108,14 @@ export async function splitWords(page: Page) {
         range.setEnd(node, word.index + word[0].length);
         const rects = Array.from(range.getClientRects()).filter(
           (r) =>
-            r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight,
+            r.width > 0 &&
+            r.height > 0 &&
+            (scope === 'screen' || (r.bottom > 0 && r.top < innerHeight)),
         );
         if (new Set(rects.map((r) => Math.round(r.top))).size > 1)
           split.add(word[0]);
       }
     }
     return [...split];
-  });
+  }, scope);
 }

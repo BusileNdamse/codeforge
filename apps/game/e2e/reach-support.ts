@@ -222,18 +222,18 @@ export async function seedFieldNotes(
   );
 }
 
-export async function wideFont(page: Page) {
-  await page.addInitScript(() => {
+export async function wideFont(page: Page, metricRoot = '.celebration') {
+  await page.addInitScript((root) => {
     const apply = () => {
       const style = document.createElement('style');
       // System monospace faces have different advances on macOS and Linux.
-      // Exercise wide celebration text consistently, including the reward chips.
+      // Pin the character width on the screens under test across both platforms.
       style.textContent = `
         html body, html body * { font-family: monospace !important; }
-        .celebration, .celebration * { font-size-adjust: ch-width 0.66 !important; }
+        ${root}, ${root} * { font-size-adjust: ch-width 0.66 !important; }
       `;
       document.head.appendChild(style);
     };
     document.addEventListener('DOMContentLoaded', apply, { once: true });
-  });
+  }, metricRoot);
 }
