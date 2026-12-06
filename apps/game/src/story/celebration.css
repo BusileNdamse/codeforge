@@ -378,14 +378,40 @@
 }
 @media (orientation: portrait) and (max-height: 700px) {
   .celebration .party-layout {
-    padding: 8px 10px;
-    gap: 3px;
+    /* The toy sprite includes transparent padding. Give its painted pose room. */
+    grid-template-rows: auto auto minmax(202px, 1fr) auto auto auto;
+    padding: 6px 8px;
+    gap: 2px;
   }
-  .celebration #win-title {
-    font-size: clamp(48px, 2.5rem, 55px);
+  .celebration .success-overlay #win-title {
+    width: 100%;
+    padding: 0 4px 0 46px;
+    font-size: clamp(40px, 7.5vh, 52px);
   }
-  .celebration [data-boss='true'] #win-title {
-    font-size: clamp(52px, 2.65rem, 58px);
+  .celebration .success-overlay .prize-stars button {
+    width: clamp(72px, 11.5vh, 78px);
+    height: clamp(72px, 11.5vh, 78px);
+  }
+  .celebration .success-overlay .prize-stars button:nth-child(2) {
+    width: clamp(82px, 13vh, 90px);
+    height: clamp(82px, 13vh, 90px);
+  }
+  .celebration .bolt-cheer {
+    padding: 2px 7px;
+  }
+  .celebration .prize-chips {
+    width: 100%;
+    gap: 4px;
+  }
+  .celebration .prize-chips > span {
+    gap: 4px;
+    padding: 2px 5px;
+    font-size: 0.9rem;
+  }
+  .celebration .party-actions > div button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 4px;
   }
 }
 @media (min-aspect-ratio: 4/3) and (max-height: 610px) {
