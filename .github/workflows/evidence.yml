@@ -51,3 +51,12 @@ jobs:
             evidence/step-14b/*.webm
             docs/screenshots/step-14b/*.png
           if-no-files-found: error
+      - run: pnpm screenshots:step14c
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: show-and-shine
+          path: |
+            evidence/step-14c/*.webm
+            docs/screenshots/step-14c/*.png
+          if-no-files-found: error

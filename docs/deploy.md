@@ -25,3 +25,5 @@ For the learning model, download **learning-evidence** from the same workflow. I
 Download **reach-evidence** from the Evidence workflow for the Step 12 phone and desktop captures. Run `pnpm screenshots:step12` to reproduce them locally in `evidence/step-12/`.
 
 The **toy-board-evidence** artifact contains the Step 14B phone recording and screenshots. Run `pnpm screenshots:step14b` to recreate the film in `evidence/step-14b/` and the PNGs in `docs/screenshots/step-14b/`.
+
+The **show-and-shine** artifact contains the 390 × 844 Step 14C screenshots and the playthrough with game audio. Run `pnpm screenshots:step14c` to record them locally. The film is written to `evidence/step-14c/watch-build-win.webm`. Run `pnpm perf:step14c` separately to measure demos and campaign runs under 4× CPU throttling.
