@@ -5,7 +5,12 @@ export function Picture({ icon, label }: { icon: Icon; label: string }) {
   return (
     <>
       <BlockIcon name={icon} />
-      <span className="sr-only">{label}</span>
+      <span
+        data-icon-action={icon === 'back' ? 'back' : undefined}
+        className={icon === 'back' ? 'sr-only' : 'picture-label'}
+      >
+        {label}
+      </span>
     </>
   );
 }

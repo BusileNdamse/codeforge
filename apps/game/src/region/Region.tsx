@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import { Picture } from '../menu/Picture';
 import {
   MapKit,
@@ -616,24 +617,23 @@ export default function Region({
               }}
               data-destination="grown"
             >
-              <Picture icon="lock" label={message(englishCopy.grownUpArea)} />
+              <Picture icon="lock" label={message(actionCopy.grown)} />
             </button>
             <button onClick={() => setPanel('feedback')}>
-              <Picture
-                icon="wave"
-                label={message(englishCopy.tellUsHowItsGoing)}
-              />
+              <Picture icon="wave" label={message(actionCopy.feedback)} />
             </button>
-            {(store.data.profile.skills?.bossSource ||
+            <details>
+              <summary>
+                <Picture icon="down" label={message(menuCopy.takeHome)} />
+              </summary>
+              {store.data.profile.skills?.bossSource ||
               store.data.profile.skills?.canyonSource ||
-              groveUnlocked) && (
-              <details>
-                <summary>
-                  <Picture icon="down" label={message(menuCopy.takeHome)} />
-                </summary>
+              groveUnlocked ? (
                 <TakeHomeButtons data={store.data} withGrove={groveUnlocked} />
-              </details>
-            )}
+              ) : (
+                <p>{message(actionCopy.takeHomeLocked)}</p>
+              )}
+            </details>
             {onWorkshop && (
               <button onClick={onWorkshop}>
                 <Picture
@@ -1046,6 +1046,7 @@ export default function Region({
                 aria-label={message(englishCopy.updateGame)}
               >
                 <BlockIcon name="reset" />
+                {message(actionCopy.update)}
               </button>
             )}
             {regionalDue && (
@@ -1054,6 +1055,7 @@ export default function Region({
                 onClick={() => void openPractice(undefined, regionalDue)}
               >
                 <BlockIcon name="wrench" />
+                {message(actionCopy.maintenance)}
               </button>
             )}
           </>

@@ -3,7 +3,7 @@ import { Picture, type Icon } from '../menu/Picture';
 import { BlockIcon } from '../blocks/BlockIcon';
 import labels from '../i18n/english/Screens.json';
 import { Smoothness } from '../playtest/Smoothness';
-import { BoardViewSetting } from '../play/BoardViewSetting';
+import { BoardViewSetting, TextSizeSetting } from '../play/BoardViewSetting';
 import deviceCopy from '../i18n/english/Device.json';
 import { useVoiceReport } from '../audio/useVoiceReport';
 import englishCopy from '../i18n/english/Settings.json';
@@ -15,7 +15,7 @@ import {
   message,
   presentation,
 } from '../i18n/messages';
-import { languages, textSizes } from '../save/settings';
+import { languages } from '../save/settings';
 import { serviceWorkers } from '../offline-update';
 import { buildLabel } from '../lib/build';
 import { useSyncExternalStore } from 'react';
@@ -88,67 +88,47 @@ export function Settings({
           />
           <SettingSwitch
             label={message(englishCopy.readAloud)}
-            short={message(labels.read)}
-            icon="wave"
+            icon="aloud"
             on={!!voice && value.readAloud}
             disabled={!voice}
             toggle={() => change({ readAloud: !value.readAloud })}
           />
-          <label>
-            <BlockIcon name="text" />
-            {message(labels.size)}
-            <select
-              aria-label={message(englishCopy.textSize)}
-              value={value.textSize}
-              onChange={(e) => {
-                const textSize = textSizes.find((s) => s === e.target.value);
-                if (textSize) change({ textSize });
-              }}
-            >
-              {textSizes.map((s, i) => (
-                <option key={s} value={s}>
-                  {display(
-                    [
-                      englishCopy.normal,
-                      englishCopy.large,
-                      englishCopy.extraLarge,
-                    ][i],
-                  )}
-                </option>
-              ))}
-            </select>
-          </label>
           <SettingSwitch
-            icon="notes"
+            icon="text"
             label={message(englishCopy.easyRead)}
             on={value.easyRead}
             toggle={() => change({ easyRead: !value.easyRead })}
           />
-          <BoardViewSetting
-            compact
-            value={value.boardView}
-            change={(boardView) => change({ boardView })}
-          />
+
           <SettingSwitch
             short={message(labels.python)}
             label={message(playCopy.python)}
-            icon="notes"
+            icon="code"
             on={value.codeVisible}
             toggle={() => change({ codeVisible: !value.codeVisible })}
           />
+          <TextSizeSetting
+            value={value.textSize}
+            change={(textSize) => change({ textSize })}
+          />
+          <BoardViewSetting
+            value={value.boardView}
+            change={(boardView) => change({ boardView })}
+          />
         </div>
-        <div className="picture-actions">
+        <div className="picture-actions settings-grid">
           <button data-destination="map" onClick={back}>
             <Picture icon="back" label={message(englishCopy.backToMap)} />
           </button>
           <button onClick={replay}>
-            <Picture icon="reset" label={message(englishCopy.replayOpening)} />
+            <Picture icon="reset" label={message(labels.story)} />
           </button>
           {children}
-        </div>
-        <div className="utility-prefs">
-          <label>
-            <Picture icon="globe" label={message(englishCopy.language)} />
+
+          <details>
+            <summary>
+              <Picture icon="globe" label={message(englishCopy.language)} />
+            </summary>
             <select
               aria-label={message(englishCopy.language)}
               value={
@@ -173,7 +153,7 @@ export function Settings({
                   </option>
                 ))}
             </select>
-          </label>
+          </details>
           <details>
             <summary>
               <Picture icon="speed" label={message(englishCopy.deviceCheck)} />
@@ -207,10 +187,7 @@ export function Settings({
           </details>
           <details>
             <summary>
-              <Picture
-                icon="sound"
-                label={message(englishCopy.soundDiagnostics)}
-              />
+              <Picture icon="sound" label={message(labels.soundTest)} />
             </summary>
             {(['effects', 'voice', 'music'] as const).map((k) => (
               <label key={k}>
