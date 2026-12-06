@@ -16,6 +16,7 @@ import {
 } from './settings';
 import { newId } from '../lib/id';
 import {
+  appearance,
   watchingBug,
   awakeningLab,
   newCompanion,
@@ -335,6 +336,48 @@ export class Saves {
     return this.db
       ? this.db.getAll('profiles')
       : [...this.memory.values()].map((d) => d.profile);
+  }
+  async rename(id: string, nickname: string) {
+    nickname = nickname.trim();
+    if (!validName(nickname)) throw Error('Invalid nickname');
+    const tx = this.db?.transaction('profiles', 'readwrite');
+    const profile = tx ? await tx.store.get(id) : this.memory.get(id)?.profile;
+    if (!profile) throw Error('This player was removed.');
+    profile.nickname = nickname;
+    if (tx) {
+      await tx.store.put(profile);
+      await tx.done;
+    }
+  }
+  async roster() {
+    const tile = (
+      profile: Profile,
+      companion: Companion,
+      levels: SavedLevel[],
+    ) => ({
+      ...profile,
+      look: appearance(companion, profile.colour),
+      stars: levels.reduce((sum, level) => sum + level.bestStars, 0),
+    });
+    if (!this.db)
+      return [...this.memory.values()].map(({ profile, companion, levels }) =>
+        tile(profile, companion, levels),
+      );
+    const tx = this.db.transaction(['profiles', 'companion', 'progress']);
+    const [profiles, companions, levels] = await Promise.all([
+      tx.objectStore('profiles').getAll(),
+      tx.objectStore('companion').getAll(),
+      tx.objectStore('progress').getAll(),
+    ]);
+    return profiles.map((profile) => {
+      const companion = companions.find((row) => row.profileId === profile.id);
+      if (!companion) throw Error('Missing companion for player');
+      return tile(
+        profile,
+        companion,
+        levels.filter((row) => row.profileId === profile.id),
+      );
+    });
   }
   async create(nickname: string, colour: string) {
     nickname = nickname.trim();

@@ -11,6 +11,7 @@ const records = new Map();
 // Shared wording takes the earliest priority of all its uses.
 function priorityOf(key) {
   if (
+    /^ui\.Menu\.(manage|rename|saveName)$/.test(key) ||
     /^ui\.(Grown|GrownLearning|Device|Audio|TakeHome)\./.test(key) ||
     /^ui\.Settings\.(audioContextState|audioState|offlineWorker|active|inactive|widthHeight|soundDiagnostics|appValue)/.test(
       key,

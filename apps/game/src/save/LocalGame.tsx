@@ -1,3 +1,9 @@
+import { Island } from '../menu/Island';
+import { Avatar } from '../menu/MapKit';
+import { BlockIcon } from '../blocks/BlockIcon';
+import { appearance, newCompanion } from '@codeforge/content';
+import { AdultGate } from '../playtest/AdultGate';
+import menus from '../i18n/english/Menu.json';
 import { PlayPreferences } from '../play/PlayHeader';
 import { passedForAccess } from '../region/progress';
 import englishCopy from '../i18n/english/LocalGame.json';
@@ -32,6 +38,7 @@ import {
 } from './saves';
 import type { Profile } from './database';
 import './profiles.css';
+import '../menu/profile-art.css';
 const Workshop = import.meta.env.DEV
   ? lazy(() => import('../workshop/Workshop'))
   : null;
@@ -128,6 +135,46 @@ function DeletePlayer({
     </>
   );
 }
+function ManageRow({
+  profile,
+  busy,
+  rename,
+  remove,
+}: {
+  profile: Profile;
+  busy: boolean;
+  rename: (name: string) => Promise<void>;
+  remove: () => Promise<void>;
+}) {
+  const [name, setName] = useState(profile.nickname);
+  return (
+    <section>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void rename(name);
+        }}
+      >
+        <label>
+          {message(menus.rename)}
+          <input
+            maxLength={12}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <button
+          disabled={
+            busy || !validName(name) || name.trim() === profile.nickname
+          }
+        >
+          {message(menus.saveName)}
+        </button>
+      </form>
+      <DeletePlayer profile={profile} remove={remove} />
+    </section>
+  );
+}
 function ProfileRegion(props: React.ComponentProps<typeof Region>) {
   const settings = useSyncExternalStore(
     props.store.subscribe,
@@ -178,10 +225,10 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
 }
 export default function LocalGame({ onBack }: { onBack: () => void }) {
   const [saves, setSaves] = useState<Saves>(),
-    [profiles, list] = useState<Profile[]>([]),
+    [profiles, list] = useState<Awaited<ReturnType<Saves['roster']>>>([]),
     [active, activate] = useState<IndexedDbProgressStore>();
   const [screen, show] = useState<
-      'loading' | 'picker' | 'new' | 'region' | 'workshop'
+      'loading' | 'picker' | 'new' | 'region' | 'workshop' | 'gate' | 'manage'
     >('loading'),
     [nickname, name] = useState(''),
     [colour, paint] = useState<string>(colours[0]),
@@ -194,7 +241,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     let live = true;
     void (async () => {
       const db = await connect(),
-        all = await db.profiles(),
+        all = await db.roster(),
         single = all.length === 1 ? await db.select(all[0]!.id) : undefined;
       if (live) {
         setSaves(db);
@@ -230,7 +277,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
   };
   const switchPlayer = useCallback(() => {
     void guard(async () => {
-      list(await saves!.profiles());
+      list(await saves!.roster());
       activate(undefined);
       show('picker');
     });
@@ -262,10 +309,45 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
         <Workshop onBack={() => show('region')} />
       </Suspense>
     );
-  else
+  else if (screen === 'gate')
+    body = (
+      <AdultGate back={() => show('picker')} unlock={() => show('manage')} />
+    );
+  else if (screen === 'manage')
     body = (
       <main className="region station-page">
         <section className="station-card">
+          <h1>{message(menus.manage)}</h1>
+          {profiles.map((p) => (
+            <ManageRow
+              key={p.id}
+              profile={p}
+              busy={busy}
+              rename={(n) =>
+                guard(async () => {
+                  await saves!.rename(p.id, n);
+                  list(await saves!.roster());
+                })
+              }
+              remove={() =>
+                guard(async () => {
+                  await saves!.delete(p.id);
+                  list(await saves!.roster());
+                })
+              }
+            />
+          ))}
+          <button onClick={() => show('picker')}>
+            {message(englishCopy.back)}
+          </button>
+        </section>
+      </main>
+    );
+  else
+    body = (
+      <main className="region profile-place">
+        <Island />
+        <section className="profile-deck">
           <h1 ref={heading} tabIndex={-1}>
             {screen === 'loading'
               ? message(englishCopy.openingTheLab)
@@ -280,42 +362,51 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
             <>
               <div className="profile-list">
                 {profiles.map((p) => (
-                  <div className="profile-row" key={p.id}>
-                    <button
-                      className="profile-tile"
-                      style={{ borderLeftColor: p.colour }}
-                      disabled={busy}
-                      onClick={() => void guard(() => choose(p.id))}
-                    >
-                      {p.nickname}
-                    </button>
-                    <DeletePlayer
-                      profile={p}
-                      remove={() =>
-                        guard(async () => {
-                          await saves!.delete(p.id);
-                          list(await saves!.profiles());
-                        })
-                      }
-                    />
-                  </div>
+                  <button
+                    key={p.id}
+                    className="profile-tile"
+                    disabled={busy}
+                    onClick={() => void guard(() => choose(p.id))}
+                  >
+                    <Avatar look={p.look} />
+                    <strong>{p.nickname}</strong>
+                    <span className="profile-stars">
+                      <BlockIcon name="star" />
+                      <span aria-hidden="true">{p.stars}</span>
+                      <span className="sr-only">
+                        {message(menus.stars, { count: p.stars })}
+                      </span>
+                    </span>
+                  </button>
                 ))}
-              </div>
-              <div className="region-actions">
                 {profiles.length < 4 && (
                   <button
-                    className="go"
+                    className="new-tile"
                     onClick={() => {
                       name('');
                       paint(colours[0]);
                       show('new');
                     }}
                   >
+                    <BlockIcon name="plus" />
                     {message(englishCopy.newPlayer)}
                   </button>
                 )}
-                <button onClick={onBack}>{message(englishCopy.back)}</button>
               </div>
+              <button
+                className="round profile-lock"
+                aria-label={message(menus.manage)}
+                onClick={() => show('gate')}
+              >
+                <BlockIcon name="lock" />
+              </button>
+              <button
+                className="round profile-back"
+                aria-label={message(englishCopy.back)}
+                onClick={onBack}
+              >
+                <BlockIcon name="back" />
+              </button>
             </>
           )}
           {screen === 'new' && (
@@ -329,6 +420,9 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                 });
               }}
             >
+              <div className="paint-preview">
+                <Avatar look={appearance(newCompanion(), colour)} />
+              </div>
               <label className="nickname">
                 {message(englishCopy.nickname)}
                 <input
@@ -364,14 +458,16 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                       onChange={() => paint(c)}
                     />
                     <i style={{ background: c }} />
-                    {display(
-                      [
-                        englishCopy.blue,
-                        englishCopy.orange,
-                        englishCopy.green,
-                        englishCopy.purple,
-                      ][i],
-                    )}
+                    <span className="sr-only">
+                      {display(
+                        [
+                          englishCopy.blue,
+                          englishCopy.orange,
+                          englishCopy.green,
+                          englishCopy.purple,
+                        ][i],
+                      )}
+                    </span>
                   </label>
                 ))}
               </fieldset>
