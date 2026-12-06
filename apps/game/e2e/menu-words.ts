@@ -46,7 +46,7 @@ export function visibleWords(
           continue;
         if (proseOnly) {
           const control = el.closest<HTMLElement>(
-            'button,summary,label,legend',
+            'button,summary,label,legend,a[href]',
           );
           if (
             el.closest(

@@ -103,7 +103,7 @@ test('paint preview, age-gated rename and saved avatar follow the selected playe
   await button(page, 'Bright Fox').click();
   await button(page, 'Create player').click();
   await button(page, 'Skip').click();
-  await button(page, 'Map').click();
+  await button(page, 'Forge Lab').click();
   await button(page, 'Switch player').click();
   await expect.poll(pixels).toBe(orange);
   await expect(page.getByRole('button', { name: /delete/i })).toHaveCount(0);
@@ -113,7 +113,7 @@ test('paint preview, age-gated rename and saved avatar follow the selected playe
   await expect(
     page.getByRole('button', { name: 'Hold to delete Amber Fox' }),
   ).toBeVisible();
-  await button(page, 'Back').click();
+  await button(page, 'Switch player').click();
   await playerTile(page, 'Amber Fox').click();
   await openMap(page);
   await button(page, 'Switch player').click();
@@ -190,9 +190,9 @@ test('child screen reading budget and accessible picture controls', async ({
   await check(10, '.neural-board');
   await button(page, 'Notes').click();
   await check(15, '.scrapbook');
-  await button(page, 'Back to brain').click();
-  await button(page, 'Back').click();
-  await button(page, 'Map').click();
+  await button(page, 'Brain').click();
+  await button(page, 'Bolt').click();
+  await button(page, 'Sky map').click();
   await button(page, 'Settings').click();
   await check(14, '.pref-tiles');
   await button(page, 'Feedback').click();
@@ -234,7 +234,7 @@ test('menu viewport matrix keeps button captions and picture choices readable', 
     await options.getByRole('button').first().click();
   }
   await checkControlLabels(page);
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await button(page, 'Brain · Bolt’s brain').click();
   const board = page.locator('.neural-board');
   await expect(board).toBeVisible();
@@ -260,7 +260,11 @@ test('reading budget counts instructions separately from visible control caption
     <button data-icon-action="close" aria-label="Close"></button>
     <button data-icon-action="play" aria-label="Play"></button>
     <p>Choose a new voice.</p>`);
-  expect(await missingControlLabels(page)).toEqual(['Voices', 'Language']);
+  expect(await missingControlLabels(page)).toEqual([
+    'Voices',
+    'Language',
+    'Back',
+  ]);
   expect(await visibleWords(page, [], false, true)).toEqual([
     'Settings',
     'Choose',

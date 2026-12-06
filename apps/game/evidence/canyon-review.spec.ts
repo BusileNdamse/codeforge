@@ -1,3 +1,4 @@
+import { clearPlan } from '../e2e/region-support';
 import { enterMission } from '../e2e/enter-mission';
 import { advanceTo, holdClock, visibleFrame } from '../e2e/playback-support';
 import { test, expect } from '@playwright/test';
@@ -87,7 +88,7 @@ for (const device of ['phone', 'desktop']) {
           await shot(level.id + '-glitch');
           await page.clock.resume();
           await expect(page.locator('.mission-player')).toBeVisible();
-          await button(page, 'Clear').click();
+          await clearPlan(page);
         }
         if (await page.locator('.mission-python').isVisible())
           await button(page, 'Close').click();

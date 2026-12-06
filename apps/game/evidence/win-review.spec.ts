@@ -76,7 +76,7 @@ test('phone celebrations and details', async ({ page }) => {
   await button(page, 'Map').click();
   await mapAction(page, 'Settings');
   await page.locator('button[data-choice="extra"]').click();
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await brief(page, 12);
   await solve(page, 12);
   await page.waitForTimeout(1000);

@@ -1,3 +1,4 @@
+import { clearPlan } from '../e2e/region-support';
 import { advanceTo, holdClock, visibleFrame } from '../e2e/playback-support';
 import { mapAction } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
@@ -61,7 +62,7 @@ for (const device of ['phone', 'desktop'] as const)
             'true',
           );
           await shot('code-toggle');
-          await button(page, 'Clear').click();
+          await clearPlan(page);
           await button(page, 'Code').click();
         }
         const before = await board(page);

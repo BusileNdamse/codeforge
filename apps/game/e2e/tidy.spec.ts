@@ -1,3 +1,5 @@
+import { fakeVoice } from './reach-support';
+import { clearPlan } from './region-support';
 import { playerTile } from './region-support';
 import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
@@ -10,6 +12,9 @@ import { gate } from './playtest-support';
 import { wideFont } from './reach-support';
 import type { Saves } from '../src/save/saves';
 
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }) => {
   if (env.CODEFORGE_WIDE_FONT) await wideFont(page);
@@ -58,7 +63,7 @@ test('gated shortcut opens each region and its story, marks exports and restores
   await expect(section.getByRole('status')).toContainText(
     'Loop Canyon is open for Bright Fox',
   );
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(13);
   await island(page);
   await button(page, 'Skip journey').click();
@@ -74,7 +79,7 @@ test('gated shortcut opens each region and its story, marks exports and restores
     'Sensor Grove is open for Bright Fox',
   );
   await page.context().setOffline(false);
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await expect(
     page.locator('.route-stops button[aria-disabled=false]'),
   ).toHaveCount(13);
@@ -136,7 +141,7 @@ test('gated shortcut opens each region and its story, marks exports and restores
   expect(after.profiles[0]?.playtestRegion).toBeUndefined();
   expect(after.profiles[0]?.openedForPlaytest).toBe(true);
   expect(after.attempts).toEqual(json.attempts);
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(1);
   await button(page, 'Sky map').click();
   for (const name of [/^Loop Canyon/, /^Sensor Grove/])
@@ -162,11 +167,13 @@ test('a grown-up opens the selected profile while the other child keeps their ow
   await expect(page.locator('.playtest-shortcut [role=status]')).toContainText(
     'Bright Fox',
   );
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(1);
   await page.reload();
   await button(page, 'Play').click();
+  await button(page, 'Switch player').click();
   await playerTile(page, 'Bright Fox').click();
+  await button(page, 'Forge Lab').click();
   await expect(page.locator('.room-door[aria-disabled=false]')).toHaveCount(13);
   await button(page, 'Sky map').click();
   await expect(
@@ -221,7 +228,7 @@ test('nested Canyon and Grove Python use a shared number and source column on ph
   await page.goto(
     'http://127.0.0.1:5179/e2e/fixtures/grove.html?bug=whileStop',
   );
-  await button(page, 'Clear').click();
+  await clearPlan(page);
   for (const name of ['while', 'if / else', 'move'])
     await button(page, 'Add ' + name).click();
   await button(page, 'Add inside else').click();

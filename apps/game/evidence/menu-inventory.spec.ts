@@ -139,11 +139,11 @@ test('other child destinations and take-home', async ({ page }) => {
   await expect(button(page, 'Save image')).toBeEnabled();
   await shot(page, 'certificate');
   await button(page, 'Back to skills').click();
-  await button(page, 'Back to brain').click();
-  await button(page, 'Back').click();
+  await button(page, 'Brain').click();
+  await button(page, 'Map').click();
   await mapAction(page, "Tell us how it's going");
   await shot(page, 'feedback');
-  await button(page, 'Back').click();
+  await button(page, 'Settings').click();
   await mapAction(page, 'Settings');
   await shot(page, 'settings');
   if (!process.env.MENU_BASELINE) {

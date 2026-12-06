@@ -10,7 +10,7 @@ export function missingControlLabels(page: Page) {
       controls.flatMap((control) => {
         if (control.closest('[inert]')) return [];
         const universal =
-          '[data-icon-action="back"],[data-icon-action="close"],[data-icon-action="play"]';
+          '[data-play-screen] .block-name,[data-play-screen] .stepper button,[data-play-screen] .append-slot,[data-icon-action="close"],[data-icon-action="play"]';
         if (control.matches(universal) || control.querySelector(universal))
           return [];
         function painted(el: Element) {

@@ -120,7 +120,7 @@ for (const device of ['phone', 'desktop'] as const) {
       await openMap(page);
       await mapAction(page, 'Settings');
       await page.screenshot({ path: join(dir, device + '-settings.png') });
-      await button(page, 'Back to map').click();
+      await button(page, 'Map').click();
       const shot = (name: string) =>
         page.screenshot({ path: join(dir, device + '-' + name + '.png') });
       const pairs: Pair[] = [];

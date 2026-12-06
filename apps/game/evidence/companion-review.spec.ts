@@ -1,3 +1,4 @@
+import { clearPlan } from '../e2e/region-support';
 import { playerTile } from '../e2e/region-support';
 import { advanceTo, holdClock } from '../e2e/playback-support';
 import { mapAction } from '../e2e/region-support';
@@ -54,7 +55,7 @@ for (const [device, width, height] of [
           await page.evaluate(() => window.scrollTo(0, 0));
         await shot(level.boss ? 'player-lab-boss' : 'player-lab-04');
         await page.clock.resume();
-        await button(page, 'Clear').click();
+        await clearPlan(page);
       }
       await solve(page, i);
       if (!i) await shot('results-rewards');
