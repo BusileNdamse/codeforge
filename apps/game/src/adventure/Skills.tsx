@@ -201,7 +201,7 @@ export default function Skills({
         )}
         {!!winningSize && (
           <button className="trophy-card" onClick={() => show(true)}>
-            <BlockIcon name="medal" />
+            <BlockIcon name="trophy" />
             {message(englishCopy.certificate)}
           </button>
         )}

@@ -245,6 +245,8 @@ export default function LocalGame({
     [error, notify] = useState(''),
     [dismissed, dismiss] = useState(false),
     [busy, setBusy] = useState(false);
+  const [grownEntry, startGrown] = useState(manage);
+  const languageChoice = useRef(initialLanguage);
   const newer = useSyncExternalStore(subscribe, () => updated),
     heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -264,7 +266,8 @@ export default function LocalGame({
         setSaves(db);
         list(all);
         activate(single);
-        show(manage ? 'gate' : single ? 'region' : 'picker');
+        if (single) languageChoice.current = null;
+        show(single ? 'region' : manage && !all.length ? 'gate' : 'picker');
       }
     })().catch((error: unknown) => {
       if (live) notify(actionError(error));
@@ -278,8 +281,12 @@ export default function LocalGame({
   }, [screen]);
   const choose = async (id: string) => {
     const store = await saves!.select(id);
-    if (initialLanguage && store.getSettings().locale !== initialLanguage)
-      await store.configure({ locale: initialLanguage });
+    if (
+      languageChoice.current &&
+      store.getSettings().locale !== languageChoice.current
+    )
+      await store.configure({ locale: languageChoice.current });
+    languageChoice.current = null;
     activate(store);
     show('region');
   };
@@ -298,6 +305,7 @@ export default function LocalGame({
     void guard(async () => {
       list(await saves!.roster());
       activate(undefined);
+      startGrown(false);
       show('picker');
     });
   }, [saves]);
@@ -317,6 +325,7 @@ export default function LocalGame({
     body = (
       <ProfileRegion
         store={active}
+        grownEntry={grownEntry}
         onSwitch={switchPlayer}
         onBack={onBack}
         {...(Workshop ? { onWorkshop: () => show('workshop') } : {})}
@@ -364,7 +373,7 @@ export default function LocalGame({
     );
   else
     body = (
-      <main className="region profile-place">
+      <main className="region profile-place" data-crew={screen === 'picker'}>
         <Island />
         <section
           className={'profile-deck ' + (screen === 'picker' ? 'crew-deck' : '')}

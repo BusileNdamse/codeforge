@@ -80,7 +80,8 @@ export function BoltPortrait({
   return (
     <canvas
       ref={ref}
-      data-hidden={hidden} data-paused={hidden || still || reducedMotion}
+      data-hidden={hidden}
+      data-paused={hidden || still || reducedMotion}
       width={288}
       height={288}
       className="bolt-portrait"

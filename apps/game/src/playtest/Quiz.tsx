@@ -1,3 +1,6 @@
+import { BoltPortrait } from '../world/BoltPortrait';
+import labels from '../i18n/english/Screens.json';
+import { appearance } from '@codeforge/content';
 import englishCopy from '../i18n/english/Quiz.json';
 import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
@@ -46,10 +49,12 @@ function QuizBolt() {
 function PictureGrid({
   start,
   target,
+  wave = false,
   pick,
 }: {
   start: string;
   target: string;
+  wave?: boolean;
   pick?: (cell: string) => void;
 }) {
   return (
@@ -62,7 +67,7 @@ function PictureGrid({
           cell === start ? (
             <QuizBolt />
           ) : cell === target ? (
-            <BlockIcon name="power" />
+            <BlockIcon name={wave ? 'wave' : 'power'} />
           ) : (
             cell
           );
@@ -164,9 +169,16 @@ export default function Quiz({
   const start = n === 0 ? 'A2' : 'B2',
     target = b ? 'B1' : 'B3';
   return (
-    <main className="playtest">
+    <main className="playtest quiz-scene">
       <article>
         <Speaker />
+        <div className="quiz-guide" data-react={n > 0} key={n}>
+          <BoltPortrait
+            still
+            look={appearance(store.data.companion, store.data.profile.colour)}
+            mood={n ? 'happy' : 'curious'}
+          />
+        </div>
         {n === keys.length ? (
           <>
             <BlockIcon name="star" />
@@ -176,7 +188,15 @@ export default function Quiz({
           </>
         ) : (
           <>
-            <small>
+            <div className="quiz-dots" aria-hidden="true">
+              {keys.map((_, i) => (
+                <i
+                  key={i}
+                  className={i === n ? 'current' : i < n ? 'done' : ''}
+                />
+              ))}
+            </div>
+            <small className="sr-only">
               {message(englishCopy.quizProgress, {
                 value: n + 1,
                 total: keys.length,
@@ -184,7 +204,7 @@ export default function Quiz({
             </small>
             <h1>{display(prompts[n])}</h1>
             {n < 3 && (
-              <p>
+              <p className="sr-only">
                 {message(englishCopy.robotStartsAtStartFacingRight, {
                   start: display(start),
                 })}
@@ -213,9 +233,9 @@ export default function Quiz({
             )}
             {n === 1 && (
               <>
-                <PictureGrid start={start} target={target} />
+                <PictureGrid start={start} target={target} wave />
                 <p>
-                  {message(englishCopy.turnTowardGoal, {
+                  {message(labels.moveFirst, {
                     direction: message(
                       b ? englishCopy.left : englishCopy.right,
                     ),
@@ -329,6 +349,21 @@ export default function Quiz({
             )}
             {n >= 3 && (
               <div className="quiz-options">
+                {(n === 3 || n === 6 || n === 7) && (
+                  <span className="question-pic">
+                    <BlockIcon
+                      name={
+                        n === 3
+                          ? b
+                            ? 'turn_right'
+                            : 'turn_left'
+                          : n === 6
+                            ? 'eye'
+                            : 'repeat'
+                      }
+                    />
+                  </span>
+                )}
                 {(n === 7
                   ? [
                       englishCopy.afterOneStep,

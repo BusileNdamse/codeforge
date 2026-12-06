@@ -95,7 +95,7 @@
   padding: 10px;
   border-radius: 16px;
 }
-.region.profile-place:has(.crew-deck) {
+.region.profile-place[data-crew='true'] {
   align-items: flex-start;
 }
 .profile-deck.crew-deck {
@@ -687,11 +687,8 @@ main.island-settings {
 .utility-prefs summary {
   cursor: pointer;
 }
-.quiz-scene .quiz-guide[data-react='true'] {
+.quiz-scene .quiz-guide[data-react='true'] canvas {
   animation: answer-wiggle 0.4s ease-out;
-}
-.quiz-scene .quiz-guide[data-hidden='true'] {
-  animation-play-state: paused;
 }
 @keyframes answer-wiggle {
   30% {
@@ -702,7 +699,7 @@ main.island-settings {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .quiz-scene .quiz-guide[data-react='true'] {
+  .quiz-scene .quiz-guide[data-react='true'] canvas {
     animation: none;
   }
 }
@@ -736,7 +733,74 @@ main.island-settings {
   outline-offset: 3px;
 }
 
-.quiz-scene:has(.quiz-guide canvas[data-hidden=true]) .quiz-guide{animation-play-state:paused}
+.quiz-scene .quiz-guide[data-react='true'] canvas[data-hidden='true'] {
+  animation-play-state: paused;
+}
 
-.crew-deck,.crew-brand{min-width:0;max-width:100%}.forge-logo{display:block;max-width:100%;overflow-wrap:anywhere;hyphens:none}.crew-deck .profile-list{min-width:0}
-.skill-meters meter{accent-color:#27675b}.garage dialog button{margin:4px;border-radius:14px}.turntable+.module-shelf>span{display:inline-flex}
+.crew-deck,
+.crew-brand {
+  min-width: 0;
+  max-width: 100%;
+}
+.forge-logo {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: none;
+}
+.crew-deck .profile-list {
+  min-width: 0;
+}
+.skill-meters meter {
+  accent-color: #27675b;
+}
+.garage dialog button {
+  margin: 4px;
+  border-radius: 14px;
+}
+.turntable + .module-shelf > span {
+  display: inline-flex;
+}
+
+.garage [role='alert'] {
+  background: #fff1ce;
+  color: #552e20;
+}
+.garage input {
+  max-width: 100%;
+  color: #1b4249;
+  background: #fff5df;
+  min-height: 48px;
+}
+.garage .trophy-card,
+.scrapbook .trophy-card {
+  border-radius: 14px;
+  padding: 12px 18px;
+}
+.scrapbook .picture-actions button.trophy-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scrapbook .picture-actions .trophy-card {
+  flex-basis: 100%;
+  justify-content: center;
+  min-height: 78px;
+  background: #ffe099;
+  border: 3px solid #947041;
+  font: 800 1.35rem var(--font-display);
+  color: #344849;
+}
+.trophy-card svg {
+  stroke: #96591c;
+  fill: #f4b755;
+}
+html[data-text-size='extra'] .neural-board {
+  height: auto;
+  aspect-ratio: auto;
+}
+html[data-text-size='extra'] .neural-board .skills-route {
+  height: auto;
+  min-height: 460px;
+}

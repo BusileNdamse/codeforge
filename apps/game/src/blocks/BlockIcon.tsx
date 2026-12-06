@@ -7,7 +7,8 @@ const paths = {
   gem: 'M2 9l5-6h10l5 6-10 13zM2 9h20M9 9l3 13 3-13',
   sound: 'M3 9h4l6-5v16l-6-5H3zM16 8q6 4 0 8m3-11q8 7 0 14',
   text: 'M3 17l5-12 5 12M5 13h6m4 1q7-5 6 4h-6z',
-  medal: 'M3 3h18l-6 8H9zM18 16a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+  trophy:
+    'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v3q0 4 5 4m9-7h4v3q0 4-5 4m-4 3v4m-5 2h10',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
   notes: 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 7v12',
   bolt: 'M4 7h16v12H4z M9 12h1m4 0h1M12 7V3m-2 0h4M1 11v4m22-4v4',
