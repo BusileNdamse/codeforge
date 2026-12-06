@@ -1,3 +1,5 @@
+import { playerTile } from './region-support';
+import { managePlayers } from './playtest-support';
 import { build, discoveriesBeforeReward, mapAction } from './region-support';
 import { seedLab } from './save-support';
 import { expect, test, type Page } from '@playwright/test';
@@ -40,14 +42,15 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
         await button(page, 'wave').click();
       } else {
         await mapAction(page, 'Switch player');
-        await expect(button(page, 'Bright Fox')).toBeVisible();
+        await expect(playerTile(page, 'Bright Fox')).toBeVisible();
         if (action === 'delete') {
+          await managePlayers(page);
           await button(page, 'Hold to delete Bright Fox').press('Enter');
           await failNextTransaction(page);
           await button(page, 'Delete player').click();
         } else {
           await failNextTransaction(page);
-          await button(page, 'Bright Fox').click();
+          await playerTile(page, 'Bright Fox').click();
         }
       }
     }

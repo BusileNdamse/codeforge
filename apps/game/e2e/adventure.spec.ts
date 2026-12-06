@@ -22,12 +22,14 @@ test('the cutaway exposes thirteen ordered keyboard stops, guards locked rooms a
   await openMap(page);
   const rooms = page.locator('.floor-grid button');
   await expect(rooms).toHaveCount(13);
-  await expect(page.getByText('Lab power: 0 / 13')).toBeVisible();
+  await expect(button(page, '0 stars')).toBeVisible();
   await audit(page);
   await rooms.nth(0).focus();
   await page.keyboard.press('Tab');
   await expect(rooms.nth(1)).toBeFocused();
-  await expect(rooms.nth(1)).toHaveAccessibleName(/Charging light Locked/i);
+  await expect(rooms.nth(1)).toHaveAccessibleName(
+    /Mission 2: First steps. Locked/i,
+  );
   await page.keyboard.press('Enter');
   await expect(page.locator('.floor-grid')).toBeVisible();
   await holdClock(page);
@@ -45,7 +47,7 @@ test('the cutaway exposes thirteen ordered keyboard stops, guards locked rooms a
     'repaired',
   );
   await page.clock.resume();
-  await expect(page.getByText('Lab power: 1 / 13')).toBeVisible();
+  await expect(button(page, '3 stars')).toBeVisible();
   await mapAction(page, 'Bolt’s brain');
   await expect(page.getByText('Learning now · 1 / 13')).toBeVisible();
   await page.getByRole('button', { name: /Learning Learning Peaks/ }).click();
