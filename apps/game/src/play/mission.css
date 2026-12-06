@@ -1159,11 +1159,12 @@
 .workshop[data-play-screen] .block-tools[data-open='true'] {
   position: fixed;
   z-index: 8;
-  bottom: 78px;
-  left: 50%;
+  /* In the two-column layout the board occupies the left half of the work area. */
+  bottom: 12px;
+  left: calc(50% - min(25vw, 320px));
   transform: translateX(-50%);
   width: max-content;
-  max-width: 95vw;
+  max-width: min(45vw, 610px);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -1304,6 +1305,8 @@
   }
   .workshop[data-play-screen] .block-tools[data-open='true'] {
     bottom: var(--popup-bottom, 78px);
+    left: 50%;
+    max-width: 95vw;
   }
 }
 
