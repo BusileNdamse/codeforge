@@ -1,4 +1,9 @@
-import { checkWinBudget, measureWinBolt, checkBoltHeight } from './win-budget';
+import {
+  captureCompactBoss,
+  checkWinBudget,
+  measureWinBolt,
+  checkBoltHeight,
+} from './win-budget';
 import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
@@ -197,6 +202,8 @@ for (const [width, height] of [
           for (const heading of await reward.getByRole('heading').all())
             await expect(heading).toHaveCSS('hyphens', 'none');
           await checkWinBudget(reward);
+          if (l.boss && width === 360 && size === 'extra')
+            await captureCompactBoss(page, l.id);
           await checkBoltHeight(reward.locator('.win-room'));
           await expect(reward).toBeInViewport({ ratio: 1 });
           await expect(next).toBeFocused();

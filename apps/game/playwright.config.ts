@@ -11,8 +11,9 @@ export default defineConfig({
     },
     {
       name: 'wide-font',
-      testMatch: /(?:region|reach|grove|mission-layout)\.spec/,
-      grep: /map, briefing, player, hints and results pass axe|pseudo-English map, level editor and discovery card fit without clipped text|world preview, ordered playback|reading budget/,
+      testMatch:
+        /(?:region|reach|grove|mission-layout|completion-viewport)\.spec/,
+      grep: /map, briefing, player, hints and results pass axe|pseudo-English map, level editor and discovery card fit without clipped text|world preview, ordered playback|reading budget|missions at 360x640 extra/,
     },
     {
       name: 'stateful',

@@ -214,8 +214,12 @@ export async function wideFont(page: Page) {
   await page.addInitScript(() => {
     const apply = () => {
       const style = document.createElement('style');
-      style.textContent =
-        'html body,html body * { font-family: monospace !important; }';
+      // System monospace faces have different advances on macOS and Linux.
+      // Exercise wide celebration text consistently, including the reward chips.
+      style.textContent = `
+        html body, html body * { font-family: monospace !important; }
+        .celebration, .celebration * { font-size-adjust: ch-width 0.66 !important; }
+      `;
       document.head.appendChild(style);
     };
     document.addEventListener('DOMContentLoaded', apply, { once: true });

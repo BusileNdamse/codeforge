@@ -1,3 +1,5 @@
+import { env } from 'node:process';
+import { join } from 'node:path';
 import { expect, type Page, type Locator } from '@playwright/test';
 
 export async function checkWinBudget(win: Locator) {
@@ -85,4 +87,25 @@ export async function checkBoltHeight(canvas: Locator) {
     Number(await canvas.getAttribute('data-bolt-height'));
   await expect.poll(height).toBeGreaterThanOrEqual(140);
   return height();
+}
+
+export async function captureCompactBoss(page: Page, id: string) {
+  if (!env.CODEFORGE_BOSS_EVIDENCE) return;
+  const canvas = page.locator('.win-room');
+  await expect(canvas).toHaveAttribute('data-bolt-height', /[1-9]/);
+  const font = await page
+    .locator('#win-title')
+    .evaluate((title) =>
+      getComputedStyle(title).fontFamily === 'monospace' ? 'wide' : 'default',
+    );
+  console.log(
+    'COMPACT_BOSS',
+    id,
+    font,
+    await canvas.getAttribute('data-bolt-height'),
+  );
+  if (id === 'lab-boss')
+    await page.screenshot({
+      path: join(env.CODEFORGE_BOSS_EVIDENCE, id + '-' + font + '.png'),
+    });
 }

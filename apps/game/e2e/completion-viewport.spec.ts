@@ -1,4 +1,10 @@
-import { checkWinBudget, measureWinBolt, checkBoltHeight } from './win-budget';
+import {
+  captureCompactBoss,
+  checkWinBudget,
+  measureWinBolt,
+  checkBoltHeight,
+} from './win-budget';
+import { wideFont } from './reach-support';
 import { holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
@@ -25,9 +31,14 @@ for (const [width, height] of [
     for (const canyon of [false, true]) {
       test(`${canyon ? 'Canyon' : 'Lab'} completes all 13 missions at ${width}x${height} ${size}`, async ({
         page,
-      }) => {
+      }, info) => {
         test.setTimeout(150000);
         page.setDefaultTimeout(9000);
+        if (
+          process.env.CODEFORGE_WIDE_FONT ||
+          info.project.name === 'wide-font'
+        )
+          await wideFont(page);
         await measureWinBolt(page);
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -117,6 +128,8 @@ for (const [width, height] of [
               ratio: 1,
             });
             await checkWinBudget(card);
+            if (level.boss && width === 360 && size === 'extra')
+              await captureCompactBoss(page, level.id);
             await checkBoltHeight(card.locator('.win-room'));
             await expect(advance).toBeFocused();
             await expect(advance).toBeInViewport({ ratio: 1 });
