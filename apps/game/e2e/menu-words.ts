@@ -8,6 +8,27 @@ export function visibleWords(
   return page.evaluate(
     ({ names, omitItemNames, proseOnly }) => {
       const words: string[] = [];
+      const shortLabels = new WeakMap<HTMLElement, boolean>();
+      function isShortLabel(control: HTMLElement) {
+        const cached = shortLabels.get(control);
+        if (cached !== undefined) return cached;
+        const text = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+        const parts: string[] = [];
+        while (text.nextNode()) {
+          const el = text.currentNode.parentElement;
+          if (
+            el &&
+            !el.closest('svg,.sr-only,[hidden],[aria-hidden=true]') &&
+            el.getClientRects().length
+          )
+            parts.push(text.currentNode.textContent ?? '');
+        }
+        const short =
+          (parts.join(' ').match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)?.length ??
+            0) <= 2;
+        shortLabels.set(control, short);
+        return short;
+      }
       const walker = document.createTreeWalker(
         document.body,
         NodeFilter.SHOW_TEXT,
@@ -31,9 +52,7 @@ export function visibleWords(
             el.closest(
               '.picture-label,.module-shelf,.setting-switch,.pref-tiles legend,.size-sample,.wallet-chip',
             ) ||
-            (control &&
-              (control.innerText.trim().match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)
-                ?.length ?? 0) <= 2)
+            (control && isShortLabel(control))
           )
             continue;
         }

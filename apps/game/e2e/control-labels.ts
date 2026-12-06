@@ -9,10 +9,9 @@ export function missingControlLabels(page: Page) {
     .evaluateAll((controls) =>
       controls.flatMap((control) => {
         if (control.closest('[inert]')) return [];
-        if (
-          control.matches('[data-icon-action=back]') ||
-          control.querySelector('[data-icon-action=back]')
-        )
+        const universal =
+          '[data-icon-action="back"],[data-icon-action="close"],[data-icon-action="play"]';
+        if (control.matches(universal) || control.querySelector(universal))
           return [];
         function painted(el: Element) {
           for (

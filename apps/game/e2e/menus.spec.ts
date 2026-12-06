@@ -253,9 +253,12 @@ test('reading budget counts instructions separately from visible control caption
 }) => {
   await page.setContent(`
     <h1>Settings</h1><button>Device check</button>
+    <button><b aria-hidden="true">A</b>Extra large</button>
     <button aria-label="Voices"><svg aria-hidden="true"></svg><span style="opacity:0">Voices</span></button>
     <button aria-label="Language"><span class="sr-only" style="clip-path:inset(50%);position:absolute">Language</span></button>
     <button data-icon-action="back" aria-label="Back"></button>
+    <button data-icon-action="close" aria-label="Close"></button>
+    <button data-icon-action="play" aria-label="Play"></button>
     <p>Choose a new voice.</p>`);
   expect(await missingControlLabels(page)).toEqual(['Voices', 'Language']);
   expect(await visibleWords(page, [], false, true)).toEqual([
