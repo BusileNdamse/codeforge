@@ -57,7 +57,9 @@ for (const device of ['phone', 'desktop']) {
       await shot('sky-before');
       await seedCanyon(page, 0);
       await button(page, 'Sky map').click();
-      await expect(page.getByText('Board the airship')).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: /Board the airship/ }),
+      ).toBeVisible();
       await shot('sky-after');
       await holdClock(page);
       await page

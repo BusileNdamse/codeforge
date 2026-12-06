@@ -69,3 +69,10 @@ jobs:
             evidence/step-14d/*.webm
             docs/screenshots/step-14d/*.png
           if-no-files-found: error
+      - run: pnpm screenshots:step15a
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: illustrated-menus
+          path: evidence/step-15a/after/
+          if-no-files-found: error

@@ -1,3 +1,4 @@
+import { playerTile } from '../e2e/region-support';
 import { advanceTo, holdClock } from '../e2e/playback-support';
 import { mapAction } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
@@ -33,10 +34,10 @@ for (const [device, width, height] of [
     await button(page, 'Skip').click();
     await button(page, 'Map').click();
     await mapAction(page, 'Switch player');
-    await expect(button(page, 'Bright Fox')).toBeVisible();
-    await expect(button(page, 'Moon Otter')).toBeVisible();
+    await expect(playerTile(page, 'Bright Fox')).toBeVisible();
+    await expect(playerTile(page, 'Moon Otter')).toBeVisible();
     await shot('profile-picker');
-    await button(page, 'Bright Fox').click();
+    await playerTile(page, 'Bright Fox').click();
     for (const [i, level] of awakeningLab.entries()) {
       await brief(page, i);
       await start(page);
