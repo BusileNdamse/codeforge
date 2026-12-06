@@ -105,8 +105,11 @@ function ClearConfirmation({
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current!;
-    if (el.showModal) el.showModal();
-    else el.open = true;
+    if (typeof el.showModal === 'function') el.showModal();
+    else {
+      el.setAttribute('open', '');
+      el.querySelector('button')?.focus();
+    }
     return () => el.close?.();
   }, []);
   return (
@@ -240,11 +243,7 @@ export const BlockEditor = memo(function BlockEditor({
     select(id);
     focus(id);
     setMore(true);
-    setSwapId(
-      !mission?.bugKind && byId.get(id) && isCondition(byId.get(id)!.block)
-        ? id
-        : undefined,
-    );
+    setSwapId(!mission && entry && isCondition(entry.block) ? id : undefined);
   }
   const [notice, setNotice] = useState('');
   const [drag, setDrag] = useState<string | null>(null),
@@ -1448,7 +1447,7 @@ export const BlockEditor = memo(function BlockEditor({
                 disabled={!selected || selected.index === 0}
                 onClick={() => selected && shift(selected, -1)}
               >
-                <BlockIcon name="move" />
+                <BlockIcon name={mission ? 'back' : 'move'} />
                 {message(mission ? play.slideLeft : englishCopy.moveUp)}
               </button>
               <button
@@ -1462,7 +1461,7 @@ export const BlockEditor = memo(function BlockEditor({
                 }
                 onClick={() => selected && shift(selected, 1)}
               >
-                <BlockIcon name="down" />
+                <BlockIcon name={mission ? 'forward' : 'down'} />
                 {message(mission ? play.slideRight : englishCopy.moveDown)}
               </button>
               {!mission && (
@@ -1476,20 +1475,22 @@ export const BlockEditor = memo(function BlockEditor({
                   {message(englishCopy.duplicate)}
                 </button>
               )}
-              {mission?.bugKind && selected && (
-                <button
-                  onClick={() => {
-                    setSwapId(selected.block.id);
-                    setMore(false);
-                    requestAnimationFrame(() =>
-                      swapPanel.current?.querySelector('button')?.focus(),
-                    );
-                  }}
-                >
-                  <BlockIcon name="reset" />
-                  {message(play.swap)}
-                </button>
-              )}
+              {mission &&
+                selected &&
+                (mission.bugKind || isCondition(selected.block)) && (
+                  <button
+                    onClick={() => {
+                      setSwapId(selected.block.id);
+                      setMore(false);
+                      requestAnimationFrame(() =>
+                        swapPanel.current?.querySelector('button')?.focus(),
+                      );
+                    }}
+                  >
+                    <BlockIcon name={mission.bugKind ? 'reset' : 'eye'} />
+                    {message(mission.bugKind ? play.swap : grove.sensor)}
+                  </button>
+                )}
             </>
           )}
           <button

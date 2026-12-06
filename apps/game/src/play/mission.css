@@ -546,7 +546,7 @@
 }
 [data-play-screen] .transport {
   grid-area: transport;
-  position: static;
+  position: relative;
   display: flex;
   align-items: center;
   margin: 0;
@@ -1111,6 +1111,7 @@
   color: inherit;
 }
 .location-trail a {
+  min-width: 48px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1213,9 +1214,6 @@
   .mission-card .location-trail {
     font-size: 14px;
   }
-  .play-header .location-trail a {
-    min-height: 28px;
-  }
   .workshop.mission-player[data-play-screen] .board .bolt-speech {
     min-height: 0;
     grid-template-columns: auto minmax(0, 1fr);
@@ -1307,4 +1305,12 @@
   .workshop[data-play-screen] .block-tools[data-open='true'] {
     bottom: var(--popup-bottom, 78px);
   }
+}
+
+.bolt-speech .skip-reading {
+  flex: none;
+  min-width: 48px;
+  min-height: 48px;
+  white-space: nowrap;
+  padding-inline: 4px;
 }
