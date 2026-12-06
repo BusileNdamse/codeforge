@@ -42,6 +42,32 @@ it('migrates an empty database and commits concurrent clears only once', async (
   expect(await saves.db!.count('attempts')).toBe(2);
   saves.db!.close();
 });
+it('recovers a first editor gesture when reload interrupts the settings transaction', async () => {
+  const local = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    setItem: (k: string, v: string) => local.set(k, v),
+    getItem: (k: string) => local.get(k) ?? null,
+    removeItem: (k: string) => local.delete(k),
+  });
+  const saves = await openSaves(() => {});
+  const player = await saves.create('Bright Fox', colours[0]);
+  const other = await saves.create('Happy Cat', colours[1]);
+  const pending = saves.changeSettings(player.id, { editorTips: 'tray' });
+  const entries = [...local.entries()];
+  expect(entries).toHaveLength(1);
+  await pending;
+  expect(local.size).toBe(0);
+  // Recreate the state left by a browser discarding an uncommitted IDB write.
+  await saves.db!.delete('settings', [player.id, 'editorTips']);
+  for (const [key, value] of entries) local.set(key, value);
+  expect((await saves.select(other.id)).settings.editorTips).toBe('');
+  expect((await saves.select(player.id)).settings.editorTips).toBe('tray');
+  expect(await saves.db!.get('settings', [player.id, 'editorTips'])).toBe(
+    'tray',
+  );
+  expect(local.size).toBe(0);
+  saves.db!.close();
+});
 it('aborts the whole write when an attempt has invalid result data', async () => {
   const s = await openSaves(() => {});
   const p = await s.create('Fox', colours[0]);

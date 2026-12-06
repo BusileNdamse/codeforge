@@ -312,6 +312,41 @@ test('the first tray hand is remembered and long-press can still reorder mission
   await expect(hand).toHaveCSS('animation-name', 'none');
   await button(page, 'Add move').click();
   await expect(hand).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open('codeforge');
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () =>
+            reject(request.error ?? Error('Opening settings failed'));
+        });
+        try {
+          return await new Promise<boolean>((resolve, reject) => {
+            const tx = db.transaction(['profiles', 'settings']);
+            const profile = tx.objectStore('profiles').openCursor();
+            let seen = false;
+            profile.onsuccess = () => {
+              if (!profile.result) return;
+              const tips = tx
+                .objectStore('settings')
+                .get([profile.result.primaryKey, 'editorTips']);
+              tips.onsuccess = () => {
+                seen =
+                  typeof tips.result === 'string' &&
+                  tips.result.split(',').includes('tray');
+              };
+            };
+            tx.oncomplete = () => resolve(seen);
+            tx.onabort = () =>
+              reject(tx.error ?? Error('Reading settings failed'));
+          });
+        } finally {
+          db.close();
+        }
+      }),
+    )
+    .toBe(true);
   await page.reload();
   await button(page, 'Play').click();
   await button(page, 'Forge Lab').click();
