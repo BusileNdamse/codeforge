@@ -14,6 +14,7 @@ import {
 import { bay, clearFirst, seedLab } from './save-support';
 test('a reload keeps stars and a replay never pays twice', async ({ page }) => {
   await clearFirst(page);
+  await button(page, 'See details').click();
   await expect(page.getByText('+1 crystal for 3 stars')).toBeVisible();
   await openMap(page);
   await expect(
@@ -22,6 +23,7 @@ test('a reload keeps stars and a replay never pays twice', async ({ page }) => {
   await brief(page, 0);
   await start(page);
   await solve(page, 0);
+  await button(page, 'See details').click();
   await expect(
     page.getByText('No new rewards. Can you beat your best?'),
   ).toBeVisible();
@@ -205,7 +207,9 @@ test('boss installs the gyro ring and opens the Region 2 notice', async ({
   ).toBeVisible({ timeout: 7000 });
   await page.clock.resume();
   await button(page, 'Continue to reward').click();
+  await button(page, 'See details').click();
   await expect(page.getByText('+2 crystals for restoring power')).toBeVisible();
+  await button(page, 'Done').click();
   await button(page, 'Next').click();
   await expect(
     page.getByRole('heading', { name: 'Power restored!' }),

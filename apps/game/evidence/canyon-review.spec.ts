@@ -138,11 +138,12 @@ for (const device of ['phone', 'desktop']) {
           }
           await button(page, 'Skip ending').click();
           await page.clock.resume();
+          await button(page, 'See details').click();
           await quiz(page, false);
         }
-        await expect(
-          page.getByRole('heading', { name: 'Mission complete!' }),
-        ).toBeVisible({ timeout: 30000 });
+        await expect(page.locator('#win-title')).toBeVisible({
+          timeout: 30000,
+        });
         await button(page, 'Map').click();
         await canyonStop(page, i);
         if (level.starterSource) await button(page, 'Skip Glitch').click();
@@ -214,10 +215,9 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
       await visibleFrame(page, '[data-cinema=ending]');
       const ride = Date.now();
       await button(page, 'Skip ending').click();
+      await button(page, 'See details').click();
       await quiz(page, false);
-      await expect(
-        page.getByRole('heading', { name: 'Mission complete!' }),
-      ).toBeVisible({ timeout: 22000 });
+      await expect(page.locator('#win-title')).toBeVisible({ timeout: 22000 });
       clips.push([ride, Date.now()]);
     },
   );

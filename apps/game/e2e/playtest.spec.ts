@@ -165,7 +165,9 @@ test('opening skip and first lab boss offer form B and feedback', async ({
   await brief(page, 12);
   await start(page);
   await solve(page, 12);
+  await button(page, 'See details').click();
   await quiz(page, true);
+  await button(page, 'See details').click();
   await button(page, "Tell us how it's going").click();
   await button(page, 'Okay').click();
   await button(page, 'Save feedback').click();

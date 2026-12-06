@@ -475,7 +475,15 @@ export function CampaignBoard(
         }
       />
       {props.glitch && (
-        <span className="edge-glitch" aria-hidden="true">
+        <span
+          className="edge-glitch"
+          data-escaping={
+            !!mission.boss &&
+            state.status === 'success' &&
+            (!mission.variants || worldNumber === mission.variants.length)
+          }
+          aria-hidden="true"
+        >
           <Gremlin />
         </span>
       )}

@@ -28,3 +28,13 @@ test('map, player and generator ending retain text contrast throughout CSS anima
   await advanceTo(page, page.locator('[data-ending="0"]'));
   await contrastPhases(page, '[data-ending="0"]', true);
 });
+
+test('celebration rays, sparkles and landing stars retain text contrast at every phase', async ({
+  page,
+}) => {
+  await seedLab(page);
+  await brief(page, 0);
+  await start(page);
+  await button(page, 'wave').click();
+  await contrastPhases(page, '.celebration');
+});

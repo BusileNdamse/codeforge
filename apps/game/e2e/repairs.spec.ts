@@ -204,11 +204,11 @@ for (const index of [1, 6, 9, 12]) {
       await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
       await expect(page.getByRole('dialog')).toHaveCSS(
         'background-color',
-        'rgb(255, 243, 217)',
+        'rgb(16, 47, 59)',
       );
       await expect(page.locator('.win-shade')).toHaveCSS(
         'background-color',
-        'rgba(0, 0, 0, 0.55)',
+        'rgb(16, 47, 59)',
       );
       if (index === 1)
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(

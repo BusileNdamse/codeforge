@@ -80,7 +80,7 @@ export async function discoveriesBeforeReward(page: Page) {
   const card = button(page, 'Collect card'),
     offer = button(page, 'Later'),
     end = button(page, 'Skip ending'),
-    reward = page.getByRole('heading', { name: 'Mission complete!' });
+    reward = page.locator('#win-title');
   for (let i = 0; i < 3; i++) {
     await expect(card.or(offer).or(end).or(reward)).toBeVisible({
       timeout: 18000,
@@ -107,9 +107,7 @@ export async function solve(page: Page, index: number, extra = '') {
     { polling: 'raf', timeout: 12000 },
   );
   await discoveriesBeforeReward(page);
-  await expect(
-    page.getByRole('heading', { name: 'Mission complete!' }),
-  ).toBeVisible({ timeout: 12000 });
+  await expect(page.locator('#win-title')).toBeVisible({ timeout: 12000 });
 }
 export async function reachBriefing(page: Page, index: number) {
   await openMap(page);

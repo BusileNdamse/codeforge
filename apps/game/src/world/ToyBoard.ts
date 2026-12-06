@@ -519,8 +519,10 @@ export class ToyBoard implements BoardRenderer {
     }
     let result = poses[key];
     if (result) return result;
-    result = buffer(128, 128);
+    const resolution = this.lighting === 'lit' ? 3 : 1;
+    result = buffer(128 * resolution, 128 * resolution);
     const c = result.getContext('2d')!;
+    c.scale(resolution, resolution);
     c.translate(64, 65);
     c.scale(115, 115);
     // Bevel and rim light keep Bolt's silhouette readable on dark walls and pale floors.
@@ -544,6 +546,35 @@ export class ToyBoard implements BoardRenderer {
     c.fillRect(-0.58, -0.58, 1.16, 1.16);
     poses[key] = result;
     return result;
+  }
+  // Render the lit diorama behind a front-facing, equipped Bolt. The terrain
+  // and character poses share the same caches as the playable board.
+  celebrate(
+    c: Context,
+    look: Look | undefined,
+    elapsed: number,
+    boss: boolean,
+  ) {
+    c.clearRect(0, 0, this.w, this.h);
+    const w = this.w,
+      h = this.h;
+    c.drawImage(
+      this.layer('toy', true, true),
+      w * 0.04,
+      -h * 0.04,
+      w * 0.92,
+      h * 0.82,
+    );
+    const beat = Math.sin(elapsed / 165);
+    const size = Math.min(w * (boss ? 0.91 : 0.78), h * 0.95, boss ? 340 : 286);
+    const x = w / 2 + beat * size * 0.035;
+    const base = h * 0.94;
+    oval(c, w / 2, base, size * 0.32, size * 0.06, '#061e2bb3');
+    c.save();
+    c.translate(x, base - size * 0.36 - Math.abs(beat) * size * 0.065);
+    c.rotate(beat * 0.095);
+    stamp(c, this.robot('S', false, look, 'proud', true, beat > 0), 0, 0, size);
+    c.restore();
   }
   paint(c: Context, s: ToyFrame, t: number, entry: number) {
     const p = mixProjection(this.camera, this.simple, this.iso, t);

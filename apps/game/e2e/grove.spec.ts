@@ -1,3 +1,9 @@
+import {
+  captureCompactBoss,
+  checkWinBudget,
+  measureWinBolt,
+  checkBoltHeight,
+} from './win-budget';
 import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
@@ -11,7 +17,7 @@ import { seedReviews, calendar } from './learning-support';
 import { contrastPhases } from './playback-support';
 import { familiarBossPlan, sensorGrove } from '@codeforge/content/sensor-grove';
 
-test.use({ baseURL: 'http://127.0.0.1:4173', reducedMotion: 'reduce' });
+test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }, info) => {
   if (env.CODEFORGE_WIDE_FONT || info.project.name === 'wide-font')
     await wideFont(page);
@@ -130,6 +136,7 @@ for (const [width, height] of [
       'thirteen Grove missions at ' + width + 'x' + height + ' ' + size,
       async ({ page }) => {
         test.setTimeout(240000);
+        await measureWinBolt(page);
         await page.setViewportSize({ width, height });
         await page.clock.install();
         await enter(page, size);
@@ -194,6 +201,10 @@ for (const [width, height] of [
           await expect(reward.locator('#win-title')).toBeVisible();
           for (const heading of await reward.getByRole('heading').all())
             await expect(heading).toHaveCSS('hyphens', 'none');
+          await checkWinBudget(reward);
+          if (l.boss && width === 360 && size === 'extra')
+            await captureCompactBoss(page, l.id);
+          await checkBoltHeight(reward.locator('.win-room'));
           await expect(reward).toBeInViewport({ ratio: 1 });
           await expect(next).toBeFocused();
           await expect(next).toBeInViewport({ ratio: 1 });

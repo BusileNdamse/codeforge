@@ -200,7 +200,7 @@ for (const canyon of [false, true])
         page.getByText('Nice! Now try the full mission'),
       ).toBeVisible();
       await expect(
-        page.locator('.station-card').getByText(/credits|stars/i),
+        page.locator('.success-overlay').getByText(/credits|stars/i),
       ).toHaveCount(0);
       await expect(button(page, 'Next')).toBeFocused();
       await expect(button(page, 'Next')).toBeInViewport({ ratio: 1 });
@@ -233,6 +233,7 @@ for (const canyon of [false, true])
         await button(page, 'Skip journey').click();
       } else await seedLab(page, ['lab-04', 'lab-08']);
       await begin(3);
+      await button(page, 'See details').click();
       const learned = page.getByRole('heading', {
         name: 'What you just learned',
       });
@@ -251,6 +252,7 @@ for (const canyon of [false, true])
       await button(page, canyon ? 'choosing the count' : 'turning').click();
       await button(page, 'Map').click();
       await begin(3);
+      await button(page, 'See details').click();
       await expect(learned).toHaveCount(0);
       await expect(feel).toHaveCount(0);
       await button(page, 'Map').click();
@@ -266,6 +268,7 @@ for (const canyon of [false, true])
         await enterMission(page);
         await solve(page, 7);
       }
+      await button(page, 'See details').click();
       await button(page, 'Skip reflection').click();
       await expect(feel).toHaveCount(0);
       await button(page, 'Map').click();

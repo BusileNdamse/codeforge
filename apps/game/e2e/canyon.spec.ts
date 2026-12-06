@@ -109,9 +109,7 @@ test('build the first four canyon plans, watch the count and collect the loop le
       await audit(page);
       await button(page, 'Continue').click();
     }
-    await expect(
-      page.getByRole('heading', { name: 'Mission complete!' }),
-    ).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('#win-title')).toBeVisible({ timeout: 30000 });
     await button(page, i === 3 ? 'Map' : 'Next').click();
   }
 });
@@ -191,7 +189,9 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await contrastPhases(page, '[data-cinema=ending] .lens-glint', true);
   await button(page, 'Skip ending').click();
   await page.clock.resume();
+  await button(page, 'See details').click();
   await quiz(page, false);
+  await button(page, 'See details').click();
   await expect(button(page, "Tell us how it's going")).toBeVisible();
   await button(page, 'Map').click();
   await expect(page.locator('[data-train]')).toBeVisible();

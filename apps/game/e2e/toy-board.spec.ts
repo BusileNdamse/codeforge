@@ -144,3 +144,52 @@ for (const reduced of [false, true]) {
     },
   );
 }
+
+for (const width of [360, 390])
+  test(
+    'hints keep tile size in both board views at ' + width + ' px',
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 360 ? 640 : 844 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(
+        'http://127.0.0.1:5179/e2e/fixtures/mission.html?id=lab-boss',
+      );
+      await enterMission(page);
+      const board = page.locator('.toy-surface');
+      for (const view of ['toy', 'simple']) {
+        if (view === 'simple') await button(page, 'Add move').click();
+        await expect(board).toHaveAttribute('data-view', view);
+        const tile = Number(await board.getAttribute('data-tile'));
+        const height = (await board.boundingBox())!.height;
+        await button(page, 'Hint').click();
+        await expect(button(page, 'Done')).toBeVisible();
+        expect(
+          Number(await board.getAttribute('data-tile')),
+        ).toBeGreaterThanOrEqual(tile - 1);
+        expect((await board.boundingBox())!.height).toBeGreaterThanOrEqual(
+          height - 1,
+        );
+        const buttons = await page
+          .locator('.hint-panel button')
+          .evaluateAll((els) =>
+            els.map((el) => {
+              const r = el.getBoundingClientRect();
+              return {
+                h: r.height,
+                width: r.width,
+                inside: r.left >= 0 && r.right <= innerWidth,
+                align: getComputedStyle(el).textAlign,
+                wrap: el.scrollWidth <= el.clientWidth + 1,
+              };
+            }),
+          );
+        expect(new Set(buttons.map((b) => b.h)).size).toBe(1);
+        for (const b of buttons) {
+          expect(b.h).toBeGreaterThanOrEqual(48);
+          expect(b.inside && b.wrap).toBe(true);
+          expect(b.align).toBe('center');
+        }
+        await button(page, 'Done').click();
+      }
+    },
+  );

@@ -117,7 +117,7 @@ test('watching twice then repairing preserves three stars and produces a correct
     .click();
   await button(page, 'GO').click();
   await discoveriesBeforeReward(page);
-  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '3 of 3 stars' })).toBeVisible();
   const values = (await mastery(page))[0]!.data.values;
   expect(values.turn.observations).toBe(3);
   expect(values.turn.probability).toBeCloseTo(0.97735, 5);

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { LevelDefinition, Look } from '@codeforge/content';
 import type { WorldState } from '@codeforge/engine';
 import { ToyBoard } from '../world/ToyBoard';
-import { motionQuery } from '../world/motion';
+import { listen, motionQuery } from '../world/motion';
 export function WinRoom({
   level,
   look,
@@ -19,57 +19,55 @@ export function WinRoom({
     const el = canvas.current!,
       c = el.getContext('2d');
     if (!c) return;
-    let raf = requestAnimationFrame(prepare);
+    const motion = motionQuery();
+    let frame = 0;
     let renderer: ToyBoard | undefined;
-    function prepare() {
+    let started = 0;
+    function draw(now: number) {
       const w = el.clientWidth,
         h = el.clientHeight;
       if (!w || !h) return;
-      el.width = w;
-      el.height = h;
-      renderer = new ToyBoard(
-        w,
-        h,
-        1,
-        world,
-        level.region,
-        c!,
-        level.room,
-        painter,
-        'lit',
-      );
-      const start = performance.now(),
-        motion = motionQuery();
-
-      function draw(now: number) {
-        const reduced = motion.matches;
-        renderer!.paint(
-          c!,
-          {
-            state: world,
-            previous: world,
-            frame: undefined,
-            progress: 1,
-            index: 0,
-            trail: [],
-            light: 1,
-            time: reduced ? 1000 : now,
-            reduced,
-            playing: false,
-            mood: 'proud',
-            turn: undefined,
-            fallAge: 0,
-            look,
-          },
+      if (!renderer || el.width !== w || el.height !== h) {
+        el.width = w;
+        el.height = h;
+        renderer?.dispose();
+        renderer = new ToyBoard(
+          w,
+          h,
           1,
-          0,
+          world,
+          level.region,
+          c!,
+          level.room,
+          painter,
+          'lit',
         );
-        if (!reduced && now - start < 2400) raf = requestAnimationFrame(draw);
       }
-      draw(start);
+      if (!started) started = now;
+      renderer.celebrate(
+        c!,
+        look,
+        motion.matches ? 0 : now - started,
+        !!level.boss,
+      );
+      if (!motion.matches && now - started < 4500)
+        frame = requestAnimationFrame(draw);
     }
+    function refresh() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(draw);
+    }
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(refresh) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', refresh);
+    const unsubscribe = listen(motion, refresh);
+    refresh();
     return () => {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      unsubscribe();
+      window.removeEventListener('resize', refresh);
       renderer?.dispose();
     };
   }, [level, look, world, painter]);

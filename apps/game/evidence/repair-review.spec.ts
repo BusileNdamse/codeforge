@@ -138,9 +138,11 @@ for (const device of ['phone', 'desktop'] as const) {
         await discoveriesBeforeReward(page);
         await expect(page.getByRole('dialog')).toBeVisible();
         if (!i) {
-          await expect(page.locator('.reward-summary output')).toHaveText(
-            '+25 credits',
-          );
+          await expect(
+            page
+              .locator('.prize-chips')
+              .getByText('25 credits', { exact: true }),
+          ).toHaveText('25 credits');
           await shot('success');
         }
         await button(page, 'Play again').click();

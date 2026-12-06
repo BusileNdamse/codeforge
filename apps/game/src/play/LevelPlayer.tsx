@@ -525,6 +525,8 @@ export function LevelPlayer({
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [control, playing, mission, suspended]);
+  const bossExit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(bossExit.current), []);
   const finishRun = useCallback(() => {
     if (!mission || !timeline || counted.current) return;
     counted.current = true;
@@ -545,7 +547,9 @@ export function LevelPlayer({
     if (timeline.outcome.kind === 'success') {
       const size = timeline.outcome.size;
       void payment.then((paid) => {
-        if (paid && receipt.current === attempt)
+        if (!paid || receipt.current !== attempt) return;
+        const finish = () => {
+          if (receipt.current !== attempt) return;
           onSolved?.(
             size,
             attempt.hints > 0,
@@ -553,6 +557,12 @@ export function LevelPlayer({
             attempt.source,
             timeline.frames[timeline.frames.length - 1]!.state,
           );
+        };
+        // Payment is already saved. Give the last world time to light up
+        // and Glitch time to leave before the campaign changes screens.
+        if (mission.boss && !motionQuery().matches)
+          bossExit.current = setTimeout(finish, 1350);
+        else finish();
       });
     } else if (
       !watchingBug(mission.starterSource, attempt.source) &&
@@ -689,7 +699,10 @@ export function LevelPlayer({
     : '';
   const line = hintOpen
     ? hintLine
-    : (world.status === 'success' && (mission?.bugKind || mission?.boss)
+    : (world.status === 'success' &&
+      (mission?.bugKind ||
+        (mission?.boss &&
+          (!mission.variants || worldNumber === mission.variants.length)))
         ? play.grumble
         : playing && world.carrying
           ? play.strain

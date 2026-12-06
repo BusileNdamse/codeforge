@@ -69,7 +69,9 @@ test('three missions earn stars and unlock the next tile; locked stops cannot op
     await page.locator('.repair-skip').tap();
     await page.clock.resume();
     await discoveriesBeforeReward(page);
-    await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: '3 of 3 stars' }),
+    ).toBeVisible();
     await button(page, 'Map').tap();
     await expect(
       page.locator('.floor-grid li').nth(i).getByRole('img'),
@@ -90,10 +92,10 @@ test('extra blocks earn two stars and an efficient replay improves the best scor
   await reachBriefing(page, 3);
   await start(page);
   await solve(page, 3, 'wave()\n');
-  await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '2 of 3 stars' })).toBeVisible();
   await button(page, 'Play again').click();
   await solve(page, 3);
-  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '3 of 3 stars' })).toBeVisible();
   await button(page, 'Map').click();
   await expect(page.locator('[data-level=lab-04]')).toContainText('Replay');
 });
@@ -126,7 +128,8 @@ test('hints point to the missing goal, place a first block and cost the independ
   await button(page, 'Add wave').click();
   await button(page, 'GO').click();
   await discoveriesBeforeReward(page);
-  await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '2 of 3 stars' })).toBeVisible();
+  await button(page, 'See details').click();
   await expect(page.getByText('Not earned — No hints')).toBeVisible();
 });
 test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
@@ -152,7 +155,7 @@ test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   await button(page, 'Add turn left').click();
   await button(page, 'GO').click();
   await discoveriesBeforeReward(page);
-  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '3 of 3 stars' })).toBeVisible();
 });
 test('map, briefing, player, hints and results pass axe', async ({ page }) => {
   const audit = async () =>

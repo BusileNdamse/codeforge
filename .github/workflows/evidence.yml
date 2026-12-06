@@ -60,3 +60,12 @@ jobs:
             evidence/step-14c/*.webm
             docs/screenshots/step-14c/*.png
           if-no-files-found: error
+      - run: pnpm screenshots:step14d
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: win-celebration
+          path: |
+            evidence/step-14d/*.webm
+            docs/screenshots/step-14d/*.png
+          if-no-files-found: error

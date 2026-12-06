@@ -59,9 +59,7 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
         ratio: 1,
       });
       await button(page, 'wave').click();
-      await expect(
-        page.getByRole('heading', { name: 'Mission complete!' }),
-      ).toBeVisible();
+      await expect(page.locator('#win-title')).toBeVisible();
     }
   });
 }
