@@ -268,7 +268,7 @@ export function Bay({
                 {value !== null && value >= 0.85 && <BlockIcon name="star" />}
                 {skill === name && (
                   <small>
-                    {display(conceptCards[skillIdeas[i]!]![1])}{' '}
+                    {display(conceptCards[skillIdeas[i]!][1])}{' '}
                     <span className="sr-only">
                       {message(labels.progress, {
                         skill: display(name),
