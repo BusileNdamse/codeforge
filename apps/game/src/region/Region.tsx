@@ -1,3 +1,5 @@
+import actionCopy from '../i18n/english/Screens.json';
+import { Picture } from '../menu/Picture';
 import {
   MapKit,
   sumStars,
@@ -104,12 +106,14 @@ type Screen =
   | 'ending'
   | 'bay';
 export default function Region({
+  grownEntry = false,
   store,
   onBack,
   onWorkshop,
   onSwitch,
 }: {
   store: IndexedDbProgressStore;
+  grownEntry?: boolean;
   onSwitch: () => void;
   onBack: () => void;
   onWorkshop?: () => void;
@@ -130,8 +134,8 @@ export default function Region({
   const startPlayer = useCallback(() => show('player'), []);
   const arrive = useCallback(() => show('map'), []);
   const [panel, setPanel] = useState<
-    'grown' | 'device' | 'feedback' | 'quiz'
-  >();
+    'grown' | 'device' | 'feedback' | 'quiz' | undefined
+  >(grownEntry ? 'grown' : undefined);
   const [adult, unlock] = useState(false);
   const [firstInvite, invite] = useState(false),
     [dismissedQuiz, dismissQuiz] = useState(''),
@@ -533,6 +537,10 @@ export default function Region({
         device={() => setPanel('device')}
         back={() => {
           unlock(false);
+          if (grownEntry) {
+            onBack();
+            return;
+          }
           if (!canyonUnlocked && canyonPack) selectIsland(false);
           else if (screen === 'settings')
             show(origin === 'grove' && !groveUnlocked ? 'map' : origin);
@@ -609,25 +617,34 @@ export default function Region({
               }}
               data-destination="grown"
             >
-              {message(englishCopy.grownUpArea)}
+              <Picture icon="lock" label={message(actionCopy.grown)} />
             </button>
             <button onClick={() => setPanel('feedback')}>
-              {message(englishCopy.tellUsHowItsGoing)}
+              <Picture icon="wave" label={message(actionCopy.feedback)} />
             </button>
-            {(store.data.profile.skills?.bossSource ||
+            <details>
+              <summary>
+                <Picture icon="down" label={message(menuCopy.takeHome)} />
+              </summary>
+              {store.data.profile.skills?.bossSource ||
               store.data.profile.skills?.canyonSource ||
-              groveUnlocked) && (
-              <details>
-                <summary>{message(menuCopy.takeHome)}</summary>
+              groveUnlocked ? (
                 <TakeHomeButtons data={store.data} withGrove={groveUnlocked} />
-              </details>
-            )}
+              ) : (
+                <p>{message(actionCopy.takeHomeLocked)}</p>
+              )}
+            </details>
             {onWorkshop && (
               <button onClick={onWorkshop}>
-                {message(englishCopy.workshopPreview)}
+                <Picture
+                  icon="wrench"
+                  label={message(englishCopy.workshopPreview)}
+                />
               </button>
             )}
-            <button onClick={onBack}>{message(menuCopy.home)}</button>
+            <button onClick={onBack}>
+              <Picture icon="bolt" label={message(menuCopy.home)} />
+            </button>
           </div>
         </Settings>
       </>
@@ -731,7 +748,6 @@ export default function Region({
               ).length
         }
         learned={!!progress['lab-boss']}
-        look={look}
         teach={() => show('lesson')}
         skills={() => {
           setNotesBack('brain');
@@ -1030,6 +1046,7 @@ export default function Region({
                 aria-label={message(englishCopy.updateGame)}
               >
                 <BlockIcon name="reset" />
+                {message(actionCopy.update)}
               </button>
             )}
             {regionalDue && (
@@ -1038,6 +1055,7 @@ export default function Region({
                 onClick={() => void openPractice(undefined, regionalDue)}
               >
                 <BlockIcon name="wrench" />
+                {message(actionCopy.maintenance)}
               </button>
             )}
           </>

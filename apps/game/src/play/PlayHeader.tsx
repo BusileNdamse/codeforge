@@ -1,13 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   defaults,
-  textSizes,
   type BoardPreference,
   type Settings,
 } from '../save/settings';
 import { message } from '../i18n/messages';
+import labels from '../i18n/english/Screens.json';
 import copy from '../i18n/english/Play.json';
-import { BoardViewSetting } from './BoardViewSetting';
+import { BoardViewSetting, TextSizeSetting } from './BoardViewSetting';
 import settingsCopy from '../i18n/english/Settings.json';
 import { SettingSwitch } from '../story/Settings';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -77,6 +77,7 @@ export function PlayHeader({
     <header className="mission-bar play-header">
       <button
         onClick={back}
+        data-icon-action="back"
         aria-label={message(
           mission.kind === 'easier' ? copy.mission : copy.back,
         )}
@@ -94,7 +95,11 @@ export function PlayHeader({
         onClick={hint}
       >
         <BlockIcon name="bulb" />
-        {hints > 0 && <small>{hints}</small>}
+        <span>
+          {hints
+            ? message(copy.hintAt, { count: hints })
+            : message(labels.hint)}
+        </span>
       </button>
       <button
         ref={gear}
@@ -102,6 +107,7 @@ export function PlayHeader({
         onClick={() => setOpen(true)}
       >
         <BlockIcon name="gear" />
+        <span>{message(copy.settings)}</span>
       </button>
       {open && (
         <dialog
@@ -115,17 +121,20 @@ export function PlayHeader({
             <button onClick={() => setOpen(false)}>{message(copy.done)}</button>
           </div>
           <SettingSwitch
+            icon="sound"
             label={message(settingsCopy.sound)}
             on={!(muted ?? value.muted)}
             toggle={onMute ?? (() => void change({ muted: !value.muted }))}
           />
           <SettingSwitch
+            icon="aloud"
             label={message(settingsCopy.readAloud)}
             on={value.readAloud}
             toggle={() => void change({ readAloud: !value.readAloud })}
           />
           {onPython && (
             <SettingSwitch
+              icon="code"
               label={message(copy.python)}
               on={!!python}
               toggle={() => {
@@ -135,29 +144,12 @@ export function PlayHeader({
             />
           )}
           <BoardViewSetting value={boardView} change={changeBoard} />
-          <label>
-            {message(settingsCopy.textSize)}{' '}
-            <select
-              value={value.textSize}
-              onChange={(e) => {
-                const size = textSizes.find((x) => x === e.target.value);
-                if (size) void change({ textSize: size });
-              }}
-            >
-              {textSizes.map((v, i) => (
-                <option key={v} value={v}>
-                  {message(
-                    [
-                      settingsCopy.normal,
-                      settingsCopy.large,
-                      settingsCopy.extraLarge,
-                    ][i]!,
-                  )}
-                </option>
-              ))}
-            </select>
-          </label>
+          <TextSizeSetting
+            value={value.textSize}
+            change={(textSize) => void change({ textSize })}
+          />
           <SettingSwitch
+            icon="text"
             label={message(settingsCopy.easyRead)}
             on={value.easyRead}
             toggle={() => void change({ easyRead: !value.easyRead })}

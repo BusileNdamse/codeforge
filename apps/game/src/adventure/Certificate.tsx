@@ -1,3 +1,7 @@
+import { BlockIcon } from '../blocks/BlockIcon';
+import { Picture } from '../menu/Picture';
+import { Island } from '../menu/Island';
+import { BoltPortrait } from '../world/BoltPortrait';
 import englishCopy from '../i18n/english/Certificate.json';
 import { message, display } from '../i18n/messages';
 import { buildLabel } from '../lib/build';
@@ -90,10 +94,20 @@ export default function Certificate({
     typeof navigator.share === 'function' &&
     navigator.canShare({ files: [file] });
   return (
-    <main className="payoff-stage">
-      <div className="stage-content">
+    <main className="payoff-stage award-scene">
+      <Island canyon={loopSkills.length > 0} />
+      <div className="stage-content award-plaque">
+        <div className="award-stars">
+          <BlockIcon name="star" />
+          <BlockIcon name="star" />
+          <BlockIcon name="star" />
+        </div>
         <h1>{message(englishCopy.inventorCertificate)}</h1>
+        <BoltPortrait look={look} waving mood="proud" />
+        <strong>{name}</strong>
+        <p>{writtenDate(new Date())}</p>
         <canvas
+          className="sr-only"
           width="1000"
           height={loopSkills.length ? 1030 : 780}
           ref={ref}
@@ -108,7 +122,7 @@ export default function Certificate({
             disabled={!file}
             onClick={() => file && download(file, file.name)}
           >
-            {message(englishCopy.saveImage)}
+            <Picture icon="down" label={message(englishCopy.saveImage)} />
           </button>
           {share && (
             <button
@@ -119,10 +133,12 @@ export default function Certificate({
                 })
               }
             >
-              {message(englishCopy.share)}
+              <Picture icon="forward" label={message(englishCopy.share)} />
             </button>
           )}
-          <button onClick={back}>{message(englishCopy.backToSkills)}</button>
+          <button onClick={back}>
+            <Picture icon="back" label={message(englishCopy.backToSkills)} />
+          </button>
         </div>
         {error && <p role="alert">{display(error)}</p>}
       </div>

@@ -226,14 +226,15 @@ export function Win({
       win.missionComplete);
   const line =
     level.kind === 'easier' ? practice.niceNowTryTheFullMission : win.boltLine;
+  const unit =
+    level.ui.mode === 'instant'
+      ? message(level.starTarget === 1 ? common.tap : common.taps)
+      : message(win.blocks);
   const reasons = [
     message(win.solved),
     message(win.withinStarTargetValue, {
       starTarget: level.starTarget,
-      value:
-        level.ui.mode === 'instant'
-          ? message(level.starTarget === 1 ? common.tap : common.taps)
-          : message(win.blocks),
+      value: unit,
     }),
     message(win.noHints),
   ];
@@ -324,6 +325,9 @@ export function Win({
                   onClick={() => select(selected === i ? undefined : i)}
                 >
                   <PrizeStar earned={!!earned[i]} />
+                  <span className="star-caption">
+                    {i === 1 ? level.starTarget + ' ' + unit : reason}
+                  </span>
                 </button>
               ))}
             </div>
@@ -356,6 +360,7 @@ export function Win({
             }
           }}
           className="party-map"
+          data-icon-action="back"
           aria-label={mapLabel}
           onClick={map}
         >

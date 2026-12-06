@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import {
   useContext,
   useLayoutEffect,
@@ -506,13 +507,16 @@ export function CampaignBoard(
                   <button
                     key={cx + ',' + ry}
                     data-start={x === cx && y === ry}
-                    aria-label={message(copy.columnColRowRow, {
+                    title={message(copy.columnColRowRow, {
                       col: cx,
                       row: ry,
                     })}
                     onClick={() => onPick?.({ x: cx, y: ry })}
                     onKeyDown={(e) => moveFocus(e, cx, ry)}
-                  />
+                  >
+                    {' '}
+                    <small>{message(actionCopy.cell, { x: cx, y: ry })}</small>
+                  </button>
                 )),
               )}
             </div>

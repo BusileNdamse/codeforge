@@ -1,3 +1,5 @@
+import { BoltPortrait } from '../world/BoltPortrait';
+import brand from '../i18n/english/App.json';
 import { Island } from '../menu/Island';
 import { Avatar } from '../menu/MapKit';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -223,7 +225,15 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
     </PlayPreferences.Provider>
   ) : null;
 }
-export default function LocalGame({ onBack }: { onBack: () => void }) {
+export default function LocalGame({
+  onBack,
+  manage = false,
+  initialLanguage = null,
+}: {
+  onBack: () => void;
+  manage?: boolean;
+  initialLanguage?: Settings['locale'] | null;
+}) {
   const [saves, setSaves] = useState<Saves>(),
     [profiles, list] = useState<Awaited<ReturnType<Saves['roster']>>>([]),
     [active, activate] = useState<IndexedDbProgressStore>();
@@ -235,6 +245,8 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     [error, notify] = useState(''),
     [dismissed, dismiss] = useState(false),
     [busy, setBusy] = useState(false);
+  const [grownEntry, startGrown] = useState(manage);
+  const languageChoice = useRef(initialLanguage);
   const newer = useSyncExternalStore(subscribe, () => updated),
     heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -243,11 +255,19 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
       const db = await connect(),
         all = await db.roster(),
         single = all.length === 1 ? await db.select(all[0]!.id) : undefined;
+      if (
+        single &&
+        !manage &&
+        initialLanguage &&
+        single.getSettings().locale !== initialLanguage
+      )
+        await single.configure({ locale: initialLanguage });
       if (live) {
         setSaves(db);
         list(all);
         activate(single);
-        show(single ? 'region' : 'picker');
+        if (single) languageChoice.current = null;
+        show(single ? 'region' : manage && !all.length ? 'gate' : 'picker');
       }
     })().catch((error: unknown) => {
       if (live) notify(actionError(error));
@@ -255,12 +275,18 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [manage, initialLanguage]);
   useEffect(() => {
     heading.current?.focus();
   }, [screen]);
   const choose = async (id: string) => {
     const store = await saves!.select(id);
+    if (
+      languageChoice.current &&
+      store.getSettings().locale !== languageChoice.current
+    )
+      await store.configure({ locale: languageChoice.current });
+    languageChoice.current = null;
     activate(store);
     show('region');
   };
@@ -279,6 +305,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     void guard(async () => {
       list(await saves!.roster());
       activate(undefined);
+      startGrown(false);
       show('picker');
     });
   }, [saves]);
@@ -298,6 +325,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     body = (
       <ProfileRegion
         store={active}
+        grownEntry={grownEntry}
         onSwitch={switchPlayer}
         onBack={onBack}
         {...(Workshop ? { onWorkshop: () => show('workshop') } : {})}
@@ -345,10 +373,22 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     );
   else
     body = (
-      <main className="region profile-place">
+      <main className="region profile-place" data-crew={screen === 'picker'}>
         <Island />
-        <section className="profile-deck">
-          <h1 ref={heading} tabIndex={-1}>
+        <section
+          className={'profile-deck ' + (screen === 'picker' ? 'crew-deck' : '')}
+        >
+          {screen === 'picker' && (
+            <header className="crew-brand">
+              <strong className="forge-logo">{message(brand.codeForge)}</strong>
+              <BoltPortrait waving mood="happy" />
+            </header>
+          )}
+          <h1
+            className={screen === 'picker' ? 'sr-only' : undefined}
+            ref={heading}
+            tabIndex={-1}
+          >
             {screen === 'loading'
               ? message(englishCopy.openingTheLab)
               : screen === 'new'
@@ -399,9 +439,11 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                 onClick={() => show('gate')}
               >
                 <BlockIcon name="lock" />
+                {message(menus.manage)}
               </button>
               <button
                 className="round profile-back"
+                data-icon-action="back"
                 aria-label={message(englishCopy.back)}
                 onClick={onBack}
               >
@@ -458,7 +500,7 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
                       onChange={() => paint(c)}
                     />
                     <i style={{ background: c }} />
-                    <span className="sr-only">
+                    <span>
                       {display(
                         [
                           englishCopy.blue,

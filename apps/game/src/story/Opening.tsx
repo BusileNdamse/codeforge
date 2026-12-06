@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import englishCopy from '../i18n/english/Opening.json';
 import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
@@ -81,14 +82,6 @@ export default function Opening({
     <main className="opening" data-scene={scene + 1}>
       <div className="cinema">
         <Scenery outside={scene === 0} />
-        {scene < 2 && (
-          <button
-            tabIndex={-1}
-            className="scene-tap"
-            aria-label={message(englishCopy.advanceScene)}
-            onClick={advance}
-          />
-        )}
         <div className="scene-head">
           <span>
             {message(englishCopy.fORGELAB)}{' '}
@@ -112,9 +105,11 @@ export default function Opening({
             className={'wake-target ' + (awake ? 'booting' : '')}
             disabled={awake}
             onClick={advance}
-            aria-label={message(englishCopy.tapRobotToWakeHimUp)}
+            aria-label={message(actionCopy.wake)}
+            title={message(englishCopy.tapRobotToWakeHimUp)}
           >
             <BoltPortrait look={look} mood={awake ? 'surprised' : 'sleepy'} />
+            <span>{message(actionCopy.wake)}</span>
           </button>
         ) : scene > 0 ? (
           <div className={'scene-bolt scene-bolt-' + scene}>

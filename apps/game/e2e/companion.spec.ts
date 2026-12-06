@@ -31,7 +31,9 @@ test('a reload keeps stars and a replay never pays twice', async ({ page }) => {
   ).toBeVisible();
   await button(page, 'Map').click();
   await bay(page);
-  await expect(page.locator('.wallet')).toHaveText('25 credits · 1 crystal');
+  await expect(page.locator('.wallet')).toHaveAccessibleName(
+    '25 credits · 1 crystal',
+  );
 });
 test('a cold offline browser restart restores the profile and unlocks', async ({
   baseURL,
@@ -62,7 +64,7 @@ test('a cold offline browser restart restores the profile and unlocks', async ({
     await openMap(fresh);
     await expect(fresh.locator('[data-level=lab-02] button')).toBeEnabled();
     await bay(fresh);
-    await expect(fresh.locator('.wallet')).toContainText('25 credits');
+    await expect(fresh.locator('.wallet')).toHaveAccessibleName(/25 credits/);
   } finally {
     await context.close();
   }
@@ -77,12 +79,12 @@ test('two players keep separate wallets, stars and looks', async ({ page }) => {
     'locked',
   );
   await bay(page);
-  await expect(page.locator('.wallet')).toContainText('0 credits');
+  await expect(page.locator('.wallet')).toHaveAccessibleName(/0 credits/);
   await button(page, 'Map').click();
   await mapAction(page, 'Switch player');
   await playerTile(page, 'Bright Fox').click();
   await bay(page);
-  await expect(page.locator('.wallet')).toContainText('25 credits');
+  await expect(page.locator('.wallet')).toHaveAccessibleName(/25 credits/);
 });
 test('shop previews, confirms a purchase, equips and removes the look', async ({
   page,
@@ -90,26 +92,47 @@ test('shop previews, confirms a purchase, equips and removes the look', async ({
   await clearFirst(page);
   await button(page, 'Map').click();
   await bay(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const drawing = () =>
     page
-      .locator('.bolt-portrait')
+      .locator('.turntable canvas')
       .evaluate((node) => (node as HTMLCanvasElement).toDataURL());
   const original = await drawing();
-  await button(page, 'Shop').click();
+  await expect(
+    page.locator('.wares button').first().locator('canvas'),
+  ).toBeVisible();
+  const preview = await page
+    .locator('.wares button')
+    .first()
+    .locator('canvas')
+    .evaluate((node) => (node as HTMLCanvasElement).toDataURL());
+  expect(preview).not.toBe(original);
+  await page.getByRole('button', { name: /^Buy Coral shell / }).click();
+  const purchase = page.getByRole('dialog');
+  await expect(purchase.getByRole('img', { name: '20 credits' })).toBeVisible();
+  await expect(purchase).toContainText('5 left');
+  await button(page, 'Not now').click();
+  await expect(page.locator('.wallet')).toHaveAccessibleName(/25 credits/);
+  await page.getByRole('button', { name: /^Buy Coral shell / }).click();
+  await button(page, 'Buy').click();
+  await page.getByRole('button', { name: /^Equip Coral shell/ }).click();
+  await expect(page.locator('.turntable canvas')).toHaveAttribute(
+    'data-mood',
+    'idle',
+  );
   await expect.poll(drawing).not.toBe(original);
-  await button(page, 'Buy Coral shell').click();
-  await button(page, 'Keep browsing').click();
-  await expect(page.locator('.wallet')).toContainText('25 credits');
-  await button(page, 'Buy Coral shell').click();
-  await button(page, 'Confirm purchase').click();
-  await button(page, 'Equip').click();
-  await button(page, 'Back to bay').click();
-  await expect.poll(drawing).not.toBe(original);
-  await button(page, 'Shop').click();
-  await button(page, 'Unequip').click();
-  await button(page, 'Back to bay').click();
+  await page.getByRole('button', { name: /^Unequip Coral shell/ }).click();
+  await expect(page.locator('.turntable canvas')).toHaveAttribute(
+    'data-mood',
+    'idle',
+  );
+  await expect(
+    page.getByRole('button', { name: /^Equip Coral shell/ }),
+  ).toBeEnabled();
+  await button(page, 'Map').click();
+  await bay(page);
   await expect.poll(drawing).toBe(original);
-  await expect(page.locator('.wallet')).toContainText('5 credits');
+  await expect(page.locator('.wallet')).toHaveAccessibleName(/5 credits/);
 });
 test('delete requires a full hold and separate confirmation; keyboard can cancel', async ({
   page,
@@ -247,9 +270,8 @@ test('profile picker, bay, shop and reward results pass axe', async ({
   await playerTile(page, 'Bright Fox').click();
   await bay(page);
   await audit();
-  await button(page, 'Shop').click();
+  await button(page, 'Hats').click();
   await audit();
-  await button(page, 'Back to bay').click();
   await button(page, 'Map').click();
   await brief(page, 0);
   await start(page);

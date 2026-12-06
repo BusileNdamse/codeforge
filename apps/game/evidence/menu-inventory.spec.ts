@@ -1,3 +1,4 @@
+import { checkControlLabels } from '../e2e/control-labels';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -6,19 +7,23 @@ import { seedCanyon } from '../e2e/canyon-support';
 import { seedLab } from '../e2e/save-support';
 import { visibleWords } from '../e2e/menu-words';
 const dir = resolve(
-  '../../evidence/step-15a/' + (process.env.MENU_BASELINE ? 'before' : 'after'),
+  '../../evidence/' +
+    (process.env.MENU_STEP ?? 'step-15a') +
+    '/' +
+    (process.env.MENU_BASELINE ? 'before' : 'after'),
 );
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 async function shot(page: Page, id: string) {
   const ready: Record<string, string> = {
-    brain: 'What you can do now',
+    brain: 'Notes',
     notes: 'Certificate',
     feedback: 'Happy',
-    settings: 'Replay opening',
-    bay: 'Shop',
-    shop: 'Back to bay',
+    settings: 'Story',
+    bay: 'Paint',
+    shop: 'Paint',
   };
   if (ready[id]) await button(page, ready[id]).waitFor();
+  await checkControlLabels(page);
   await mkdir(dir, { recursive: true });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.screenshot({ path: dir + '/' + id + '.png' });
@@ -26,7 +31,7 @@ async function shot(page: Page, id: string) {
     page,
     id === 'new-player' ? [] : ['Bright Fox'],
   );
-  if (id === 'certificate') {
+  if (id === 'certificate' && !(await page.locator('.award-plaque').count())) {
     const ink = await page
       .locator('canvas[width="1000"]')
       .getAttribute('data-inventory-ink');
@@ -39,6 +44,10 @@ async function shot(page: Page, id: string) {
   }
   await writeFile(dir + '/' + id + '.json', JSON.stringify(words));
   console.log('INVENTORY', id, words.length);
+  if (['bay', 'hats', 'gadgets', 'skills'].includes(id)) {
+    const budget = await visibleWords(page, ['Bright Fox'], true);
+    await writeFile(dir + '/' + id + '-budget.json', JSON.stringify(budget));
+  }
 }
 test('profiles, opening and initial menu', async ({ page }) => {
   await page.goto('./');
@@ -109,15 +118,22 @@ test('other child destinations and take-home', async ({ page }) => {
   await button(page, 'Map').click();
   await mapAction(page, 'Bolt’s bay');
   await shot(page, 'bay');
-  await button(page, 'Shop').click();
   await shot(page, 'shop');
-  await button(page, 'Back to bay').click();
+  await page.getByRole('button', { name: /^Buy Coral shell / }).click();
+  await shot(page, 'buy');
+  await button(page, 'Not now').click();
+  for (const tab of ['Hats', 'Gadgets', 'Skills']) {
+    await button(page, tab).click();
+    await shot(page, tab.toLowerCase());
+  }
   await button(page, 'Map').click();
   await mapAction(page, 'Bolt’s brain');
   await shot(page, 'brain');
-  await button(page, 'What you can do now').click();
+  await page.locator('.skills-route button').first().click();
+  await shot(page, 'brain-card');
+  await button(page, 'Notes').click();
   await shot(page, 'notes');
-  await button(page, 'Take your code home').scrollIntoViewIfNeeded();
+  await button(page, 'Lab code').scrollIntoViewIfNeeded();
   if (process.env.MENU_BASELINE) await shot(page, 'take-home');
   await button(page, 'Certificate').click();
   await expect(button(page, 'Save image')).toBeEnabled();
@@ -133,10 +149,10 @@ test('other child destinations and take-home', async ({ page }) => {
   if (!process.env.MENU_BASELINE) {
     const takeHome = page.locator('summary').filter({ hasText: 'Take-home' });
     await takeHome.click();
-    await button(page, 'Take your code home').scrollIntoViewIfNeeded();
+    await button(page, 'Lab code').scrollIntoViewIfNeeded();
     await shot(page, 'take-home');
   }
-  await button(page, 'Replay opening').click();
+  await button(page, 'Story').click();
   await button(page, 'Skip').waitFor();
   await shot(page, 'story-replay');
 });

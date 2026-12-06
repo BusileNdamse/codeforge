@@ -38,7 +38,7 @@ for (const [region, id] of [
       await expect(board).toHaveAttribute('data-blend', '1');
       const toy = await shot(page, region + '-toy');
       await button(page, 'Settings').click();
-      await page.getByLabel('Board view').selectOption('simple');
+      await page.locator('button[data-choice="simple"]').click();
       await button(page, 'Done').click();
       await expect(board).toHaveAttribute('data-blend', '0');
       const flat = await shot(page, region + '-simple');

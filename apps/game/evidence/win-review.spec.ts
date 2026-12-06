@@ -75,7 +75,7 @@ test('phone celebrations and details', async ({ page }) => {
   await button(page, 'Done').click();
   await button(page, 'Map').click();
   await mapAction(page, 'Settings');
-  await page.getByLabel('Text size').selectOption('extra');
+  await page.locator('button[data-choice="extra"]').click();
   await button(page, 'Back to map').click();
   await brief(page, 12);
   await solve(page, 12);

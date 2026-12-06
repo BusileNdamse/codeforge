@@ -1,3 +1,7 @@
+import { cards } from '../learning/conceptCards';
+import { Picture } from '../menu/Picture';
+import { BlockIcon } from '../blocks/BlockIcon';
+import labels from '../i18n/english/Screens.json';
 import settingsCopy from '../i18n/english/Settings.json';
 import englishCopy from '../i18n/english/Skills.json';
 import { display, message, quantity } from '../i18n/messages';
@@ -76,49 +80,139 @@ export default function Skills({
       />
     );
   return (
-    <main className="payoff-stage" data-skills>
-      <div className="stage-content">
-        <p className="stage-kicker">
-          {message(englishCopy.inventorFieldNotes)}
-        </p>
-        <h1>{message(englishCopy.whatYouCanDoNow)}</h1>
-        <ul className="proof-list">
-          {skills.map(([earned, line, goal]) => (
-            <li key={goal}>
-              {earned ? (
-                display(line)
-              ) : (
-                <>
-                  <b>{message(englishCopy.next)}</b>
-                  {display(goal)}
-                </>
+    <main
+      className="scene-page scrapbook"
+      data-ending-notes={ending}
+      data-skills
+    >
+      <header className="picture-actions">
+        {!ending && (
+          <button onClick={done}>
+            <Picture
+              icon="back"
+              label={message(
+                fromMap ? settingsCopy.backToMap : englishCopy.backToBrain,
               )}
-            </li>
-          ))}
-        </ul>
-        {loopSkills.length > 0 && (
-          <section>
-            <h2>{message(englishCopy.loopCanyon)}</h2>
-            <ul className="proof-list">
-              {loopSkills.map((line) => (
-                <li key={line}>{display(line)}</li>
-              ))}
-            </ul>
-          </section>
+            />
+          </button>
         )}
-        <div className="stage-buttons">
-          <button onClick={() => show(true)}>
+
+        {(['lab', 'can', 'grove'] as const).map((region, i) => {
+          const count = data.levels
+            .filter((l) => l.levelId.startsWith(region + '-'))
+            .reduce((sum, l) => sum + l.bestStars, 0);
+          return (
+            <span
+              key={region}
+              role="img"
+              aria-label={message(labels.stars, {
+                region: display(
+                  ['Awakening Lab', 'Loop Canyon', 'Sensor Grove'][i],
+                ),
+                count,
+              })}
+              className={'region-stamp stamp-' + region}
+            >
+              <BlockIcon name={(['power', 'repeat', 'eye'] as const)[i]!} />
+              <BlockIcon name="star" />
+              {count}
+            </span>
+          );
+        })}
+      </header>
+      <h1>
+        {message(
+          ending ? englishCopy.whatYouCanDoNow : englishCopy.inventorFieldNotes,
+        )}
+      </h1>
+      <ul className="proof-list sticker-grid">
+        {skills.map(([earned, line, goal], i) => (
+          <li key={goal}>
+            <details>
+              <summary>
+                <BlockIcon
+                  name={
+                    (['move', 'notes', 'wrench', 'eye', 'spark'] as const)[i]!
+                  }
+                />
+                <strong>
+                  {message(
+                    [
+                      labels.algorithm,
+                      labels.python,
+                      labels.bugs,
+                      labels.predictions,
+                      labels.examples,
+                    ][i]!,
+                  )}
+                </strong>
+                <BlockIcon name={earned ? 'star' : 'lock'} />
+              </summary>
+              {!earned && <b>{message(englishCopy.next)}</b>}
+              <p>{display(earned ? line : goal)}</p>
+            </details>
+          </li>
+        ))}
+        {loopSkills.map((line) => (
+          <li key={line}>
+            <details>
+              <summary>
+                <BlockIcon name="repeat" />
+                {message(englishCopy.loopCanyon)}
+              </summary>
+              <p>{display(line)}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
+      {data.mastery.learned.length > 0 && (
+        <details className="learned-album">
+          <summary>{message(labels.more)}</summary>
+          <ul className="sticker-grid">
+            {data.mastery.learned.map((tag) => (
+              <li key={tag}>
+                <details>
+                  <summary>
+                    <BlockIcon
+                      name={
+                        tag.startsWith('loop')
+                          ? 'repeat'
+                          : tag.startsWith('debug')
+                            ? 'wrench'
+                            : tag === 'condition.branch'
+                              ? 'eye'
+                              : 'bolt'
+                      }
+                    />
+                    {message(cards[tag][0])}
+                  </summary>
+                  <p>{message(cards[tag][1])}</p>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <div className="picture-actions">
+        {ending && (
+          <button onClick={done}>
+            {message(englishCopy.continueToReward)}
+          </button>
+        )}
+        {!!winningSize && (
+          <button className="trophy-card" onClick={() => show(true)}>
+            <BlockIcon name="trophy" />
             {message(englishCopy.certificate)}
           </button>
-          <TakeHomeButtons data={data} />
-          <button onClick={done}>
-            {ending
-              ? message(englishCopy.continueToReward)
-              : message(
-                  fromMap ? settingsCopy.backToMap : englishCopy.backToBrain,
-                )}
-          </button>
-        </div>
+        )}
+        <TakeHomeButtons
+          data={data}
+          withGrove={
+            data.levels.some(
+              (l) => l.levelId === 'can-boss' && l.bestStars > 0,
+            ) || data.profile.playtestRegion === 'sensor-grove'
+          }
+        />
       </div>
     </main>
   );

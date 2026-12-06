@@ -8,27 +8,29 @@ Players pick their own painted Bolt in a sky scene. Each map has a round HUD, a 
 
 Captured on Chromium at Normal text size. The baseline used main at `bca9ffd`. Counts include visible words in headings, buttons and ordinary text. They exclude player nicknames, numerals, icons, machine identifiers, accessibility-only descriptions, closed disclosures and offscreen text. Suggested names on the new-player form count as choices. Both certificate counts include the text painted on the canvas once. The initial counter counted two repaints of that canvas, which the baseline image let us correct.
 
-| Screen                            | Before |   After |
-| --------------------------------- | -----: | ------: |
-| Title                             |     21 |      21 |
-| First story opening               |     13 |      13 |
-| Who’s playing?                    |      8 |       4 |
-| New player                        |     26 |      22 |
-| Sky map, three accessible islands |     32 |      10 |
-| Awakening Lab                     |     42 |       7 |
-| Loop Canyon                       |     31 |       7 |
-| Sensor Grove                      |     87 |       7 |
-| Expanded map menu                 |     49 | Removed |
-| Bolt’s bay                        |     28 |      28 |
-| Shop                              |     46 |      46 |
-| Brain                             |     75 |      75 |
-| Field notes                       |     55 |      55 |
-| Settings, initial viewport        |     22 |      22 |
-| Quiz, question one                |     26 |      26 |
-| Feedback                          |     28 |      28 |
-| Certificate                       |     30 |      30 |
-| Story replay                      |     13 |      13 |
-| Take-home download in context     |     55 |      39 |
+| Screen                            | Before | After 15A | After 15B |
+| --------------------------------- | -----: | --------: | --------: |
+| Title                             |     21 |        21 |         2 |
+| First story opening               |     13 |        13 |        13 |
+| Who’s playing?                    |      8 |         4 |         3 |
+| New player                        |     26 |        22 |        22 |
+| Sky map, three accessible islands |     32 |        10 |        10 |
+| Awakening Lab                     |     42 |         7 |         7 |
+| Loop Canyon                       |     31 |         7 |         7 |
+| Sensor Grove                      |     87 |         7 |         7 |
+| Expanded map menu                 |     49 |   Removed |   Removed |
+| Bolt’s bay                        |     28 |        28 |        13 |
+| Shop                              |     46 |        46 |        13 |
+| Brain                             |     75 |        75 |         9 |
+| Field notes                       |     55 |        55 |        11 |
+| Settings, initial viewport        |     22 |        22 |        13 |
+| Quiz, question one                |     26 |        26 |        16 |
+| Feedback                          |     28 |        28 |        10 |
+| Certificate                       |     30 |        30 |         3 |
+| Story replay                      |     13 |        13 |        13 |
+| Take-home download in context     |     55 |        39 |        13 |
+
+The final column records the same destinations after Step 15B. Bay and Shop now open the same Paint tab. Settings includes visible native select values. The award keeps the full printable certificate in its download. [Step 15B reference images and budgets](step-15b.md)
 
 Take-home was captured with the download visible in field notes before the change and in the expanded Settings disclosure afterward. The inventory covers the first visible viewport in the recorded state, so longer screens can have more text below it. [All 19 baseline screenshots](../screenshots/step-15a/before/)
 

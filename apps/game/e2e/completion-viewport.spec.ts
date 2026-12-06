@@ -46,7 +46,7 @@ for (const [width, height] of [
         if (canyon) await seedCanyon(page, 0);
         else await openMap(page);
         await mapAction(page, 'Settings');
-        await page.getByLabel('Text size').selectOption(size);
+        await page.locator('button[data-choice="' + size + '"]').click();
         await expect(page.locator('html')).toHaveAttribute(
           'data-text-size',
           size,

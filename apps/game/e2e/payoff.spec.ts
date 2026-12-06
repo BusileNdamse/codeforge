@@ -55,18 +55,22 @@ test('Predict grades the final tile on incomplete plans and pays once across rep
     'Prediction: column 2, row 1',
   );
   for (const [tile, answer] of [
-    ['Column 1, row 1', 'Let’s see where I really went!'],
-    ['Column 2, row 1', 'You read my plan like a computer!'],
+    ['1,1', 'Let’s see where I really went!'],
+    ['2,1', 'You read my plan like a computer!'],
   ] as const) {
     await button(page, 'GO').click();
-    await button(page, tile).click();
+    const cell = button(page, tile);
+    await expect(cell).toHaveAccessibleDescription(
+      'Column ' + tile[0] + ', row 1',
+    );
+    await cell.click();
     await expect(page.getByText(answer)).toBeVisible();
   }
   await button(page, 'Map').click();
   await mapAction(page, 'Bolt’s bay');
-  await expect(page.locator('.wallet')).toContainText('12 crystals');
+  await expect(page.locator('.wallet')).toHaveAccessibleName(/12 crystals/);
   await button(page, 'Bolt’s brain').click();
-  await button(page, 'What you can do now').click();
+  await button(page, 'Notes').click();
   await expect(page.locator('.proof-list')).toContainText(
     '1 correct prediction.',
   );
@@ -113,6 +117,8 @@ for (const i of [5, 8, 11])
       await discoveriesBeforeReward(page);
       await button(page, 'Map').click();
       await mapAction(page, 'Bolt’s bay');
+      await button(page, 'Skills').click();
+      await page.locator('summary').filter({ hasText: 'Bugs caught' }).click();
       await expect(
         page.getByRole('img', { name: 'Caught Glitch in ' + level.id }),
       ).toBeAttached();
@@ -181,7 +187,7 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   await expect(page.locator('.proof-list')).toContainText('7 examples');
   await audit(page);
   const file = page.waitForEvent('download');
-  await button(page, 'Take your code home').click();
+  await button(page, 'Lab code').click();
   const download = await file;
   expect(download.suggestedFilename()).toBe('bolt_lab.py');
   expect(await readFile(await download.path(), 'utf8')).toContain(
@@ -228,7 +234,10 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   );
   await openMap(page);
   await mapAction(page, 'Bolt’s brain');
-  await expect(page.getByText('First spark')).toBeVisible();
+  await page
+    .getByRole('button', { name: /Learning Learning Peaks.*First spark/ })
+    .click();
+  await page.locator('summary').filter({ hasText: 'See more' }).click();
   await button(page, 'Teach Bolt again').click();
   await button(page, 'Start teaching').click();
   await train(page, true);

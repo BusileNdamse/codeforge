@@ -1,10 +1,12 @@
-import englishCopy from '../i18n/english/Skills.json';
+import railway from '../i18n/english/Railway.json';
+import grove from '../i18n/english/Grove.json';
+import actionCopy from '../i18n/english/Screens.json';
+import { Picture } from '../menu/Picture';
 import { display, message } from '../i18n/messages';
 import { download } from '../lib/download';
 import { useState } from 'react';
 import type { PlayerData } from '../save/saves';
 import { actionError } from '../lib/actionError';
-import grove from '../i18n/english/Grove.json';
 export function TakeHomeButtons({
   data,
   withGrove = false,
@@ -31,7 +33,7 @@ export function TakeHomeButtons({
               .catch((e) => fail(actionError(e)))
           }
         >
-          {message(englishCopy.takeYourCodeHome)}
+          <Picture icon="down" label={message(actionCopy.labFile)} />
         </button>
       )}
       {e?.canyonSource && (
@@ -60,7 +62,7 @@ export function TakeHomeButtons({
               .catch((err) => fail(actionError(err)))
           }
         >
-          {message(englishCopy.takeHomeBoltCanyonPy)}
+          <Picture icon="down" label={message(railway.codeFile)} />
         </button>
       )}
       {withGrove && (
@@ -76,7 +78,7 @@ export function TakeHomeButtons({
               .catch((err) => fail(actionError(err)))
           }
         >
-          {message(grove.kit)}
+          <Picture icon="down" label={message(grove.codeFile)} />
         </button>
       )}
       {error && <p role="alert">{display(error)}</p>}

@@ -1,0 +1,1067 @@
+.launch-scene,
+.award-scene {
+  isolation: isolate;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 70px 16px 40px;
+  color: #fff3cd;
+  overflow-wrap: anywhere;
+}
+.launch-scene > .island-sky,
+.award-scene > .island-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.launch-tools,
+.garage-tools,
+.picture-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.launch-tools {
+  position: absolute;
+  inset: 12px 14px auto;
+  justify-content: space-between;
+}
+.launch-scene button,
+.picture-actions button,
+.garage-tools button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.forge-logo {
+  font: 900 clamp(2.7rem, 13vw, 6.8rem)/1 var(--font-display);
+  color: #ffdd89;
+  text-shadow:
+    0 3px #905c3f,
+    0 6px #173d47,
+    0 9px 14px #213f42;
+  letter-spacing: -0.06em;
+  margin: 0;
+  text-align: center;
+}
+.launch-island {
+  position: relative;
+  width: min(100%, 570px);
+  margin: 1rem auto;
+}
+.airship-scene {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.launch-island .bolt-portrait {
+  position: absolute;
+  bottom: 12%;
+  left: 42%;
+  width: 36% !important;
+  height: auto !important;
+  margin: 0 !important;
+}
+.launch-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  border: 3px solid #233e47;
+  border-radius: 999px;
+  background: #ffd26c;
+  color: #153740;
+  font: 900 clamp(2rem, 7vw, 3.5rem) var(--font-display);
+  width: min(78vw, 300px);
+  padding: 0.25em 0.6em;
+  box-shadow: 0 6px #7a513c;
+}
+.launch-play svg {
+  width: 1em;
+  height: 1em;
+}
+.language-sheet {
+  position: absolute;
+  top: 70px;
+  left: 14px;
+  z-index: 3;
+  background: #273f49;
+  padding: 10px;
+  border-radius: 16px;
+}
+.region.profile-place[data-crew='true'] {
+  align-items: flex-start;
+}
+.profile-deck.crew-deck {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.crew-brand {
+  text-align: center;
+  padding: 3vh 0 1.5vh;
+}
+.crew-brand .bolt-portrait {
+  width: clamp(140px, 24vh, 220px) !important;
+  height: auto !important;
+}
+.crew-deck .profile-list .profile-tile .map-avatar {
+  width: min(122px, 100%);
+  height: 122px;
+}
+.crew-deck .profile-tile,
+.crew-deck .new-tile {
+  min-height: 174px;
+}
+.scene-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px max(14px, calc((100% - 680px) / 2)) 38px;
+  background: #183f49;
+  color: #fff2cf;
+  overflow-wrap: anywhere;
+}
+.scene-page h1 {
+  font: 900 clamp(2rem, 8vw, 3.8rem)/1.06 var(--font-display);
+  margin: 0.4em 0;
+}
+.scene-page button,
+.scene-page summary,
+.picture-actions summary {
+  min-width: 48px;
+  min-height: 48px;
+}
+.scene-page button,
+.scene-page summary,
+.picture-actions button {
+  border-radius: 16px;
+}
+.garage {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 72px, #142d3450 73px 77px),
+    linear-gradient(#233a49, #458080 39%, #23434b 39%, #132e3b);
+}
+.garage-tools {
+  justify-content: space-between;
+}
+.wallet-chip,
+.coin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #243e47;
+  color: #ffdc85;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-weight: 800;
+}
+.turntable {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  margin: auto;
+  max-width: 440px;
+  background: radial-gradient(ellipse at center, #a9e0c555, transparent 65%);
+}
+.turntable:before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 12%;
+  width: 76%;
+  height: 22%;
+  border-radius: 50%;
+  background: #538f92;
+  border: 5px solid #173c47;
+  box-shadow:
+    inset 0 6px #9cc9b1,
+    0 9px #28505a;
+  z-index: -1;
+}
+.turntable .bolt-portrait {
+  width: 224px !important;
+  height: 224px !important;
+}
+.module-shelf {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0;
+}
+.module-shelf svg {
+  color: #ffdb85;
+  background: #264d50;
+  border: 1px solid #a7c1a7;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+}
+.shop-tabs,
+.wares,
+.sticker-grid,
+.skill-meters {
+  display: grid;
+  gap: 8px;
+}
+.shop-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 14px 0;
+}
+.shop-tabs button,
+.wares button,
+.skill-meters button,
+.sticker-grid summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 3px;
+  color: #193f46;
+  background: #f5e5bb;
+}
+.shop-tabs [aria-pressed='true'] {
+  background: #ffd16f;
+  box-shadow: inset 0 -4px #bb8840;
+}
+.shop-tabs svg {
+  width: 25px;
+  height: 25px;
+}
+.wares,
+.sticker-grid,
+.skill-meters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wares .bolt-portrait {
+  width: 74px !important;
+  height: 74px !important;
+  margin: 0 !important;
+}
+.wares button {
+  position: relative;
+}
+.garage details {
+  margin: 12px 0;
+}
+.garage dialog {
+  text-align: center;
+  width: min(90vw, 360px);
+  border-radius: 24px;
+  background: #fff2cb;
+  color: #203b43;
+}
+.garage dialog::backdrop {
+  background: #162b38bf;
+}
+
+.neural-scene {
+  background: radial-gradient(ellipse at 50% 35%, #306469 0, #163444 68%);
+}
+.neural-board {
+  position: relative;
+  margin: auto;
+  width: min(100%, 430px);
+  aspect-ratio: 300/350;
+}
+.neural-board > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.neural-board .skills-route {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 4% 5%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(5, 1fr);
+  justify-items: center;
+  align-items: center;
+  height: 100%;
+  gap: 0;
+}
+.skills-route li {
+  min-width: 0;
+}
+.neural-board .skills-route li:nth-child(3n + 1) {
+  grid-column: span 2;
+}
+.neural-board .skills-route li,
+.neural-board .skills-route button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.neural-board .skills-route button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff3ca;
+  font-weight: bold;
+  min-height: 55px;
+}
+.neural-board .skills-route button svg {
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  background: #243e49;
+  border: 3px solid #819e9a;
+  border-radius: 50%;
+}
+.neural-board .skills-route button.lit svg {
+  background: #ffce73;
+  border-color: #ffebad;
+  color: #25474d;
+  box-shadow: 0 0 12px #ffd76d80;
+}
+.neural-board button span {
+  border-radius: 8px;
+  background: #25444f;
+  padding: 2px 5px;
+}
+.brain-reveal,
+.scrapbook details {
+  background: #fff0ce;
+  color: #233e46;
+  border: 3px solid #d2af76;
+  border-radius: 18px;
+  padding: 12px;
+}
+.brain-reveal > svg {
+  width: 48px;
+  height: 48px;
+}
+.brain-reveal summary {
+  display: flex;
+  align-items: center;
+  text-decoration: underline;
+}
+.scrapbook {
+  background: repeating-linear-gradient(
+    0deg,
+    #efe2be 0 25px,
+    #cecbac 26px 27px
+  );
+  color: #274743;
+}
+.scrapbook .proof-list {
+  padding: 0;
+  list-style: none;
+}
+.scrapbook .proof-list li {
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+.scrapbook .proof-list summary {
+  background: transparent;
+  cursor: pointer;
+  min-height: 76px;
+}
+.sticker-grid summary > svg:first-child,
+.trophy-card svg {
+  width: 44px;
+  height: 44px;
+  color: #276a67;
+}
+.region-stamp {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  background: #214d54;
+  color: #ffe095;
+  border-radius: 10px;
+  padding: 5px;
+  font-weight: 800;
+}
+.stamp-can {
+  background: #774630;
+}
+.stamp-grove {
+  background: #306350;
+}
+.trophy-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+main.award-scene {
+  background: #386776;
+  display: flex;
+}
+.award-scene .award-plaque {
+  background: #fff0cc;
+  color: #264950;
+  border: double 9px #bd8c48;
+  text-align: center;
+  border-radius: 90px 90px 18px 18px;
+  padding: 24px;
+  box-shadow: 0 10px 0 #644c42;
+  width: min(100%, 520px);
+}
+.award-plaque strong {
+  font-size: 1.7rem;
+}
+.award-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94600a;
+}
+.award-stars svg {
+  width: 52px;
+  height: 52px;
+}
+.award-stars svg:nth-child(2) {
+  width: 68px;
+  height: 68px;
+}
+.award-scene .stage-buttons {
+  justify-content: center;
+}
+.award-scene .stage-buttons button {
+  min-width: 48px;
+  min-height: 48px;
+}
+main.island-settings {
+  background: radial-gradient(ellipse at top, #598882, #1f424d);
+  padding: 16px;
+  min-height: 100vh;
+}
+.island-settings > section {
+  margin: auto;
+  max-width: 650px;
+  background: #213e4b;
+  color: #fff0cd;
+  padding: 16px;
+  border-radius: 24px;
+}
+.pref-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.island-settings .pref-tiles > label,
+.island-settings .pref-tiles > .setting-switch {
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #f4e7c5;
+  color: #21454b;
+  border: 2px solid #b9b896;
+  border-radius: 18px;
+  padding: 8px;
+  min-height: 105px;
+}
+.pref-tiles > label > svg,
+.pref-tiles > .setting-switch > svg {
+  width: 32px;
+  height: 32px;
+  color: #346d68;
+}
+.pref-tiles select {
+  max-width: 100%;
+  min-height: 48px;
+}
+.island-settings .picture-actions,
+.utility-prefs {
+  margin: 14px 0;
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.island-settings .settings-links {
+  display: contents;
+}
+.picture-actions button,
+.utility-prefs summary,
+.picture-actions summary {
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  min-width: 48px;
+}
+.utility-prefs > label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ccbc9c;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+.utility-prefs > label select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.utility-prefs > label:focus-within {
+  outline: 3px solid #ffdc87;
+}
+.utility-prefs details[open],
+.picture-actions details[open] {
+  flex-basis: 100%;
+}
+.playtest.quiz-scene,
+.playtest.response-scene {
+  background: linear-gradient(155deg, #264e58, #487b79 56%, #253e50);
+  padding: clamp(12px, 5vw, 40px);
+}
+.quiz-scene > article,
+.response-scene > article {
+  background: #fff1cf;
+  border: 3px solid #d2b884;
+  border-radius: 25px;
+  padding: clamp(12px, 4vw, 25px);
+  max-width: 560px;
+  box-shadow: 0 7px #24474a;
+}
+.quiz-dots {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+.quiz-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 100%;
+  border: 2px solid #536d62;
+}
+.quiz-dots .current {
+  background: #f9bd50;
+  border: 3px solid #694b23;
+}
+.quiz-dots .done {
+  background: #3a796f;
+}
+.quiz-guide {
+  float: right;
+}
+.quiz-guide .bolt-portrait {
+  width: 62px !important;
+  height: 62px !important;
+  margin: 0 !important;
+}
+.quiz-scene .question-pic {
+  display: block;
+}
+.question-pic svg {
+  width: 64px;
+  height: 64px;
+  color: #356d68;
+}
+.quiz-scene button,
+.response-scene button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.response-scene .feedback-faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.response-scene .feedback-faces button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+  border-radius: 18px;
+  padding: 0.45em;
+}
+.response-scene textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+}
+.garage .wares {
+  display: grid;
+}
+.garage .wares button {
+  min-height: 112px;
+}
+.neural-board {
+  height: clamp(345px, 105vw, 480px);
+}
+.scrapbook .picture-actions {
+  align-items: center;
+}
+
+.launch-tools .round,
+.garage-tools button,
+.picture-actions button,
+.utility-prefs summary,
+.garage dialog button {
+  border: 2px solid #27464c;
+  border-radius: 50%;
+  background: #ffe9bd;
+  color: #183d46;
+  box-shadow: 0 3px #264b50;
+  display: inline-grid;
+  place-items: center;
+  padding: 9px;
+  font: 700 1rem var(--font-body);
+}
+.garage dialog button,
+.picture-actions .trophy-card {
+  border-radius: 16px;
+}
+.award-scene .award-plaque h1,
+.scrapbook .proof-list b {
+  color: #25494d;
+}
+.garage .wares {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.garage .skill-meters button > svg:first-child {
+  width: 38px;
+  height: 38px;
+}
+.garage .skill-meters button {
+  min-height: 86px;
+}
+.garage .skill-meters meter {
+  width: 75%;
+  height: 14px;
+}
+.response-scene .feedback-faces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.response-scene .feedback-faces button {
+  margin: 0;
+}
+.award-scene .award-plaque > canvas.bolt-portrait {
+  width: 175px !important;
+  height: 175px !important;
+}
+.award-stars svg {
+  fill: #f9c456;
+  stroke: #8b581b;
+  stroke-width: 1.5;
+}
+.garage .shop-tabs button,
+.garage .wares button,
+.garage dialog button {
+  min-height: 48px;
+}
+.garage-tools button,
+.launch-tools button {
+  width: 48px;
+  height: 48px;
+}
+.garage .turntable .garage-wall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.sticker-grid li:nth-child(3n + 1) summary > svg:first-child {
+  color: #a85832;
+}
+.sticker-grid li:nth-child(3n + 2) summary > svg:first-child {
+  color: #70558c;
+}
+.scrapbook details summary,
+.utility-prefs summary {
+  cursor: pointer;
+}
+.quiz-scene .quiz-guide[data-react='true'] canvas {
+  animation: answer-wiggle 0.4s ease-out;
+}
+@keyframes answer-wiggle {
+  30% {
+    transform: rotate(-9deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-scene .quiz-guide[data-react='true'] canvas {
+    animation: none;
+  }
+}
+
+.scrapbook[data-ending-notes='true'] {
+  padding-top: 70px;
+}
+.award-plaque h1 {
+  color: #21454a;
+}
+.launch-tools .round {
+  padding: 10px;
+}
+.pref-tiles .setting-switch:disabled {
+  opacity: 1;
+}
+.neural-board .skills-route li button svg {
+  flex: none;
+}
+
+.garage .wares button > span[aria-hidden='true'] {
+  display: block;
+}
+.garage .wares button,
+.garage .skill-meters button {
+  font: 700 1rem var(--font-body);
+}
+.launch-play:focus-visible,
+.launch-tools button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 3px;
+}
+
+.quiz-scene .quiz-guide[data-react='true'] canvas[data-hidden='true'] {
+  animation-play-state: paused;
+}
+
+.crew-deck,
+.crew-brand {
+  min-width: 0;
+  max-width: 100%;
+}
+.forge-logo {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: none;
+}
+.crew-deck .profile-list {
+  min-width: 0;
+}
+.skill-meters meter {
+  accent-color: #27675b;
+}
+.garage dialog button {
+  margin: 4px;
+  border-radius: 14px;
+}
+.turntable + .module-shelf > span {
+  display: inline-flex;
+}
+
+.garage [role='alert'] {
+  background: #fff1ce;
+  color: #552e20;
+}
+.garage input {
+  max-width: 100%;
+  color: #1b4249;
+  background: #fff5df;
+  min-height: 48px;
+}
+.garage .trophy-card,
+.scrapbook .trophy-card {
+  border-radius: 14px;
+  padding: 12px 18px;
+}
+.scrapbook .picture-actions button.trophy-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scrapbook .picture-actions .trophy-card {
+  flex-basis: 100%;
+  justify-content: center;
+  min-height: 78px;
+  background: #ffe099;
+  border: 3px solid #947041;
+  font: 800 1.35rem var(--font-display);
+  color: #344849;
+}
+.trophy-card svg {
+  stroke: #96591c;
+  fill: #f4b755;
+}
+html[data-text-size='extra'] .neural-board {
+  height: auto;
+  aspect-ratio: auto;
+}
+html[data-text-size='extra'] .neural-board .skills-route {
+  height: auto;
+  min-height: 460px;
+}
+
+.garage details,
+.garage .learned-cards {
+  background: #fff1ce;
+  color: #21454a;
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.garage details summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.garage details summary svg {
+  color: #315c60;
+}
+
+.picture-label {
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.launch-tools button.round,
+.garage-tools button,
+.picture-actions button,
+.award-scene .stage-buttons button {
+  width: auto;
+  height: auto;
+  min-height: 48px;
+  border-radius: 14px;
+  gap: 3px;
+}
+.launch-tools button.round,
+.garage-tools button {
+  max-width: 40%;
+  padding: 6px 12px;
+}
+.module-shelf {
+  flex-wrap: wrap;
+}
+.turntable + .module-shelf > span {
+  align-items: center;
+  gap: 4px;
+  color: #fff3d4;
+  font-weight: 700;
+}
+.neural-board,
+html[data-text-size='extra'] .neural-board {
+  height: auto;
+  aspect-ratio: auto;
+  width: min(100%, 520px);
+}
+.neural-board .skills-route,
+html[data-text-size='extra'] .neural-board .skills-route {
+  min-height: clamp(440px, calc(100vh - 160px), 810px);
+  height: auto;
+  grid-auto-rows: minmax(64px, 1fr);
+}
+.neural-board .skills-route button {
+  min-height: 56px;
+  min-width: 56px;
+  max-width: 100%;
+  font-size: 1rem;
+}
+.neural-board .skills-route button svg {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+.island-settings > section {
+  padding: 12px;
+}
+.island-settings h1 {
+  margin: 0.15em 0 0.4em;
+}
+.island-settings .pref-tiles {
+  gap: 8px;
+}
+.island-settings .pref-tiles > .setting-switch {
+  min-height: 76px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 7px;
+  padding: 6px;
+}
+.island-settings .settings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 7px;
+}
+.settings-grid button,
+.settings-grid summary {
+  width: 100%;
+  min-width: 0;
+  border: 2px solid #27464c;
+  border-radius: 14px;
+  background: #ffe9bd;
+  color: #183d46;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  box-sizing: border-box;
+  font: 700 1rem/1.15 var(--font-body);
+}
+.settings-grid details {
+  margin: 0;
+  min-width: 0;
+}
+.settings-grid details[open] {
+  grid-column: 1/-1;
+  background: #fff3d9;
+  color: #22454c;
+  padding: 8px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.settings-grid details > summary {
+  height: 100%;
+  cursor: pointer;
+}
+.settings-grid details[open] > summary {
+  height: auto;
+}
+.settings-grid details select,
+.settings-grid details label {
+  display: block;
+  max-width: 100%;
+  margin: 8px 0;
+}
+.picture-choices {
+  grid-column: 1/-1;
+  min-width: 0;
+  margin: 4px 0;
+  padding: 5px 8px 8px;
+  border: 1px solid #8ba89f;
+  border-radius: 14px;
+}
+.picture-choices legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  font-weight: 700;
+}
+.picture-choices > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.picture-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 3px;
+  border: 2px solid #678a80;
+  border-radius: 9px;
+  background: #fff3d9;
+  color: #24464a;
+  font: 700 1rem/1.1 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.picture-choices button[aria-pressed='true'] {
+  background: #ffce6e;
+  border-color: #8e5d16;
+  box-shadow: inset 0 -4px #966923;
+}
+.size-sample {
+  line-height: 1;
+}
+.size-normal {
+  font-size: 14px;
+}
+.size-large {
+  font-size: 19px;
+}
+.size-extra {
+  font-size: 24px;
+}
+.playtest.quiz-scene {
+  display: grid;
+  align-items: stretch;
+}
+.playtest.quiz-scene article {
+  width: 100%;
+  min-height: calc(100vh - 2 * clamp(12px, 5vw, 40px));
+  box-sizing: border-box;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 8px;
+}
+.quiz-guide {
+  align-self: flex-end;
+}
+.playtest.quiz-scene .picture-grid {
+  box-sizing: border-box;
+  width: min(100%, clamp(224px, 36vh, 335px));
+  align-self: center;
+}
+.quiz-scene .picture-grid > * {
+  height: auto;
+  min-height: 56px;
+  aspect-ratio: 1;
+}
+.quiz-scene .quiz-options button {
+  min-height: 56px;
+  min-width: 56px;
+  flex: 1 1 auto;
+}
+.quiz-scene .picture-grid button small {
+  font: inherit;
+}
+
+main.island-settings > section {
+  width: min(100%, 650px);
+  padding: 12px;
+  gap: 8px;
+}
+.island-settings .settings-grid button,
+.island-settings .picture-choices button {
+  padding: 5px;
+  min-width: 0;
+}
+.quiz-scene .read-speaker {
+  align-self: flex-start;
+  flex-direction: row;
+  gap: 6px;
+  display: inline-flex;
+}
+.neural-board .skills-route button span {
+  font-size: 1rem;
+}
+
+.settings-grid details:not([open]) > :not(summary) {
+  display: none;
+}
+.settings-grid details[open] label input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.language-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.language-choices button[aria-pressed='true'] {
+  background: #ffce6e;
+  border-color: #8e5d16;
+}

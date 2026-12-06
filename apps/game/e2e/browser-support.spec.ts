@@ -41,7 +41,7 @@ for (const server of ['dev', 'production'] as const) {
       await openMap(page, origin);
       await expect(page.getByText('1 of 13 missions solved')).toBeVisible();
       await mapAction(page, 'Bolt’s bay');
-      await expect(page.locator('.wallet')).toHaveText(
+      await expect(page.locator('.wallet')).toHaveAccessibleName(
         '25 credits · 1 crystal',
       );
       // Let outstanding local asset requests finish before Playwright closes the context.
@@ -76,15 +76,15 @@ test('memory saves, older media listeners and confirmation work without newer br
   await solve(page, 0);
   await button(page, 'Map').click();
   await mapAction(page, 'Bolt’s bay');
-  await button(page, 'Shop').click();
   const purchase = page.waitForEvent('dialog').then(async (dialog) => {
     expect(dialog.message()).toContain('Coral shell');
     await dialog.accept();
   });
-  await button(page, 'Buy Coral shell').click();
+  await page.getByRole('button', { name: /^Buy Coral shell / }).click();
   await purchase;
-  await expect(button(page, 'Equip')).toBeVisible();
-  await button(page, 'Back to bay').click();
+  await expect(
+    page.getByRole('button', { name: /^Equip Coral shell/ }),
+  ).toBeVisible();
   await button(page, 'Map').click();
   await mapAction(page, 'Switch player');
   const deletion = page.waitForEvent('dialog').then(async (dialog) => {

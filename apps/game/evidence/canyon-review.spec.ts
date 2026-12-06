@@ -160,10 +160,13 @@ for (const device of ['phone', 'desktop']) {
       await expect(page.locator('[data-train]')).toBeVisible();
       await shot('map-complete');
       await mapAction(page, 'Bolt’s brain');
-      await button(page, 'What you can do now').click();
-      await expect(
-        page.getByRole('heading', { name: 'Loop Canyon' }),
-      ).toBeVisible();
+      await button(page, 'Notes').click();
+      await page
+        .locator('.proof-list details')
+        .filter({ hasText: 'one repeat block replaced' })
+        .locator('summary')
+        .click();
+      await expect(page.getByText(/one repeat block replaced/)).toBeVisible();
       await shot('field-notes');
       await button(page, 'Certificate').click();
       await expect(button(page, 'Save image')).toBeEnabled();

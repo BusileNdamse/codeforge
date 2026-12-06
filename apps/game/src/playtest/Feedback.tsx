@@ -1,3 +1,6 @@
+import { BlockIcon } from '../blocks/BlockIcon';
+import { Picture } from '../menu/Picture';
+import labelsCopy from '../i18n/english/Screens.json';
 import englishCopy from '../i18n/english/Feedback.json';
 import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
@@ -8,11 +11,11 @@ import { buildLabel } from '../lib/build';
 import { actionError } from '../lib/actionError';
 import './playtest.css';
 const labels = [
-  englishCopy.veryUnhappy,
-  englishCopy.unhappy,
+  labelsCopy.awful,
+  labelsCopy.sad,
   englishCopy.okay,
   englishCopy.happy,
-  englishCopy.veryHappy,
+  labelsCopy.great,
 ];
 export default function Feedback({
   store,
@@ -46,11 +49,11 @@ export default function Feedback({
     }
   }
   return (
-    <main className="playtest">
+    <main className="playtest response-scene">
       <article>
         <Speaker />
-        <h1>{message(englishCopy.tellUsHowItsGoing)}</h1>
-        <p>{message(englishCopy.howDoYouFeelAboutPlayingToday)}</p>
+        <h1>{message(labelsCopy.feeling)}</h1>
+
         <div className="feedback-faces">
           {labels.map((label, i) => (
             <button
@@ -84,25 +87,34 @@ export default function Feedback({
                   strokeWidth="3"
                 />
               </svg>
+              <strong>{display(label)}</strong>
             </button>
           ))}
         </div>
         <label>
-          {message(englishCopy.whatDoYouLikeWhatsHard)}
+          {message(labelsCopy.tell)}
           <textarea
+            aria-describedby="feedback-privacy"
             maxLength={280}
             value={text}
             onChange={(e) => edit(e.target.value)}
           />
         </label>
-        <small>
+        <small className="sr-only" id="feedback-privacy">
           {message(englishCopy.optionalLeaveOutNamesAndContactDetails)}
         </small>
         <p>
-          <button disabled={!face || busy} onClick={() => void save()}>
-            {message(englishCopy.saveFeedback)}
+          <button
+            aria-label={message(englishCopy.saveFeedback)}
+            disabled={!face || busy}
+            onClick={() => void save()}
+          >
+            <BlockIcon name="check" />
+            {message(labelsCopy.send)}
           </button>
-          <button onClick={done}>{message(englishCopy.back)}</button>
+          <button onClick={done}>
+            <Picture icon="back" label={message(englishCopy.back)} />
+          </button>
         </p>
         {error && <p role="alert">{display(error)}</p>}
       </article>

@@ -1,3 +1,4 @@
+import actionCopy from '../i18n/english/Screens.json';
 import {
   useEffect,
   useLayoutEffect,
@@ -151,7 +152,12 @@ export function MapKit({
         </div>
       )}
       <header className="atlas-head">
-        <button className="round" aria-label={backName} onClick={back}>
+        <button
+          className="round"
+          aria-label={backName}
+          data-icon-action="back"
+          onClick={back}
+        >
           <BlockIcon name="back" />
         </button>
         <h1 ref={heading} tabIndex={-1}>
@@ -167,6 +173,7 @@ export function MapKit({
             {nav.nickname}
           </span>
           <Avatar look={nav.look} />
+          <span>{message(copy.selectPlayer)}</span>
         </button>
       </header>
       <div className="atlas-bank">
@@ -175,7 +182,7 @@ export function MapKit({
           onClick={() => nav.visit('skills')}
         >
           <BlockIcon name="star" />
-          {nav.stars}
+          {nav.stars} <span>{message(actionCopy.starTotal)}</span>
         </button>
         <div
           className="wallet-chip"
@@ -187,14 +194,14 @@ export function MapKit({
             aria-label={message(copy.credits, { count: nav.wallet.credits })}
           >
             <i className="map-coin" />
-            {nav.wallet.credits}
+            {nav.wallet.credits} <span>{message(actionCopy.credits)}</span>
           </button>
           <button
             onClick={() => nav.visit('bay')}
             aria-label={message(copy.crystals, { count: nav.wallet.crystals })}
           >
             <i className="map-gem" />
-            {nav.wallet.crystals}
+            {nav.wallet.crystals} <span>{message(actionCopy.crystals)}</span>
           </button>
         </div>
       </div>

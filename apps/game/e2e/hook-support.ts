@@ -12,10 +12,7 @@ export async function firstOpening(page: Page) {
   ]);
 }
 export async function nextScene(page: Page, scene: number, paused = false) {
-  const next = button(
-    page,
-    scene === 2 ? 'Tap Bolt to wake him up!' : 'Continue',
-  );
+  const next = button(page, scene === 2 ? 'Wake Bolt' : 'Continue');
   await next.press('Enter');
   if (scene === 2 && paused) await page.clock.runFor(1500);
   await expect(page.locator('.opening')).toHaveAttribute(

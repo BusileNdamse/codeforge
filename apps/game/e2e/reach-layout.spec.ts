@@ -1,3 +1,4 @@
+import { checkControlLabels } from './control-labels';
 import { enterMission } from './enter-mission';
 import { test, expect, type Page } from '@playwright/test';
 import { pseudo } from '../src/i18n/pseudo';
@@ -16,6 +17,7 @@ async function checkScreen(page: Page, selector: string) {
   await expect(page.locator(selector).first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
   await noTextOverflow(page);
+  await checkControlLabels(page);
 }
 async function menu(page: Page, name: string) {
   if (name === '{robot}’s bay') {
@@ -41,10 +43,7 @@ for (const font of ['default', 'wide']) {
       await button(page, 'Play').click();
       await page.setViewportSize({ width: 360, height: 640 });
       await page.locator('.atlas-dock button').last().click();
-      await page
-        .locator('select')
-        .filter({ has: page.locator('option[value=extra]') })
-        .selectOption('extra');
+      await page.locator('[data-choice="extra"]').click();
       await named(page, 'Back to map').click();
       await named(page, 'Sky map').click();
       await page.locator('.sky-route button').nth(2).click();
@@ -87,18 +86,27 @@ for (const font of ['default', 'wide']) {
       await named(page, 'Map').click();
       await checkScreen(page, '.floor-grid');
       await menu(page, '{robot}’s bay');
-      await checkScreen(page, '.bolt-dock');
-      await named(page, 'Shop').click();
+      await checkScreen(page, '.turntable');
+      await named(page, 'Hats').click();
       await checkScreen(page, '.wares');
-      await named(page, 'Back to bay').click();
+      await named(page, 'Skills').click();
+      await checkScreen(page, '.skill-meters');
+      await named(page, '{robot}’s brain').click();
+      await checkScreen(page, '.neural-board');
+      await page.locator('.skills-route button').nth(2).click();
+      await checkScreen(page, '.brain-reveal');
+      await named(page, 'Notes').click();
+      await checkScreen(page, '.scrapbook');
+      await named(page, 'Back to brain').click();
+      await named(page, 'Back').click();
       await named(page, 'Map').click();
-      await menu(page, "Tell us how it's going");
+      await menu(page, 'Feedback');
       await checkScreen(page, '.feedback-faces');
       await named(page, 'Back').click();
       await menu(page, 'Settings');
       await checkScreen(page, '.island-settings');
       await named(page, 'Back to map').click();
-      await menu(page, 'Grown-up area');
+      await menu(page, 'Grown-ups');
       const gate = page.locator('.playtest form');
       const numbers = (await gate.innerText()).match(/(\d+) × (\d+)/)!;
       await gate
@@ -112,7 +120,10 @@ for (const font of ['default', 'wide']) {
     }) => {
       await seedCanyon(page, 6);
       await mapAction(page, 'Settings');
-      await page.getByLabel('Language').selectOption('en-XA');
+      await page.locator('summary').filter({ hasText: 'Language' }).click();
+      await page
+        .getByRole('button', { name: 'Pseudo-English', exact: true })
+        .click();
       await named(page, 'Back to map').click();
       await named(page, 'Sky map').click();
       await checkScreen(page, '.sky-route');

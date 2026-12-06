@@ -1,9 +1,11 @@
 import grove from '../i18n/english/Grove.json';
 import englishCopy from '../i18n/english/Brain.json';
 import { display, message } from '../i18n/messages';
-import { useState } from 'react';
-import { brainParts, type Look } from '@codeforge/content';
-import { BoltPortrait } from '../world/BoltPortrait';
+import { useEffect, useRef, useState } from 'react';
+import { brainParts } from '@codeforge/content';
+import { Picture } from '../menu/Picture';
+import { BlockIcon } from '../blocks/BlockIcon';
+import labels from '../i18n/english/Screens.json';
 const nodes = [
   [48, 64],
   [76, 33],
@@ -106,7 +108,6 @@ export default function Brain({
   power,
   learned,
   back,
-  look,
   teach,
   skills,
   spark = false,
@@ -119,72 +120,112 @@ export default function Brain({
   teach: () => void;
   skills: () => void;
   spark?: boolean;
-  look: Look;
 }) {
   const [selected, select] = useState<number | null>(null);
+  const icons = [
+    'move',
+    'repeat',
+    'eye',
+    'gear',
+    'notes',
+    'target',
+    'spark',
+  ] as const;
+  const reveal = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selected !== null) reveal.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
+  const state = (i: number) =>
+    i === 2 && sensing
+      ? sensing === 13
+        ? message(englishCopy.learned)
+        : message(grove.sensingProgress, { count: sensing })
+      : i
+        ? i === 1 && repeating
+          ? repeating === 13
+            ? message(englishCopy.learned)
+            : message(englishCopy.learningNowRepeating13, {
+                repeating: repeating,
+              })
+          : i === 6 && spark
+            ? message(englishCopy.firstSpark)
+            : message(englishCopy.ahead)
+        : learned
+          ? message(englishCopy.learned)
+          : message(englishCopy.learningNowPower13, {
+              power: power,
+            });
   return (
-    <main className="adventure-page">
-      <article>
-        <button onClick={back}>{message(englishCopy.back)}</button>
-        <h1>{message(englishCopy.robotSBrain)}</h1>
-        <div className="brain-intro">
-          <BoltPortrait look={look} mood="curious" />
-          <p>
-            {message(englishCopy.everySkillYouTeachMeBecomesPartOfMyBrain)}
-            <br />
-            {message(englishCopy.withAllOfThemICanLearnByMyselfThatsAI)}
-          </p>
-        </div>
-        <Circuits
-          sensing={sensing}
-          repeating={repeating}
-          power={power}
-          learned={learned}
-          spark={spark}
-        />
-        <button onClick={skills}>{message(englishCopy.whatYouCanDoNow)}</button>
-        {learned && (
-          <button onClick={teach}>
-            {message(englishCopy.teachRobotAgain)}
-          </button>
-        )}
+    <main className="scene-page neural-scene">
+      <header className="picture-actions">
+        <button onClick={back}>
+          <Picture icon="back" label={message(englishCopy.back)} />
+        </button>
+        <button onClick={skills}>
+          <Picture icon="notes" label={message(labels.notes)} />
+        </button>
+      </header>
+      <h1>{message(englishCopy.robotSBrain)}</h1>
+      <div className="neural-board">
+        <svg
+          viewBox="0 0 300 350"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M150 19C112 4 85 24 80 48 32 41 10 80 24 122 0 159 19 192 33 200 12 264 65 298 97 285 102 331 135 341 150 326 183 344 210 321 214 293 260 298 285 265 268 228 303 188 291 151 276 136 292 80 263 48 226 49 215 15 176 8 150 19Z"
+            fill="#315e65"
+            stroke="#87bdab"
+            strokeWidth="5"
+          />
+          <path
+            d="m150 48-77 62 154 0-77 61-77 63h154l-77 64V48M73 110v124m154-124v124"
+            fill="none"
+            stroke="#99b99c"
+            strokeWidth="3"
+          />
+        </svg>
         <ol className="skills-route">
-          {brainParts.map(([name, region, skill, example], i) => (
+          {brainParts.map(([name, region], i) => (
             <li key={name}>
               <button
+                className={
+                  (i === 0 && power) ||
+                  (i === 1 && repeating) ||
+                  (i === 2 && sensing) ||
+                  (i === 6 && spark)
+                    ? 'lit'
+                    : ''
+                }
                 aria-expanded={selected === i}
+                aria-label={[display(name), display(region), state(i)].join(
+                  ' ',
+                )}
                 onClick={() => select(selected === i ? null : i)}
               >
-                <strong>{display(name)}</strong>
-                <span>{display(region)}</span>
-                <em>
-                  {i === 2 && sensing
-                    ? sensing === 13
-                      ? message(englishCopy.learned)
-                      : message(grove.sensingProgress, { count: sensing })
-                    : i
-                      ? i === 1 && repeating
-                        ? repeating === 13
-                          ? message(englishCopy.learned)
-                          : message(englishCopy.learningNowRepeating13, {
-                              repeating: repeating,
-                            })
-                        : i === 6 && spark
-                          ? message(englishCopy.firstSpark)
-                          : message(englishCopy.ahead)
-                      : learned
-                        ? message(englishCopy.learned)
-                        : message(englishCopy.learningNowPower13, {
-                            power: power,
-                          })}
-                </em>
+                <BlockIcon name={icons[i]!} />
+                <span>{display(name)}</span>
               </button>
-              <p>{display(skill)}</p>
-              {selected === i && <p className="example">{display(example)}</p>}
             </li>
           ))}
         </ol>
-      </article>
+      </div>
+      {selected !== null && (
+        <section ref={reveal} className="brain-reveal" key={selected}>
+          <BlockIcon name={icons[selected]!} />
+          <h2>{display(brainParts[selected]![0])}</h2>
+          <p>{display(brainParts[selected]![2])}</p>
+          <details>
+            <summary>{message(labels.more)}</summary>
+            <p className="example">{display(brainParts[selected]![3])}</p>
+            {learned && selected === 6 && (
+              <button onClick={teach}>
+                {message(englishCopy.teachRobotAgain)}
+              </button>
+            )}
+          </details>
+        </section>
+      )}
     </main>
   );
 }

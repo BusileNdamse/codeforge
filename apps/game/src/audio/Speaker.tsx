@@ -1,3 +1,4 @@
+import labels from '../i18n/english/Screens.json';
 import englishCopy from '../i18n/english/Speaker.json';
 import { presentation, message } from '../i18n/messages';
 import { useSyncExternalStore } from 'react';
@@ -57,6 +58,7 @@ export function Speaker({
       >
         <path d="M3 9h4l5-4v14l-5-4H3zM15 8q5 4 0 8m3-11q8 7 0 14" />
       </svg>
+      <span>{message(labels.read)}</span>
     </button>
   );
 }

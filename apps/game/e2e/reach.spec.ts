@@ -146,7 +146,10 @@ test('installed local voice reads after chirps, stays quiet during runs and repl
   await seedLab(page);
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).toBeChecked();
-  await expect(page.getByLabel('Language').locator('option')).toHaveText(
+  await page.locator('summary').filter({ hasText: 'Language' }).click();
+  await expect(
+    page.getByRole('group', { name: 'Language' }).getByRole('button'),
+  ).toHaveText(
     env.CODEFORGE_REACH_EVIDENCE ? ['English', 'Pseudo-English'] : ['English'],
   );
   await capture(page, 'settings');
@@ -194,19 +197,25 @@ test('reading preferences belong to each profile and survive reload', async ({
   await mapAction(page, 'Settings');
   await page.getByLabel('Read aloud').click();
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
-  await page.getByLabel('Text size').selectOption('large');
+  await page.locator('button[data-choice="large"]').click();
   await button(page, 'Back to map').click();
   await mapAction(page, 'Switch player');
   await createPlayer(page, 'Moon Otter');
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).toBeChecked();
-  await expect(page.getByLabel('Text size')).toHaveValue('normal');
+  await expect(page.locator('button[data-choice="normal"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.reload();
   await button(page, 'Play').click();
   await playerTile(page, 'Bright Fox').click();
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
-  await expect(page.getByLabel('Text size')).toHaveValue('large');
+  await expect(page.locator('button[data-choice="large"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 test('devices without speech show the voice explanation once and hide replay buttons', async ({
   page,
@@ -224,7 +233,7 @@ test('devices without speech show the voice explanation once and hide replay but
       'No installed reading voice is available for this language.',
     ),
   ).toHaveCount(1);
-  await expect(page.getByRole('switch', { name: 'Read aloud' })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Read aloud' })).toBeDisabled();
   await button(page, 'Back to map').click();
   await brief(page, 0);
   await start(page);
@@ -249,6 +258,8 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await auditLearning(page);
   await button(page, 'Save name').click();
   await expect(page.getByRole('heading', { name: 'Nova’s bay' })).toBeVisible();
+  await button(page, 'Skills').click();
+  await page.locator('summary').filter({ hasText: 'Learned skills' }).click();
   await expect(page.locator('.learned-cards article')).toContainText(
     'A turn changes which way Nova faces before the next move.',
   );
@@ -256,7 +267,7 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await mapAction(page, 'Story');
   await button(page, 'Continue').click();
   await button(page, 'Continue').click();
-  await button(page, 'Tap Nova to wake him up!').click();
+  await button(page, 'Wake Nova').click();
   await expect(page.locator('.opening')).toHaveAttribute('data-scene', '4');
   await button(page, 'Continue').click();
   await expect(page.locator('.narration h1')).toContainText("I'm Nova.");
@@ -264,9 +275,9 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await button(page, 'Skip').click();
   await button(page, 'Map').click();
   await mapAction(page, 'Nova’s brain');
-  await button(page, 'What you can do now').click();
+  await button(page, 'Notes').click();
   const download = page.waitForEvent('download');
-  await button(page, 'Take your code home').click();
+  await button(page, 'Lab code').click();
   const python = await readFile(await (await download).path(), 'utf8');
   expect(python).toContain('# Nova’s adventure');
   expect(python).toContain(awakeningLab[12]!.referenceSolution);
@@ -278,9 +289,10 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await page.reload();
   await button(page, 'Play').click();
   await mapAction(page, 'Nova’s bay');
-  await expect(
-    page.getByText('Lets Nova move, turn, lift, drop and wave.'),
-  ).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Motor Core' })).toHaveAttribute(
+    'title',
+    'Lets Nova move, turn, lift, drop and wave.',
+  );
   await button(page, 'Rename').click();
   await button(page, 'Restore default name').click();
   await expect(page.getByRole('heading', { name: 'Bolt’s bay' })).toBeVisible();
@@ -293,7 +305,7 @@ for (const canyon of [false, true])
       if (canyon) await seedCanyon(page, 12);
       else await seedLab(page);
       await mapAction(page, 'Settings');
-      await page.getByLabel('Text size').selectOption('extra');
+      await page.locator('button[data-choice="extra"]').click();
       await page.getByLabel('Easy-read').click();
       await expect(page.getByLabel('Easy-read')).toBeChecked();
       await button(page, 'Back to map').click();
@@ -331,9 +343,12 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
   const url = env.CODEFORGE_REACH_EVIDENCE ? './' : 'http://127.0.0.1:5179/';
   await openMap(page, url);
   await mapAction(page, 'Settings');
-  await page.getByLabel('Language').selectOption('en-XA');
+  await page.locator('summary').filter({ hasText: 'Language' }).click();
+  await page
+    .getByRole('button', { name: 'Pseudo-English', exact: true })
+    .click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
-  await page.locator('.island-settings section > button').last().click();
+  await page.locator('[data-destination=map]').click();
   await noTextOverflow(page);
   await page.locator('.atlas-dock button').last().click();
   await page.locator('[data-destination="grown"]').click();
@@ -374,7 +389,7 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
   }
 });
 
-test('a late local voice enables reading and a remote-only list keeps it hidden', async ({
+test('a late local voice enables reading and a remote-only list keeps reading disabled', async ({
   page,
 }) => {
   await fakeVoice(page);
@@ -390,7 +405,7 @@ test('a late local voice enables reading and a remote-only list keeps it hidden'
     speechSynthesis.dispatchEvent(new Event('voiceschanged'));
   });
   await mapAction(page, 'Settings');
-  await expect(page.getByLabel('Read aloud')).toHaveCount(0);
+  await expect(page.getByLabel('Read aloud')).toBeDisabled();
   await page.evaluate(() => {
     Object.defineProperty(speechSynthesis, 'getVoices', {
       value: () => [{ lang: 'en-ZA', localService: true }],
@@ -430,7 +445,7 @@ test('Settings switches work from the keyboard and the device report includes lo
     await toggle.press('Enter');
     await expect(toggle).toHaveAttribute('aria-checked', String(initial));
   }
-  await page.getByText('Device check', { exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Device check' }).click();
   await expect(page.locator('.voice-list')).toContainText(
     'Network English · en · Remote',
   );

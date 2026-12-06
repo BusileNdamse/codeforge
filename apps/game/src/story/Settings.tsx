@@ -1,5 +1,9 @@
+import playCopy from '../i18n/english/Play.json';
+import { Picture, type Icon } from '../menu/Picture';
+import { BlockIcon } from '../blocks/BlockIcon';
+import labels from '../i18n/english/Screens.json';
 import { Smoothness } from '../playtest/Smoothness';
-import { BoardViewSetting } from '../play/BoardViewSetting';
+import { BoardViewSetting, TextSizeSetting } from '../play/BoardViewSetting';
 import deviceCopy from '../i18n/english/Device.json';
 import { useVoiceReport } from '../audio/useVoiceReport';
 import englishCopy from '../i18n/english/Settings.json';
@@ -11,7 +15,7 @@ import {
   message,
   presentation,
 } from '../i18n/messages';
-import { languages, textSizes } from '../save/settings';
+import { languages } from '../save/settings';
 import { serviceWorkers } from '../offline-update';
 import { buildLabel } from '../lib/build';
 import { useSyncExternalStore } from 'react';
@@ -21,21 +25,29 @@ export function SettingSwitch({
   label,
   on,
   toggle,
+  icon,
+  short,
+  disabled = false,
 }: {
   label: string;
   on: boolean;
   toggle: () => void;
+  icon?: Icon;
+  short?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       role="switch"
+      disabled={disabled}
       aria-label={label}
       aria-checked={on}
       className="setting-switch"
       onClick={toggle}
     >
-      <span>{label}</span>
+      {icon && <BlockIcon name={icon} />}
+      <span>{short ?? label}</span>
       <span className="switch-track" aria-hidden="true" />
       <span aria-hidden="true">
         {message(on ? englishCopy.on : englishCopy.off)}
@@ -62,141 +74,160 @@ export function Settings({
 }) {
   const voice = useVoice(presentation().locale);
   const voiceReport = useVoiceReport();
+  const selectedLanguage = available(
+    value.locale,
+    canyonUnlocked,
+    groveUnlocked,
+  )
+    ? value.locale
+    : 'en';
   const state = useSyncExternalStore(subscribeAudio, diagnostics);
   return (
     <main className="island-settings">
       <section>
         <h1>{message(englishCopy.settings)}</h1>
-        {voice ? (
+        <div className="pref-tiles">
+          <SettingSwitch
+            label={message(englishCopy.sound)}
+            icon="sound"
+            on={!value.muted}
+            toggle={() => change({ muted: !value.muted })}
+          />
           <SettingSwitch
             label={message(englishCopy.readAloud)}
-            on={value.readAloud}
+            icon="aloud"
+            on={!!voice && value.readAloud}
+            disabled={!voice}
             toggle={() => change({ readAloud: !value.readAloud })}
           />
-        ) : (
-          <p>
-            {message(
-              englishCopy.noInstalledReadingVoiceIsAvailableForThisLanguage,
-            )}
-          </p>
-        )}
-        <label>
-          {message(englishCopy.language)}
-          <select
-            value={
-              available(value.locale, canyonUnlocked, groveUnlocked)
-                ? value.locale
-                : 'en'
-            }
-            onChange={(e) => {
-              const locale = languages.find(
-                (l) =>
-                  l === e.target.value &&
-                  available(l, canyonUnlocked, groveUnlocked),
-              );
-              if (locale) change({ locale });
-            }}
-          >
-            {languages
-              .filter((l) => available(l, canyonUnlocked, groveUnlocked))
-              .map((l) => (
-                <option key={l} value={l}>
-                  {languageNames[l]}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          {message(englishCopy.textSize)}
-          <select
+          <SettingSwitch
+            icon="text"
+            label={message(englishCopy.easyRead)}
+            on={value.easyRead}
+            toggle={() => change({ easyRead: !value.easyRead })}
+          />
+
+          <SettingSwitch
+            short={message(labels.python)}
+            label={message(playCopy.python)}
+            icon="code"
+            on={value.codeVisible}
+            toggle={() => change({ codeVisible: !value.codeVisible })}
+          />
+          <TextSizeSetting
             value={value.textSize}
-            onChange={(e) => {
-              const textSize = textSizes.find((s) => s === e.target.value);
-              if (textSize) change({ textSize });
-            }}
-          >
-            {textSizes.map((s, i) => (
-              <option key={s} value={s}>
-                {display(
-                  [
-                    englishCopy.normal,
-                    englishCopy.large,
-                    englishCopy.extraLarge,
-                  ][i],
-                )}
-              </option>
-            ))}
-          </select>
-        </label>
-        <SettingSwitch
-          label={message(englishCopy.easyRead)}
-          on={value.easyRead}
-          toggle={() => change({ easyRead: !value.easyRead })}
-        />
-        <BoardViewSetting
-          value={value.boardView}
-          change={(boardView) => change({ boardView })}
-        />
-        <details>
-          <summary>{message(englishCopy.deviceCheck)}</summary>
-          <Smoothness />
-          <p>{message(englishCopy.appValue, { value: buildLabel() })}</p>
-          <p>{navigator.userAgent}</p>
-          <strong>{message(deviceCopy.speechVoices)}</strong>
-          <p className="voice-list">{voiceReport}</p>
-          <p>
-            {message(englishCopy.widthHeightPixelRatioDevicePixelRatio, {
-              width: screen.width,
-              height: screen.height,
-              devicePixelRatio: devicePixelRatio,
-            })}
-          </p>
-          <p>
-            {message(englishCopy.offlineWorker)}{' '}
-            {serviceWorkers()?.controller
-              ? message(englishCopy.active)
-              : message(englishCopy.inactive)}
-          </p>
-          <p>{message(englishCopy.audioState, { state: display(state) })}</p>
-        </details>
-        <SettingSwitch
-          label={message(englishCopy.sound)}
-          on={!value.muted}
-          toggle={() => change({ muted: !value.muted })}
-        />
-        {(['effects', 'voice', 'music'] as const).map((k) => (
-          <label key={k}>
-            {k === 'voice'
-              ? message(englishCopy.robotSVoice)
-              : k === 'music'
-                ? message(englishCopy.music)
-                : message(englishCopy.soundEffects)}
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step=".05"
-              value={value[k]}
-              onChange={(e) => change({ [k]: Number(e.target.value) })}
-            />
-          </label>
-        ))}
-        <details>
-          <summary>{message(englishCopy.soundDiagnostics)}</summary>
-          <p>
-            {message(englishCopy.audioContextState, { state: display(state) })}
-          </p>
-          <button disabled={value.muted} onClick={testSound}>
-            {message(englishCopy.playTestSound)}
+            change={(textSize) => change({ textSize })}
+          />
+          <BoardViewSetting
+            value={value.boardView}
+            change={(boardView) => change({ boardView })}
+          />
+        </div>
+        <div className="picture-actions settings-grid">
+          <button data-destination="map" onClick={back}>
+            <Picture icon="back" label={message(englishCopy.backToMap)} />
           </button>
-          {value.muted && (
-            <small>{message(englishCopy.unmuteToTestSound)}</small>
-          )}
-        </details>
-        <p>{message(englishCopy.noSoundCheckYourPhonesVolumeAndSilentMode)}</p>
-        {children}
-        <button onClick={replay}>{message(englishCopy.replayOpening)}</button>
-        <button onClick={back}>{message(englishCopy.backToMap)}</button>
+          <button onClick={replay}>
+            <Picture icon="reset" label={message(labels.story)} />
+          </button>
+          {children}
+
+          <details>
+            <summary>
+              <Picture icon="globe" label={message(englishCopy.language)} />
+            </summary>
+            <div
+              className="language-choices"
+              role="group"
+              aria-label={message(englishCopy.language)}
+            >
+              {languages
+                .filter((locale) =>
+                  available(locale, canyonUnlocked, groveUnlocked),
+                )
+                .map((locale) => (
+                  <button
+                    key={locale}
+                    aria-pressed={locale === selectedLanguage}
+                    onClick={() => change({ locale })}
+                  >
+                    <BlockIcon
+                      name={locale === selectedLanguage ? 'check' : 'globe'}
+                    />
+                    {languageNames[locale]}
+                  </button>
+                ))}
+            </div>
+          </details>
+          <details>
+            <summary>
+              <Picture icon="speed" label={message(englishCopy.deviceCheck)} />
+            </summary>
+            {!voice && (
+              <p>
+                {message(
+                  englishCopy.noInstalledReadingVoiceIsAvailableForThisLanguage,
+                )}
+              </p>
+            )}
+            <Smoothness />
+            <p>{message(englishCopy.appValue, { value: buildLabel() })}</p>
+            <p>{navigator.userAgent}</p>
+            <strong>{message(deviceCopy.speechVoices)}</strong>
+            <p className="voice-list">{voiceReport}</p>
+            <p>
+              {message(englishCopy.widthHeightPixelRatioDevicePixelRatio, {
+                width: screen.width,
+                height: screen.height,
+                devicePixelRatio: devicePixelRatio,
+              })}
+            </p>
+            <p>
+              {message(englishCopy.offlineWorker)}{' '}
+              {serviceWorkers()?.controller
+                ? message(englishCopy.active)
+                : message(englishCopy.inactive)}
+            </p>
+            <p>{message(englishCopy.audioState, { state: display(state) })}</p>
+          </details>
+          <details>
+            <summary>
+              <Picture icon="sound" label={message(labels.soundTest)} />
+            </summary>
+            {(['effects', 'voice', 'music'] as const).map((k) => (
+              <label key={k}>
+                {k === 'voice'
+                  ? message(englishCopy.robotSVoice)
+                  : k === 'music'
+                    ? message(englishCopy.music)
+                    : message(englishCopy.soundEffects)}
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".05"
+                  value={value[k]}
+                  onChange={(e) => change({ [k]: Number(e.target.value) })}
+                />
+              </label>
+            ))}
+
+            <p>
+              {message(englishCopy.audioContextState, {
+                state: display(state),
+              })}
+            </p>
+            <button disabled={value.muted} onClick={testSound}>
+              {message(englishCopy.playTestSound)}
+            </button>
+            {value.muted && (
+              <small>{message(englishCopy.unmuteToTestSound)}</small>
+            )}
+            <p>
+              {message(englishCopy.noSoundCheckYourPhonesVolumeAndSilentMode)}
+            </p>
+          </details>
+        </div>
       </section>
     </main>
   );

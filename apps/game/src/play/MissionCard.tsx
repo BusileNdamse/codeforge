@@ -175,6 +175,7 @@ export function MissionCard({
         <header>
           <button
             onClick={back}
+            data-icon-action="back"
             aria-label={message(
               level.kind === 'easier' ? copy.mission : copy.back,
             )}

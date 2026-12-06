@@ -1,8 +1,9 @@
+import { checkControlLabels, missingControlLabels } from './control-labels';
 import { playerTile } from './region-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { button, openMap } from './region-support';
-import { managePlayers } from './playtest-support';
+import { managePlayers, gate } from './playtest-support';
 import { wideFont, noTextOverflow } from './reach-support';
 import { visitMaps } from './menu-tour';
 import { visibleWords } from './menu-words';
@@ -18,8 +19,11 @@ test('map and player reading budget, mission names and keyboard order', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await visitMaps(page, async (place) => {
     await expect(page.locator('.atlas-' + place + ' h1')).toBeVisible();
-    expect((await visibleWords(page)).length).toBeLessThanOrEqual(10);
+    expect(
+      (await visibleWords(page, [], false, true)).length,
+    ).toBeLessThanOrEqual(10);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await checkControlLabels(page);
     const next = page.locator('[data-next=true]');
     if (await next.count()) await expect(next).toBeInViewport({ ratio: 1 });
     const stops = page.locator('[data-level] button');
@@ -39,9 +43,9 @@ test('map and player reading budget, mission names and keyboard order', async ({
   });
   await button(page, 'Switch player').click();
   await expect(playerTile(page, 'Bright Fox')).toBeVisible();
-  expect((await visibleWords(page, ['Bright Fox'])).length).toBeLessThanOrEqual(
-    10,
-  );
+  expect(
+    (await visibleWords(page, ['Bright Fox'], false, true)).length,
+  ).toBeLessThanOrEqual(4);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 for (const size of ['normal', 'extra'])
@@ -115,4 +119,153 @@ test('paint preview, age-gated rename and saved avatar follow the selected playe
   await button(page, 'Switch player').click();
   await expect(playerTile(page, 'Amber Fox')).toBeVisible();
   await expect.poll(pixels).toBe(orange);
+});
+
+test('child screen reading budget and accessible picture controls', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const check = async (cap: number, selector: string, omitItems = false) => {
+    await expect(page.locator(selector).first()).toBeVisible();
+    await checkControlLabels(page);
+    const words = await visibleWords(page, ['Bright Fox'], omitItems, true);
+    expect(words.length, words.join(' ')).toBeLessThanOrEqual(cap);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    for (const [width, height] of [
+      [360, 640],
+      [390, 844],
+      [844, 390],
+      [1280, 800],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await noTextOverflow(page);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+  };
+  const heightOfBolt = async (selector: string) =>
+    page.locator(selector).evaluate((node) => {
+      const canvas = node as HTMLCanvasElement;
+      const ink = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, canvas.height).data;
+      let top = canvas.height,
+        bottom = -1;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (ink[(y * canvas.width + x) * 4 + 3]! > 127) {
+            top = Math.min(top, y);
+            bottom = y;
+            break;
+          }
+        }
+      }
+      return (
+        ((bottom - top + 1) * canvas.getBoundingClientRect().height) /
+        canvas.height
+      );
+    });
+  await page.goto('./');
+  await check(6, '.launch-play');
+  await openMap(page);
+  await button(page, 'Switch player').click();
+  await check(4, '.profile-tile');
+  expect(await heightOfBolt('.profile-tile canvas')).toBeGreaterThanOrEqual(96);
+  await playerTile(page, 'Bright Fox').click();
+  await page.locator('.atlas-dock button').first().click();
+  await check(10, '.turntable', true);
+  expect(await heightOfBolt('.turntable canvas')).toBeGreaterThanOrEqual(180);
+  for (const tab of ['Hats', 'Gadgets']) {
+    await button(page, tab).click();
+    await check(10, '.wares', true);
+  }
+  await button(page, 'Skills').click();
+  await check(10, '.skill-meters');
+  await expect(page.getByRole('meter')).toHaveCount(5);
+  await page.getByRole('button', { name: /^Moving/ }).click();
+  await expect(page.locator('.skill-meters small')).toContainText(
+    'A list of instructions is called a program.',
+  );
+  await button(page, 'Bolt’s brain').click();
+  await check(10, '.neural-board');
+  await button(page, 'Notes').click();
+  await check(15, '.scrapbook');
+  await button(page, 'Back to brain').click();
+  await button(page, 'Back').click();
+  await button(page, 'Map').click();
+  await button(page, 'Settings').click();
+  await check(14, '.pref-tiles');
+  await button(page, 'Feedback').click();
+  await check(12, '.feedback-faces');
+});
+
+test('title padlock opens the selected player’s grown-up report behind the multiplication gate', async ({
+  page,
+}) => {
+  await openMap(page);
+  await page.goto('./');
+  await button(page, 'Grown-ups').click();
+  await expect(
+    page.getByRole('heading', { name: 'Grown-up area' }),
+  ).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Regions' })).toHaveCount(0);
+  await gate(page);
+  await expect(page.getByRole('table', { name: 'Regions' })).toBeVisible();
+});
+
+test('menu viewport matrix keeps button captions and picture choices readable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMap(page);
+  await button(page, 'Settings').click();
+  for (const [group, choices] of [
+    ['Text size', ['Normal', 'Large', 'Extra large']],
+    ['Board view', ['Auto', 'Simple', '3D']],
+  ] as const) {
+    const options = page.getByRole('group', { name: group });
+    for (const name of choices) {
+      const choice = options.getByRole('button', { name, exact: true });
+      await choice.focus();
+      await page.keyboard.press('Space');
+      await expect(choice).toHaveAttribute('aria-pressed', 'true');
+      await expect(options.locator('[aria-pressed=true]')).toHaveCount(1);
+    }
+    await options.getByRole('button').first().click();
+  }
+  await checkControlLabels(page);
+  await button(page, 'Back to map').click();
+  await button(page, 'Brain · Bolt’s brain').click();
+  const board = page.locator('.neural-board');
+  await expect(board).toBeVisible();
+  const size = await board.boundingBox();
+  expect(size?.height).toBeGreaterThan(550);
+  for (const node of await board.getByRole('button').all()) {
+    const box = await node.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(56);
+    expect(box?.height).toBeGreaterThanOrEqual(56);
+  }
+  await checkControlLabels(page);
+});
+
+test('reading budget counts instructions separately from visible control captions', async ({
+  page,
+}) => {
+  await page.setContent(`
+    <h1>Settings</h1><button>Device check</button>
+    <button><b aria-hidden="true">A</b>Extra large</button>
+    <button aria-label="Voices"><svg aria-hidden="true"></svg><span style="opacity:0">Voices</span></button>
+    <button aria-label="Language"><span class="sr-only" style="clip-path:inset(50%);position:absolute">Language</span></button>
+    <button data-icon-action="back" aria-label="Back"></button>
+    <button data-icon-action="close" aria-label="Close"></button>
+    <button data-icon-action="play" aria-label="Play"></button>
+    <p>Choose a new voice.</p>`);
+  expect(await missingControlLabels(page)).toEqual(['Voices', 'Language']);
+  expect(await visibleWords(page, [], false, true)).toEqual([
+    'Settings',
+    'Choose',
+    'a',
+    'new',
+    'voice',
+  ]);
 });

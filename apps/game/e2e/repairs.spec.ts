@@ -96,7 +96,7 @@ test('a populated version-two profile receives the new story once and keeps its 
   await expect(
     page.getByRole('switch', { name: 'Sound', exact: true }),
   ).toHaveAttribute('aria-checked', 'false');
-  await page.getByText('Sound diagnostics', { exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Sound test' }).click();
   await expect(page.getByText(/AudioContext: running/)).toBeVisible();
   await expect(button(page, 'Play test sound')).toBeVisible();
 });
@@ -237,6 +237,7 @@ test('a blocked audio device shows a recovery chip after the first gesture', asy
   await expect(button(page, 'Tap to turn on sound')).toBeVisible();
   await button(page, 'Tap to turn on sound').click();
   await mapAction(page, 'Settings');
+  await page.locator('summary').filter({ hasText: 'Sound test' }).click();
   await expect(
     page.getByText("No sound? Check your phone's volume and silent mode."),
   ).toBeVisible();

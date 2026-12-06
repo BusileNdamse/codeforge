@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }, info) => {
 async function enter(page: Page, size = 'normal') {
   await seedCanyon(page, 13);
   await mapAction(page, 'Settings');
-  await page.getByLabel('Text size').selectOption(size);
+  await page.locator('button[data-choice="' + size + '"]').click();
   await button(page, 'Back to map').click();
   await button(page, 'Sky map').click();
   await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
@@ -282,7 +282,7 @@ test('world preview, ordered playback, second-world failure and condition Python
   await button(page, 'Settings').click();
   await page.locator('summary').filter({ hasText: 'Take-home' }).click();
   const file = page.waitForEvent('download');
-  await button(page, 'Take home bolt_grove.py').click();
+  await button(page, 'Grove code').click();
   const kit = await file;
   await button(page, 'Back to map').click();
   expect(kit.suggestedFilename()).toBe('bolt_grove.py');

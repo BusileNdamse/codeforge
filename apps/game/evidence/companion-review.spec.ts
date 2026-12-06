@@ -73,17 +73,16 @@ for (const [device, width, height] of [
       await button(page, 'Map').click();
       if (i === 8) {
         await mapAction(page, 'Bolt’s bay');
-        await expect(
-          page.getByRole('img', { name: /Skill chart/ }),
-        ).toBeVisible();
+        await button(page, 'Skills').click();
+        await expect(page.getByRole('meter')).toHaveCount(5);
         await shot('bolt-bay');
-        await button(page, 'Shop').click();
+        await button(page, 'Hats').click();
         await page
           .getByRole('button', { name: /Propeller.*crystals?/ })
           .click();
         await page.evaluate(() => window.scrollTo(0, 0));
         await shot('shop-preview');
-        await button(page, 'Back to bay').click();
+        await button(page, 'Not now').click();
         await button(page, 'Map').click();
       }
     }
