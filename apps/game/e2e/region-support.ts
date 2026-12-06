@@ -36,7 +36,7 @@ export async function mapAction(page: Page, name: string) {
       ? button(
           page,
           (name.endsWith('’s bay') ? 'Bolt' : 'Brain') + ' · ' + name,
-        )
+        ).or(button(page, name))
       : button(
           page,
           name === 'Story'
