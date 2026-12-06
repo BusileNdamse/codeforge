@@ -180,10 +180,7 @@ test('the soundtrack waits for a gesture, changes theme, ducks and remembers its
   await openMap(page, url);
   await expect.poll(async () => (await status()).theme).toBe('map');
   await mapAction(page, 'Settings');
-  await page
-    .locator('summary')
-    .filter({ hasText: 'Sound diagnostics' })
-    .click();
+  await page.locator('summary').filter({ hasText: 'Sound test' }).click();
   const slider = page.getByLabel('Music', { exact: true });
   await expect(slider).toHaveValue('0.5');
   await slider.focus();

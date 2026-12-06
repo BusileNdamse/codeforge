@@ -278,7 +278,7 @@ for (const canyon of [false, true])
       await button(page, 'Skills').click();
       await page
         .locator('summary')
-        .filter({ hasText: 'Things Bolt learned' })
+        .filter({ hasText: 'Learned skills' })
         .click();
       await expect(
         page.getByRole('heading', { name: 'Things Bolt learned' }),

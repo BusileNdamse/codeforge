@@ -146,7 +146,10 @@ test('installed local voice reads after chirps, stays quiet during runs and repl
   await seedLab(page);
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).toBeChecked();
-  await expect(page.getByLabel('Language').locator('option')).toHaveText(
+  await page.locator('summary').filter({ hasText: 'Language' }).click();
+  await expect(
+    page.getByRole('group', { name: 'Language' }).getByRole('button'),
+  ).toHaveText(
     env.CODEFORGE_REACH_EVIDENCE ? ['English', 'Pseudo-English'] : ['English'],
   );
   await capture(page, 'settings');
@@ -194,19 +197,25 @@ test('reading preferences belong to each profile and survive reload', async ({
   await mapAction(page, 'Settings');
   await page.getByLabel('Read aloud').click();
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
-  await page.getByLabel('Text size').selectOption('large');
+  await page.locator('button[data-choice="large"]').click();
   await button(page, 'Back to map').click();
   await mapAction(page, 'Switch player');
   await createPlayer(page, 'Moon Otter');
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).toBeChecked();
-  await expect(page.getByLabel('Text size')).toHaveValue('normal');
+  await expect(page.locator('button[data-choice="normal"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.reload();
   await button(page, 'Play').click();
   await playerTile(page, 'Bright Fox').click();
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
-  await expect(page.getByLabel('Text size')).toHaveValue('large');
+  await expect(page.locator('button[data-choice="large"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 test('devices without speech show the voice explanation once and hide replay buttons', async ({
   page,
@@ -250,10 +259,7 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await button(page, 'Save name').click();
   await expect(page.getByRole('heading', { name: 'Nova’s bay' })).toBeVisible();
   await button(page, 'Skills').click();
-  await page
-    .locator('summary')
-    .filter({ hasText: 'Things Nova learned' })
-    .click();
+  await page.locator('summary').filter({ hasText: 'Learned skills' }).click();
   await expect(page.locator('.learned-cards article')).toContainText(
     'A turn changes which way Nova faces before the next move.',
   );
@@ -261,7 +267,7 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await mapAction(page, 'Story');
   await button(page, 'Continue').click();
   await button(page, 'Continue').click();
-  await button(page, 'Tap Nova to wake him up!').click();
+  await button(page, 'Wake Nova').click();
   await expect(page.locator('.opening')).toHaveAttribute('data-scene', '4');
   await button(page, 'Continue').click();
   await expect(page.locator('.narration h1')).toContainText("I'm Nova.");
@@ -269,9 +275,9 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await button(page, 'Skip').click();
   await button(page, 'Map').click();
   await mapAction(page, 'Nova’s brain');
-  await button(page, 'What you can do now').click();
+  await button(page, 'Notes').click();
   const download = page.waitForEvent('download');
-  await button(page, 'Take your code home').click();
+  await button(page, 'Lab code').click();
   const python = await readFile(await (await download).path(), 'utf8');
   expect(python).toContain('# Nova’s adventure');
   expect(python).toContain(awakeningLab[12]!.referenceSolution);
@@ -299,7 +305,7 @@ for (const canyon of [false, true])
       if (canyon) await seedCanyon(page, 12);
       else await seedLab(page);
       await mapAction(page, 'Settings');
-      await page.getByLabel('Text size').selectOption('extra');
+      await page.locator('button[data-choice="extra"]').click();
       await page.getByLabel('Easy-read').click();
       await expect(page.getByLabel('Easy-read')).toBeChecked();
       await button(page, 'Back to map').click();
@@ -337,7 +343,10 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
   const url = env.CODEFORGE_REACH_EVIDENCE ? './' : 'http://127.0.0.1:5179/';
   await openMap(page, url);
   await mapAction(page, 'Settings');
-  await page.getByLabel('Language').selectOption('en-XA');
+  await page.locator('summary').filter({ hasText: 'Language' }).click();
+  await page
+    .getByRole('button', { name: 'Pseudo-English', exact: true })
+    .click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-XA');
   await page.locator('[data-destination=map]').click();
   await noTextOverflow(page);

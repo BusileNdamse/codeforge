@@ -1,3 +1,4 @@
+import { checkControlLabels, missingControlLabels } from './control-labels';
 import { playerTile } from './region-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -18,8 +19,11 @@ test('map and player reading budget, mission names and keyboard order', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await visitMaps(page, async (place) => {
     await expect(page.locator('.atlas-' + place + ' h1')).toBeVisible();
-    expect((await visibleWords(page)).length).toBeLessThanOrEqual(10);
+    expect(
+      (await visibleWords(page, [], false, true)).length,
+    ).toBeLessThanOrEqual(10);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await checkControlLabels(page);
     const next = page.locator('[data-next=true]');
     if (await next.count()) await expect(next).toBeInViewport({ ratio: 1 });
     const stops = page.locator('[data-level] button');
@@ -39,9 +43,9 @@ test('map and player reading budget, mission names and keyboard order', async ({
   });
   await button(page, 'Switch player').click();
   await expect(playerTile(page, 'Bright Fox')).toBeVisible();
-  expect((await visibleWords(page, ['Bright Fox'])).length).toBeLessThanOrEqual(
-    4,
-  );
+  expect(
+    (await visibleWords(page, ['Bright Fox'], false, true)).length,
+  ).toBeLessThanOrEqual(4);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 for (const size of ['normal', 'extra'])
@@ -124,7 +128,8 @@ test('child screen reading budget and accessible picture controls', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   const check = async (cap: number, selector: string, omitItems = false) => {
     await expect(page.locator(selector).first()).toBeVisible();
-    const words = await visibleWords(page, ['Bright Fox'], omitItems);
+    await checkControlLabels(page);
+    const words = await visibleWords(page, ['Bright Fox'], omitItems, true);
     expect(words.length, words.join(' ')).toBeLessThanOrEqual(cap);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     for (const [width, height] of [
@@ -183,14 +188,14 @@ test('child screen reading budget and accessible picture controls', async ({
   );
   await button(page, 'Bolt’s brain').click();
   await check(10, '.neural-board');
-  await button(page, 'What you can do now').click();
+  await button(page, 'Notes').click();
   await check(15, '.scrapbook');
   await button(page, 'Back to brain').click();
   await button(page, 'Back').click();
   await button(page, 'Map').click();
   await button(page, 'Settings').click();
   await check(14, '.pref-tiles');
-  await button(page, "Tell us how it's going").click();
+  await button(page, 'Feedback').click();
   await check(12, '.feedback-faces');
 });
 
@@ -206,4 +211,58 @@ test('title padlock opens the selected player’s grown-up report behind the mul
   await expect(page.getByRole('table', { name: 'Regions' })).toHaveCount(0);
   await gate(page);
   await expect(page.getByRole('table', { name: 'Regions' })).toBeVisible();
+});
+
+test('menu viewport matrix keeps button captions and picture choices readable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMap(page);
+  await button(page, 'Settings').click();
+  for (const [group, choices] of [
+    ['Text size', ['Normal', 'Large', 'Extra large']],
+    ['Board view', ['Auto', 'Simple', '3D']],
+  ] as const) {
+    const options = page.getByRole('group', { name: group });
+    for (const name of choices) {
+      const choice = options.getByRole('button', { name, exact: true });
+      await choice.focus();
+      await page.keyboard.press('Space');
+      await expect(choice).toHaveAttribute('aria-pressed', 'true');
+      await expect(options.locator('[aria-pressed=true]')).toHaveCount(1);
+    }
+    await options.getByRole('button').first().click();
+  }
+  await checkControlLabels(page);
+  await button(page, 'Back to map').click();
+  await button(page, 'Brain · Bolt’s brain').click();
+  const board = page.locator('.neural-board');
+  await expect(board).toBeVisible();
+  const size = await board.boundingBox();
+  expect(size?.height).toBeGreaterThan(550);
+  for (const node of await board.getByRole('button').all()) {
+    const box = await node.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(56);
+    expect(box?.height).toBeGreaterThanOrEqual(56);
+  }
+  await checkControlLabels(page);
+});
+
+test('reading budget counts instructions separately from visible control captions', async ({
+  page,
+}) => {
+  await page.setContent(`
+    <h1>Settings</h1><button>Device check</button>
+    <button aria-label="Voices"><svg aria-hidden="true"></svg><span style="opacity:0">Voices</span></button>
+    <button aria-label="Language"><span class="sr-only" style="clip-path:inset(50%);position:absolute">Language</span></button>
+    <button data-icon-action="back" aria-label="Back"></button>
+    <p>Choose a new voice.</p>`);
+  expect(await missingControlLabels(page)).toEqual(['Voices', 'Language']);
+  expect(await visibleWords(page, [], false, true)).toEqual([
+    'Settings',
+    'Choose',
+    'a',
+    'new',
+    'voice',
+  ]);
 });

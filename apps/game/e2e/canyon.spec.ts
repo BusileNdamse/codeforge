@@ -210,7 +210,7 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
   await expect(
     page.getByRole('button', { name: /Repeating.*Learned/ }),
   ).toBeVisible();
-  await button(page, 'What you can do now').click();
+  await button(page, 'Notes').click();
   await page
     .locator('details')
     .filter({ hasText: '19 blocks' })
@@ -220,7 +220,7 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
     page.getByText('You can use loops: one repeat block replaced 19 blocks.'),
   ).toBeVisible();
   const pending = page.waitForEvent('download');
-  await button(page, 'Take home bolt_canyon.py').click();
+  await button(page, 'Canyon code').click();
   const download = await pending;
   expect(download.suggestedFilename()).toBe('bolt_canyon.py');
   expect(await readFile(await download.path(), 'utf8')).toContain(

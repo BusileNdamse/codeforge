@@ -160,7 +160,7 @@ for (const device of ['phone', 'desktop']) {
       await expect(page.locator('[data-train]')).toBeVisible();
       await shot('map-complete');
       await mapAction(page, 'Bolt’s brain');
-      await button(page, 'What you can do now').click();
+      await button(page, 'Notes').click();
       await page
         .locator('.proof-list details')
         .filter({ hasText: 'one repeat block replaced' })

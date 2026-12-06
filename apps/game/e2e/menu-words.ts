@@ -3,9 +3,10 @@ export function visibleWords(
   page: Page,
   nicknames: string[] = [],
   omitItemNames = false,
+  proseOnly = false,
 ) {
   return page.evaluate(
-    ({ names, omitItemNames }) => {
+    ({ names, omitItemNames, proseOnly }) => {
       const words: string[] = [];
       const walker = document.createTreeWalker(
         document.body,
@@ -22,6 +23,20 @@ export function visibleWords(
           getComputedStyle(el).visibility === 'hidden'
         )
           continue;
+        if (proseOnly) {
+          const control = el.closest<HTMLElement>(
+            'button,summary,label,legend',
+          );
+          if (
+            el.closest(
+              '.picture-label,.module-shelf,.setting-switch,.pref-tiles legend,.size-sample,.wallet-chip',
+            ) ||
+            (control &&
+              (control.innerText.trim().match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)
+                ?.length ?? 0) <= 2)
+          )
+            continue;
+        }
         let closed = el.closest('details:not([open])');
         let concealed = false;
         while (closed) {
@@ -61,7 +76,9 @@ export function visibleWords(
             words.push(match[0]);
         }
       }
-      for (const select of document.querySelectorAll('select')) {
+      for (const select of proseOnly
+        ? []
+        : document.querySelectorAll('select')) {
         const rect = select.getBoundingClientRect();
         if (
           !rect.width ||
@@ -79,6 +96,6 @@ export function visibleWords(
       }
       return words;
     },
-    { names: nicknames, omitItemNames },
+    { names: nicknames, omitItemNames, proseOnly },
   );
 }

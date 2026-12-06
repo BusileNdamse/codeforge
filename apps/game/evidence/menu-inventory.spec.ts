@@ -1,3 +1,4 @@
+import { checkControlLabels } from '../e2e/control-labels';
 import { test, expect, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -14,14 +15,15 @@ const dir = resolve(
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 async function shot(page: Page, id: string) {
   const ready: Record<string, string> = {
-    brain: 'What you can do now',
+    brain: 'Notes',
     notes: 'Certificate',
     feedback: 'Happy',
-    settings: 'Replay opening',
+    settings: 'Story',
     bay: 'Paint',
     shop: 'Paint',
   };
   if (ready[id]) await button(page, ready[id]).waitFor();
+  await checkControlLabels(page);
   await mkdir(dir, { recursive: true });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.screenshot({ path: dir + '/' + id + '.png' });
@@ -129,9 +131,9 @@ test('other child destinations and take-home', async ({ page }) => {
   await shot(page, 'brain');
   await page.locator('.skills-route button').first().click();
   await shot(page, 'brain-card');
-  await button(page, 'What you can do now').click();
+  await button(page, 'Notes').click();
   await shot(page, 'notes');
-  await button(page, 'Take your code home').scrollIntoViewIfNeeded();
+  await button(page, 'Lab code').scrollIntoViewIfNeeded();
   if (process.env.MENU_BASELINE) await shot(page, 'take-home');
   await button(page, 'Certificate').click();
   await expect(button(page, 'Save image')).toBeEnabled();
@@ -147,10 +149,10 @@ test('other child destinations and take-home', async ({ page }) => {
   if (!process.env.MENU_BASELINE) {
     const takeHome = page.locator('summary').filter({ hasText: 'Take-home' });
     await takeHome.click();
-    await button(page, 'Take your code home').scrollIntoViewIfNeeded();
+    await button(page, 'Lab code').scrollIntoViewIfNeeded();
     await shot(page, 'take-home');
   }
-  await button(page, 'Replay opening').click();
+  await button(page, 'Story').click();
   await button(page, 'Skip').waitFor();
   await shot(page, 'story-replay');
 });

@@ -47,7 +47,7 @@ test('reduced motion switches immediately, and pinned views keep their goal over
   const board = page.locator('.toy-surface');
   for (const view of ['simple', 'toy'] as const) {
     await button(page, 'Settings').click();
-    await page.getByLabel('Board view').selectOption(view);
+    await page.locator('button[data-choice="' + view + '"]').click();
     await button(page, 'Done').click();
     await expect(board).toHaveAttribute(
       'data-blend',
@@ -95,7 +95,7 @@ test('the selected player keeps the board view after reloading', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openMap(page);
   await mapAction(page, 'Settings');
-  await page.getByLabel('Board view').selectOption('simple');
+  await page.locator('button[data-choice="simple"]').click();
   await button(page, 'Back to map').click();
   await page.reload();
   await openMap(page);
@@ -103,7 +103,10 @@ test('the selected player keeps the board view after reloading', async ({
   await start(page);
   await expect(page.locator('.toy-surface')).toHaveAttribute('data-blend', '0');
   await button(page, 'Settings').click();
-  await expect(page.getByLabel('Board view')).toHaveValue('simple');
+  await expect(page.locator('button[data-choice="simple"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 for (const reduced of [false, true]) {

@@ -77,7 +77,7 @@ for (const phone of [true, false])
       await button(page, 'GO').click();
       await expect(page.locator('.pick-grid')).toBeVisible();
       await shot('predict-before');
-      await button(page, 'Column 2, row 1').click();
+      await button(page, '2,1').click();
       await expect(
         page.getByText('You read my plan like a computer!'),
       ).toBeVisible();

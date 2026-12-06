@@ -1,3 +1,4 @@
+import { checkControlLabels } from './control-labels';
 import { checkWinBudget } from './win-budget';
 import {
   button,
@@ -57,9 +58,11 @@ for (const [label, levels] of [
             ).toBeLessThanOrEqual(5);
             await expect(row.locator('svg')).toBeVisible();
           }
+          await checkControlLabels(page);
           await enterMission(page);
           await expect(page.locator('.world-view canvas')).toBeVisible();
           await expect(page.locator('.bolt-speech:visible p')).toHaveCount(1);
+          await checkControlLabels(page);
           const words = await page.locator('main').evaluate((root) => {
             const walker = document.createTreeWalker(
               root,
@@ -74,6 +77,13 @@ for (const [label, levels] of [
                 el.closest(
                   '.sr-only,.goal-list,.palette,.block-name,.stepper,.else-label,.instant-command,.mission-pattern',
                 )
+              )
+                continue;
+              const control = el.closest('button');
+              if (
+                control &&
+                (control.innerText.match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)
+                  ?.length ?? 0) <= 2
               )
                 continue;
               const range = document.createRange();
@@ -123,6 +133,7 @@ test('the celebration reading budget, stars, reward details and actual Python', 
   await button(page, 'wave').click();
   await discoveriesBeforeReward(page);
   const win = page.locator('.success-overlay');
+  await checkControlLabels(page);
   await checkWinBudget(win);
   await expect(button(page, 'Next')).toBeFocused();
   expect(

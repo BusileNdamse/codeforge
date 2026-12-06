@@ -9,7 +9,7 @@ export async function visitMaps(
 ) {
   await seedCanyon(page, 13, true, ['can-08']);
   await button(page, 'Settings').click();
-  await page.getByLabel('Text size').selectOption(size);
+  await page.locator('button[data-choice="' + size + '"]').click();
   await button(page, 'Back to map').click();
   await visit('lab');
   await button(page, 'Sky map').click();

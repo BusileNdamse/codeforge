@@ -1,3 +1,4 @@
+import { checkControlLabels } from './control-labels';
 import { visibleWords } from './menu-words';
 import { expect, type Page } from '@playwright/test';
 import { button } from './region-support';
@@ -41,6 +42,7 @@ export async function quiz(
       page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 8'),
     ).toBeVisible();
     await noEmoji(page);
+    await checkControlLabels(page);
     if (i === 0) {
       const bolt = button(page, 'Tile A2').getByRole('img', {
         name: 'Bolt facing right',
@@ -48,6 +50,13 @@ export async function quiz(
       await expect(bolt).toBeVisible();
       await expect(bolt).toHaveCSS('width', '40px');
       await expect(bolt).toHaveCSS('height', '40px');
+    }
+    for (const tile of await page
+      .locator('.quiz-options button,.picture-grid button')
+      .all()) {
+      const size = await tile.boundingBox();
+      expect(size?.height).toBeGreaterThanOrEqual(56);
+      expect(size?.width).toBeGreaterThanOrEqual(56);
     }
     const question = await page.locator('.quiz-scene h1').innerText();
     const choices = await page
@@ -57,7 +66,7 @@ export async function quiz(
       [question, ...choices].join(' ').match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu) ??
       [];
     expect(words.length, question).toBeLessThanOrEqual(30);
-    const screenWords = await visibleWords(page);
+    const screenWords = await visibleWords(page, [], false, true);
     expect(screenWords.length, screenWords.join(' ')).toBeLessThanOrEqual(30);
     console.log(
       'QUIZ_WORDS',

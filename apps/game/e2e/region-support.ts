@@ -40,10 +40,14 @@ export async function mapAction(page: Page, name: string) {
       : button(
           page,
           name === 'Story'
-            ? 'Replay opening'
+            ? 'Story'
             : name === 'Back'
               ? 'Title screen'
-              : name,
+              : name === 'Grown-up area'
+                ? 'Grown-ups'
+                : name === "Tell us how it's going"
+                  ? 'Feedback'
+                  : name,
         );
   await target.click();
 }
