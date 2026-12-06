@@ -559,3 +559,43 @@
     background: linear-gradient(#183f39f5, #1f514947 50%, #39584977);
   }
 }
+
+.atlas .round.switch,
+.profile-place .round.profile-lock {
+  width: auto;
+  height: auto;
+  max-width: 30%;
+  border-radius: 14px;
+  padding: 3px 7px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.round.switch .map-avatar {
+  width: 34px;
+  height: 34px;
+}
+.atlas .atlas-bank button {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atlas-bank button span {
+  font-size: 0.86em;
+}
+.sky-lock {
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 6px;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .atlas .atlas-bank {
+    position: relative;
+    inset: auto;
+  }
+  .atlas .atlas-head h1 {
+    margin-left: 0;
+  }
+}

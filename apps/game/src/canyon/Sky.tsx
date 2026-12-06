@@ -203,6 +203,7 @@ export default function Sky({
           ) : (
             <span className="sky-lock">
               <BlockIcon name="lock" />
+              {message(copy.locked)}
             </span>
           )}
         </button>

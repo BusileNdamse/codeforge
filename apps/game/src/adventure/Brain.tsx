@@ -1,7 +1,7 @@
 import grove from '../i18n/english/Grove.json';
 import englishCopy from '../i18n/english/Brain.json';
 import { display, message } from '../i18n/messages';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { brainParts } from '@codeforge/content';
 import { Picture } from '../menu/Picture';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -131,6 +131,10 @@ export default function Brain({
     'target',
     'spark',
   ] as const;
+  const reveal = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selected !== null) reveal.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
   const state = (i: number) =>
     i === 2 && sensing
       ? sensing === 13
@@ -158,7 +162,7 @@ export default function Brain({
           <Picture icon="back" label={message(englishCopy.back)} />
         </button>
         <button onClick={skills}>
-          <Picture icon="notes" label={message(englishCopy.whatYouCanDoNow)} />
+          <Picture icon="notes" label={message(labels.notes)} />
         </button>
       </header>
       <h1>{message(englishCopy.robotSBrain)}</h1>
@@ -207,7 +211,7 @@ export default function Brain({
         </ol>
       </div>
       {selected !== null && (
-        <section className="brain-reveal" key={selected}>
+        <section ref={reveal} className="brain-reveal" key={selected}>
           <BlockIcon name={icons[selected]!} />
           <h2>{display(brainParts[selected]![0])}</h2>
           <p>{display(brainParts[selected]![2])}</p>

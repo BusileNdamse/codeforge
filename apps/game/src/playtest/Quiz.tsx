@@ -78,6 +78,7 @@ function PictureGrid({
             onClick={() => pick(cell)}
           >
             {inside}
+            {(cell === start || cell === target) && <small>{cell}</small>}
           </button>
         ) : (
           <span key={cell}>{inside}</span>

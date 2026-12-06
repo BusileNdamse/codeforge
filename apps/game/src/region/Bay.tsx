@@ -230,6 +230,7 @@ export function Bay({
             <BlockIcon
               name={id === 'gyro' ? 'repeat' : id === 'eye' ? 'eye' : 'gear'}
             />
+            <span>{display(modules[id].name)}</span>
           </span>
         ))}
       </div>
@@ -258,7 +259,7 @@ export function Bay({
                 onClick={() => inspect(skill === name ? '' : name)}
               >
                 <BlockIcon name={value === null ? 'lock' : skillIcons[i]!} />
-                <strong className="sr-only">{display(name)}</strong>
+                <strong>{display(name)}</strong>
                 <meter
                   aria-label={display(name)}
                   min={0}
@@ -286,10 +287,7 @@ export function Bay({
           {store.data.mastery.learned.length > 0 && (
             <details>
               <summary>
-                <Picture
-                  icon="notes"
-                  label={message(englishCopy.thingsRobotLearned)}
-                />
+                <Picture icon="notes" label={message(labels.skillsLog)} />
               </summary>
               <Suspense fallback={null}>
                 <Cards

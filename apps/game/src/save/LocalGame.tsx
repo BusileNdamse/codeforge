@@ -439,9 +439,11 @@ export default function LocalGame({
                 onClick={() => show('gate')}
               >
                 <BlockIcon name="lock" />
+                {message(menus.manage)}
               </button>
               <button
                 className="round profile-back"
+                data-icon-action="back"
                 aria-label={message(englishCopy.back)}
                 onClick={onBack}
               >
@@ -498,7 +500,7 @@ export default function LocalGame({
                       onChange={() => paint(c)}
                     />
                     <i style={{ background: c }} />
-                    <span className="sr-only">
+                    <span>
                       {display(
                         [
                           englishCopy.blue,
