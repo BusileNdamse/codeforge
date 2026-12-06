@@ -102,9 +102,7 @@ for (const [i, level] of awakeningLab.entries()) {
         await button(page, 'Skip ending').click();
         await page.clock.resume();
       }
-      await expect(
-        page.getByRole('heading', { name: 'Mission complete!' }),
-      ).toBeVisible();
+      await expect(page.locator('#win-title')).toBeVisible();
       await expect(page.locator('.world-view')).toHaveAttribute(
         'data-outcome',
         'success',
@@ -113,9 +111,7 @@ for (const [i, level] of awakeningLab.entries()) {
       await brief(page, i);
       await start(page);
       await executeSolution(page, i);
-      await expect(
-        page.getByRole('heading', { name: 'Mission complete!' }),
-      ).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('#win-title')).toBeVisible({ timeout: 15000 });
       await expect(card).toHaveCount(0);
       await button(page, 'Map').click();
       await mapAction(page, 'Bolt’s bay');

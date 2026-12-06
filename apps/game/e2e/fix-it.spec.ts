@@ -68,9 +68,7 @@ for (const canyon of [false, true])
           .click();
       }
       await button(page, 'GO').click();
-      await expect(
-        page.getByRole('heading', { name: 'Mission complete!' }),
-      ).toBeVisible();
+      await expect(page.locator('#win-title')).toBeVisible();
       if (!canyon) await saveLearningVideo(page, 'fix-it-lab-06');
     },
   );

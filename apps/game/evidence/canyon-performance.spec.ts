@@ -83,9 +83,7 @@ test('the running railway and the largest canyon world meet the four millisecond
   await buildLoop(page, loopCanyon[12]!.referenceSolution);
   await page.evaluate(() => performance.clearMeasures());
   await button(page, 'GO').click();
-  await expect(
-    page.getByRole('heading', { name: 'Mission complete!' }),
-  ).toBeVisible({ timeout: 40000 });
+  await expect(page.locator('#win-title')).toBeVisible({ timeout: 40000 });
   const draws = await page.evaluate(() =>
     performance.getEntriesByName('world-draw').map((e) => e.duration),
   );

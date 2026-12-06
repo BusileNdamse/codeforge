@@ -1,3 +1,4 @@
+import { checkWinBudget } from './win-budget';
 import { holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
@@ -114,6 +115,7 @@ for (const [width, height] of [
             await expect(card.locator('#win-title')).toBeInViewport({
               ratio: 1,
             });
+            await checkWinBudget(card);
             await expect(advance).toBeFocused();
             await expect(advance).toBeInViewport({ ratio: 1 });
             if (

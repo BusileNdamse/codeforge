@@ -87,9 +87,9 @@ for (const [device, width, height] of [
         await button(page, 'GO').click();
         await discoveriesBeforeReward(page);
         await expect(page.getByRole('dialog')).toBeVisible();
-        await expect(page.locator('.reward-summary output')).toHaveText(
-          '+25 credits',
-        );
+        await expect(
+          page.locator('.prize-chips').getByText('25 credits', { exact: true }),
+        ).toHaveText('25 credits');
         // Leave the finished third award on screen for one reading beat in the video.
         if (device === 'phone') await page.waitForTimeout(1500);
         // End the recorded journey at the third success. Continue screenshots on a new page in the same storage context.

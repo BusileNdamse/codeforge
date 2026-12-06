@@ -109,9 +109,7 @@ test('build the first four canyon plans, watch the count and collect the loop le
       await audit(page);
       await button(page, 'Continue').click();
     }
-    await expect(
-      page.getByRole('heading', { name: 'Mission complete!' }),
-    ).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('#win-title')).toBeVisible({ timeout: 30000 });
     await button(page, i === 3 ? 'Map' : 'Next').click();
   }
 });

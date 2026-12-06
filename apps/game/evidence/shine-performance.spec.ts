@@ -145,7 +145,7 @@ test('ghost and lab boss celebration stay above 30 fps under 4x throttle', async
     2500,
     true,
   );
-  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '3 of 3 stars' })).toBeVisible();
   for (const [name, measurement] of [
     ['ghost', first],
     ['boss win', second],

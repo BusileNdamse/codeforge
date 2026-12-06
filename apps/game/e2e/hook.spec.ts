@@ -154,7 +154,7 @@ test('each mission exposes its authored controls and instant hints change stars'
       await button(page, 'Hint').click();
       await button(page, 'wave').click();
       await expect(
-        page.getByRole('img', { name: '2 of 3 stars' }),
+        page.getByRole('group', { name: '2 of 3 stars' }),
       ).toBeVisible();
     }
     await button(page, 'Map').click();

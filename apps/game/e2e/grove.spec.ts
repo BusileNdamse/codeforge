@@ -1,3 +1,4 @@
+import { checkWinBudget } from './win-budget';
 import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
@@ -194,6 +195,7 @@ for (const [width, height] of [
           await expect(reward.locator('#win-title')).toBeVisible();
           for (const heading of await reward.getByRole('heading').all())
             await expect(heading).toHaveCSS('hyphens', 'none');
+          await checkWinBudget(reward);
           await expect(reward).toBeInViewport({ ratio: 1 });
           await expect(next).toBeFocused();
           await expect(next).toBeInViewport({ ratio: 1 });

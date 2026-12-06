@@ -58,7 +58,7 @@ for (const [device, width, height] of [
         await page.clock.resume();
         await discoveriesBeforeReward(page);
         await expect(
-          page.getByRole('img', { name: '2 of 3 stars' }),
+          page.getByRole('group', { name: '2 of 3 stars' }),
         ).toBeVisible({ timeout: 12000 });
         await shot('results-two-stars');
       } else await solve(page, i);

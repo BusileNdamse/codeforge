@@ -34,7 +34,8 @@ test('the hand sign, a longer working plan and its star explanation', async ({
   await build(page, awakeningLab[2]!.referenceSolution);
   await button(page, 'GO').click();
   await discoveriesBeforeReward(page);
-  await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '2 of 3 stars' })).toBeVisible();
+  await button(page, 'See details').click();
   await expect(
     page.getByText('Use 4 blocks or fewer to earn the short-plan star.'),
   ).toBeVisible();

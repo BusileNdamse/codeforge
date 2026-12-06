@@ -1,3 +1,12 @@
+import { checkWinBudget } from './win-budget';
+import {
+  button,
+  openMap,
+  brief,
+  start,
+  discoveriesBeforeReward,
+} from './region-support';
+import AxeBuilder from '@axe-core/playwright';
 import { enterMission } from './enter-mission';
 import { expect, test } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
@@ -100,3 +109,45 @@ for (const [label, levels] of [
     },
   );
 }
+
+test('the celebration reading budget, stars, reward details and actual Python', async ({
+  page,
+}, info) => {
+  if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
+    await wideFont(page);
+  await openMap(page);
+  await brief(page, 0);
+  await start(page);
+  await button(page, 'Hint').click();
+  await button(page, 'Done').click();
+  await button(page, 'wave').click();
+  await discoveriesBeforeReward(page);
+  const win = page.locator('.success-overlay');
+  await checkWinBudget(win);
+  await expect(button(page, 'Next')).toBeFocused();
+  expect(
+    await win
+      .locator('h1')
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+  ).toBeGreaterThanOrEqual(48);
+  const stars = win.locator('.prize-stars button');
+  for (const star of await stars.all()) {
+    await expect(star).toBeInViewport({ ratio: 1 });
+    expect((await star.boundingBox())!.width).toBeGreaterThanOrEqual(64);
+    await star.click();
+    const reason = (await star.getAttribute('aria-label'))!.split(' — ')[1]!;
+    await expect(win.getByRole('status')).toHaveText(reason);
+    await checkWinBudget(win);
+  }
+  expect((await stars.nth(1).boundingBox())!.width).toBeGreaterThan(
+    (await stars.first().boundingBox())!.width,
+  );
+  await expect(stars.nth(2)).toHaveAccessibleName('Not earned — No hints');
+  await button(page, 'See details').click();
+  const sheet = page.locator('.win-details');
+  await expect(sheet.getByText('Not earned — No hints')).toBeVisible();
+  await expect(sheet.locator('code')).toHaveText('wave()');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'See details')).toBeFocused();
+});
