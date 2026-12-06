@@ -105,6 +105,7 @@ export default function Opening({
             className={'wake-target ' + (awake ? 'booting' : '')}
             disabled={awake}
             onClick={advance}
+            aria-label={message(actionCopy.wake)}
             title={message(englishCopy.tapRobotToWakeHimUp)}
           >
             <BoltPortrait look={look} mood={awake ? 'surprised' : 'sleepy'} />

@@ -74,6 +74,13 @@ export function Settings({
 }) {
   const voice = useVoice(presentation().locale);
   const voiceReport = useVoiceReport();
+  const selectedLanguage = available(
+    value.locale,
+    canyonUnlocked,
+    groveUnlocked,
+  )
+    ? value.locale
+    : 'en';
   const state = useSyncExternalStore(subscribeAudio, diagnostics);
   return (
     <main className="island-settings">
@@ -129,30 +136,28 @@ export function Settings({
             <summary>
               <Picture icon="globe" label={message(englishCopy.language)} />
             </summary>
-            <select
+            <div
+              className="language-choices"
+              role="group"
               aria-label={message(englishCopy.language)}
-              value={
-                available(value.locale, canyonUnlocked, groveUnlocked)
-                  ? value.locale
-                  : 'en'
-              }
-              onChange={(e) => {
-                const locale = languages.find(
-                  (l) =>
-                    l === e.target.value &&
-                    available(l, canyonUnlocked, groveUnlocked),
-                );
-                if (locale) change({ locale });
-              }}
             >
               {languages
-                .filter((l) => available(l, canyonUnlocked, groveUnlocked))
-                .map((l) => (
-                  <option key={l} value={l}>
-                    {languageNames[l]}
-                  </option>
+                .filter((locale) =>
+                  available(locale, canyonUnlocked, groveUnlocked),
+                )
+                .map((locale) => (
+                  <button
+                    key={locale}
+                    aria-pressed={locale === selectedLanguage}
+                    onClick={() => change({ locale })}
+                  >
+                    <BlockIcon
+                      name={locale === selectedLanguage ? 'check' : 'globe'}
+                    />
+                    {languageNames[locale]}
+                  </button>
                 ))}
-            </select>
+            </div>
           </details>
           <details>
             <summary>

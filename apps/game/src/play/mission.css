@@ -1087,3 +1087,13 @@
   padding: 0 2px;
   font-size: 0.75rem;
 }
+
+/* Reserve the same two-line speech area for instructions, hints and short reactions. */
+[data-play-screen] .board .bolt-speech,
+.instant-player .instant-board .bolt-speech {
+  min-height: 4.2rem;
+}
+[data-play-screen] .board .bolt-speech .read-speaker,
+.instant-board .bolt-speech .read-speaker {
+  padding: 3px;
+}

@@ -1054,3 +1054,14 @@ main.island-settings > section {
   width: 100%;
   min-width: 0;
 }
+
+.language-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.language-choices button[aria-pressed='true'] {
+  background: #ffce6e;
+  border-color: #8e5d16;
+}

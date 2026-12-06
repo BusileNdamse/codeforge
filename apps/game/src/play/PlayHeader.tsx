@@ -95,8 +95,11 @@ export function PlayHeader({
         onClick={hint}
       >
         <BlockIcon name="bulb" />
-        <span>{message(labels.hint)}</span>
-        {hints > 0 && <small>{hints}</small>}
+        <span>
+          {hints
+            ? message(copy.hintAt, { count: hints })
+            : message(labels.hint)}
+        </span>
       </button>
       <button
         ref={gear}
