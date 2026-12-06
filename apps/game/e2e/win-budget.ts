@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Page, type Locator } from '@playwright/test';
 
 export async function checkWinBudget(win: Locator) {
   const words = await win.evaluate((root) => {
@@ -32,4 +32,57 @@ export async function checkWinBudget(win: Locator) {
   expect(
     await win.evaluate((el) => el.scrollHeight - el.clientHeight),
   ).toBeLessThanOrEqual(1);
+}
+
+export async function measureWinBolt(page: Page) {
+  // Measure the opaque character pixels in the actual composited pose,
+  // excluding its transparent sprite padding and the board behind it.
+  await page.addInitScript(() => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- Forward native canvas calls with their original receiver.
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (
+      ...args:
+        | [CanvasImageSource, number, number]
+        | [CanvasImageSource, number, number, number, number]
+        | Parameters<typeof draw>
+    ) {
+      Reflect.apply(draw, this, args);
+      if (args.length !== 5) return;
+      const [sprite, x, y, w, h] = args,
+        surface = this.canvas;
+      if (
+        !surface.classList.contains('win-room') ||
+        surface.dataset.boltHeight ||
+        !(sprite instanceof HTMLCanvasElement) ||
+        !this.getTransform().e
+      )
+        return;
+      const data = sprite
+        .getContext('2d')!
+        .getImageData(0, 0, sprite.width, sprite.height).data;
+      const m = this.getTransform();
+      let top = Infinity,
+        bottom = -Infinity;
+      for (let j = 0; j < sprite.height; j++)
+        for (let i = 0; i < sprite.width; i++) {
+          if (data[(j * sprite.width + i) * 4 + 3]! < 128) continue;
+          const sy =
+            m.b * (x + (i * w) / sprite.width) +
+            m.d * (y + (j * h) / sprite.height) +
+            m.f;
+          top = Math.min(top, sy);
+          bottom = Math.max(bottom, sy);
+        }
+      surface.dataset.boltHeight = String(
+        Math.round(Math.min(surface.height, bottom) - Math.max(0, top)),
+      );
+    };
+  });
+}
+
+export async function checkBoltHeight(canvas: Locator) {
+  const height = async () =>
+    Number(await canvas.getAttribute('data-bolt-height'));
+  await expect.poll(height).toBeGreaterThanOrEqual(140);
+  return height();
 }

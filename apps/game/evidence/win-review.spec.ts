@@ -1,3 +1,4 @@
+import { measureWinBolt, checkBoltHeight } from '../e2e/win-budget';
 import { awakeningLab } from '@codeforge/content';
 import { recordReview } from './record-review';
 import { seedLab } from '../e2e/save-support';
@@ -17,10 +18,7 @@ import {
 const folder = '../../docs/screenshots/step-14d';
 async function captureBolt(page: Page, name: string) {
   const canvas = page.locator('.win-room');
-  const height = async () =>
-    Number(await canvas.getAttribute('data-bolt-height'));
-  await expect.poll(height).toBeGreaterThanOrEqual(140);
-  const measured = await height();
+  const measured = await checkBoltHeight(canvas);
   console.log('BOLT_HEIGHT', name, measured);
   await page.screenshot({ path: folder + '/' + name + '.png' });
   return measured;
@@ -49,47 +47,7 @@ for (const width of [360, 390])
 
 test('phone celebrations and details', async ({ page }) => {
   await mkdir(folder, { recursive: true });
-  // Measure the opaque character pixels in the actual composited pose,
-  // excluding its transparent sprite padding and the board behind it.
-  await page.addInitScript(() => {
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- Forward native canvas calls with their original receiver.
-    const draw = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (
-      ...args:
-        | [CanvasImageSource, number, number]
-        | [CanvasImageSource, number, number, number, number]
-        | Parameters<typeof draw>
-    ) {
-      Reflect.apply(draw, this, args);
-      if (args.length !== 5) return;
-      const [sprite, x, y, w, h] = args,
-        surface = this.canvas;
-      if (
-        !surface.classList.contains('win-room') ||
-        surface.dataset.boltHeight ||
-        !(sprite instanceof HTMLCanvasElement) ||
-        !this.getTransform().e
-      )
-        return;
-      const data = sprite
-        .getContext('2d')!
-        .getImageData(0, 0, sprite.width, sprite.height).data;
-      const m = this.getTransform();
-      let top = Infinity,
-        bottom = -Infinity;
-      for (let j = 0; j < sprite.height; j++)
-        for (let i = 0; i < sprite.width; i++) {
-          if (data[(j * sprite.width + i) * 4 + 3]! < 128) continue;
-          const sy =
-            m.b * (x + (i * w) / sprite.width) +
-            m.d * (y + (j * h) / sprite.height) +
-            m.f;
-          top = Math.min(top, sy);
-          bottom = Math.max(bottom, sy);
-        }
-      surface.dataset.boltHeight = String(Math.round(bottom - top));
-    };
-  });
+  await measureWinBolt(page);
   await openMap(page);
   await brief(page, 0);
   await solve(page, 0);

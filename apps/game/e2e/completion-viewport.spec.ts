@@ -1,4 +1,4 @@
-import { checkWinBudget } from './win-budget';
+import { checkWinBudget, measureWinBolt, checkBoltHeight } from './win-budget';
 import { holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
@@ -28,6 +28,7 @@ for (const [width, height] of [
       }) => {
         test.setTimeout(150000);
         page.setDefaultTimeout(9000);
+        await measureWinBolt(page);
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.clock.install();
@@ -116,6 +117,7 @@ for (const [width, height] of [
               ratio: 1,
             });
             await checkWinBudget(card);
+            await checkBoltHeight(card.locator('.win-room'));
             await expect(advance).toBeFocused();
             await expect(advance).toBeInViewport({ ratio: 1 });
             if (

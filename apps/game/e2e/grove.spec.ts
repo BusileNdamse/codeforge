@@ -1,4 +1,4 @@
-import { checkWinBudget } from './win-budget';
+import { checkWinBudget, measureWinBolt, checkBoltHeight } from './win-budget';
 import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
@@ -131,6 +131,7 @@ for (const [width, height] of [
       'thirteen Grove missions at ' + width + 'x' + height + ' ' + size,
       async ({ page }) => {
         test.setTimeout(240000);
+        await measureWinBolt(page);
         await page.setViewportSize({ width, height });
         await page.clock.install();
         await enter(page, size);
@@ -196,6 +197,7 @@ for (const [width, height] of [
           for (const heading of await reward.getByRole('heading').all())
             await expect(heading).toHaveCSS('hyphens', 'none');
           await checkWinBudget(reward);
+          await checkBoltHeight(reward.locator('.win-room'));
           await expect(reward).toBeInViewport({ ratio: 1 });
           await expect(next).toBeFocused();
           await expect(next).toBeInViewport({ ratio: 1 });

@@ -396,7 +396,7 @@
     gap: 3px 14px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'scene title' 'scene stars' 'line chips' 'line actions';
+    grid-template-areas: 'scene title' 'scene stars' 'scene chips' 'line actions';
   }
   .celebration #win-title,
   .celebration [data-boss='true'] #win-title {
@@ -405,13 +405,13 @@
   }
   .celebration .prize-stars button,
   .celebration [data-boss='true'] .prize-stars button {
-    width: 64px;
-    height: 66px;
+    width: 72px;
+    height: 74px;
   }
   .celebration .prize-stars button:nth-child(2),
   .celebration [data-boss='true'] .prize-stars button:nth-child(2) {
-    width: 76px;
-    height: 80px;
+    width: 84px;
+    height: 88px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
