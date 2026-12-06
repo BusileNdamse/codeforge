@@ -1,17 +1,26 @@
 import grove from '../i18n/english/Grove.json';
 import englishCopy from '../i18n/english/BoltPortrait.json';
 import { message } from '../i18n/messages';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { Look, Mood } from '@codeforge/content';
 import { drawFace } from './Face';
 import { blinkDelay } from './expression';
+import { motionQuery, subscribeMotion } from './motion';
+function subscribeVisibility(notify: () => void) {
+  document.addEventListener('visibilitychange', notify);
+  return () => document.removeEventListener('visibilitychange', notify);
+}
+const isHidden = () => document.hidden;
+const reduced = () => motionQuery().matches;
 export function BoltPortrait({
+  waving = false,
   still = false,
   celebrate = false,
   spark = false,
   look,
   mood = celebrate ? 'proud' : 'idle',
 }: {
+  waving?: boolean;
   still?: boolean;
   celebrate?: boolean;
   spark?: boolean;
@@ -19,15 +28,22 @@ export function BoltPortrait({
   mood?: Mood;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const hidden = useSyncExternalStore(subscribeVisibility, isHidden);
+  const reducedMotion = useSyncExternalStore(subscribeMotion, reduced);
   useLayoutEffect(() => {
+    if (hidden) return;
     const canvas = ref.current!;
-    drawFace(canvas, mood, false, look, spark);
-    if (
-      still ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      mood === 'sleepy'
-    )
-      return;
+    drawFace(canvas, mood, false, look, spark, 0, waving);
+    if (still || reducedMotion || mood === 'sleepy') return;
+    if (waving) {
+      let frame = 0;
+      const wave = (now: number) => {
+        drawFace(canvas, mood, now % 3200 < 125, look, false, now / 720, true);
+        frame = requestAnimationFrame(wave);
+      };
+      frame = requestAnimationFrame(wave);
+      return () => cancelAnimationFrame(frame);
+    }
     if (spark) {
       const flashes = [350, 530, 750, 1050].map((at, i) =>
         setTimeout(() => drawFace(canvas, mood, false, look, i % 2 === 1), at),
@@ -60,10 +76,11 @@ export function BoltPortrait({
     }
     timer = setTimeout(blink, blinkDelay(seed));
     return () => clearTimeout(timer);
-  }, [look, mood, spark, still]);
+  }, [look, mood, spark, still, waving, hidden, reducedMotion]);
   return (
     <canvas
       ref={ref}
+      data-hidden={hidden} data-paused={hidden || still || reducedMotion}
       width={288}
       height={288}
       className="bolt-portrait"

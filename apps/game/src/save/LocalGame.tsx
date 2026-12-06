@@ -1,3 +1,5 @@
+import { BoltPortrait } from '../world/BoltPortrait';
+import brand from '../i18n/english/App.json';
 import { Island } from '../menu/Island';
 import { Avatar } from '../menu/MapKit';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -223,7 +225,15 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
     </PlayPreferences.Provider>
   ) : null;
 }
-export default function LocalGame({ onBack }: { onBack: () => void }) {
+export default function LocalGame({
+  onBack,
+  manage = false,
+  initialLanguage = null,
+}: {
+  onBack: () => void;
+  manage?: boolean;
+  initialLanguage?: Settings['locale'] | null;
+}) {
   const [saves, setSaves] = useState<Saves>(),
     [profiles, list] = useState<Awaited<ReturnType<Saves['roster']>>>([]),
     [active, activate] = useState<IndexedDbProgressStore>();
@@ -243,11 +253,18 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
       const db = await connect(),
         all = await db.roster(),
         single = all.length === 1 ? await db.select(all[0]!.id) : undefined;
+      if (
+        single &&
+        !manage &&
+        initialLanguage &&
+        single.getSettings().locale !== initialLanguage
+      )
+        await single.configure({ locale: initialLanguage });
       if (live) {
         setSaves(db);
         list(all);
         activate(single);
-        show(single ? 'region' : 'picker');
+        show(manage ? 'gate' : single ? 'region' : 'picker');
       }
     })().catch((error: unknown) => {
       if (live) notify(actionError(error));
@@ -255,12 +272,14 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [manage, initialLanguage]);
   useEffect(() => {
     heading.current?.focus();
   }, [screen]);
   const choose = async (id: string) => {
     const store = await saves!.select(id);
+    if (initialLanguage && store.getSettings().locale !== initialLanguage)
+      await store.configure({ locale: initialLanguage });
     activate(store);
     show('region');
   };
@@ -347,8 +366,20 @@ export default function LocalGame({ onBack }: { onBack: () => void }) {
     body = (
       <main className="region profile-place">
         <Island />
-        <section className="profile-deck">
-          <h1 ref={heading} tabIndex={-1}>
+        <section
+          className={'profile-deck ' + (screen === 'picker' ? 'crew-deck' : '')}
+        >
+          {screen === 'picker' && (
+            <header className="crew-brand">
+              <strong className="forge-logo">{message(brand.codeForge)}</strong>
+              <BoltPortrait waving mood="happy" />
+            </header>
+          )}
+          <h1
+            className={screen === 'picker' ? 'sr-only' : undefined}
+            ref={heading}
+            tabIndex={-1}
+          >
             {screen === 'loading'
               ? message(englishCopy.openingTheLab)
               : screen === 'new'
