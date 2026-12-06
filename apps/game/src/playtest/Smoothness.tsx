@@ -10,12 +10,19 @@ import { message } from '../i18n/messages';
 export function Smoothness({ onResult }: { onResult?: (s: string) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     raf = useRef(0);
+  const board = useRef<ToyBoard | null>(null);
   const [timing, setTiming] = useState(englishCopy.notMeasured);
   const measure = (text: string) => {
     setTiming(text);
     onResult?.(text);
   };
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(raf.current);
+      board.current?.dispose();
+    },
+    [],
+  );
   function benchmark() {
     const surface = canvas.current!,
       c = surface.getContext('2d');
@@ -25,6 +32,7 @@ export function Smoothness({ onResult }: { onResult?: (s: string) => void }) {
     }
     const level = awakeningLab[12]!,
       world = createWorld(level.world);
+    board.current?.dispose();
     const renderer = new ToyBoard(
       surface.width,
       surface.height,
@@ -34,6 +42,7 @@ export function Smoothness({ onResult }: { onResult?: (s: string) => void }) {
       c,
       level.room,
     );
+    board.current = renderer;
     const plan = prepare(level.referenceSolution, {
       unlockedCommands: level.commands,
       features: level.features,

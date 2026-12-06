@@ -538,6 +538,7 @@
 "ui.Play.careful","P1","Watch the hole!","Game interface or accessible label on the Play screen.","32","",""
 "ui.Play.grumble","P1","Nooo! My trap!","Game interface or accessible label on the Play screen.","32","",""
 "ui.Play.watch","P1","Watch my steps.","Game interface or accessible label on the Play screen.","32","",""
+"ui.Play.hintChunk","P2","{goal} · Chunk {number}","Game interface or accessible label on the Play screen.","46","goal, number",""
 "ui.Play.chunk","P2","Watch one chunk.","Game interface or accessible label on the Play screen.","32","",""
 "ui.Practice.maintenanceComplete","P1","Maintenance complete!","Game interface or accessible label on the Practice screen.","42","",""
 "ui.Practice.niceNowTryTheFullMission","P1","Nice! Now try the full mission","Game interface or accessible label on the Practice screen.","60","",""

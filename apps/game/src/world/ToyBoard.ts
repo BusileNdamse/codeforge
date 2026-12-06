@@ -132,11 +132,13 @@ export interface ToyFrame {
   fallAge: number;
   look: Look | undefined;
   target?: { x: number; y: number };
+  chunk?: readonly { x: number; y: number }[] | undefined;
   guide?: readonly { x: number; y: number }[] | undefined;
   ghost?: { x: number; y: number; facing: Facing } | undefined;
   lamps?: readonly { x: number; y: number }[] | undefined;
 }
 export interface BoardRenderer {
+  dispose(): void;
   paint(ctx: Context, frame: ToyFrame, blend: number, entry: number): void;
   readonly camera: Projection;
 }
@@ -241,7 +243,7 @@ export class ToyBoard implements BoardRenderer {
     this.modelHeight = world.tiles.length;
     const fw = this.modelWidth * this.modelScale,
       fh = this.modelHeight * this.modelScale;
-    this.machineFrames = buffer(fw * 3, fh * 3);
+    this.machineFrames = this.room ? buffer(fw * 3, fh * 3) : buffer(1, 1);
     const machine = this.machineFrames.getContext('2d')!;
     for (let step = 0; this.room && step < 9; step++) {
       machine.save();
@@ -265,6 +267,16 @@ export class ToyBoard implements BoardRenderer {
     gradient.addColorStop(1, '#ffda7700');
     halo.fillStyle = gradient;
     halo.fillRect(0, 0, 96, 96);
+  }
+  dispose() {
+    // Release backing stores immediately on resize, world change or dismissal.
+    // Model sprites are shared between boards and stay cached.
+    this.machineFrames.width = 0;
+    this.halo.width = 0;
+    for (const tileLayer of this.cache) if (tileLayer) tileLayer.width = 0;
+    for (const poses of this.robots.values())
+      for (const pose of poses) if (pose) pose.width = 0;
+    this.robots.clear();
   }
   private terrain(
     c: Context,
@@ -408,7 +420,7 @@ export class ToyBoard implements BoardRenderer {
     }
   }
   private machine(c: Context, p: Projection, light: number) {
-    if(!this.room)return;
+    if (!this.room) return;
     c.save();
     c.transform(p.a, p.b, p.c, p.d, p.x, p.y);
     const step = Math.round(light * 8),
@@ -619,6 +631,19 @@ export class ToyBoard implements BoardRenderer {
     const groundY = (x: number, y: number) =>
       screenY(p, x + 0.5, y + 0.5) - tileRise(heightAt(x, y), p, t);
     const unit = p.a - p.c;
+    for (const point of s.chunk ?? noPoints) {
+      quad(
+        c,
+        screenX(p, point.x + 0.08, point.y + 0.08),
+        screenY(p, point.x + 0.08, point.y + 0.08) -
+          tileRise(heightAt(point.x, point.y), p, t),
+        p.a * 0.84,
+        p.b * 0.84,
+        p.c * 0.84,
+        p.d * 0.84,
+        '#ffd448a3',
+      );
+    }
     for (const lamp of s.lamps ?? noPoints) {
       const lx = screenX(p, lamp.x + 0.5, lamp.y + 0.5),
         ly = groundY(lamp.x, lamp.y);

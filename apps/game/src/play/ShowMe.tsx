@@ -69,6 +69,7 @@ export function ShowMe({
       if (i !== which || w !== el.width || h !== el.height) {
         el.width = w;
         el.height = h;
+        renderer?.dispose();
         renderer = new ToyBoard(w, h, 1, scene.initial, level.region, ctx);
         which = i;
       }
@@ -120,6 +121,7 @@ export function ShowMe({
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      renderer?.dispose();
       document.removeEventListener('visibilitychange', visible);
       if (modal.open && modal.close) modal.close();
       focus?.focus({ preventScroll: true });

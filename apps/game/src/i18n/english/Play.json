@@ -63,5 +63,6 @@
   "careful": "Watch the hole!",
   "grumble": "Nooo! My trap!",
   "watch": "Watch my steps.",
+  "hintChunk": "{goal} · Chunk {number}",
   "chunk": "Watch one chunk."
 }

@@ -8,7 +8,7 @@ const neighbors = [
   [-1, 0],
 ] as const;
 
-export function nextRoute(state: WorldState, waypoint?: Position) {
+export function nextRoute(state: WorldState) {
   const unmet = checkGoals(state.definition, state)
     .filter((g) => !g.met)
     .map((g) => g.goal);
@@ -51,7 +51,6 @@ export function nextRoute(state: WorldState, waypoint?: Position) {
           ? copy.wave
           : copy.ring;
   }
-  if (waypoint) targets.splice(0, targets.length, waypoint);
   if (!targets.length) return { path: [] as Position[], target: start, line };
   const width = state.tiles[0]!.length;
   const queue: Position[] = [start],

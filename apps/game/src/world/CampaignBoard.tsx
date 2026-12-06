@@ -7,6 +7,7 @@ import {
 } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import type { LevelDefinition } from '@codeforge/content';
+import type { Position } from '@codeforge/engine';
 import type { TrailPoint } from '@codeforge/runner';
 import { prepare, simulate } from '@codeforge/runner';
 import type { WorldViewProps } from './WorldView';
@@ -40,13 +41,24 @@ function patternStops(
   });
   if (!ref.ok) return [];
   const run = simulate(ref, definition);
-  const stops = new Map<number, { x: number; y: number }>();
+  const chunks = new Map<number, Position[]>();
+  let previous: Position = definition.robot;
   for (const frame of run.frames) {
     if (frame.kind !== 'action') continue;
-    const loop = frame.loops.find((l) => l.total === count);
-    if (loop) stops.set(loop.index, frame.state.robot);
+    const point = frame.state.robot,
+      loop = frame.loops.find((l) => l.total === count);
+    if (loop) {
+      const trace = chunks.get(loop.index) ?? [previous];
+      if (point.x !== previous.x || point.y !== previous.y) trace.push(point);
+      chunks.set(loop.index, trace);
+    }
+    previous = point;
   }
-  return Array.from(stops, ([number, point]) => ({ number, ...point }));
+  return Array.from(chunks, ([number, path]) => ({
+    number,
+    path,
+    ...path[path.length - 1]!,
+  }));
 }
 export function CampaignBoard(
   props: WorldViewProps & { mission: LevelDefinition; view: BoardView },
@@ -92,12 +104,11 @@ export function CampaignBoard(
     [mission, initial.definition],
   );
   const route = useMemo(() => nextRoute(state), [state]);
-  const guide = useMemo(() => {
-    if (props.hint !== 1) return;
-    if (!mission.pattern) return route.path;
-    const stop = marks[0];
-    return stop ? nextRoute(state, stop).path : route.path;
-  }, [props.hint, route, mission.pattern, marks, state]);
+  const guide = props.hint === 1 ? route.path : undefined;
+  const iteration =
+    frame?.loops.find((l) => l.total === mission.pattern?.count)?.index ?? 1;
+  const chunk =
+    props.hint === 1 ? marks.find((m) => m.number === iteration) : undefined;
   const ghost = useMemo(() => {
     if (props.hint !== 2) return [];
     const prog = prepare(mission.referenceSolution, {
@@ -134,6 +145,7 @@ export function CampaignBoard(
     trail,
     route,
     guide,
+    chunk,
     ghost,
     lamps,
   });
@@ -146,11 +158,12 @@ export function CampaignBoard(
       trail,
       route,
       guide,
+      chunk,
       ghost,
       lamps,
     };
     repaint.current?.();
-  }, [props, visit, reduced, trail, route, guide, ghost, lamps]);
+  }, [props, visit, reduced, trail, route, guide, chunk, ghost, lamps]);
   useLayoutEffect(() => {
     const host = root.current!,
       el = canvas.current!,
@@ -252,6 +265,7 @@ export function CampaignBoard(
       scene.fallAge = fallStart < 0 ? 0 : now - fallStart;
       scene.target = info.route.target;
       scene.guide = info.guide;
+      scene.chunk = info.chunk?.path;
       scene.lamps = info.lamps;
       if (info.ghost.length > 1 && ghostAt < 0) ghostAt = now;
       if (!info.ghost.length) ghostAt = -1;
@@ -348,6 +362,7 @@ export function CampaignBoard(
       dpr = density;
       el.width = Math.round(w * dpr);
       el.height = Math.round(h * dpr);
+      renderer?.dispose();
       renderer = new ToyBoard(
         w,
         h,
@@ -371,6 +386,7 @@ export function CampaignBoard(
     document.addEventListener('visibilitychange', paint);
     return () => {
       disposed = true;
+      renderer?.dispose();
       stop();
       repaint.current = null;
       unsubscribe?.();
@@ -523,8 +539,7 @@ export function CampaignBoard(
             key={p.number}
             className="chunk-number"
             data-active={
-              (props.hint === 1 && marks[0] === p) ||
-              frame?.loops.some((l) => l.index === p.number)
+              chunk === p || frame?.loops.some((l) => l.index === p.number)
             }
             data-chunk={p.number}
             data-x={p.x}

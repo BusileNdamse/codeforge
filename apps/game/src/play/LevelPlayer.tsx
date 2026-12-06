@@ -676,7 +676,12 @@ export function LevelPlayer({
   const hintLine = mission
     ? hints === 1
       ? mission.pattern
-        ? play.chunk
+        ? message(play.hintChunk, {
+            goal: message(nextRoute(world).line),
+            number:
+              frame?.loops.find((l) => l.total === mission.pattern?.count)
+                ?.index ?? 1,
+          })
         : nextRoute(world).line
       : hints === 2
         ? levelText(mission, mission.hints[2].textKey)

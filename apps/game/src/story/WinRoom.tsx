@@ -62,7 +62,10 @@ export function WinRoom({
       if (!reduced && now - start < 2400) raf = requestAnimationFrame(draw);
     }
     draw(start);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      renderer.dispose();
+    };
   }, [level, look, world, painter]);
   return <canvas ref={canvas} className="win-room" aria-hidden="true" />;
 }
