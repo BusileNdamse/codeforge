@@ -14,6 +14,7 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
   const [screen, show] = useState<'title' | 'region'>(
     resumeLevels ? 'region' : 'title',
   );
+  const [resumeMap, returnToMap] = useState(resumeLevels);
   const [gate, openGate] = useState(false);
   const [language, chooseLanguage] = useState<Language | null>(null);
   const [choosing, showLanguages] = useState(false);
@@ -30,8 +31,10 @@ export function App({ resumeLevels }: { resumeLevels: boolean }) {
       <Suspense fallback={<main>{message(englishCopy.openingTheLab)}</main>}>
         <LocalGame
           manage={gate}
+          resumeMap={resumeMap}
           initialLanguage={language}
           onBack={() => {
+            returnToMap(false);
             openGate(false);
             show('title');
           }}

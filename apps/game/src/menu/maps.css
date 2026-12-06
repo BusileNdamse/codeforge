@@ -624,3 +624,16 @@
   top: 18%;
   pointer-events: none;
 }
+
+.region.map-page.atlas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.atlas .atlas-head .round[data-icon-action='back'] {
+  max-width: 30%;
+  overflow-wrap: anywhere;
+}
+.atlas-bank-wrap,
+.atlas .atlas-bank,
+.atlas .wallet-chip {
+  min-width: 0;
+}

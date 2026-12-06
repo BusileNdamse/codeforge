@@ -1,5 +1,6 @@
 import { BoltPortrait } from '../world/BoltPortrait';
 import brand from '../i18n/english/App.json';
+import { Picture } from '../menu/Picture';
 import { Island } from '../menu/Island';
 import { Avatar } from '../menu/MapKit';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -229,9 +230,11 @@ export default function LocalGame({
   onBack,
   manage = false,
   initialLanguage = null,
+  resumeMap = false,
 }: {
   onBack: () => void;
   manage?: boolean;
+  resumeMap?: boolean;
   initialLanguage?: Settings['locale'] | null;
 }) {
   const [saves, setSaves] = useState<Saves>(),
@@ -333,6 +336,7 @@ export default function LocalGame({
     body = (
       <ProfileRegion
         store={active}
+        resumeMap={resumeMap}
         grownEntry={grownEntry}
         onSwitch={switchPlayer}
         onBack={onBack}
@@ -347,7 +351,11 @@ export default function LocalGame({
     );
   else if (screen === 'gate')
     body = (
-      <AdultGate back={() => show('picker')} unlock={() => show('manage')} />
+      <AdultGate
+        destination={message(menus.selectPlayer)}
+        back={() => show('picker')}
+        unlock={() => show('manage')}
+      />
     );
   else if (screen === 'manage')
     body = (
@@ -374,7 +382,7 @@ export default function LocalGame({
             />
           ))}
           <button onClick={() => show('picker')}>
-            {message(englishCopy.back)}
+            <Picture icon="back" label={message(menus.selectPlayer)} />
           </button>
         </section>
       </main>
@@ -404,7 +412,9 @@ export default function LocalGame({
                 : message(englishCopy.whosPlaying)}
           </h1>
           {screen === 'loading' && error && (
-            <button onClick={onBack}>{message(englishCopy.back)}</button>
+            <button onClick={onBack}>
+              <Picture icon="back" label={message(menus.homeCrumb)} />
+            </button>
           )}
           {screen === 'picker' && (
             <>
@@ -527,7 +537,7 @@ export default function LocalGame({
                   {message(englishCopy.createPlayer)}
                 </button>
                 <button type="button" onClick={() => show('picker')}>
-                  {message(englishCopy.back)}
+                  <Picture icon="back" label={message(menus.selectPlayer)} />
                 </button>
               </div>
             </form>

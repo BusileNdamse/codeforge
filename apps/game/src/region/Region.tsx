@@ -107,6 +107,7 @@ type Screen =
   | 'bay';
 export default function Region({
   grownEntry = false,
+  resumeMap = false,
   store,
   onBack,
   onWorkshop,
@@ -114,12 +115,17 @@ export default function Region({
 }: {
   store: IndexedDbProgressStore;
   grownEntry?: boolean;
+  resumeMap?: boolean;
   onSwitch: () => void;
   onBack: () => void;
   onWorkshop?: () => void;
 }) {
   const [screen, show] = useState<Screen>(
-      store.settings.openingVersion >= openingVersion ? 'sky' : 'opening',
+      store.settings.openingVersion >= openingVersion
+        ? resumeMap
+          ? 'map'
+          : 'sky'
+        : 'opening',
     ),
     [index, choose] = useState(0);
   const [canyonPack, setPack] = useState<typeof import('../canyon/machines')>();
@@ -170,7 +176,7 @@ export default function Region({
     let active = true;
     void import('../canyon/machines')
       .then((pack) => {
-        if (active) setPack(pack);
+        if (active && store.settings.inCanyon) setPack(pack);
       })
       .catch((e) => notify(actionError(e)));
     return () => {
@@ -443,16 +449,16 @@ export default function Region({
     else if (level.boss) show('restored');
     else brief(index + 1);
   }
-  function brief(i: number) {
+  function brief(i: number, campaign = levels) {
     if (
       i < 0 ||
-      i >= levels.length ||
-      (i > 0 && !passedForAccess(progress, grant, levels[i - 1]!.id))
+      i >= campaign.length ||
+      (i > 0 && !passedForAccess(progress, grant, campaign[i - 1]!.id))
     )
       return;
 
     markReturn(null);
-    setLit(!!progress[levels[i]!.id]);
+    setLit(!!progress[campaign[i]!.id]);
     beginRepair(null);
     setEpisode(newEpisode());
     choose(i);
@@ -538,6 +544,13 @@ export default function Region({
   if (panel === 'grown')
     return (
       <Grown
+        destination={message(
+          grownEntry
+            ? menuCopy.homeCrumb
+            : origin === 'sky'
+              ? englishCopy.skyMap
+              : englishCopy.map,
+        )}
         store={store}
         unlocked={adult}
         unlock={() => unlock(true)}
@@ -561,7 +574,9 @@ export default function Region({
     return (
       <Feedback
         destination={message(
-          screen === 'settings' ? englishCopy.settings : winText.next,
+          screen === 'settings'
+            ? englishCopy.settings
+            : winText.missionComplete,
         )}
         store={store}
         levelId={level.id}
@@ -675,10 +690,16 @@ export default function Region({
     );
   if (screen === 'sky') {
     const inGrove = skyOrigin === 'grove' && groveUnlocked;
-    const groveIndex = Math.max(
+    const inCanyon = !inGrove && canyonUnlocked && settings.inCanyon;
+    const islandPrefix = inGrove ? 'grove' : 'can';
+    const islandIndex = Math.max(
       0,
-      Array.from({ length: 13 }, (_, i) =>
-        i === 12 ? 'grove-boss' : 'grove-' + String(i + 1).padStart(2, '0'),
+      Array.from(
+        { length: 13 },
+        (_, i) =>
+          islandPrefix +
+          '-' +
+          (i === 12 ? 'boss' : String(i + 1).padStart(2, '0')),
       ).findIndex((id) => !progress[id]),
     );
     return (
@@ -688,17 +709,24 @@ export default function Region({
         nav={nav}
         backName={message(menuCopy.homeCrumb)}
         back={onBack}
-        number={(inGrove ? groveIndex : nextIndex) + 1}
+        number={(inGrove || inCanyon ? islandIndex : nextIndex) + 1}
         play={() => {
           if (inGrove) {
-            setGroveStart(groveIndex);
+            setGroveStart(islandIndex);
             show('grove');
+          } else if (inCanyon && !canyonPack) {
+            void import('../canyon/machines')
+              .then((pack) => {
+                setPack(pack);
+                brief(islandIndex, pack.loopCanyon);
+              })
+              .catch((e) => notify(actionError(e)));
           } else brief(nextIndex);
         }}
       >
         {notice}
         <Sky
-          current={inGrove ? 2 : canyon ? 1 : 0}
+          current={inGrove ? 2 : inCanyon ? 1 : 0}
           due={[
             due.some((c) => !c.startsWith('loop.') && c !== 'condition.branch'),
             due.some((c) => c.startsWith('loop.') && c !== 'loop.while'),
