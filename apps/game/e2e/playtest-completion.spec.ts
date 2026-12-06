@@ -9,6 +9,7 @@ import {
   brief,
   start,
   build,
+  clearPlan,
   discoveriesBeforeReward,
   mapAction,
 } from './region-support';
@@ -46,6 +47,19 @@ test('the hand sign, a longer working plan and its star explanation', async ({
   ).toBeVisible();
 });
 
+test('Step alone completes a repaired debugging mission', async ({ page }) => {
+  await seedLab(page, ['lab-06']);
+  await brief(page, 5);
+  await start(page);
+  await button(page, 'Skip Glitch').click();
+  await clearPlan(page);
+  const solution = awakeningLab[5]!.referenceSolution;
+  await build(page, solution);
+  const step = button(page, 'Step');
+  for (let i = 0; i < solution.split('\n').length; i++) await step.click();
+  await discoveriesBeforeReward(page);
+  await expect(page.locator('.success-overlay .go')).toBeFocused();
+});
 test('running the generator ticks goals and records a boss solve', async ({
   page,
 }) => {

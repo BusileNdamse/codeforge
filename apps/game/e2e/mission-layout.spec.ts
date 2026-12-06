@@ -26,18 +26,19 @@ for (const [label, levels] of [
   ['Awakening Lab', awakeningLab],
   ['Loop Canyon', loopCanyon],
   ['Sensor Grove', sensorGrove],
-  [
-    'Lab and Canyon practice',
-    practicePuzzles.filter((l) => l.kind === 'easier'),
-  ],
-  [
-    'Lab and Canyon reviews',
-    practicePuzzles.filter((l) => l.kind === 'review'),
-  ],
-  [
-    'Grove practice and reviews',
-    [...sensorGrove.map(grovePractice), ...groveReviews],
-  ],
+  ...(['awakening-lab', 'loop-canyon'] as const).flatMap((region) =>
+    (['easier', 'review'] as const).map(
+      (kind) =>
+        [
+          region + ' ' + kind,
+          practicePuzzles.filter(
+            (level) => level.kind === kind && level.region === region,
+          ),
+        ] as const,
+    ),
+  ),
+  ['Grove practice', sensorGrove.map(grovePractice)],
+  ['Grove reviews', groveReviews],
 ] as const) {
   test(
     label + ' cards and plans stay within the reading budget',

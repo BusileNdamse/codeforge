@@ -1,3 +1,4 @@
+import { splitWords } from './control-labels';
 import { expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -102,6 +103,9 @@ export async function mastery(page: Page) {
   });
 }
 export async function noTextOverflow(page: Page) {
+  expect(await splitWords(page), 'Visible English words stay together').toEqual(
+    [],
+  );
   const issues = await page.evaluate(() => {
     const failures: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth + 1)

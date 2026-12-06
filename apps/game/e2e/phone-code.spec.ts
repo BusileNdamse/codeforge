@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { clearPlan } from './region-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
@@ -9,6 +10,7 @@ test('every editable reference opens aligned Python and both boss plans keep the
   page,
 }) => {
   test.setTimeout(180000);
+  await fakeVoice(page);
   await seedCanyon(page, 13);
   for (const [region, levels] of [awakeningLab, loopCanyon].entries()) {
     if (region) {

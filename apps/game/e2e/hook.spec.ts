@@ -62,6 +62,8 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   await start(page);
   await expect(page.getByText('Walk to the ring. Wave there.')).toBeVisible();
   await build(page, awakeningLab[2]!.referenceSolution);
+  await expect(page.getByText('Walk to the ring. Wave there.')).toHaveCount(0);
+  await button(page, 'Bolt').click();
   await expect(page.getByText('Walk to the ring. Wave there.')).toBeVisible();
   await audit();
   await button(page, 'GO').press('Enter');
