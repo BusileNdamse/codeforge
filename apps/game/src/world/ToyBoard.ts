@@ -8,6 +8,8 @@ import type { Palette } from './drawWorld';
 import { playableBounds } from './drawWorld';
 import {
   depthOrder,
+  fitModel,
+  tileRise,
   mixProjection,
   projection,
   screenX,
@@ -19,11 +21,13 @@ import { models, sprite, type Model } from './toyArt';
 
 type Context = CanvasRenderingContext2D;
 interface Decoration {
+  height: number;
   x: number;
   y: number;
   prop: Model | undefined;
   mark: Model | undefined;
 }
+const noPoints: readonly { x: number; y: number }[] = [];
 const tau = Math.PI * 2;
 const dirs: Facing[] = ['E', 'S', 'W', 'N'];
 const dress: Record<string, readonly Model[]> = {
@@ -127,6 +131,10 @@ export interface ToyFrame {
   turn: string | undefined;
   fallAge: number;
   look: Look | undefined;
+  target?: { x: number; y: number };
+  guide?: readonly { x: number; y: number }[] | undefined;
+  ghost?: { x: number; y: number; facing: Facing } | undefined;
+  lamps?: readonly { x: number; y: number }[] | undefined;
 }
 export interface BoardRenderer {
   paint(ctx: Context, frame: ToyFrame, blend: number, entry: number): void;
@@ -147,6 +155,11 @@ export class ToyBoard implements BoardRenderer {
   private readonly background: CanvasGradient;
   private readonly halo: HTMLCanvasElement;
   private readonly total: number;
+  private follow = 1;
+  private panX = 0;
+  private panY = 0;
+  private lastTime = -1;
+  private successAt = -1;
   private readonly skin;
   private readonly machineFrames: HTMLCanvasElement;
   private readonly modelWidth: number;
@@ -160,43 +173,65 @@ export class ToyBoard implements BoardRenderer {
     private readonly world: WorldState,
     region: LevelDefinition['region'],
     ctx: Context,
-    private readonly room: RoomVisit['room'],
+    private readonly room?: RoomVisit['room'],
     private readonly painter: typeof drawMachine = drawMachine,
   ) {
     const bounds = playableBounds(world.definition.map);
     this.simple = projection('simple', bounds, w, h);
-    this.iso = projection('toy', bounds, w, h);
-    this.camera = { ...this.iso };
+
     const palette = finishes[region as Region] ?? finishes['awakening-lab'];
     this.skin = palette;
     const props = dress[region] ?? dress['awakening-lab']!;
-    this.tiles = depthOrder(bounds).map(({ x, y }) => {
-      const hash = (x * 37 + y * 71 + x * y * 13) >>> 0,
-        tile = world.tiles[y]![x];
-      const wall = tile === '#';
-      const prop =
-        wall && (hash % 5 === 0 || (x === bounds.left && y === bounds.top))
-          ? props[hash % props.length]
-          : undefined;
-      const goal =
-        world.definition.goals.find(
-          (g) => g.type === 'wave' && g.x === x && g.y === y,
-        ) ??
-        world.definition.goals.find(
-          (g) => g.type === 'reach' && g.x === x && g.y === y,
-        );
-      const mark: Model | undefined =
-        tile === 'o'
-          ? 'hole'
-          : goal?.type === 'wave'
-            ? 'ring'
-            : tile === 'P'
-              ? 'stripes'
-              : goal
-                ? 'light'
-                : undefined;
-      return { x, y, wall, prop, mark };
-    });
+    this.tiles = depthOrder(bounds)
+      .filter(
+        ({ x, y }) =>
+          world.tiles[y]?.[x] !== '#' ||
+          [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ].some(([dx, dy]) => {
+            const cell = world.tiles[y + dy!]?.[x + dx!];
+            return cell && cell !== '#';
+          }),
+      )
+      .map(({ x, y }) => {
+        const hash = (x * 37 + y * 71 + x * y * 13) >>> 0,
+          tile = world.tiles[y]![x];
+        const wall = tile === '#';
+        const prop =
+          wall && (hash % 5 === 0 || (x === bounds.left && y === bounds.top))
+            ? props[hash % props.length]
+            : undefined;
+        const goal =
+          world.definition.goals.find(
+            (g) => g.type === 'wave' && g.x === x && g.y === y,
+          ) ??
+          world.definition.goals.find(
+            (g) => g.type === 'reach' && g.x === x && g.y === y,
+          );
+        const mark: Model | undefined =
+          tile === 'o'
+            ? 'hole'
+            : goal?.type === 'wave'
+              ? 'ring'
+              : tile === 'P'
+                ? 'stripes'
+                : goal
+                  ? 'light'
+                  : undefined;
+        return {
+          x,
+          y,
+          wall,
+          prop,
+          mark,
+          height: world.definition.heights?.[y]?.[x] ?? 0,
+        };
+      });
+    this.iso = fitModel(this.tiles, w, h);
+    this.camera = { ...this.iso };
     this.decorations = this.tiles.filter(
       (tile) => tile.prop || tile.mark === 'light',
     );
@@ -208,12 +243,12 @@ export class ToyBoard implements BoardRenderer {
       fh = this.modelHeight * this.modelScale;
     this.machineFrames = buffer(fw * 3, fh * 3);
     const machine = this.machineFrames.getContext('2d')!;
-    for (let step = 0; step < 9; step++) {
+    for (let step = 0; this.room && step < 9; step++) {
       machine.save();
       machine.translate((step % 3) * fw, Math.floor(step / 3) * fh);
       machine.scale(this.modelScale, this.modelScale);
       machine.beginPath();
-      machine.rect(0, 0, this.modelWidth, this.modelHeight);
+      for (const tile of this.tiles) machine.rect(tile.x, tile.y, 1, 1);
       machine.clip();
       this.painter(machine, this.room, step / 8, step / 4, false);
       machine.restore();
@@ -261,19 +296,30 @@ export class ToyBoard implements BoardRenderer {
       c.restore();
     }
     for (const tile of this.tiles) {
+      const rise = tileRise(tile.height, p, t);
       const x = screenX(p, tile.x + 0.016, tile.y + 0.016),
-        y = screenY(p, tile.x + 0.016, tile.y + 0.016);
+        y = screenY(p, tile.x + 0.016, tile.y + 0.016) - rise;
       const ax = p.a * 0.968,
         ay = p.b * 0.968,
         bx = p.c * 0.968,
         by = p.d * 0.968;
       if (t > 0) {
-        quad(c, x + bx, y + by, ax, ay, 0, depth, tile.wall ? s[4] : s[3]);
-        quad(c, x + ax, y + ay, bx, by, 0, depth, s[2]);
+        quad(
+          c,
+          x + bx,
+          y + by,
+          ax,
+          ay,
+          0,
+          depth + rise,
+          tile.wall ? s[4] : s[3],
+        );
+        quad(c, x + ax, y + ay, bx, by, 0, depth + rise, s[2]);
       }
       quad(c, x, y, ax, ay, bx, by, tile.wall ? s[2] : s[lit ? 0 : 1]);
       const px = screenX(p, tile.x + 0.5, tile.y + 0.5),
-        py = screenY(p, tile.x + 0.5, tile.y + 0.5);
+        py =
+          screenY(p, tile.x + 0.5, tile.y + 0.5) - tileRise(tile.height, p, t);
       if (tile.wall) {
         quad(
           c,
@@ -309,6 +355,19 @@ export class ToyBoard implements BoardRenderer {
           unit * 0.012,
           s[3],
         );
+        if (!t && tile.height) {
+          c.strokeStyle = s[2];
+          c.lineWidth = Math.max(1, unit * 0.025);
+          c.beginPath();
+          for (let i = 0; i < tile.height; i++) {
+            const sx = x + unit * 0.08 + i * unit * 0.082,
+              sy = y + unit * 0.86;
+            c.moveTo(sx, sy);
+            c.lineTo(sx, sy - unit * 0.08);
+            c.lineTo(sx + unit * 0.062, sy - unit * 0.08);
+          }
+          c.stroke();
+        }
         if (tile.mark && tile.mark !== 'light') {
           c.save();
           c.transform(p.a, p.b, p.c, p.d, px, py);
@@ -324,7 +383,8 @@ export class ToyBoard implements BoardRenderer {
     const unit = p.a - p.c;
     for (const tile of this.decorations) {
       const px = screenX(p, tile.x + 0.5, tile.y + 0.5),
-        py = screenY(p, tile.x + 0.5, tile.y + 0.5);
+        py =
+          screenY(p, tile.x + 0.5, tile.y + 0.5) - tileRise(tile.height, p, t);
       if (tile.mark === 'light')
         stamp(c, this.art.light, px, py - unit * 0.12, unit * 0.82);
       if (tile.prop) {
@@ -348,6 +408,7 @@ export class ToyBoard implements BoardRenderer {
     }
   }
   private machine(c: Context, p: Projection, light: number) {
+    if(!this.room)return;
     c.save();
     c.transform(p.a, p.b, p.c, p.d, p.x, p.y);
     const step = Math.round(light * 8),
@@ -469,15 +530,72 @@ export class ToyBoard implements BoardRenderer {
   }
   paint(c: Context, s: ToyFrame, t: number, entry: number) {
     const p = mixProjection(this.camera, this.simple, this.iso, t);
-    const zoom = 1 - entry * 0.055;
+    const live =
+      s.playing && !s.reduced && s.state.status === 'running' && t === 1;
+    const q = s.reduced ? 1 : s.progress,
+      rx =
+        s.previous.robot.x + (s.state.robot.x - s.previous.robot.x) * q + 0.5,
+      ry =
+        s.previous.robot.y + (s.state.robot.y - s.previous.robot.y) * q + 0.5;
+    const bx0 = screenX(p, rx, ry),
+      by0 = screenY(p, rx, ry),
+      gx = screenX(
+        p,
+        (s.target?.x ?? s.state.robot.x) + 0.5,
+        (s.target?.y ?? s.state.robot.y) + 0.5,
+      ),
+      gy = screenY(
+        p,
+        (s.target?.x ?? s.state.robot.x) + 0.5,
+        (s.target?.y ?? s.state.robot.y) + 0.5,
+      );
+    const zoomGoal = live
+      ? Math.max(
+          1,
+          Math.min(
+            1.48,
+            (this.w * 0.76) / Math.max(1, Math.abs(bx0 - gx)),
+            (this.h * 0.69) / Math.max(1, Math.abs(by0 - gy)),
+          ),
+        )
+      : 1;
+    const ease = s.reduced
+      ? 1
+      : 1 - Math.exp(-Math.min(100, Math.max(0, s.time - this.lastTime)) / 95);
+    this.lastTime = s.time;
+    this.follow += (zoomGoal - this.follow) * ease;
+    const pan = (center: number, span: number) =>
+      Math.max(
+        (-span * (this.follow - 1)) / 2,
+        Math.min(
+          (span * (this.follow - 1)) / 2,
+          (span / 2 - center) * this.follow,
+        ),
+      );
+    this.panX += ((live ? pan((bx0 + gx) / 2, this.w) : 0) - this.panX) * ease;
+    this.panY += ((live ? pan((by0 + gy) / 2, this.h) : 0) - this.panY) * ease;
+    const zoom = (1 - entry * 0.055) * this.follow;
     p.a *= zoom;
     p.b *= zoom;
     p.c *= zoom;
     p.d *= zoom;
-    p.x = this.w * 0.5 + (p.x - this.w * 0.5) * zoom;
-    p.y = this.h * 0.5 + (p.y - this.h * 0.5) * zoom + entry * this.h * 0.026;
+    p.x = this.w * 0.5 + (p.x - this.w * 0.5) * zoom + this.panX;
+    p.y =
+      this.h * 0.5 +
+      (p.y - this.h * 0.5) * zoom +
+      entry * this.h * 0.026 +
+      this.panY;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    const bright = Math.max(s.light, s.state.status === 'success' ? 1 : 0);
+    if (s.state.status === 'success') {
+      if (this.successAt < 0) this.successAt = s.time;
+    } else this.successAt = -1;
+    const recovery =
+      this.successAt < 0
+        ? 0
+        : s.reduced
+          ? 1
+          : Math.min(1, (s.time - this.successAt) / 630);
+    const bright = Math.max(s.light, recovery);
     c.fillStyle = this.background;
     c.fillRect(0, 0, this.w, this.h);
     if (bright) {
@@ -496,8 +614,32 @@ export class ToyBoard implements BoardRenderer {
     }
     if (morphing) this.decorate(c, p, t);
     if (s.light > 0 && s.light < 1) this.machine(c, p, s.light);
-    const unit = p.a - p.c,
-      botSize = unit * (0.96 - 0.09 * t);
+    const heightAt = (x: number, y: number) =>
+      this.world.definition.heights?.[y]?.[x] ?? 0;
+    const groundY = (x: number, y: number) =>
+      screenY(p, x + 0.5, y + 0.5) - tileRise(heightAt(x, y), p, t);
+    const unit = p.a - p.c;
+    for (const lamp of s.lamps ?? noPoints) {
+      const lx = screenX(p, lamp.x + 0.5, lamp.y + 0.5),
+        ly = groundY(lamp.x, lamp.y);
+      stamp(c, this.halo, lx, ly, unit * 0.95);
+      oval(c, lx - unit * 0.17, ly, unit * 0.048, unit * 0.038, '#ffdd61');
+    }
+    if (recovery > 0 && recovery < 1) {
+      for (const cell of this.tiles) {
+        const wave =
+          recovery * (this.modelWidth + this.modelHeight + 2) - cell.x - cell.y;
+        if (wave > 0 && wave < 2)
+          stamp(
+            c,
+            this.halo,
+            screenX(p, cell.x + 0.5, cell.y + 0.5),
+            groundY(cell.x, cell.y),
+            unit * 1.3,
+          );
+      }
+    }
+    const botSize = unit * (0.96 - 0.09 * t);
     const state = s.state,
       before = s.previous,
       progress = s.reduced ? 1 : s.progress,
@@ -516,7 +658,14 @@ export class ToyBoard implements BoardRenderer {
         ? this.world.definition.robot.y
         : before.robot.y + (state.robot.y - before.robot.y) * travel;
     const px = screenX(p, bx + 0.5, by + 0.5),
-      py = screenY(p, bx + 0.5, by + 0.5);
+      py =
+        screenY(p, bx + 0.5, by + 0.5) -
+        tileRise(
+          heightAt(before.robot.x, before.robot.y) * (1 - travel) +
+            heightAt(state.robot.x, state.robot.y) * travel,
+          p,
+          t,
+        );
     stamp(c, this.halo, px, py, unit * 2.05, unit * 1.25);
     for (const step of s.trail) {
       if (step.frameIndex > s.index) break;
@@ -539,7 +688,7 @@ export class ToyBoard implements BoardRenderer {
       )
         continue;
       const x = screenX(p, item.x + 0.5, item.y + 0.5),
-        y = screenY(p, item.x + 0.5, item.y + 0.5);
+        y = groundY(item.x, item.y);
       const bob = s.reduced
         ? 0
         : Math.sin(s.time * 0.003 + item.x + item.y) * unit * 0.027;
@@ -617,7 +766,13 @@ export class ToyBoard implements BoardRenderer {
     c.save();
     c.translate(px, bodyY);
     c.rotate(
-      wobble +
+      (s.reduced
+        ? 0
+        : (state.carrying ? -0.1 : 0) +
+          (lifting && state.batteriesCollected > before.batteriesCollected
+            ? Math.sin(progress * tau * 2) * 0.12
+            : 0)) +
+        wobble +
         delta * phase * 0.19 +
         dance * 0.085 +
         (lifting ? 0.12 * phase : 0),
@@ -716,12 +871,98 @@ export class ToyBoard implements BoardRenderer {
         );
       }
     }
+    if (s.guide?.length) {
+      c.save();
+      c.strokeStyle = '#17454d';
+      c.fillStyle = '#fff298';
+      c.lineWidth = Math.max(2, unit * 0.038);
+      c.lineCap = 'round';
+      for (let i = 0; i < s.guide.length; i++) {
+        const here = s.guide[i]!,
+          x = screenX(p, here.x + 0.5, here.y + 0.5),
+          y = groundY(here.x, here.y) + unit * 0.12;
+        const to = s.guide[i + 1];
+        if (!to) {
+          c.beginPath();
+          c.ellipse(x, y + unit * 0.07, unit * 0.35, unit * 0.19, 0, 0, tau);
+          c.stroke();
+          c.strokeStyle = '#fff298';
+          c.lineWidth = Math.max(1, unit * 0.021);
+          c.stroke();
+          break;
+        }
+        const dx = screenX(p, to.x + 0.5, to.y + 0.5) - x,
+          dy = groundY(to.x, to.y) + unit * 0.12 - y;
+        for (let j = 1; j <= 3; j++) {
+          oval(
+            c,
+            x + (dx * j) / 5,
+            y + (dy * j) / 5,
+            unit * 0.04,
+            unit * 0.04,
+            '#123e48',
+          );
+          oval(
+            c,
+            x + (dx * j) / 5,
+            y + (dy * j) / 5,
+            unit * 0.021,
+            unit * 0.021,
+            '#fff298',
+          );
+        }
+        c.save();
+        c.translate(x + dx * 0.76, y + dy * 0.76);
+        c.rotate(Math.atan2(dy, dx));
+        c.beginPath();
+        c.moveTo(unit * 0.095, 0);
+        c.lineTo(-unit * 0.06, -unit * 0.075);
+        c.lineTo(-unit * 0.06, unit * 0.075);
+        c.closePath();
+        c.stroke();
+        c.fill();
+        c.restore();
+      }
+      c.restore();
+    }
+    if (s.ghost) {
+      const g = s.ghost;
+      c.save();
+      c.globalAlpha = 0.57;
+      stamp(
+        c,
+        this.robot(g.facing, false, s.look, 'curious', false, false),
+        screenX(p, g.x + 0.5, g.y + 0.5),
+        screenY(p, g.x + 0.5, g.y + 0.5) -
+          tileRise(heightAt(Math.round(g.x), Math.round(g.y)), p, t) -
+          botSize * 0.2,
+        botSize,
+      );
+      c.restore();
+    }
     if (s.frame?.kind === 'action' && !s.reduced && progress < 1) {
       for (const event of s.frame.events) {
         if (event.type !== 'goal_met') continue;
         const goal = state.definition.goals[event.goalIndex];
         const gx = goal && 'x' in goal ? goal.x : undefined,
           gy = goal && 'y' in goal ? goal.y : undefined;
+        const sparkX = screenX(
+            p,
+            (gx ?? state.robot.x) + 0.5,
+            (gy ?? state.robot.y) + 0.5,
+          ),
+          sparkY = groundY(gx ?? state.robot.x, gy ?? state.robot.y);
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * tau) / 8;
+          oval(
+            c,
+            sparkX + Math.cos(angle) * unit * progress * 0.65,
+            sparkY + Math.sin(angle) * unit * progress * 0.55,
+            unit * 0.035,
+            unit * 0.035,
+            '#fff398',
+          );
+        }
         stamp(
           c,
           this.halo,

@@ -32,6 +32,10 @@ export const worldSchema = z
       .min(1, 'A map needs at least one row.')
       .max(16, 'A map can contain at most 16 rows.')
       .readonly(),
+    heights: z
+      .array(z.array(z.int().min(0).max(8)).readonly())
+      .readonly()
+      .optional(),
     robot: robotSchema,
     goals: z
       .array(goalSchema)
@@ -43,9 +47,15 @@ export const worldSchema = z
       .max(1000, 'The action limit cannot exceed 1000.')
       .default(200),
   })
-  .superRefine(({ map, robot, goals }, ctx) => {
+  .superRefine(({ map, robot, goals, heights }, ctx) => {
     const issue = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: 'custom', path, message });
+    if (
+      heights &&
+      (heights.length !== map.length ||
+        heights.some((row, i) => row.length !== map[i]?.length))
+    )
+      issue(['heights'], 'Use one height per map tile.');
     map.forEach((row, i) => {
       if (row.length !== map[0]?.length)
         issue(['map', i], 'All rows must have the same width.');

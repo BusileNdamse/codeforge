@@ -76,3 +76,44 @@ export function depthOrder(bounds: Bounds) {
     for (let x = bounds.left; x <= bounds.right; x++) tiles.push({ x, y });
   return tiles.sort((a, b) => a.x + a.y - b.x - b.y || a.x - b.x);
 }
+
+// Fit the occupied model, including raised tops and sprite headroom, in screen coordinates.
+export function fitModel(
+  cells: readonly { x: number; y: number; height: number }[],
+  w: number,
+  h: number,
+): Projection {
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity;
+  for (const cell of cells) {
+    left = Math.min(left, cell.x - cell.y - 1);
+    right = Math.max(right, cell.x - cell.y + 1);
+    top = Math.min(top, cell.x + cell.y);
+    bottom = Math.max(bottom, cell.x + cell.y + 2);
+  }
+  const maxHeight = Math.max(0, ...cells.map((c) => c.height));
+  const innerWidth = Math.max(1, w - 6),
+    innerHeight = Math.max(1, h - 6);
+  const side = Math.min(
+    innerWidth / (right - left),
+    innerHeight / ((bottom - top) * 0.45 + 1.8 + maxHeight * 0.25),
+  );
+  const pitch = Math.min(
+    side * 0.97,
+    (innerHeight - side * (1.8 + maxHeight * 0.25)) / (bottom - top),
+  );
+  const padTop = side * (1.4 + maxHeight * 0.25),
+    padBottom = side * 0.4;
+  return {
+    a: side,
+    c: -side,
+    b: pitch,
+    d: pitch,
+    x: (w - side * (left + right)) / 2,
+    y: (h - pitch * (top + bottom) + padTop - padBottom) / 2,
+  };
+}
+export const tileRise = (height: number, p: Projection, blend: number) =>
+  height * (p.a - p.c) * 0.125 * blend;
