@@ -199,6 +199,10 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   expect(await readFile(await download.path(), 'utf8')).toContain(
     '# Your program\nwave()\n' + awakeningLab[12]!.referenceSolution,
   );
+  // An earned certificate must also export when the idle PNG encoder never runs.
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.toBlob = () => {};
+  });
   await button(page, 'Certificate').click();
   await expect(button(page, 'Save image')).toBeEnabled();
   await audit(page);

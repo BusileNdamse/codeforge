@@ -5,7 +5,7 @@ import { BoltPortrait } from '../world/BoltPortrait';
 import englishCopy from '../i18n/english/Certificate.json';
 import { message, display } from '../i18n/messages';
 import { buildLabel } from '../lib/build';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Look } from '@codeforge/content';
 import { drawFace } from '../world/Face';
 import { writtenDate } from '../lib/writtenDate';
@@ -25,12 +25,11 @@ export default function Certificate({
   back: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null),
-    [file, set] = useState<File | null>(null),
     [error, fail] = useState('');
-  useLayoutEffect(() => {
+  function certificateFile() {
     const canvas = ref.current!,
       c = canvas.getContext('2d');
-    if (!c) return;
+    if (!c) throw new Error('Certificate canvas is unavailable');
     c.fillStyle = '#fff3d5';
     c.fillRect(0, 0, 1000, canvas.height);
     c.strokeStyle = '#317368';
@@ -77,22 +76,34 @@ export default function Certificate({
     }
     c.font = '17px sans-serif';
     c.fillText(buildLabel(), 68, canvas.height - 34);
-    let active = true;
-    canvas.toBlob((blob) => {
-      if (active && blob)
-        set(
-          new File([blob], 'codeforge-certificate.png', { type: 'image/png' }),
-        );
-    }, 'image/png');
-    return () => {
-      active = false;
-    };
-  }, [name, skills, look, loopSkills]);
+    // Encode inside the gesture so download and native sharing are available
+    // even when the browser postpones background canvas encoding.
+    const png = canvas.toDataURL('image/png');
+    if (!png.startsWith('data:image/png;base64,'))
+      throw new Error('Could not encode the certificate');
+    const bytes = Uint8Array.from(atob(png.slice(png.indexOf(',') + 1)), (c) =>
+      c.charCodeAt(0),
+    );
+    return new File([bytes], 'codeforge-certificate.png', {
+      type: 'image/png',
+    });
+  }
+  async function exportImage(share: boolean) {
+    try {
+      const file = certificateFile();
+      if (share) await navigator.share({ files: [file] });
+      else download(file, file.name);
+      fail('');
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError'))
+        fail(actionError(e));
+    }
+  }
   const share =
-    file &&
-    typeof navigator.canShare === 'function' &&
     typeof navigator.share === 'function' &&
-    navigator.canShare({ files: [file] });
+    navigator.canShare?.({
+      files: [new File([], 'codeforge-certificate.png', { type: 'image/png' })],
+    });
   return (
     <main className="payoff-stage award-scene">
       <Island canyon={loopSkills.length > 0} />
@@ -118,21 +129,11 @@ export default function Certificate({
           }
         />
         <div className="stage-buttons">
-          <button
-            disabled={!file}
-            onClick={() => file && download(file, file.name)}
-          >
+          <button onClick={() => void exportImage(false)}>
             <Picture icon="down" label={message(englishCopy.saveImage)} />
           </button>
           {share && (
-            <button
-              onClick={() =>
-                void navigator.share({ files: [file] }).catch((e: unknown) => {
-                  if (!(e instanceof DOMException && e.name === 'AbortError'))
-                    fail(actionError(e));
-                })
-              }
-            >
+            <button onClick={() => void exportImage(true)}>
               <Picture icon="forward" label={message(englishCopy.share)} />
             </button>
           )}
