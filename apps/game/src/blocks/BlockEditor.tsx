@@ -1,3 +1,4 @@
+import { PlayPreferences } from '../play/PlayHeader';
 import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
@@ -17,6 +18,7 @@ import {
   Fragment,
   memo,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -80,7 +82,6 @@ interface Props {
   mission?: LevelDefinition | undefined;
   running?: boolean;
   demonstrating?: boolean;
-  guidePalette?: boolean;
   previewTurn?: (turn: string | undefined) => void;
   counters?: ReadonlyMap<string | undefined, string>;
   allowRepeat: boolean;
@@ -94,6 +95,33 @@ interface Props {
   active: string | undefined;
   failure: string | undefined;
 }
+function ClearConfirmation({
+  clear,
+  close,
+}: {
+  clear: () => void;
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    if (el.showModal) el.showModal();
+    else el.open = true;
+    return () => el.close?.();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="play-sheet"
+      aria-labelledby="clear-title"
+      onCancel={close}
+    >
+      <h2 id="clear-title">{message(play.confirmClear)}</h2>
+      <button onClick={close}>{message(play.no)}</button>
+      <button onClick={clear}>{message(play.yes)}</button>
+    </dialog>
+  );
+}
 export const BlockEditor = memo(function BlockEditor({
   completedIds,
   closePython,
@@ -105,7 +133,6 @@ export const BlockEditor = memo(function BlockEditor({
   python,
   mission,
   planAction,
-  guidePalette,
   demonstrating,
   previewTurn,
   ghost,
@@ -119,6 +146,21 @@ export const BlockEditor = memo(function BlockEditor({
   failure,
 }: Props) {
   const [more, setMore] = useState(false);
+  const prefs = useContext(PlayPreferences);
+  const [tips, setTips] = useState(prefs?.value.editorTips ?? '');
+  const [clearPrompt, setClearPrompt] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+  const lane = useRef<HTMLDivElement>(null);
+  const [newest, setNewest] = useState<string>();
+  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const held = useRef(false);
+  function teach(tip: string) {
+    if (!mission || tips.split(',').includes(tip)) return;
+    const next = [tips, tip].filter(Boolean).join(',');
+    setTips(next);
+    void prefs?.change({ editorTips: next });
+  }
+  useEffect(() => () => clearTimeout(hold.current), []);
   function preview(target: EventTarget | null) {
     previewTurn?.(
       target instanceof Element
@@ -154,16 +196,55 @@ export const BlockEditor = memo(function BlockEditor({
   const [swapId, setSwapId] = useState<string>();
   const swapping =
     swapId === selection && swapId ? byId.get(swapId) : undefined;
+  useEffect(() => {
+    if (!more || !mission) return;
+    const close = (event: Event) => {
+      if (
+        event.target instanceof Element &&
+        !event.target.closest('.block-tools,.block-name,.swap-picker')
+      )
+        setMore(false);
+    };
+    const escape = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMore(false);
+        setSwapId(undefined);
+      }
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [more, mission]);
+  const sensorBlock =
+    swapping && isCondition(swapping.block) ? swapping.block : undefined;
+  function updateCondition(patch: Parameters<typeof changeCondition>[2]) {
+    if (!sensorBlock) return;
+    apply(
+      changeCondition(doc, sensorBlock.id, patch, options),
+      sensorBlock.id,
+      true,
+    );
+    setSwapId(undefined);
+  }
   function chooseBlock(id: string) {
-    setInsertion(undefined);
+    if (mission?.bugKind) teach('edit');
+    const entry = byId.get(id);
+    setInsertion(
+      mission && entry?.block.type === 'command'
+        ? { parent: null, index: doc.blocks.length }
+        : undefined,
+    );
     select(id);
     focus(id);
     setMore(true);
-    if (
-      mission?.starterSource ||
-      (byId.get(id) && isCondition(byId.get(id)!.block))
-    )
-      setSwapId(id);
+    setSwapId(
+      !mission?.bugKind && byId.get(id) && isCondition(byId.get(id)!.block)
+        ? id
+        : undefined,
+    );
   }
   const [notice, setNotice] = useState('');
   const [drag, setDrag] = useState<string | null>(null),
@@ -172,7 +253,7 @@ export const BlockEditor = memo(function BlockEditor({
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const tree = useRef<HTMLDivElement>(null),
-    pendingFocus = useRef<string | null>(null);
+    [pendingFocus, setPendingFocus] = useState<{ id: string }>();
   useLayoutEffect(() => {
     if (active && matchMedia('(max-width: 740px)').matches)
       tree.current
@@ -186,18 +267,15 @@ export const BlockEditor = memo(function BlockEditor({
     node?.focus();
   }
   useLayoutEffect(() => {
-    if (pendingFocus.current) {
-      focus(pendingFocus.current);
-      pendingFocus.current = null;
-    }
-  }, [doc]);
+    if (pendingFocus) focus(pendingFocus.id);
+  }, [pendingFocus]);
   const update = useCallback(
     (next: History) => {
       setNotice('');
       setInsertion(undefined);
       commit(next);
     },
-    [commit],
+    [commit, setNotice, setInsertion],
   );
   useEffect(() => {
     const shortcut = (e: globalThis.KeyboardEvent) => {
@@ -229,16 +307,105 @@ export const BlockEditor = memo(function BlockEditor({
     setInsertion(undefined);
     if (id !== undefined) {
       select(id);
-      if (focusAfter) pendingFocus.current = id;
+      if (focusAfter) setPendingFocus({ id });
     }
     update(record(h, edit.doc));
   }
+  useLayoutEffect(() => {
+    const el = lane.current;
+    if (!el || !mission) return;
+    function fit() {
+      if (!el) return;
+      const body = el.closest<HTMLElement>('.work-body'),
+        editor = el.closest<HTMLElement>('.block-editor');
+      if (
+        body &&
+        editor &&
+        matchMedia('(max-width:740px) and (orientation:portrait)').matches
+      ) {
+        const board = body.querySelector<HTMLElement>('.board')!,
+          world = board.querySelector<HTMLElement>('.world-view')!,
+          footer = body.querySelector<HTMLElement>('.transport')!;
+        const minBoard =
+          parseFloat(
+            getComputedStyle(body).getPropertyValue('--min-board-height'),
+          ) || 112;
+        const boardExtras = Array.from(board.children).reduce(
+          (sum, n) =>
+            sum + (n === world ? 0 : n.getBoundingClientRect().height),
+          0,
+        );
+        const other = editor.offsetHeight - el.offsetHeight;
+        const room = Math.floor(
+          body.clientHeight -
+            footer.offsetHeight -
+            minBoard -
+            boardExtras -
+            other -
+            16,
+        );
+        el.style.maxHeight =
+          Math.max(
+            48,
+            Math.min(room, window.innerHeight * (running ? 0.16 : 0.42)),
+          ) + 'px';
+      } else el.style.maxHeight = '';
+      const editorBox = el.closest('.block-editor')?.getBoundingClientRect();
+      if (editorBox)
+        el.parentElement?.style.setProperty(
+          '--popup-bottom',
+          Math.max(8, innerHeight - editorBox.top + 4) + 'px',
+        );
+      setOverflow(el.scrollHeight > el.clientHeight + 1);
+      const tiles = Array.from(el.querySelectorAll<HTMLElement>('[data-row]'));
+      const tile =
+        tiles.find((n) => n.dataset.row === newest) ?? tiles[tiles.length - 1];
+      if (tile) {
+        const a = tile.getBoundingClientRect(),
+          b = el.getBoundingClientRect();
+        if (a.bottom > b.bottom) el.scrollTop += a.bottom - b.bottom;
+        if (a.top < b.top) el.scrollTop += a.top - b.top;
+      }
+    }
+    fit();
+    let fitFrame = 0;
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => {
+            cancelAnimationFrame(fitFrame);
+            fitFrame = requestAnimationFrame(fit);
+          })
+        : undefined;
+    observer?.observe(el);
+    const body = el.closest('.work-body');
+    if (body) {
+      observer?.observe(body);
+      for (const part of body.querySelectorAll(
+        '.goal-list,.world-strip,.board-message,.transport,.block-editor,.palette,.branch-tools,.world-view',
+      ))
+        observer?.observe(part);
+    }
+    return () => {
+      observer?.disconnect();
+      cancelAnimationFrame(fitFrame);
+    };
+  }, [doc, mission, newest, running]);
   function add(b: Block) {
+    teach('tray');
+    setNewest(b.id);
     setMore(false);
     setSwapId(undefined);
-    apply(insertAt(doc, cursor, b, options), b.id);
+    const destination =
+      mission && !insertion && selected?.block.type === 'command'
+        ? {
+            parent: selected.parent,
+            index: list.filter((e) => e.parent === selected.parent).length,
+          }
+        : cursor;
+    apply(insertAt(doc, destination, b, options), b.id);
   }
   function discard(e: Entry, focusAfter = false) {
+    setMore(false);
     const result = remove(doc, e.block.id);
     const remaining = entries(result.doc);
     const next =
@@ -247,6 +414,7 @@ export const BlockEditor = memo(function BlockEditor({
     if (focusAfter && !next) tree.current?.focus();
   }
   function shift(e: Entry, by: number) {
+    setMore(false);
     apply(
       move(
         doc,
@@ -330,6 +498,27 @@ export const BlockEditor = memo(function BlockEditor({
     setDragOrigin(cursor);
     select(id);
     setDrag(id);
+    setOver(null);
+  }
+  function trackDrag(ev: PointerEvent<HTMLButtonElement>, id: string) {
+    if (drag !== id || !ev.currentTarget.hasPointerCapture(ev.pointerId))
+      return;
+    pointer.current = { x: ev.clientX, y: ev.clientY };
+    setOver(hit(ev.clientX, ev.clientY));
+  }
+  function releaseDrag(ev: PointerEvent<HTMLButtonElement>, id: string) {
+    clearTimeout(hold.current);
+    if (!ev.currentTarget.hasPointerCapture(ev.pointerId)) return;
+    ev.currentTarget.releasePointerCapture(ev.pointerId);
+    const origin = pointerStart.current;
+    pointerStart.current = null;
+    const moved =
+      origin && Math.hypot(ev.clientX - origin.x, ev.clientY - origin.y) > 5;
+    dropAt(id, moved ? hit(ev.clientX, ev.clientY) : null);
+  }
+  function cancelDrag() {
+    clearTimeout(hold.current);
+    setDrag(null);
     setOver(null);
   }
   function key(e: KeyboardEvent, entry: Entry) {
@@ -430,6 +619,13 @@ export const BlockEditor = memo(function BlockEditor({
         break;
       case ' ':
         select(id);
+        if (mission) {
+          setMore(false);
+          setDragOrigin(cursor);
+          setDrag(id);
+          setOver({ parent: entry.parent, index: entry.index });
+          setNotice(englishCopy.useArrowKeysToMovePressEnterToDrop);
+        }
         break;
       default:
         return;
@@ -536,6 +732,7 @@ export const BlockEditor = memo(function BlockEditor({
                 <div
                   className="block-row"
                   data-added={addedIds?.has(b.id) || undefined}
+                  data-new={newest === b.id || undefined}
                   style={{ '--block-depth': e.depth } as React.CSSProperties}
                   data-row={b.id}
                   data-kind={b.type === 'command' ? b.name : b.type}
@@ -554,12 +751,8 @@ export const BlockEditor = memo(function BlockEditor({
                           'position',
                           'caption',
                           ...(counter ? ['counter'] : []),
-                          ...(b.type === 'repeat'
-                            ? ['decrease', 'times', 'increase']
-                            : []),
-                          ...(!mission || (chosen && more)
-                            ? ['drag-label']
-                            : []),
+                          ...(b.type === 'repeat' ? ['times'] : []),
+                          ...(!mission ? ['drag-label'] : []),
                         ]
                           .map((part) => part + '-' + b.id)
                           .join(' ')
@@ -575,7 +768,6 @@ export const BlockEditor = memo(function BlockEditor({
                   onFocus={(event) => {
                     if (event.target === event.currentTarget) {
                       select(b.id);
-                      if (mission) setMore(true);
                     }
                   }}
                 >
@@ -587,7 +779,37 @@ export const BlockEditor = memo(function BlockEditor({
                       value: translated ? caption : label(b),
                     })}
                     className="block-name"
+                    onPointerDown={(ev) => {
+                      if (!mission || ev.button !== 0) return;
+                      const button = ev.currentTarget,
+                        id = ev.pointerId;
+                      const x = ev.clientX,
+                        y = ev.clientY;
+                      held.current = false;
+                      clearTimeout(hold.current);
+                      hold.current = setTimeout(() => {
+                        if (!button.isConnected) return;
+                        held.current = true;
+                        setMore(false);
+                        setSwapId(undefined);
+                        button.setPointerCapture(id);
+                        pointerStart.current = { x, y };
+                        setDragOrigin(cursor);
+                        select(b.id);
+                        setDrag(b.id);
+                        setOver(null);
+                      }, 420);
+                    }}
+                    onPointerLeave={() => clearTimeout(hold.current)}
+                    onPointerMove={(ev) => trackDrag(ev, b.id)}
+                    onPointerUp={(ev) => releaseDrag(ev, b.id)}
+                    onPointerCancel={cancelDrag}
+
                     onClick={() => {
+                      if (held.current) {
+                        held.current = false;
+                        return;
+                      }
                       chooseBlock(b.id);
                     }}
                   >
@@ -604,7 +826,10 @@ export const BlockEditor = memo(function BlockEditor({
                         }
                       />
                     </span>{' '}
-                    <span id={'caption-' + b.id}>
+                    <span
+                      id={'caption-' + b.id}
+                      className={mission ? 'sr-only' : undefined}
+                    >
                       {' '}
                       {visibleLabel}{' '}
                       {!python && translated && (
@@ -612,6 +837,9 @@ export const BlockEditor = memo(function BlockEditor({
                       )}
                     </span>
                   </button>
+                  {mission?.bugKind &&
+                    !tips.split(',').includes('edit') &&
+                    e === list[0] && <PointHand />}
                   {counters?.has(b.id) && (
                     <>
                       {' '}
@@ -643,97 +871,76 @@ export const BlockEditor = memo(function BlockEditor({
                       aria-label={message(englishCopy.repeatCount)}
                     >
                       <button
-                        aria-label={message(englishCopy.decreaseRepeatCount)}
+                        aria-label={message(
+                          mission
+                            ? play.fewer
+                            : englishCopy.decreaseRepeatCount,
+                        )}
                         disabled={b.times <= 1}
-                        onClick={() =>
-                          apply(setTimes(doc, b.id, b.times - 1), b.id)
-                        }
+                        onClick={() => {
+                          teach('repeat');
+                          apply(setTimes(doc, b.id, b.times - 1), b.id);
+                        }}
                       >
                         <BlockIcon name="minus" />
-                        <small id={'decrease-' + b.id}>
-                          {' '}
-                          {message(actionCopy.less)}{' '}
-                        </small>
                       </button>
                       <span id={'times-' + b.id}>
                         {' '}
-                        {mission ? '×' : ''}
-                        {b.times}{' '}
+                        {mission
+                          ? message(play.times, { count: b.times })
+                          : b.times}{' '}
                       </span>
-                      {mission?.id === 'can-01' &&
-                        b.body.length > 0 &&
-                        b.times < 6 && <PointHand />}
+                      {mission &&
+                        !tips.split(',').includes('repeat') &&
+                        list.find((e) => e.block.type === 'repeat')?.block
+                          .id === b.id && <PointHand />}
                       <button
-                        aria-label={message(englishCopy.increaseRepeatCount)}
+                        aria-label={message(
+                          mission
+                            ? play.moreTimes
+                            : englishCopy.increaseRepeatCount,
+                        )}
                         disabled={b.times >= 20}
-                        onClick={() =>
-                          apply(setTimes(doc, b.id, b.times + 1), b.id)
-                        }
+                        onClick={() => {
+                          teach('repeat');
+                          apply(setTimes(doc, b.id, b.times + 1), b.id);
+                        }}
                       >
                         <BlockIcon name="plus" />
-                        <small id={'increase-' + b.id}>
-                          {' '}
-                          {message(actionCopy.moreRepeats)}{' '}
-                        </small>
                       </button>
                     </div>
                   )}
-                  <button
-                    id={'handle-' + b.id}
-                    className="handle"
-                    aria-label={message(englishCopy.dragValue, {
-                      value: label(b),
-                    })}
-                    aria-pressed={drag === b.id}
-                    onPointerDown={(ev) => pointerDown(ev, b.id)}
-                    onPointerMove={(ev) => {
-                      if (
-                        drag === b.id &&
-                        ev.currentTarget.hasPointerCapture(ev.pointerId)
-                      ) {
-                        pointer.current = { x: ev.clientX, y: ev.clientY };
-                        setOver(hit(ev.clientX, ev.clientY));
-                      }
-                    }}
-                    onPointerUp={(ev) => {
-                      if (ev.currentTarget.hasPointerCapture(ev.pointerId)) {
-                        ev.currentTarget.releasePointerCapture(ev.pointerId);
-                        const origin = pointerStart.current;
-                        pointerStart.current = null;
-                        const moved =
-                          origin &&
-                          Math.hypot(
-                            ev.clientX - origin.x,
-                            ev.clientY - origin.y,
-                          ) > 5;
-                        dropAt(
-                          b.id,
-                          moved ? hit(ev.clientX, ev.clientY) : null,
-                        );
-                      }
-                    }}
-                    onPointerCancel={() => {
-                      setDrag(null);
-                      setOver(null);
-                    }}
-                    onClick={(ev) => {
-                      if (ev.detail === 0) {
-                        select(b.id);
-                        setDragOrigin(cursor);
-                        setDrag(b.id);
-                        setOver({ parent, index: i });
-                        setNotice(
-                          englishCopy.useArrowKeysToMovePressEnterToDrop,
-                        );
-                      }
-                    }}
-                  >
-                    <BlockIcon name="handle" />
-                    <small id={'drag-label-' + b.id}>
-                      {' '}
-                      {message(actionCopy.drag)}{' '}
-                    </small>
-                  </button>
+                  {!mission && (
+                    <button
+                      id={'handle-' + b.id}
+                      className="handle"
+                      aria-label={message(englishCopy.dragValue, {
+                        value: label(b),
+                      })}
+                      aria-pressed={drag === b.id}
+                      onPointerDown={(ev) => pointerDown(ev, b.id)}
+                      onPointerMove={(ev) => trackDrag(ev, b.id)}
+                      onPointerUp={(ev) => releaseDrag(ev, b.id)}
+                      onPointerCancel={cancelDrag}
+                      onClick={(ev) => {
+                        if (ev.detail === 0) {
+                          select(b.id);
+                          setDragOrigin(cursor);
+                          setDrag(b.id);
+                          setOver({ parent, index: i });
+                          setNotice(
+                            englishCopy.useArrowKeysToMovePressEnterToDrop,
+                          );
+                        }
+                      }}
+                    >
+                      <BlockIcon name="handle" />
+                      <small id={'drag-label-' + b.id}>
+                        {' '}
+                        {message(actionCopy.drag)}{' '}
+                      </small>
+                    </button>
+                  )}
                 </div>
                 {b.type !== 'command' && (
                   <div
@@ -824,57 +1031,49 @@ export const BlockEditor = memo(function BlockEditor({
             aria-label={message(englishCopy.swapFor)}
           >
             <strong>{message(englishCopy.swapFor)}</strong>
-            {isCondition(swapping.block) &&
-              (() => {
-                const b = swapping.block;
-                const updateCondition = (
-                  patch: Parameters<typeof changeCondition>[2],
-                ) => {
-                  apply(changeCondition(doc, b.id, patch, options), b.id, true);
-                  setSwapId(undefined);
-                };
-                return (
-                  <>
-                    <strong>{message(grove.sensor)}</strong>
-                    {COMMANDS.filter((c) => c.kind === 'query')
-                      .filter(
-                        (c) =>
-                          !options.unlockedCommands ||
-                          options.unlockedCommands.includes(c.name),
-                      )
-                      .map((s) => (
-                        <button
-                          key={s.name}
-                          aria-pressed={b.sensor === s.name}
-                          onClick={() => updateCondition({ sensor: s.name })}
-                        >
-                          <BlockIcon name={sensorIcons[s.name]} />
-                          {message(grove[s.name])}
-                        </button>
-                      ))}
-                    {mission?.conditionBlocks?.includes('not') && (
-                      <button
-                        aria-pressed={b.negated}
-                        onClick={() => updateCondition({ negated: !b.negated })}
-                      >
-                        {message(grove.not)}
-                      </button>
-                    )}
-                    {b.otherwise && (
-                      <button
-                        onClick={() =>
-                          updateCondition({
-                            body: b.otherwise!,
-                            otherwise: b.body,
-                          })
-                        }
-                      >
-                        {message(grove.swap)}
-                      </button>
-                    )}
-                  </>
-                );
-              })()}
+            {sensorBlock && (
+              <>
+                <strong>{message(grove.sensor)}</strong>
+                {COMMANDS.filter((c) => c.kind === 'query')
+                  .filter(
+                    (c) =>
+                      !options.unlockedCommands ||
+                      options.unlockedCommands.includes(c.name),
+                  )
+                  .map((s) => (
+                    <button
+                      key={s.name}
+                      aria-pressed={sensorBlock.sensor === s.name}
+                      onClick={() => updateCondition({ sensor: s.name })}
+                    >
+                      <BlockIcon name={sensorIcons[s.name]} />
+                      {message(grove[s.name])}
+                    </button>
+                  ))}
+                {mission?.conditionBlocks?.includes('not') && (
+                  <button
+                    aria-pressed={sensorBlock.negated}
+                    onClick={() =>
+                      updateCondition({ negated: !sensorBlock.negated })
+                    }
+                  >
+                    {message(grove.not)}
+                  </button>
+                )}
+                {sensorBlock.otherwise && (
+                  <button
+                    onClick={() =>
+                      updateCondition({
+                        body: sensorBlock.otherwise!,
+                        otherwise: sensorBlock.body,
+                      })
+                    }
+                  >
+                    {message(grove.swap)}
+                  </button>
+                )}
+              </>
+            )}
             {swapping.block.type === 'repeat' &&
               [swapping.block.times - 1, swapping.block.times + 1]
                 .filter((n) => n >= 1 && n <= 20)
@@ -1027,16 +1226,15 @@ export const BlockEditor = memo(function BlockEditor({
                 <span aria-hidden="true">
                   <BlockIcon name={c.name} />
                 </span>{' '}
+                {mission &&
+                  c.name === 'move' &&
+                  !tips.split(',').includes('tray') && <PointHand />}
                 {mission
                   ? message(tileWords[c.name])
                   : display(c.name.replace(/_/g, ' '))}
                 {presentation().locale !== 'en' && (
                   <code className="command-caption"> {c.name + '()'}</code>
                 )}
-                {mission?.id === 'can-01' &&
-                  c.name === 'move' &&
-                  selected?.block.type === 'repeat' &&
-                  !selected.block.body.length && <PointHand />}
               </button>
             ))}
           {mission?.conditionBlocks?.map((kind) =>
@@ -1063,7 +1261,7 @@ export const BlockEditor = memo(function BlockEditor({
               </button>
             ),
           )}
-          {guidePalette && <PointHand />}
+
           {allowRepeat && (
             <button
               className="loop-button"
@@ -1082,18 +1280,24 @@ export const BlockEditor = memo(function BlockEditor({
               {presentation().locale !== 'en' && (
                 <code className="command-caption"> for i in range(3):</code>
               )}
-              {mission?.id === 'can-01' && !list.length && <PointHand />}
             </button>
           )}
         </div>
         <div inert={demonstrating} className="edit-bar">
           {mission ? (
-            <h2 className="sr-only">
-              {message(englishCopy.robotSPlan)}
-              {mission.starterSource && !h.past.length && <PointHand />}
-            </h2>
+            <h2 className="sr-only">{message(englishCopy.robotSPlan)}</h2>
           ) : (
             <h3>{message(englishCopy.program)}</h3>
+          )}
+          {mission && (
+            <span className="plan-count">
+              {message(list.length === 1 ? play.singleBlock : play.count, {
+                count: list.length,
+              })}
+              {overflow && (
+                <span className="scroll-cue"> · {message(play.scroll)}</span>
+              )}
+            </span>
           )}
           {planAction}
           {python && !mission && (
@@ -1116,19 +1320,49 @@ export const BlockEditor = memo(function BlockEditor({
           {(!mission || mission.ui.controls.includes('clear')) && (
             <button
               className="clear-plan"
-              aria-label={message(englishCopy.clear)}
+              aria-label={message(mission ? play.clearAll : englishCopy.clear)}
               disabled={!list.length}
               onClick={() => {
+                if (mission) {
+                  setClearPrompt(true);
+                  return;
+                }
                 select(null);
                 update(record(h, { blocks: [] }));
               }}
             >
               {mission && <BlockIcon name="trash" />}
-              {message(englishCopy.clear)}
+              {message(mission ? play.clearAll : englishCopy.clear)}
             </button>
           )}
         </div>
-        <div className={mission ? 'plan-lane' : undefined}>
+        {clearPrompt && (
+          <ClearConfirmation
+            close={() => setClearPrompt(false)}
+            clear={() => {
+              setMore(false);
+              select(null);
+              update(record(h, { blocks: [] }));
+              setClearPrompt(false);
+            }}
+          />
+        )}
+        <div
+          ref={lane}
+          className={mission ? 'plan-lane' : undefined}
+          style={
+            {
+              '--tile-size':
+                (list.length > 18
+                  ? 32
+                  : list.length > 12
+                    ? 36
+                    : list.length > 6
+                      ? 42
+                      : 50) + 'px',
+            } as React.CSSProperties
+          }
+        >
           <div
             inert={demonstrating}
             data-python={!!python && !mission}
@@ -1143,7 +1377,7 @@ export const BlockEditor = memo(function BlockEditor({
           {mission && (
             <button
               className="append-slot"
-              title={message(play.slot)}
+              aria-label={message(play.slot)}
               onClick={() => {
                 select(null);
                 setMore(false);
@@ -1156,7 +1390,6 @@ export const BlockEditor = memo(function BlockEditor({
               }}
             >
               <BlockIcon name="plus" />
-              <small>{message(actionCopy.addBlock)}</small>
             </button>
           )}
         </div>
@@ -1204,20 +1437,11 @@ export const BlockEditor = memo(function BlockEditor({
         )}
         <div
           inert={demonstrating}
+          role="group"
+          aria-label={message(englishCopy.moreBlockActions)}
           className="block-tools"
-          data-open={!mission || (!!selected && more) || !!drag}
+          data-open={!mission || (!!selected && more && !swapping && !drag)}
         >
-          {mission && selected && !more && (
-            <button
-              className="more-block"
-              aria-label={message(englishCopy.moreBlockActions)}
-              aria-expanded={more}
-              onClick={() => setMore(!more)}
-            >
-              <BlockIcon name="more" />
-              <small>{message(actionCopy.moreActions)}</small>
-            </button>
-          )}
           {(!mission || (selected && more)) && (
             <>
               <button
@@ -1241,15 +1465,31 @@ export const BlockEditor = memo(function BlockEditor({
                 <BlockIcon name="down" />
                 {message(mission ? play.slideRight : englishCopy.moveDown)}
               </button>
-              <button
-                disabled={!selected}
-                onClick={() =>
-                  selected &&
-                  apply(duplicate(doc, selected.block.id, nextId, options))
-                }
-              >
-                {message(englishCopy.duplicate)}
-              </button>
+              {!mission && (
+                <button
+                  disabled={!selected}
+                  onClick={() =>
+                    selected &&
+                    apply(duplicate(doc, selected.block.id, nextId, options))
+                  }
+                >
+                  {message(englishCopy.duplicate)}
+                </button>
+              )}
+              {mission?.bugKind && selected && (
+                <button
+                  onClick={() => {
+                    setSwapId(selected.block.id);
+                    setMore(false);
+                    requestAnimationFrame(() =>
+                      swapPanel.current?.querySelector('button')?.focus(),
+                    );
+                  }}
+                >
+                  <BlockIcon name="reset" />
+                  {message(play.swap)}
+                </button>
+              )}
             </>
           )}
           <button
@@ -1259,7 +1499,7 @@ export const BlockEditor = memo(function BlockEditor({
             onClick={() => selected && discard(selected)}
           >
             <BlockIcon name="trash" />
-            {message(englishCopy.trash)}
+            {message(mission ? play.delete : englishCopy.trash)}
           </button>
         </div>
         {drag &&

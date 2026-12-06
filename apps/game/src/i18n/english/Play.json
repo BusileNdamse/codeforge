@@ -64,5 +64,17 @@
   "grumble": "Nooo! My trap!",
   "watch": "Watch my steps.",
   "hintChunk": "{goal} · Chunk {number}",
-  "chunk": "Watch one chunk."
+  "chunk": "Watch one chunk.",
+  "count": "{count} blocks",
+  "scroll": "Scroll plan",
+  "times": "{count} times",
+  "moreTimes": "One time more",
+  "fewer": "One time fewer",
+  "swap": "Swap",
+  "delete": "Delete",
+  "clearAll": "Clear all",
+  "confirmClear": "Clear all blocks?",
+  "yes": "Yes",
+  "no": "No",
+  "singleBlock": "1 block"
 }

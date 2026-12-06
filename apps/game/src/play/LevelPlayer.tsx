@@ -1,3 +1,5 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
+import { playableBounds } from '../world/drawWorld';
 import actionCopy from '../i18n/english/Screens.json';
 import { PatternStrip } from './MissionCard';
 import { PlayHeader, useBoardPreference } from './PlayHeader';
@@ -526,6 +528,7 @@ export function LevelPlayer({
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [control, playing, mission, suspended]);
+  const proceed = useNarratedAdvance(mission?.id);
   const bossExit = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(bossExit.current), []);
   const finishRun = useCallback(() => {
@@ -562,8 +565,8 @@ export function LevelPlayer({
         // Payment is already saved. Give the last world time to light up
         // and Glitch time to leave before the campaign changes screens.
         if (mission.boss && !motionQuery().matches)
-          bossExit.current = setTimeout(finish, 1350);
-        else finish();
+          bossExit.current = setTimeout(() => proceed(finish), 1350);
+        else proceed(finish);
       });
     } else if (
       !watchingBug(mission.starterSource, attempt.source) &&
@@ -572,7 +575,7 @@ export function LevelPlayer({
       lastFailedPlan.current = attempt.source;
       countFailure((n) => n + 1);
     }
-  }, [mission, timeline, onSolved, prediction]);
+  }, [mission, timeline, onSolved, prediction, proceed]);
   const last = (timeline?.frames.length ?? 1) - 1;
   function nextHint() {
     if (!mission) return;
@@ -730,6 +733,7 @@ export function LevelPlayer({
       }
     return ids;
   }, [compiled.map, timeline, state.frameIndex]);
+  const bounds = useMemo(() => playableBounds(definition.map), [definition]);
   if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
@@ -742,6 +746,12 @@ export function LevelPlayer({
       }
       data-play-screen={mission ? true : undefined}
       data-region={mission?.region}
+      data-running={playing || undefined}
+      style={
+        {
+          '--min-board-height': (bounds.bottom - bounds.top + 1) * 28 + 'px',
+        } as React.CSSProperties
+      }
     >
       {demoOpen && mission && (
         <ShowMe
@@ -1105,9 +1115,6 @@ export function LevelPlayer({
                         .map((e) => e.block.id),
                     )
                   : undefined
-              }
-              guidePalette={
-                mission?.id === 'lab-03' && !editor.h.doc.blocks.length
               }
               running={playing}
               allowRepeat={!mission || mission.features.includes('for')}

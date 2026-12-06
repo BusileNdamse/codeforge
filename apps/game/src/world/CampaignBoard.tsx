@@ -13,7 +13,7 @@ import type { TrailPoint } from '@codeforge/runner';
 import { prepare, simulate } from '@codeforge/runner';
 import type { WorldViewProps } from './WorldView';
 import { RoomContext, repairDuration } from './RoomContext';
-import { ToyBoard, type ToyFrame, type BoardRenderer } from './ToyBoard';
+import { ToyBoard, type ToyFrame } from './ToyBoard';
 import { Gremlin } from '../adventure/Glitch';
 import { nextRoute } from '../play/route';
 import {
@@ -171,7 +171,7 @@ export function CampaignBoard(
       layer = overlays.current!,
       c = el.getContext('2d');
     if (!c) return;
-    let renderer: BoardRenderer | undefined,
+    let renderer: ToyBoard | undefined,
       w = 0,
       h = 0,
       dpr = 1,
@@ -374,6 +374,7 @@ export function CampaignBoard(
         mission.room,
         latest.current.visit?.painter,
       );
+      host.dataset.fittedTile = String(renderer.iso.a - renderer.iso.c);
       lastMix = -1;
       paint();
     }

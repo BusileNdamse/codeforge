@@ -181,7 +181,7 @@ export function MissionCard({
             onClick={back}
             data-icon-action="back"
             aria-label={message(
-              level.kind === 'easier' ? copy.mission : copy.back,
+              level.kind === 'easier' ? copy.mission : region.map,
             )}
           >
             <BlockIcon name="back" />

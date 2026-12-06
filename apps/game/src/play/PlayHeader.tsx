@@ -81,7 +81,7 @@ export function PlayHeader({
         onClick={back}
         data-icon-action="back"
         aria-label={message(
-          mission.kind === 'easier' ? copy.mission : copy.back,
+          mission.kind === 'easier' ? copy.mission : region.map,
         )}
       >
         <BlockIcon name="back" />
