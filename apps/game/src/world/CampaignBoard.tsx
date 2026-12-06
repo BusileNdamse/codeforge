@@ -431,6 +431,7 @@ export function CampaignBoard(
       ref={root}
       className="world-view toy-surface"
       data-machine={visit?.room.machine}
+      data-light={visit?.lit ? 'lit' : 'dim'}
       data-footprints={trail.length}
       data-hint={props.hint}
       data-guide={guide?.map((p) => p.x + ',' + p.y).join(' ')}
