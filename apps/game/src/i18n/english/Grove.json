@@ -57,5 +57,7 @@
   "eyeLabel": "wearing the Eye Sensor",
   "learned": "What you just learned",
   "seeResult": "Show the result",
-  "emptyPickup": "Check for a battery before grabbing."
+  "emptyPickup": "Check for a battery before grabbing.",
+  "eyeCheck": "Check the tile.",
+  "keepGoing": "Keep going until the light."
 }

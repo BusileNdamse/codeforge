@@ -36,6 +36,7 @@ function priorityOf(key) {
     /^ui\.LevelPlayer\.(loopProgress|buildMyLoop|oneRepeat|sixMoves)/.test(
       key,
     ) ||
+    key === 'ui.Play.chunk' ||
     /^ui\.Region\.(aStretchOfTrack|trackRepaired|travelToLoopCanyon)/.test(
       key,
     ) ||

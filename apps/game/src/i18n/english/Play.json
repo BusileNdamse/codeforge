@@ -50,5 +50,18 @@
   "simple": "Always simple",
   "toy": "Always 3D",
   "guess": "Guess",
-  "generatorTaunt": "Ha! I turned off the power. You can’t fix it!"
+  "generatorTaunt": "Ha! I turned off the power. You can’t fix it!",
+  "firstBattery": "Get the first battery.",
+  "nextBattery": "Get the next battery.",
+  "toStripes": "Carry it to the stripes.",
+  "getBox": "Pick up the box.",
+  "demo": "Watch Bolt show me",
+  "skipDemo": "Skip demo",
+  "powerOn": "POWER ON!",
+  "playAgain": "Play again",
+  "strain": "Heavy box!",
+  "careful": "Watch the hole!",
+  "grumble": "Nooo! My trap!",
+  "watch": "Watch my steps.",
+  "chunk": "Watch one chunk."
 }

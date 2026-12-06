@@ -8,7 +8,10 @@ import { BlockIcon } from '../blocks/BlockIcon';
 import { Gremlin } from '../adventure/Glitch';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { Speaker } from '../audio/Speaker';
-import { useEffect, useRef } from 'react';
+import { ShowMe } from './ShowMe';
+import { demoFor, demos } from './demos';
+import { PlayPreferences } from './PlayHeader';
+import { useContext, useEffect, useRef, useState } from 'react';
 import './mission.css';
 
 type Picture = 'battery' | 'wave' | 'target' | 'box' | 'hole' | 'eye';
@@ -142,6 +145,20 @@ export function MissionCard({
   start: () => void;
   back: () => void;
 }) {
+  const prefs = useContext(PlayPreferences),
+    id = demoFor(level);
+  const [mode, setMode] = useState<'auto' | 'manual' | null>(null);
+  const seen = (prefs?.value.seenDemos ?? '').split(',').filter(Boolean);
+  const closing = useRef(false);
+  async function finishDemo() {
+    if (closing.current) return;
+    closing.current = true;
+    if (!seen.includes(id))
+      await prefs?.change({ seenDemos: [...seen, id].join(',') });
+    closing.current = false;
+    setMode(null);
+    if (mode === 'auto') start();
+  }
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [level.id]);
   const taunt = level.boss || !!level.bugKind;
@@ -166,7 +183,12 @@ export function MissionCard({
           </button>
           <strong>{message(copy.number, { number: level.order })}</strong>
         </header>
-        <h1 ref={title} tabIndex={-1}>
+        <h1
+          ref={title}
+          tabIndex={-1}
+          data-auto-focus=""
+          onBlur={(e) => e.currentTarget.removeAttribute('data-auto-focus')}
+        >
           {message(levelText(level, level.titleKey)!)}
         </h1>
         <div className="card-messenger">
@@ -183,9 +205,27 @@ export function MissionCard({
           ))}
         </ol>
         {level.pattern && <PatternStrip level={level} />}
-        <button className="card-start" onClick={start}>
+        <button className="watch-demo" onClick={() => setMode('manual')}>
+          {message(copy.demo)}
+        </button>
+        <button
+          className="card-start"
+          onClick={() => {
+            if (demos[id].first === level.id && !seen.includes(id))
+              setMode('auto');
+            else start();
+          }}
+        >
           {message(copy.start)} <BlockIcon name="forward" />
         </button>
+        {mode && (
+          <ShowMe
+            level={level}
+            look={look}
+            mode={mode}
+            done={() => void finishDemo()}
+          />
+        )}
         {children}
       </article>
     </main>

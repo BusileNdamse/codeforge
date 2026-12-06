@@ -1,0 +1,160 @@
+import { useEffect, useRef } from 'react';
+import type { LevelDefinition, Look } from '@codeforge/content';
+import { demoFor, demos, demoScenes } from './demos';
+import { ToyBoard } from '../world/ToyBoard';
+import { motionQuery } from '../world/motion';
+import { message } from '../i18n/messages';
+import copy from '../i18n/english/Play.json';
+import { BlockIcon } from '../blocks/BlockIcon';
+
+export function ShowMe({
+  level,
+  look,
+  done,
+  mode,
+}: {
+  level: LevelDefinition;
+  look?: Look | undefined;
+  done: () => void;
+  mode: 'manual' | 'auto';
+}) {
+  const id = demoFor(level),
+    demo = demos[id];
+  const canvas = useRef<HTMLCanvasElement>(null),
+    dialog = useRef<HTMLDialogElement>(null),
+    finish = useRef(done);
+  useEffect(() => {
+    finish.current = done;
+  }, [done]);
+  useEffect(() => {
+    const modal = dialog.current!,
+      el = canvas.current!,
+      ctx = el.getContext('2d');
+    const focus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    if (typeof modal.showModal === 'function') modal.showModal();
+    else modal.open = true;
+    modal.querySelector('button')?.focus();
+    const motion = motionQuery();
+    const scenes = demoScenes(id),
+      duration = 7200,
+      expected = duration / scenes.length;
+    let raf = 0,
+      elapsed = 0,
+      last = performance.now(),
+      which = -1,
+      renderer: ToyBoard | undefined;
+    function tick(now: number) {
+      if (document.hidden) {
+        last = now;
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      elapsed += Math.max(0, now - last);
+      last = now;
+      if (elapsed >= duration) {
+        finish.current();
+        return;
+      }
+      const i = Math.floor(elapsed / expected),
+        scene = scenes[i]!,
+        w = el.clientWidth,
+        h = el.clientHeight;
+      if (!w || !h || !ctx) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      if (i !== which || w !== el.width || h !== el.height) {
+        el.width = w;
+        el.height = h;
+        renderer = new ToyBoard(w, h, 1, scene.initial, level.region, ctx);
+        which = i;
+      }
+      const step = Math.max(
+        0,
+        Math.min(
+          scene.frames.length - 0.0001,
+          (((elapsed % expected) / expected) * 1.25 - 0.12) *
+            scene.frames.length,
+        ),
+      );
+      const index = Math.floor(step),
+        f = scene.frames[index]!,
+        previous = scene.frames[index - 1]?.state ?? scene.initial;
+      const quiet = motion.matches;
+      renderer!.paint(
+        ctx,
+        {
+          state: f.state,
+          previous,
+          frame: f,
+          index,
+          progress: step - index,
+          time: quiet ? 1000 : now,
+          playing: false,
+          reduced: quiet,
+          trail: [],
+          light: 0,
+          turn: undefined,
+          mood: f.kind === 'query' ? 'curious' : undefined,
+          look,
+          fallAge: 0,
+        },
+        1,
+        0,
+      );
+      const chunk = String(f.loops[0]?.index ?? 0),
+        number = String(i + 1),
+        eye = String(f.kind === 'query');
+      if (modal.dataset.chunk !== chunk) modal.dataset.chunk = chunk;
+      if (modal.dataset.world !== number) modal.dataset.world = number;
+      if (modal.dataset.eye !== eye) modal.dataset.eye = eye;
+      raf = requestAnimationFrame(tick);
+    }
+    const visible = () => {
+      last = performance.now();
+    };
+    document.addEventListener('visibilitychange', visible);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', visible);
+      if (modal.open && modal.close) modal.close();
+      focus?.focus({ preventScroll: true });
+    };
+  }, [id, level, look]);
+  return (
+    <dialog
+      className="show-me"
+      ref={dialog}
+      data-demo={id}
+      data-mode={mode}
+      aria-labelledby="demo-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        done();
+      }}
+    >
+      <h2 id="demo-title">{message(copy.demo)}</h2>
+      <canvas ref={canvas} role="img" aria-label={message(demo.line)} />
+      <p>
+        {id === 'branch' && <BlockIcon name="eye" />}
+        {message(demo.line)}
+      </p>
+      {(id === 'repeat' || id === 'branch') && (
+        <div className="demo-numbers">
+          {(id === 'repeat' ? [1, 2, 3] : [1, 2]).map((n) => (
+            <b key={n} data-n={n}>
+              {n}
+            </b>
+          ))}
+        </div>
+      )}
+      <button data-skip-demo="" onClick={done}>
+        {message(copy.skipDemo)}
+      </button>
+    </dialog>
+  );
+}

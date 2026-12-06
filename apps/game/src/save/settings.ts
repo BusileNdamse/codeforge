@@ -8,6 +8,7 @@ export function validRobotName(name: string) {
 export const boardViews = ['auto', 'simple', 'toy'] as const;
 export type BoardPreference = (typeof boardViews)[number];
 export interface Settings {
+  seenDemos: string;
   boardView: BoardPreference;
   locale: Language;
   robotName: string;
@@ -27,6 +28,7 @@ export interface Settings {
   openingVersion: number;
 }
 export const defaults: Settings = {
+  seenDemos: '',
   boardView: 'auto',
   locale: 'en',
   robotName: 'Bolt',
