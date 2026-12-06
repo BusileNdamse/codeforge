@@ -75,7 +75,7 @@ for (const [label, levels] of [
               if (
                 !el ||
                 el.closest(
-                  '.sr-only,.goal-list,.palette,.block-name,.stepper,.else-label,.instant-command,.mission-pattern',
+                  '.location-trail,.plan-count,.sr-only,.goal-list,.palette,.block-name,.stepper,.else-label,.instant-command,.mission-pattern',
                 )
               )
                 continue;

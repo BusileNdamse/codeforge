@@ -92,6 +92,7 @@ test('watching twice then repairing preserves three stars and produces a correct
   page,
 }) => {
   test.setTimeout(65000);
+  await fakeVoice(page);
   await seedLab(page, ['lab-04', 'lab-05', 'lab-06']);
   for (const i of [3, 4]) {
     await brief(page, i);
@@ -112,6 +113,7 @@ test('watching twice then repairing preserves three stars and produces a correct
     await expect(button(page, 'Try an easier one')).toHaveCount(0);
   }
   await button(page, 'Select turn right').click();
+  await button(page, 'Swap').click();
   await page
     .getByRole('region', { name: 'Swap for...' })
     .getByRole('button', { name: 'turn left', exact: true })
@@ -154,7 +156,7 @@ test('installed local voice reads after chirps, stays quiet during runs and repl
   );
   await capture(page, 'settings');
   await auditLearning(page);
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await holdClock(page);
   const before = (await utterances(page)).length;
   await brief(page, 2);
@@ -198,7 +200,7 @@ test('reading preferences belong to each profile and survive reload', async ({
   await page.getByLabel('Read aloud').click();
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
   await page.locator('button[data-choice="large"]').click();
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await mapAction(page, 'Switch player');
   await createPlayer(page, 'Moon Otter');
   await mapAction(page, 'Settings');
@@ -209,7 +211,9 @@ test('reading preferences belong to each profile and survive reload', async ({
   );
   await page.reload();
   await button(page, 'Play').click();
+  await button(page, 'Switch player').click();
   await playerTile(page, 'Bright Fox').click();
+  await button(page, 'Forge Lab').click();
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
   await expect(page.locator('button[data-choice="large"]')).toHaveAttribute(
@@ -234,7 +238,7 @@ test('devices without speech show the voice explanation once and hide replay but
     ),
   ).toHaveCount(1);
   await expect(page.getByRole('switch', { name: 'Read aloud' })).toBeDisabled();
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await brief(page, 0);
   await start(page);
   await expect(button(page, 'Read aloud')).toHaveCount(0);
@@ -242,12 +246,14 @@ test('devices without speech show the voice explanation once and hide replay but
 test('renaming reaches the greeting, learned card and certificate and can be restored', async ({
   page,
 }) => {
+  await fakeVoice(page);
   const notes = freshLearning().mastery;
   notes.learned.push('turn');
   await seedLab(page);
   await seedFieldNotes(page, notes, awakeningLab[12]!.referenceSolution);
   await page.reload();
   await button(page, 'Play').click();
+  await button(page, 'Forge Lab').click();
   await bay(page);
   await button(page, 'Rename').click();
   await page.getByLabel('Robot name').fill('42');
@@ -266,6 +272,7 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await button(page, 'Map').click();
   await mapAction(page, 'Story');
   await button(page, 'Continue').click();
+  await expect(page.locator('.opening')).toHaveAttribute('data-scene', '2');
   await button(page, 'Continue').click();
   await button(page, 'Wake Nova').click();
   await expect(page.locator('.opening')).toHaveAttribute('data-scene', '4');
@@ -273,7 +280,7 @@ test('renaming reaches the greeting, learned card and certificate and can be res
   await expect(page.locator('.narration h1')).toContainText("I'm Nova.");
   await capture(page, 'named-greeting');
   await button(page, 'Skip').click();
-  await button(page, 'Map').click();
+  await button(page, 'Forge Lab').click();
   await mapAction(page, 'Nova’s brain');
   await button(page, 'Notes').click();
   const download = page.waitForEvent('download');
@@ -308,7 +315,7 @@ for (const canyon of [false, true])
       await page.locator('button[data-choice="extra"]').click();
       await page.getByLabel('Easy-read').click();
       await expect(page.getByLabel('Easy-read')).toBeChecked();
-      await button(page, 'Back to map').click();
+      await button(page, 'Map').click();
       if (canyon) {
         await island(page);
         await button(page, 'Skip journey').click();
@@ -340,6 +347,7 @@ for (const canyon of [false, true])
 test('pseudo-English map, level editor and discovery card fit without clipped text', async ({
   page,
 }) => {
+  await fakeVoice(page);
   const url = env.CODEFORGE_REACH_EVIDENCE ? './' : 'http://127.0.0.1:5179/';
   await openMap(page, url);
   await mapAction(page, 'Settings');
@@ -415,7 +423,7 @@ test('a late local voice enables reading and a remote-only list keeps reading di
   await expect(page.getByLabel('Read aloud')).toBeChecked();
   await page.getByLabel('Read aloud').click();
   await expect(page.getByLabel('Read aloud')).not.toBeChecked();
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await brief(page, 0);
   await start(page);
   await expect(button(page, 'Read aloud')).toHaveCount(0);
@@ -452,7 +460,7 @@ test('Settings switches work from the keyboard and the device report includes lo
   await expect(page.locator('.voice-list')).toContainText(
     'Device Afrikaans · af · Local',
   );
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await mapAction(page, 'Grown-up area');
   await gate(page);
   await expect(

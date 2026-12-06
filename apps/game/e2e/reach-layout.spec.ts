@@ -44,7 +44,6 @@ for (const font of ['default', 'wide']) {
       await page.setViewportSize({ width: 360, height: 640 });
       await page.locator('.atlas-dock button').last().click();
       await page.locator('[data-choice="extra"]').click();
-      await named(page, 'Back to map').click();
       await named(page, 'Sky map').click();
       await page.locator('.sky-route button').nth(2).click();
       await page.locator('.grove-story button').last().click();
@@ -62,6 +61,8 @@ for (const font of ['default', 'wide']) {
       for (const label of ['Play', 'New player', 'Bright Fox', 'Create player'])
         await button(page, label).click();
       await named(page, 'Skip').click();
+      await page.locator('.sky-route button').first().click();
+      await page.locator('[data-level=lab-01] button').click();
       await named(page, 'Quiz for {robot}').click();
       for (let n = 0; n < 8; n++) {
         await checkScreen(page, '.playtest h1');
@@ -97,15 +98,15 @@ for (const font of ['default', 'wide']) {
       await checkScreen(page, '.brain-reveal');
       await named(page, 'Notes').click();
       await checkScreen(page, '.scrapbook');
-      await named(page, 'Back to brain').click();
-      await named(page, 'Back').click();
+      await named(page, 'Brain').click();
+      await named(page, 'Bolt').click();
       await named(page, 'Map').click();
       await menu(page, 'Feedback');
       await checkScreen(page, '.feedback-faces');
-      await named(page, 'Back').click();
+      await named(page, 'Settings').click();
       await menu(page, 'Settings');
       await checkScreen(page, '.island-settings');
-      await named(page, 'Back to map').click();
+      await named(page, 'Map').click();
       await menu(page, 'Grown-ups');
       const gate = page.locator('.playtest form');
       const numbers = (await gate.innerText()).match(/(\d+) × (\d+)/)!;
@@ -124,7 +125,7 @@ for (const font of ['default', 'wide']) {
       await page
         .getByRole('button', { name: 'Pseudo-English', exact: true })
         .click();
-      await named(page, 'Back to map').click();
+      await named(page, 'Map').click();
       await named(page, 'Sky map').click();
       await checkScreen(page, '.sky-route');
       await page.locator('.sky-route button').nth(1).click();

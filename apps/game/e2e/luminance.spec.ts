@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { test, expect, type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import {
@@ -32,6 +33,9 @@ async function pixels(page: Page) {
     return { luminance: luminance / count, saturation: saturation / count };
   });
 }
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test('all thirteen real rooms visibly recover colour and luminance', async ({
   page,
 }) => {

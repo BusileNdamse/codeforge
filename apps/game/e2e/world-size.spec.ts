@@ -1,9 +1,11 @@
+import { fakeVoice } from './reach-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import { openMap, brief, start, solve, button } from './region-support';
 test('all 13 lab worlds have touch-sized tiles at 390 by 844', async ({
   page,
 }) => {
+  await fakeVoice(page);
   test.setTimeout(90000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });

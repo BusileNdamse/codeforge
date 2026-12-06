@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { auditHeldScene, advanceTo, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
@@ -12,6 +13,9 @@ import {
   solve,
 } from './region-support';
 import { seedLab } from './save-support';
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test.use({ viewport: { width: 390, height: 844 } });
 const audit = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -185,11 +189,11 @@ test('the soundtrack waits for a gesture, changes theme, ducks and remembers its
   await expect(slider).toHaveValue('0.5');
   await slider.focus();
   await slider.press('ArrowRight');
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await openMap(page, url);
   await mapAction(page, 'Settings');
   await expect(slider).toHaveValue('0.55');
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await brief(page, 0);
   await start(page);
   await expect.poll(async () => (await status()).theme).toBe('level');

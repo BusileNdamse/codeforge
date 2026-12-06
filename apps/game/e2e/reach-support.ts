@@ -17,8 +17,10 @@ export async function capture(page: Page, name: string) {
     animations: 'disabled',
   });
 }
-export function fakeVoice(page: Page) {
-  return page.addInitScript(() => {
+export function fakeVoice(page: Page, hold = false) {
+  return page.addInitScript((hold) => {
+    let finish: (() => void) | undefined;
+    document.addEventListener('finish-speech', () => finish?.());
     Object.defineProperty(window, 'SpeechSynthesisUtterance', {
       configurable: true,
       value: class {
@@ -33,7 +35,10 @@ export function fakeVoice(page: Page) {
           { name: 'Device Afrikaans', lang: 'af', localService: true },
           { name: 'Device English', lang: 'en-ZA', localService: true },
         ],
-        cancel: () => {},
+        cancel: () => {
+          finish = undefined;
+          document.documentElement.dataset.voiceCancelled = 'true';
+        },
         speak: (utterance: SpeechSynthesisUtterance) => {
           const data = document.documentElement.dataset;
           const events = JSON.parse(data.utterances ?? '[]') as unknown[];
@@ -47,14 +52,17 @@ export function fakeVoice(page: Page) {
               'Pause',
           });
           data.utterances = JSON.stringify(events);
-          utterance.onend?.call(
-            utterance,
-            new Event('end') as SpeechSynthesisEvent,
-          );
+          finish = () => {
+            utterance.onend?.call(
+              utterance,
+              new Event('end') as SpeechSynthesisEvent,
+            );
+          };
+          if (!hold) finish();
         },
       }),
     });
-  });
+  }, hold);
 }
 interface Utterance {
   text: string;

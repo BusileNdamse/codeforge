@@ -50,6 +50,17 @@ const look = appearance(newCompanion());
 function Fixture() {
   const [card, show] = useState(true);
   const back = () => show(true);
+  if (query.has('cards'))
+    return levels.map((l) => (
+      <section key={l.id} data-card-level={l.id}>
+        <MissionCard
+          level={l}
+          look={look}
+          back={back}
+          start={() => show(false)}
+        />
+      </section>
+    ));
   if (card)
     return (
       <MissionCard

@@ -1,3 +1,4 @@
+import { clearPlan } from './region-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -23,7 +24,7 @@ test('every editable reference opens aligned Python and both boss plans keep the
         await brief(page, i);
         await start(page);
       }
-      if (l.starterSource) await button(page, 'Clear').click();
+      if (l.starterSource) await clearPlan(page);
       if (region) await buildLoop(page, l.referenceSolution);
       else await build(page, l.referenceSolution);
       if (!(await page.locator('.mission-python').isVisible()))

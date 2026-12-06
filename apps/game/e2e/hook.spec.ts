@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { auditHeldScene, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { test, expect } from '@playwright/test';
@@ -12,11 +13,15 @@ import {
 } from './region-support';
 import { seedLab } from './save-support';
 import { awakeningLab } from '@codeforge/content';
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test.use({ viewport: { width: 390, height: 844 } });
 test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  test.setTimeout(60000);
   const audit = async () =>
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.clock.install();
@@ -32,6 +37,8 @@ test('an inventor wakes Bolt, counts steps, writes a plan and previews a turn', 
   await page.clock.resume();
   const startTime = Date.now();
   await button(page, 'Yes!').press('Enter');
+  await button(page, 'Forge Lab').click();
+  await button(page, 'Play 1').click();
   await start(page);
   await expect(
     page.getByRole('status').filter({ hasText: 'Tap wave to say hello.' }),
@@ -96,6 +103,8 @@ test('Skip works in every scene and settings replay and volumes survive reload',
     }
     await button(page, 'Skip').click();
     await page.clock.resume();
+    await button(page, 'Forge Lab').click();
+    await button(page, 'Play 1').click();
     await start(page);
     await expect(button(page, 'wave')).toBeVisible();
     await button(page, 'Map').click();
@@ -111,9 +120,7 @@ test('Skip works in every scene and settings replay and volumes survive reload',
   await expect(page.getByLabel('Bolt’s voice')).toHaveValue('0.75');
   await page.reload();
   await button(page, 'Play').click();
-  await expect(
-    page.getByRole('heading', { name: 'Awakening Lab' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sky map' })).toBeVisible();
   await mapAction(page, 'Settings');
   await expect(
     page.getByRole('switch', { name: 'Sound', exact: true }),
@@ -138,7 +145,7 @@ test('each mission exposes its authored controls and instant hints change stars'
     if (l.ui.controls.includes('reset')) await button(page, 'More').click();
     for (const [key, label] of [
       ['go', 'GO'],
-      ['clear', 'Clear'],
+      ['clear', 'Clear all'],
       ['undo', 'Undo'],
       ['step', 'Step'],
       ['reset', 'Reset'],

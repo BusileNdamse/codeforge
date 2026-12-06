@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { env } from 'node:process';
 import { wideFont } from './reach-support';
 import { advanceTo, holdClock } from './playback-support';
@@ -15,6 +16,9 @@ import {
 test.beforeEach(async ({ page }, info) => {
   if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
     await wideFont(page);
+});
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
 });
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test('three missions earn stars and unlock the next tile; locked stops cannot open', async ({
@@ -153,9 +157,11 @@ test('one corrected turn fixes the lab-06 starter', async ({ page }) => {
   await expect(toast).toBeVisible();
   await expect(button(page, 'Try an easier one')).toHaveCount(0);
   await button(page, 'Select turn right').click();
-  await page.keyboard.press('Delete');
-  await button(page, 'Select move').first().click();
-  await button(page, 'Add turn left').click();
+  await button(page, 'Swap').click();
+  await page
+    .locator('.swap-picker')
+    .getByRole('button', { name: 'turn left', exact: true })
+    .click();
   await button(page, 'GO').click();
   await discoveriesBeforeReward(page);
   await expect(page.getByRole('group', { name: '3 of 3 stars' })).toBeVisible();

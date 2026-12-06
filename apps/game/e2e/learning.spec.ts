@@ -1,3 +1,5 @@
+import { fakeVoice } from './reach-support';
+import { clearPlan } from './region-support';
 import { enterMission } from './enter-mission';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -25,6 +27,9 @@ import type { Saves } from '../src/save/saves';
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await calendar(page, 1);
+});
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
 });
 test('turn mastery schedules and rotates maintenance, pays once and resets after an unsuccessful visit', async ({
   page,
@@ -121,7 +126,7 @@ test('both islands show due work, and two visits use the shared daily allowance'
 }) => {
   await seedCanyon(page, 13);
   await seedReviews(page, ['turn', 'carry', 'loop.repeat']);
-  await button(page, 'Sky map').click();
+  await expect(page.locator('.atlas-sky')).toBeVisible();
   await expect(
     page.getByRole('img', { name: 'Maintenance mission available' }),
   ).toHaveCount(2);
@@ -261,7 +266,7 @@ for (const canyon of [false, true])
       if (canyon) {
         await canyonStop(page, 7);
         await button(page, 'Skip Glitch').click();
-        await button(page, 'Clear').click();
+        await clearPlan(page);
         await buildLoop(page, loopCanyon[7]!.referenceSolution);
         await button(page, 'GO').click();
         await discoveriesBeforeReward(page);

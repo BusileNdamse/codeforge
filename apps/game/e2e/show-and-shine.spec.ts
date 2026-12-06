@@ -47,6 +47,7 @@ test('the introduction plays once per player, and watching or skipping never ear
   await page.clock.resume();
   await page.reload();
   await button(page, 'Play').click();
+  await button(page, 'Forge Lab').click();
   await brief(page, 0);
   await page.locator('.card-start').click();
   await expect(button(page, 'wave')).toBeVisible();

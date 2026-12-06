@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { advanceTo, holdClock } from './playback-support';
 import { mapAction } from './region-support';
 import { expect, test } from '@playwright/test';
@@ -13,6 +14,9 @@ import {
   openMap,
 } from './region-support';
 
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test('a populated version-two profile receives the new story once and keeps its progress and chosen volume', async ({
   page,
 }) => {
@@ -82,13 +86,13 @@ test('a populated version-two profile receives the new story once and keeps its 
   await expect(page.locator('.opening')).toHaveAttribute('data-scene', '1');
   await button(page, 'Skip').click();
   await page.clock.resume();
-  await button(page, 'Map').click();
+  await button(page, 'Forge Lab').click();
   await openMap(page);
   await expect(page.getByText('1 of 13 missions solved')).toBeVisible();
   await mapAction(page, 'Story');
   await expect(button(page, 'Skip')).toBeVisible();
   await button(page, 'Skip').click();
-  await button(page, 'Map').click();
+  await button(page, 'Forge Lab').click();
   await mapAction(page, 'Settings');
   await expect(page.getByLabel('Music', { exact: true })).toHaveValue('0.5');
   await expect(page.getByLabel('Sound effects')).toHaveValue('0.8');

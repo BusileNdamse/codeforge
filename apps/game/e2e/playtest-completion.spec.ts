@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { expect, test } from '@playwright/test';
 import { env } from 'node:process';
 import { awakeningLab } from '@codeforge/content';
@@ -13,6 +14,9 @@ import {
 import { gate } from './playtest-support';
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test('the hand sign, a longer working plan and its star explanation', async ({
   page,
 }) => {

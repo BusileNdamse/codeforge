@@ -78,6 +78,8 @@ for (const enforceRelease of [false, true])
         'Bright Fox',
         'Create player',
         'Skip',
+        'Forge Lab',
+        'Play 1',
         "Let's go!",
       ])
         await button(page, name).tap();
