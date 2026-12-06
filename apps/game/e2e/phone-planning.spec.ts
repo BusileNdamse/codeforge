@@ -4,7 +4,8 @@ import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { sensorGrove } from '@codeforge/content/sensor-grove';
 import { enterMission } from './enter-mission';
-import { wideFont } from './reach-support';
+import { layoutViewports } from './layout-sizes';
+import { fakeVoice, layoutFonts } from './reach-support';
 import { button } from './region-support';
 
 const levels = [...awakeningLab, ...loopCanyon, ...sensorGrove];
@@ -48,14 +49,7 @@ async function clipped(page: Page, selector: string) {
     }),
   );
 }
-for (const [width, height] of [
-  [360, 640],
-  [390, 844],
-  [640, 360],
-  [844, 390],
-  [800, 1280],
-  [1280, 800],
-] as const)
+for (const [width, height] of layoutViewports)
   for (const size of ['normal', 'extra']) {
     test(
       'phone planning and whole words ' + width + ' ' + size,
@@ -64,11 +58,7 @@ for (const [width, height] of [
         page.setDefaultTimeout(8000);
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        if (
-          info.project.name === 'wide-font' ||
-          process.env.CODEFORGE_WIDE_FONT
-        )
-          await wideFont(page);
+        await layoutFonts(page, info.project.name === 'wide-font');
         for (const level of levels)
           await test.step(level.id, async () => {
             await page.goto(fixture + level.id + '&solution');
@@ -218,3 +208,23 @@ for (const [width, height] of [
       },
     );
   }
+
+test('phone planning and whole words while Bolt reads at 360 extra', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await layoutFonts(page, info.project.name === 'wide-font');
+  await fakeVoice(page, true);
+  await page.goto(fixture + 'lab-01');
+  await page.locator('.card-start').waitFor();
+  await page.evaluate(
+    () => (document.documentElement.dataset.textSize = 'extra'),
+  );
+  await enterMission(page);
+  const bubble = page.locator('.instant-board .bolt-speech');
+  await expect(bubble.getByRole('button', { name: 'Skip' })).toBeVisible();
+  await expect(bubble.getByText('Tap wave to say hello.')).toBeInViewport({
+    ratio: 1,
+  });
+  expect(await splitWords(page)).toEqual([]);
+});

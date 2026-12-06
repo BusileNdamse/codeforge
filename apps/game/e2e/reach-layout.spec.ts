@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { pseudo } from '../src/i18n/pseudo';
 import { button, mapAction } from './region-support';
 import { seedCanyon } from './canyon-support';
-import { noTextOverflow, wideFont, fakeVoice } from './reach-support';
+import { noTextOverflow, layoutFonts, fakeVoice } from './reach-support';
 
 test.use({
   baseURL: 'http://127.0.0.1:5179',
@@ -32,7 +32,7 @@ async function menu(page: Page, name: string) {
 for (const font of ['default', 'wide']) {
   test.describe(font + ' fonts', () => {
     test.beforeEach(async ({ page }) => {
-      if (font === 'wide') await wideFont(page);
+      await layoutFonts(page, font === 'wide');
       await fakeVoice(page);
     });
     test('pseudo-English Grove, player picker and colour swatches fit at 360px', async ({
@@ -72,7 +72,7 @@ for (const font of ['default', 'wide']) {
         if (font === 'wide')
           await expect(page.locator('.playtest h1')).toHaveCSS(
             'font-family',
-            'monospace',
+            '"DejaVu Sans Mono"',
           );
         if (n === 0) await page.locator('.picture-grid button').first().click();
         else if (n === 2) {

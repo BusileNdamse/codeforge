@@ -6,7 +6,7 @@ import {
   measureWinBolt,
   checkBoltHeight,
 } from './win-budget';
-import { wideFont } from './reach-support';
+import { layoutFonts } from './reach-support';
 import { holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
@@ -39,11 +39,7 @@ for (const [width, height] of [
       }, info) => {
         test.setTimeout(150000);
         page.setDefaultTimeout(9000);
-        if (
-          process.env.CODEFORGE_WIDE_FONT ||
-          info.project.name === 'wide-font'
-        )
-          await wideFont(page);
+        await layoutFonts(page, info.project.name === 'wide-font');
         await measureWinBolt(page);
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });

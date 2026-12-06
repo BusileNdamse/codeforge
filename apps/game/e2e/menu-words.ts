@@ -1,3 +1,4 @@
+import { atLayoutSizes } from './layout-sizes';
 import { expect, test, type Page } from '@playwright/test';
 import { splitWords } from './control-labels';
 
@@ -121,33 +122,27 @@ export function visibleWords(
   );
 }
 
-export async function checkMenuWordMatrix(page: Page, screen: string) {
-  await test.step(screen, async () => {
-    const viewport = page.viewportSize()!;
-    const previous = await page.locator('html').getAttribute('data-text-size');
-    for (const size of ['normal', 'extra']) {
-      await page.evaluate((s) => {
-        document.documentElement.dataset.textSize = s;
-      }, size);
-      for (const [width, height] of [
-        [360, 640],
-        [390, 844],
-        [1280, 800],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+export async function checkMenuWordMatrix(
+  page: Page,
+  screen: string,
+  budget?: number,
+) {
+  await test.step(screen, () =>
+    atLayoutSizes(page, async (size) => {
+      expect
+        .soft(await splitWords(page, 'screen'), screen + ' at ' + size)
+        .toEqual([]);
+      if (budget !== undefined) {
+        const words = await visibleWords(
+          page,
+          ['Bright Fox'],
+          screen.startsWith('Garage'),
+          true,
+        );
         expect
-          .soft(
-            await splitWords(page, 'screen'),
-            screen + ' at ' + width + '×' + height + ' ' + size,
-          )
-          .toEqual([]);
+          .soft(words.length, screen + ' at ' + size + ' · ' + words.join(' '))
+          .toBeLessThanOrEqual(budget);
       }
-    }
-    await page.evaluate((s) => {
-      if (s === null) delete document.documentElement.dataset.textSize;
-      else document.documentElement.dataset.textSize = s;
-    }, previous);
-    await page.setViewportSize(viewport);
-  });
+    }),
+  );
 }

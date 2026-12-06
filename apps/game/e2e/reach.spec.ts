@@ -1,7 +1,7 @@
 import { playerTile } from './region-support';
 import { enterMission } from './enter-mission';
 import { gate } from './playtest-support';
-import { wideFont } from './reach-support';
+import { layoutFonts } from './reach-support';
 import { readFile } from 'node:fs/promises';
 import { freshLearning } from '../src/save/learning';
 import { expect, test } from '@playwright/test';
@@ -33,8 +33,7 @@ import { holdClock } from './playback-support';
 import { env } from 'node:process';
 
 test.beforeEach(async ({ page }, info) => {
-  if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
-    await wideFont(page);
+  await layoutFonts(page, info.project.name === 'wide-font');
 });
 test.beforeEach(async ({ page }) => {
   if (page.viewportSize()?.width === 360)

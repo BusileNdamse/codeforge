@@ -12,7 +12,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { env } from 'node:process';
-import { wideFont } from './reach-support';
+import { layoutFonts } from './reach-support';
 import { seedCanyon } from './canyon-support';
 import { button, mapAction } from './region-support';
 import { seedReviews, calendar } from './learning-support';
@@ -24,8 +24,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }, info) => {
-  if (env.CODEFORGE_WIDE_FONT || info.project.name === 'wide-font')
-    await wideFont(page);
+  await layoutFonts(page, info.project.name === 'wide-font');
 });
 async function enter(page: Page, size = 'normal') {
   await seedCanyon(page, 13);

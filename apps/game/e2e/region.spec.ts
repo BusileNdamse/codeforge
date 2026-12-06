@@ -1,6 +1,5 @@
 import { fakeVoice } from './reach-support';
-import { env } from 'node:process';
-import { wideFont } from './reach-support';
+import { layoutFonts } from './reach-support';
 import { advanceTo, holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -14,8 +13,7 @@ import {
   discoveriesBeforeReward,
 } from './region-support';
 test.beforeEach(async ({ page }, info) => {
-  if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
-    await wideFont(page);
+  await layoutFonts(page, info.project.name === 'wide-font');
 });
 test.beforeEach(async ({ page }) => {
   await fakeVoice(page);

@@ -9,7 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { button, createPlayer, mapAction, openMap } from './region-support';
 import { seedCanyon, island, canyonStop, buildLoop } from './canyon-support';
 import { gate } from './playtest-support';
-import { wideFont } from './reach-support';
+import { layoutFonts } from './reach-support';
 import type { Saves } from '../src/save/saves';
 
 test.beforeEach(async ({ page }) => {
@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }) => {
-  if (env.CODEFORGE_WIDE_FONT) await wideFont(page);
+  await layoutFonts(page);
 });
 async function photo(target: Page | Locator, name: string) {
   if (env.CODEFORGE_TIDY_EVIDENCE && !env.CODEFORGE_WIDE_FONT)

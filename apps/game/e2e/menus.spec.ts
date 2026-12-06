@@ -5,13 +5,16 @@ import AxeBuilder from '@axe-core/playwright';
 import { brief, button, openMap, solve } from './region-support';
 import { seedLab } from './save-support';
 import { managePlayers, gate, quiz } from './playtest-support';
-import { fakeVoice, wideFont, noTextOverflow } from './reach-support';
+import { fakeVoice, layoutFonts, noTextOverflow } from './reach-support';
 import { visitMaps } from './menu-tour';
 import { checkMenuWordMatrix, visibleWords } from './menu-words';
 
 test.beforeEach(async ({ page }, info) => {
-  if (info.project.name === 'wide-font' || process.env.CODEFORGE_WIDE_FONT)
-    await wideFont(page, 'body');
+  if (process.env.CODEFORGE_THROTTLE_CPU === '1') {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  }
+  await layoutFonts(page, info.project.name === 'wide-font');
 });
 test('map and player reading budget, mission names and keyboard order', async ({
   page,
@@ -280,10 +283,30 @@ test.describe('child menu split words', () => {
   test.beforeEach(async ({ page }) => {
     await fakeVoice(page);
   });
-  test('title, profiles, new player and quiz', async ({ page }) => {
+  test('title, profiles, new player and quiz', async ({ page }, info) => {
     await page.goto('./');
     await button(page, 'Play').waitFor();
-    await checkMenuWordMatrix(page, 'Title');
+    const mono =
+      info.project.name === 'wide-font' ||
+      process.env.CODEFORGE_WIDE_FONT === '1';
+    if (mono || process.env.CODEFORGE_LINUX_FONTS === '1') {
+      await expect(button(page, 'Play')).toHaveCSS(
+        'font-family',
+        mono ? '"DejaVu Sans Mono"' : '"DejaVu Sans"',
+      );
+      const loaded = await page.evaluate(async () => {
+        const faces = await Promise.all(
+          ['DejaVu Sans', 'DejaVu Sans Mono'].flatMap((family) =>
+            ['400', '700'].map((weight) =>
+              document.fonts.load(weight + ' 16px "' + family + '"'),
+            ),
+          ),
+        );
+        return faces.map((matches) => matches.map((font) => font.status));
+      });
+      expect(loaded).toEqual([['loaded'], ['loaded'], ['loaded'], ['loaded']]);
+    }
+    await checkMenuWordMatrix(page, 'Title', 6);
     await button(page, 'Play').click();
     await button(page, 'New player').click();
     await page.locator('.paint-preview').waitFor();
@@ -293,11 +316,13 @@ test.describe('child menu split words', () => {
     await button(page, 'Skip').click();
     await button(page, 'Forge Lab').click();
     await button(page, 'Play 1').click();
-    await quiz(page, false, (name) => checkMenuWordMatrix(page, name));
+    await quiz(page, false, (name) =>
+      checkMenuWordMatrix(page, name, name === 'badge' ? undefined : 30),
+    );
     await button(page, 'Map').click();
     await button(page, 'Switch player').click();
     await playerTile(page, 'Bright Fox').waitFor();
-    await checkMenuWordMatrix(page, 'Players');
+    await checkMenuWordMatrix(page, 'Players', 4);
   });
   test('post-mission quiz', async ({ page }) => {
     await seedLab(page);
@@ -305,29 +330,40 @@ test.describe('child menu split words', () => {
     await solve(page, 12);
     await button(page, 'See details').click();
     await quiz(page, true, (name) =>
-      checkMenuWordMatrix(page, 'Form B ' + name),
+      checkMenuWordMatrix(
+        page,
+        'Form B ' + name,
+        name === 'badge' ? undefined : 30,
+      ),
     );
   });
   test('maps, garage, brain, notes, certificate, settings and feedback', async ({
     page,
   }) => {
-    await visitMaps(page, (place) => checkMenuWordMatrix(page, place + ' map'));
+    await visitMaps(page, (place) =>
+      checkMenuWordMatrix(page, place + ' map', 10),
+    );
     await page.locator('.atlas-dock button').first().click();
     for (const name of ['Paint', 'Hats', 'Gadgets', 'Skills']) {
       await button(page, name).click();
       await page
         .locator(name === 'Skills' ? '.skill-meters' : '.wares')
         .waitFor();
-      await checkMenuWordMatrix(page, 'Garage ' + name);
+      await checkMenuWordMatrix(page, 'Garage ' + name, 10);
     }
     await button(page, 'Bolt’s brain').click();
     await page.locator('.neural-board').waitFor();
-    await checkMenuWordMatrix(page, 'Brain');
+    await checkMenuWordMatrix(page, 'Brain', 10);
     await button(page, 'Notes').click();
     await button(page, 'Certificate').waitFor();
-    await checkMenuWordMatrix(page, 'Notes');
+    await checkMenuWordMatrix(page, 'Notes', 15);
     await button(page, 'Certificate').click();
     await expect(button(page, 'Save image')).toBeEnabled();
+    const download = page.waitForEvent('download');
+    await button(page, 'Save image').click();
+    expect((await download).suggestedFilename()).toBe(
+      'codeforge-certificate.png',
+    );
     await checkMenuWordMatrix(page, 'Certificate');
     await button(page, 'Back to skills').click();
     await button(page, 'Brain').click();
@@ -335,9 +371,9 @@ test.describe('child menu split words', () => {
     await button(page, 'Map').click();
     await button(page, 'Settings').click();
     await button(page, 'Feedback').waitFor();
-    await checkMenuWordMatrix(page, 'Settings');
+    await checkMenuWordMatrix(page, 'Settings', 14);
     await button(page, 'Feedback').click();
     await button(page, 'Happy').waitFor();
-    await checkMenuWordMatrix(page, 'Feedback');
+    await checkMenuWordMatrix(page, 'Feedback', 12);
   });
 });

@@ -6,12 +6,11 @@ import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { sensorGrove } from '@codeforge/content/sensor-grove';
 import { enterMission } from './enter-mission';
-import { fakeVoice, wideFont } from './reach-support';
+import { fakeVoice, layoutFonts } from './reach-support';
 import { button } from './region-support';
 const fixture = 'http://127.0.0.1:5179/e2e/fixtures/mission.html?id=';
 test.beforeEach(async ({ page }, info) => {
-  if (info.project.name === 'wide-font' || process.env.CODEFORGE_WIDE_FONT)
-    await wideFont(page);
+  await layoutFonts(page, info.project.name === 'wide-font');
 });
 async function shot(page: Page, name: string) {
   if (
