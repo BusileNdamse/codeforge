@@ -165,7 +165,7 @@
 }
 .atlas .atlas-dock {
   display: grid;
-  grid-template-columns: repeat(4, minmax(min-content, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: #183c42;
   border-top: 2px solid #80a59b;
   padding: 5px max(3px, calc((100% - 650px) / 2))
@@ -188,7 +188,10 @@
   font-size: 0.87rem;
   line-height: 1.05;
 }
-:lang(en) .atlas-dock button {
+html[lang='en'] .atlas-dock {
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
+}
+html[lang='en'] .atlas-dock button {
   overflow-wrap: normal;
   word-break: normal;
 }
