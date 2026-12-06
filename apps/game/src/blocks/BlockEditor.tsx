@@ -106,7 +106,10 @@ function WholePlan({
   useEffect(() => {
     const el = dialog.current!;
     if (el.showModal) el.showModal();
-    else el.setAttribute('open', '');
+    else {
+      el.setAttribute('open', '');
+      el.querySelector('button')?.focus();
+    }
     return () => el.close?.();
   }, []);
   function group(items: readonly Block[]): React.ReactNode {
@@ -123,7 +126,9 @@ function WholePlan({
                     : sensorIcons[b.sensor]
               }
             />{' '}
-            {b.type === 'command' ? message(tileWords[b.name]) : label(b)}
+            <span className="whole-label">
+              {b.type === 'command' ? message(tileWords[b.name]) : label(b)}
+            </span>
             {b.type !== 'command' && group(b.body)}
             {isCondition(b) && b.otherwise && (
               <>
@@ -141,6 +146,14 @@ function WholePlan({
       ref={dialog}
       className="whole-plan"
       aria-labelledby="whole-title"
+      onKeyDown={(e) => {
+        if (typeof e.currentTarget.showModal === 'function') return;
+        if (e.key === 'Escape') close();
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          e.currentTarget.querySelector('button')?.focus();
+        }
+      }}
       onCancel={close}
     >
       <header>

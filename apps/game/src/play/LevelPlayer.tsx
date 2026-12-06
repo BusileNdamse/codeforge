@@ -405,6 +405,7 @@ export function LevelPlayer({
         mission
       ) {
         setBuilding(false);
+        expandBoard(false);
         sound('go');
         markRun(true);
       }

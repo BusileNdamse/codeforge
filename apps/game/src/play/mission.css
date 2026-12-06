@@ -1384,7 +1384,7 @@
   border-radius: 8px;
   counter-increment: position;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px;
   min-width: 52px;
@@ -1401,6 +1401,7 @@
   border-left: 3px solid #6b5180;
   background: #e8dfed;
 }
+.whole-plan .whole-label,
 .whole-plan li > ol {
   grid-column: 1/-1;
 }
@@ -1491,14 +1492,12 @@ html .play-header > button {
 }
 
 @media (max-width: 740px) and (orientation: portrait) {
-  html[data-text-size] .workshop.mission-player[data-play-screen] .work-body {
+  html:root .workshop.mission-player[data-play-screen] .work-body {
     grid-template-rows: minmax(0, 1fr) auto auto;
     gap: 2px;
     padding: 0;
   }
-  html[data-text-size]
-    .workshop.mission-player[data-play-screen]
-    .program-scroll {
+  html:root .workshop.mission-player[data-play-screen] .program-scroll {
     max-height: 55vh;
     max-height: 55dvh;
     padding: 0;
@@ -1509,17 +1508,14 @@ html .play-header > button {
   .workshop.mission-player[data-play-screen] .board .world-view {
     min-height: 120px;
   }
-  html[data-text-size] .workshop.mission-player[data-play-screen] .palette {
+  html:root .workshop.mission-player[data-play-screen] .palette {
     flex-wrap: wrap;
     overflow: visible;
     gap: 3px;
     padding: 3px;
     box-sizing: border-box;
   }
-  html[data-text-size]
-    .workshop.mission-player[data-play-screen]
-    .palette
-    > button {
+  html:root .workshop.mission-player[data-play-screen] .palette > button {
     flex: 1 0 48px;
     min-width: 48px;
     min-height: 56px;
@@ -1553,7 +1549,7 @@ html .play-header > button {
   .workshop.mission-player[data-running='true'] .plan-lane {
     min-height: 0;
   }
-  html[data-text-size] :is(.board, .instant-board) .goal-list {
+  html:root :is(.board, .instant-board) .goal-list {
     position: relative;
     z-index: 2;
     flex-flow: row nowrap;
@@ -1561,7 +1557,7 @@ html .play-header > button {
     gap: 2px;
     overflow: visible;
   }
-  html[data-text-size] :is(.board, .instant-board) .goal-list li {
+  html:root :is(.board, .instant-board) .goal-list li {
     flex: 0 1 auto;
   }
   :is(.board, .instant-board) .goal-word:not([data-explained='true']) {
@@ -1581,9 +1577,7 @@ html .play-header > button {
   .goal-count {
     display: inline;
   }
-  html[data-text-size]
-    .workshop.mission-player[data-play-screen]
-    .board-message {
+  html:root .workshop.mission-player[data-play-screen] .board-message {
     position: absolute;
     top: 52px;
     left: 3px;
@@ -1593,10 +1587,7 @@ html .play-header > button {
   .workshop.mission-player[data-play-screen] .world-strip ~ .board-message {
     margin-top: 48px;
   }
-  html[data-text-size]
-    .workshop.mission-player[data-play-screen]
-    .board
-    .bolt-speech {
+  html:root .workshop.mission-player[data-play-screen] .board .bolt-speech {
     display: flex;
     flex-flow: row nowrap;
     gap: 3px;
@@ -1612,7 +1603,7 @@ html .play-header > button {
     padding: 1px;
     font-size: clamp(16px, 0.9rem, 20px);
   }
-  html[data-text-size]
+  html:root
     .workshop.mission-player[data-play-screen]
     .board-message:has(.hint-panel) {
     top: auto;
@@ -1740,4 +1731,8 @@ html .play-header > button {
 }
 .overview-actions .skip-reading + #overview-bolt {
   display: none;
+}
+.workshop[data-play-screen] .edit-bar .whole-trigger {
+  min-height: 48px;
+  min-width: 48px;
 }

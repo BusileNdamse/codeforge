@@ -82,7 +82,7 @@ export function Goals({
               <BlockIcon name={met ? 'check' : goalCopy(goal).icon} />
               <span className="goal-word" data-explained={explained === i}>
                 {words}
-              </span>
+              </span>{' '}
               <span className={battery ? undefined : 'goal-count'}>
                 {count}
               </span>
