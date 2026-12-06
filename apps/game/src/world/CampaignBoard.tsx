@@ -7,12 +7,21 @@ import {
 } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import type { LevelDefinition } from '@codeforge/content';
+import type { Position } from '@codeforge/engine';
 import type { TrailPoint } from '@codeforge/runner';
 import { prepare, simulate } from '@codeforge/runner';
 import type { WorldViewProps } from './WorldView';
 import { RoomContext, repairDuration } from './RoomContext';
 import { ToyBoard, type ToyFrame, type BoardRenderer } from './ToyBoard';
-import { screenX, screenY, morphDuration, type BoardView } from './projection';
+import { Gremlin } from '../adventure/Glitch';
+import { nextRoute } from '../play/route';
+import {
+  tileRise,
+  screenX,
+  screenY,
+  morphDuration,
+  type BoardView,
+} from './projection';
 import { message, display } from '../i18n/messages';
 import copy from '../i18n/english/WorldView.json';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -32,13 +41,24 @@ function patternStops(
   });
   if (!ref.ok) return [];
   const run = simulate(ref, definition);
-  const stops = new Map<number, { x: number; y: number }>();
+  const chunks = new Map<number, Position[]>();
+  let previous: Position = definition.robot;
   for (const frame of run.frames) {
     if (frame.kind !== 'action') continue;
-    const loop = frame.loops.find((l) => l.total === count);
-    if (loop) stops.set(loop.index, frame.state.robot);
+    const point = frame.state.robot,
+      loop = frame.loops.find((l) => l.total === count);
+    if (loop) {
+      const trace = chunks.get(loop.index) ?? [previous];
+      if (point.x !== previous.x || point.y !== previous.y) trace.push(point);
+      chunks.set(loop.index, trace);
+    }
+    previous = point;
   }
-  return Array.from(stops, ([number, point]) => ({ number, ...point }));
+  return Array.from(chunks, ([number, path]) => ({
+    number,
+    path,
+    ...path[path.length - 1]!,
+  }));
 }
 export function CampaignBoard(
   props: WorldViewProps & { mission: LevelDefinition; view: BoardView },
@@ -83,12 +103,67 @@ export function CampaignBoard(
     () => patternStops(mission, initial.definition),
     [mission, initial.definition],
   );
-  const latest = useRef({ props, visit, reduced, trail });
+  const route = useMemo(() => nextRoute(state), [state]);
+  const guide = props.hint === 1 ? route.path : undefined;
+  const iteration =
+    frame?.loops.find((l) => l.total === mission.pattern?.count)?.index ?? 1;
+  const chunk =
+    props.hint === 1 ? marks.find((m) => m.number === iteration) : undefined;
+  const ghost = useMemo(() => {
+    if (props.hint !== 2) return [];
+    const prog = prepare(mission.referenceSolution, {
+      unlockedCommands: mission.commands,
+      features: mission.features,
+    });
+    return prog.ok
+      ? [
+          initial.definition.robot,
+          ...simulate(prog, state.definition)
+            .frames.filter((f) => f.kind === 'action')
+            .slice(0, 3)
+            .map((f) => f.state.robot),
+        ]
+      : [];
+  }, [props.hint, mission, initial.definition, state.definition]);
+  const lamps = useMemo(() => {
+    const lit = [];
+    for (let i = 0; timeline && i <= index; i++) {
+      const f = timeline.frames[i];
+      if (
+        f?.worldNumber === worldNumber &&
+        f?.kind === 'action' &&
+        f.events.some((e) => e.type === 'goal_met')
+      )
+        lit.push(f.state.robot);
+    }
+    return lit;
+  }, [timeline, index, worldNumber]);
+  const latest = useRef({
+    props,
+    visit,
+    reduced,
+    trail,
+    route,
+    guide,
+    chunk,
+    ghost,
+    lamps,
+  });
   const repaint = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
-    latest.current = { props, visit, reduced, trail };
+    latest.current = {
+      props,
+      visit,
+      reduced,
+      trail,
+      route,
+      guide,
+      chunk,
+      ghost,
+      lamps,
+    };
     repaint.current?.();
-  }, [props, visit, reduced, trail]);
+  }, [props, visit, reduced, trail, route, guide, chunk, ghost, lamps]);
   useLayoutEffect(() => {
     const host = root.current!,
       el = canvas.current!,
@@ -108,6 +183,8 @@ export function CampaignBoard(
       entryStart = performance.now(),
       fallStart = -1,
       winStart = -1;
+    let ghostAt = -1,
+      lastMatrix = '';
     let lastMix = -1,
       lastEntry = -1,
       disposed = false;
@@ -186,6 +263,25 @@ export function CampaignBoard(
       scene.mood = p.mood;
       scene.look = p.look;
       scene.fallAge = fallStart < 0 ? 0 : now - fallStart;
+      scene.target = info.route.target;
+      scene.guide = info.guide;
+      scene.chunk = info.chunk?.path;
+      scene.lamps = info.lamps;
+      if (info.ghost.length > 1 && ghostAt < 0) ghostAt = now;
+      if (!info.ghost.length) ghostAt = -1;
+      const phase = ghostAt < 0 ? Infinity : (now - ghostAt) / 650;
+      scene.ghost = undefined;
+      if (phase < info.ghost.length) {
+        const n = Math.min(info.ghost.length - 2, Math.floor(phase)),
+          a = info.ghost[n]!,
+          b = info.ghost[n + 1]!,
+          t = quiet ? 1 : Math.min(1, phase - n);
+        scene.ghost = {
+          x: a.x + (b.x - a.x) * t,
+          y: a.y + (b.y - a.y) * t,
+          facing: b.facing,
+        };
+      }
       renderer.paint(c, scene, mix, entry);
       if (import.meta.env.MODE === 'benchmark') {
         const end = performance.now();
@@ -195,19 +291,38 @@ export function CampaignBoard(
         if (scene.frame?.kind === 'action' && scene.frame.events.length)
           performance.measure('particle-draw', { start: now, end });
       }
-      if (lastMix !== mix || lastEntry !== entry) {
+      const cam = renderer.camera;
+      const matrix = `matrix(${cam.a / 48},${cam.b / 48},${cam.c / 48},${cam.d / 48},${cam.x},${cam.y})`;
+      if (
+        lastMix !== mix ||
+        lastEntry !== entry ||
+        matrix !== lastMatrix ||
+        p.highlight ||
+        p.prediction
+      ) {
+        lastMatrix = matrix;
         lastMix = mix;
         lastEntry = entry;
-        const cam = renderer.camera;
-        layer.style.setProperty(
-          '--board-matrix',
-          `matrix(${cam.a / 48},${cam.b / 48},${cam.c / 48},${cam.d / 48},${cam.x},${cam.y})`,
-        );
+        layer.style.setProperty('--board-matrix', matrix);
         for (const label of labels) {
           const x = Number(label.dataset.x) + 0.23,
             y = Number(label.dataset.y) + 0.23;
           label.style.left = screenX(cam, x, y) + 'px';
-          label.style.top = screenY(cam, x, y) + 'px';
+          label.style.top =
+            screenY(cam, x, y) -
+            tileRise(
+              current.definition.heights?.[Math.floor(y)]?.[Math.floor(x)] ?? 0,
+              cam,
+              mix,
+            ) +
+            'px';
+        }
+        const determinant = cam.a * cam.d - cam.b * cam.c;
+        for (const marker of layer.querySelectorAll<HTMLElement>(
+          '[data-height]',
+        )) {
+          const rise = tileRise(Number(marker.dataset.height), cam, mix);
+          marker.style.transform = `translate(${(48 * cam.c * rise) / determinant}px,${(-48 * cam.a * rise) / determinant}px)`;
         }
         host.dataset.blend = String(mix);
         host.dataset.tile = String(cam.a - cam.c);
@@ -216,6 +331,7 @@ export function CampaignBoard(
       if (host.dataset.light !== light) host.dataset.light = light;
       if (p.playing && canvasClock) return; // Playback already supplies the next frame.
       if (
+        scene.ghost ||
         mix !== target ||
         entry > 0 ||
         (repair != null && scene.light < 1) ||
@@ -246,6 +362,7 @@ export function CampaignBoard(
       dpr = density;
       el.width = Math.round(w * dpr);
       el.height = Math.round(h * dpr);
+      renderer?.dispose();
       renderer = new ToyBoard(
         w,
         h,
@@ -269,6 +386,7 @@ export function CampaignBoard(
     document.addEventListener('visibilitychange', paint);
     return () => {
       disposed = true;
+      renderer?.dispose();
       stop();
       repaint.current = null;
       unsubscribe?.();
@@ -313,7 +431,10 @@ export function CampaignBoard(
       ref={root}
       className="world-view toy-surface"
       data-machine={visit?.room.machine}
+      data-light={visit?.lit ? 'lit' : 'dim'}
       data-footprints={trail.length}
+      data-hint={props.hint}
+      data-guide={guide?.map((p) => p.x + ',' + p.y).join(' ')}
       data-view={view}
       data-turn-preview={props.turn}
       data-repair={
@@ -353,6 +474,11 @@ export function CampaignBoard(
               )
         }
       />
+      {props.glitch && (
+        <span className="edge-glitch" aria-hidden="true">
+          <Gremlin />
+        </span>
+      )}
       <div className="board-overlays" ref={overlays}>
         <div className="projected-grid">
           {picking && (
@@ -386,6 +512,7 @@ export function CampaignBoard(
           {highlight?.tiles.map((p) => (
             <span
               aria-hidden="true"
+              data-height={state.definition.heights?.[p.y]?.[p.x]}
               className="target-pulse"
               key={highlight.id + '-' + p.x + '-' + p.y}
               style={style(p.x, p.y)}
@@ -393,6 +520,9 @@ export function CampaignBoard(
           ))}
           {prediction && (
             <span
+              data-height={
+                state.definition.heights?.[prediction.y]?.[prediction.x]
+              }
               className="predicted-tile"
               aria-label={message(copy.predictionColumnXRowY, {
                 x: prediction.x,
@@ -409,6 +539,9 @@ export function CampaignBoard(
             aria-hidden="true"
             key={p.number}
             className="chunk-number"
+            data-active={
+              chunk === p || frame?.loops.some((l) => l.index === p.number)
+            }
             data-chunk={p.number}
             data-x={p.x}
             data-y={p.y}

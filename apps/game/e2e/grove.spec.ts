@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -176,7 +177,7 @@ for (const [width, height] of [
         );
         await page.locator('[data-level="grove-01"] button').click();
         for (const [i, l] of sensorGrove.entries()) {
-          await button(page, "Let's go!").click();
+          await enterMission(page);
           if (l.bugKind) await button(page, 'Skip Glitch').click();
           await expect(
             page
@@ -225,7 +226,7 @@ for (const [width, height] of [
         if (capture) {
           await evidence(page, 'repaired-beds');
           await page.locator('[data-level="grove-boss"] button').click();
-          await button(page, "Let's go!").click();
+          await enterMission(page);
           await buildPlan(page, familiarBossPlan);
           await button(page, 'GO').click();
           await page.clock.fastForward(120000);
@@ -285,7 +286,7 @@ test('world preview, ordered playback, second-world failure and condition Python
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await audit();
   await page.locator('[data-level="grove-01"] button').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await button(page, 'World 2').click();
   await expect(button(page, 'World 2')).toHaveAttribute('aria-pressed', 'true');
   await add(page, 'move');
@@ -304,7 +305,7 @@ test('world preview, ordered playback, second-world failure and condition Python
   await button(page, 'Clear').click();
   await solve(page, 0);
   await button(page, 'Next').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await buildPlan(page, 'move()\npick_up()\nmove()\nmove()');
   await button(page, 'GO').click();
   await page.clock.fastForward(60000);
@@ -314,7 +315,7 @@ test('world preview, ordered playback, second-world failure and condition Python
   await button(page, 'Clear').click();
   await solve(page, 1);
   await button(page, 'Next').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await add(page, 'repeat');
   await add(page, 'if / else');
   await add(page, 'move');
@@ -399,7 +400,7 @@ test('a due sensing review revisits the eye check without clearing a campaign be
   await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
   await button(page, 'Skip opening').click();
   await button(page, 'Try a Grove maintenance mission').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await page.clock.install();
   await buildPlan(page, 'move()\nif on_battery():\n    pick_up()');
   await button(page, 'GO').click();

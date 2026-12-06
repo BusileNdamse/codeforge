@@ -1,3 +1,4 @@
+import { Smoothness } from '../playtest/Smoothness';
 import { BoardViewSetting } from '../play/BoardViewSetting';
 import deviceCopy from '../i18n/english/Device.json';
 import { useVoiceReport } from '../audio/useVoiceReport';
@@ -136,6 +137,7 @@ export function Settings({
         />
         <details>
           <summary>{message(englishCopy.deviceCheck)}</summary>
+          <Smoothness />
           <p>{message(englishCopy.appValue, { value: buildLabel() })}</p>
           <p>{navigator.userAgent}</p>
           <strong>{message(deviceCopy.speechVoices)}</strong>

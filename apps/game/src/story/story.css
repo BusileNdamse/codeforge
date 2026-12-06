@@ -1015,3 +1015,68 @@
     margin-left: auto;
   }
 }
+
+.power-title {
+  font: 900 clamp(1.8rem, 7vw, 3rem)/1.05 var(--font-display);
+  color: #15564b;
+  letter-spacing: 0.035em;
+}
+.success-overlay[data-boss='true'] {
+  border-color: #865a1c;
+  box-shadow:
+    0 0 0 4px #ffd273,
+    0 0 42px #ffda7999;
+}
+.success-overlay canvas.win-room {
+  position: static;
+  width: 100%;
+  height: clamp(96px, 18vh, 160px);
+  border-radius: 12px;
+}
+.success-overlay[data-boss='true'] canvas.win-room {
+  height: clamp(110px, 24vh, 200px);
+}
+.success-overlay h2 {
+  font-size: 1.15rem;
+}
+.edge-glitch {
+  position: absolute;
+  right: 3px;
+  top: 4px;
+  width: clamp(30px, 9%, 54px);
+  pointer-events: none;
+}
+.edge-glitch .gremlin {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@keyframes chip-check {
+  50% {
+    transform: scale(1.22);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goal-list [data-met='true'] button svg {
+    animation: chip-check 0.32s ease-out;
+  }
+}
+
+.win-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.win-actions .go {
+  flex: 1 1 65%;
+  min-width: 48px;
+  width: auto;
+}
+.win-actions .win-replay {
+  flex: 0 1 auto;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}

@@ -1,3 +1,4 @@
+import { enterMission } from '../e2e/enter-mission';
 import { advanceTo, holdClock, visibleFrame } from '../e2e/playback-support';
 import { test, expect } from '@playwright/test';
 import { watchScreenText, noEmoji } from '../e2e/playtest-support';
@@ -77,7 +78,7 @@ for (const device of ['phone', 'desktop']) {
           await page.locator('[data-level="can-01"] button').click();
           await expect(page.locator('.mission-pattern')).toBeVisible();
           await shot('teaching-moves');
-          await button(page, "Let's go!").click();
+          await enterMission(page);
         } else await canyonStop(page, i);
         if (level.starterSource) {
           await advanceTo(page, page.locator('[data-glitch=changed]'));
@@ -195,7 +196,7 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
       await page.locator('[data-level="can-01"] button').click();
       await expect(page.locator('.mission-pattern')).toBeVisible();
       await wait(4200);
-      await button(page, "Let's go!").click();
+      await enterMission(page);
       await button(page, 'Map').click();
       await canyonStop(page, 12);
       await buildLoop(page, loopCanyon[12]!.referenceSolution);

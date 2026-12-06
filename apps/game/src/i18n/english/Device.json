@@ -31,7 +31,7 @@
   "inactive": "Inactive",
   "reportCopied": "Report copied.",
   "reportSelectedUseYourDevicesCopyCommand": "Report selected. Use your device’s Copy command.",
-  "averageFrameValueMsWorstFrameValue2MsAverageDrawValue3M": "Average frame {value} ms · worst frame {value2} ms · average draw {value3} ms",
+  "averageFrameValueMsWorstFrameValue2MsAverageDrawValue3M": "Average frame {value} ms · {fps} fps · worst frame {value2} ms · average draw {value3} ms",
   "widthHeightPixelRatioDevicePixelRatio": "{width} × {height} · pixel ratio {devicePixelRatio}",
   "speechVoices": "Speech voices",
   "voiceDescription": "{name} · {language} · {service}",

@@ -91,7 +91,7 @@ test('extra blocks earn two stars and an efficient replay improves the best scor
   await start(page);
   await solve(page, 3, 'wave()\n');
   await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
-  await button(page, 'Try for more stars').click();
+  await button(page, 'Play again').click();
   await solve(page, 3);
   await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
   await button(page, 'Map').click();

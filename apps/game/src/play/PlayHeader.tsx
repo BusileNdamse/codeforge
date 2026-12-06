@@ -15,7 +15,7 @@ import type { LevelDefinition } from '@codeforge/content';
 
 export const PlayPreferences = createContext<{
   value: Settings;
-  change: (patch: Partial<Settings>) => void;
+  change: (patch: Partial<Settings>) => void | Promise<void>;
 } | null>(null);
 export function useBoardPreference() {
   const prefs = useContext(PlayPreferences),
@@ -23,7 +23,7 @@ export function useBoardPreference() {
   return {
     boardView: prefs?.value.boardView ?? local,
     changeBoard: (boardView: BoardPreference) =>
-      prefs ? prefs.change({ boardView }) : setLocal(boardView),
+      prefs ? void prefs.change({ boardView }) : setLocal(boardView),
   };
 }
 export function PlayHeader({
@@ -117,12 +117,12 @@ export function PlayHeader({
           <SettingSwitch
             label={message(settingsCopy.sound)}
             on={!(muted ?? value.muted)}
-            toggle={onMute ?? (() => change({ muted: !value.muted }))}
+            toggle={onMute ?? (() => void change({ muted: !value.muted }))}
           />
           <SettingSwitch
             label={message(settingsCopy.readAloud)}
             on={value.readAloud}
-            toggle={() => change({ readAloud: !value.readAloud })}
+            toggle={() => void change({ readAloud: !value.readAloud })}
           />
           {onPython && (
             <SettingSwitch
@@ -141,7 +141,7 @@ export function PlayHeader({
               value={value.textSize}
               onChange={(e) => {
                 const size = textSizes.find((x) => x === e.target.value);
-                if (size) change({ textSize: size });
+                if (size) void change({ textSize: size });
               }}
             >
               {textSizes.map((v, i) => (
@@ -160,7 +160,7 @@ export function PlayHeader({
           <SettingSwitch
             label={message(settingsCopy.easyRead)}
             on={value.easyRead}
-            toggle={() => change({ easyRead: !value.easyRead })}
+            toggle={() => void change({ easyRead: !value.easyRead })}
           />
         </dialog>
       )}

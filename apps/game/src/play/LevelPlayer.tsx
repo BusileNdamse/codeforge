@@ -14,6 +14,8 @@ import { display, message } from '../i18n/messages';
 import { useLayoutEffect } from 'react';
 import { planRunning } from '../audio/narration';
 import { BlockIcon } from '../blocks/BlockIcon';
+import { nextRoute } from './route';
+import { ShowMe } from './ShowMe';
 import { Gremlin } from '../adventure/Glitch';
 import { PointHand } from '../story/PointHand';
 
@@ -118,6 +120,7 @@ interface PlayerProps {
     usedHints: boolean,
     paid: import('@codeforge/content').Rewards,
     source: string,
+    world: import('@codeforge/engine').WorldState,
   ) => void;
 }
 function stopReason(run: Timeline) {
@@ -174,6 +177,7 @@ export function LevelPlayer({
     [prediction, mark] = useState<{ x: number; y: number } | null>(null);
   const [predictionLine, sayPrediction] = useState('');
   const [predictionPrize, showPrize] = useState(false);
+  const [demoOpen, showDemo] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   const [highlight, setHighlight] = useState<{
     id: number;
@@ -542,7 +546,13 @@ export function LevelPlayer({
       const size = timeline.outcome.size;
       void payment.then((paid) => {
         if (paid && receipt.current === attempt)
-          onSolved?.(size, attempt.hints > 0, paid, attempt.source);
+          onSolved?.(
+            size,
+            attempt.hints > 0,
+            paid,
+            attempt.source,
+            timeline.frames[timeline.frames.length - 1]!.state,
+          );
       });
     } else if (
       !watchingBug(mission.starterSource, attempt.source) &&
@@ -640,8 +650,9 @@ export function LevelPlayer({
     );
   }, [frame, playing, mission, battery]);
   const ahead = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] } as const;
-  const [dx, dy] = ahead[facing],
-    worried = world.tiles[y + dy]?.[x + dx] === 'o';
+  const worried = Object.values(ahead).some(
+    ([dx, dy]) => world.tiles[y + dy]?.[x + dx] === 'o',
+  );
   const failed =
       (finished || !!world.failure) && timeline?.outcome.kind !== 'success',
     mood: Mood =
@@ -664,14 +675,28 @@ export function LevelPlayer({
     entries(editor.h.doc).length > starterIds.size;
   const hintLine = mission
     ? hints === 1
-      ? levelText(mission, mission.hints[0].textKey)
+      ? mission.pattern
+        ? message(play.hintChunk, {
+            goal: message(nextRoute(world).line),
+            number:
+              frame?.loops.find((l) => l.total === mission.pattern?.count)
+                ?.index ?? 1,
+          })
+        : nextRoute(world).line
       : hints === 2
         ? levelText(mission, mission.hints[2].textKey)
         : play.starter
     : '';
   const line = hintOpen
     ? hintLine
-    : predictionLine ||
+    : (world.status === 'success' && (mission?.bugKind || mission?.boss)
+        ? play.grumble
+        : playing && world.carrying
+          ? play.strain
+          : playing && worried
+            ? play.careful
+            : undefined) ||
+      predictionLine ||
       (battery
         ? prompts.snack
         : mission?.bugKind
@@ -704,6 +729,14 @@ export function LevelPlayer({
       data-play-screen={mission ? true : undefined}
       data-region={mission?.region}
     >
+      {demoOpen && mission && (
+        <ShowMe
+          level={mission}
+          look={look}
+          mode="manual"
+          done={() => showDemo(false)}
+        />
+      )}
       {saveError && (
         <p className="save-notice" role="alert">
           {display(saveError)}
@@ -839,6 +872,11 @@ export function LevelPlayer({
             </div>
           )}
           <WorldView
+            glitch={
+              !!(mission?.boss || mission?.bugKind) &&
+              (!ran || world.status === 'success')
+            }
+            hint={hintOpen ? hints : 0}
             mission={mission}
             footprints={footprints}
             view={
@@ -875,6 +913,7 @@ export function LevelPlayer({
           {mission && line && (!failed || hintOpen) && !picking && (
             <div className="board-message">
               <SpeechBubble
+                portrait={line === play.grumble ? <Gremlin /> : undefined}
                 silent={playing}
                 mood={mood}
                 lines={[line]}
@@ -882,6 +921,14 @@ export function LevelPlayer({
               />
               {hintOpen && (
                 <div className="hint-panel">
+                  <button
+                    onClick={() => {
+                      if (playing) send({ type: 'PAUSE' });
+                      showDemo(true);
+                    }}
+                  >
+                    {message(play.demo)}
+                  </button>
                   {hints < 3 && (
                     <button onClick={nextHint}>{message(play.next)}</button>
                   )}

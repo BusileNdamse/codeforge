@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { gate } from './playtest-support';
 import { wideFont } from './reach-support';
 import { readFile } from 'node:fs/promises';
@@ -350,7 +351,7 @@ test('pseudo-English map, level editor and discovery card fit without clipped te
     await page
       .locator('[data-level="' + awakeningLab[i]!.id + '"] button')
       .click();
-    await page.locator('.card-start').click();
+    await enterMission(page);
     if (i < 2) {
       for (let j = 0; j < i + 1; j++)
         await page.locator('.instant-command').click();

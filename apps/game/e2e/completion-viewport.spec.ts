@@ -1,3 +1,4 @@
+import { holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -45,9 +46,12 @@ for (const [width, height] of [
         } else await brief(page, 0);
         for (const level of canyon ? loopCanyon : awakeningLab)
           await test.step(level.id, async () => {
+            // Hold the introductory scene before entering it, including on a busy runner.
+            if (level.starterSource) await holdClock(page);
             if (!canyon || level.order !== 1) await start(page);
             if (level.starterSource) {
               await button(page, 'Skip Glitch').click();
+              await page.clock.resume();
               await button(page, 'Clear').click();
             }
             if (level.id === 'can-01') {

@@ -15,6 +15,7 @@ function puzzle(
   source: string,
   starter?: string,
   pattern?: LevelDefinition['pattern'],
+  heights?: LevelDefinition['world']['heights'],
 ): LevelDefinition {
   const base = campaign.find((l) => l.id === parent)!;
   const commands = Array.from(
@@ -74,7 +75,14 @@ function puzzle(
       mode: 'plan',
       controls: base.ui.controls.filter((c) => c !== 'predict'),
     },
-    world: { schemaVersion: 1, map, robot, goals, maxActions: 200 },
+    world: {
+      schemaVersion: 1,
+      map,
+      robot,
+      goals,
+      maxActions: 200,
+      ...(heights && { heights }),
+    },
     features: base.features,
     concepts: concept ? [concept] : base.concepts,
     commands,
@@ -292,6 +300,7 @@ export const practicePuzzles: LevelDefinition[] = [
     'for i in range(4):\n    move()',
     undefined,
     { blocks: ['move'], count: 4 },
+    [[4], [3], [2], [1], [0]],
   ),
   puzzle(
     'review-pattern-1',

@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { test, expect, type Page } from '@playwright/test';
 import { pseudo } from '../src/i18n/pseudo';
 import { button, mapAction } from './region-support';
@@ -51,7 +52,7 @@ for (const font of ['default', 'wide']) {
       }
       await checkScreen(page, '.playtest h1');
       await named(page, 'Continue').click();
-      await named(page, "Let's go!").click();
+      await enterMission(page);
       await page.locator('.play-header [title]').click();
       await checkScreen(page, '.instant-player .bolt-speech');
       await page.locator('.instant-command').click();
@@ -93,7 +94,7 @@ for (const font of ['default', 'wide']) {
       await checkScreen(page, '.stop-list');
       await page.locator('[data-level="can-05"] button').click();
       await checkScreen(page, '.mission-card ol');
-      await named(page, "Let's go!").click();
+      await enterMission(page);
       await named(page, 'Skip Glitch').click();
       await page.locator('.play-header [title]').click();
       await checkScreen(page, '.hint-panel');

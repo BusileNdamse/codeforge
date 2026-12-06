@@ -17,6 +17,8 @@ Use 1–16 rows of equal width, with 1–16 characters per row. Spaces count as 
 
 Coordinates start at `(0, 0)` in the top-left corner. Moving east adds one to x. Moving south adds one to y. North subtracts one from y and west subtracts one from x. Set `robot.facing` to `N`, `E`, `S` or `W`. Start Bolt on empty floor or a pad. Goal coordinates can point to walkable floor under an item.
 
+The optional `heights` grid uses the same rows and columns as `map`. Give each tile a whole number from 0 to 8. An omitted grid means every tile is at height 0. The toy view raises each tile by its height and the simple view draws step marks. Movement, sensors and goals use the map coordinates.
+
 ## Choosing goals
 
 | Goal                               | When it is met                                                                                             |

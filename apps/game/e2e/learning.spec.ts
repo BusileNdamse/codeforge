@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { practicePuzzles } from '@codeforge/content/practice';
@@ -41,7 +42,7 @@ test('turn mastery schedules and rotates maintenance, pays once and resets after
   await captureLearning(page, 'lab-maintenance');
   await auditLearning(page);
   await button(page, 'Try maintenance mission').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await expect(
     page.getByRole('heading', { name: 'Turn towards the gears' }),
   ).toBeVisible();
@@ -60,7 +61,7 @@ test('turn mastery schedules and rotates maintenance, pays once and resets after
   await expect(button(page, 'Try maintenance mission')).toHaveCount(0);
   await calendar(page, 10);
   await button(page, 'Try maintenance mission').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await expect(
     page.getByRole('heading', { name: 'Turn towards the switch' }),
   ).toBeVisible();
@@ -135,12 +136,12 @@ test('both islands show due work, and two visits use the shared daily allowance'
   await captureLearning(page, 'canyon-maintenance');
   await auditLearning(page);
   await button(page, 'Try maintenance mission').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await button(page, 'Map').click();
   await button(page, 'Sky map').click();
   await page.getByRole('button', { name: /Forge Lab/ }).click();
   await button(page, 'Try maintenance mission').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await button(page, 'Map').click();
   await expect(button(page, 'Try maintenance mission')).toHaveCount(0);
   await button(page, 'Sky map').click();
@@ -162,7 +163,7 @@ for (const canyon of [false, true])
       } else {
         await seedLab(page);
         await brief(page, 3);
-        await button(page, "Let's go!").click();
+        await enterMission(page);
       }
       await button(page, 'Add move').click();
       const row = page.getByRole('treeitem');
@@ -185,7 +186,7 @@ for (const canyon of [false, true])
       await captureLearning(page, 'smaller-' + (canyon ? 'canyon' : 'lab'));
       await auditLearning(page);
       await accept.click();
-      await button(page, "Let's go!").click();
+      await enterMission(page);
       const variant = practicePuzzles.find(
         (l) => l.id === (canyon ? 'can-06-small' : 'lab-04-small'),
       )!;
@@ -262,7 +263,7 @@ for (const canyon of [false, true])
         await discoveriesBeforeReward(page);
       } else {
         await brief(page, 7);
-        await button(page, "Let's go!").click();
+        await enterMission(page);
         await solve(page, 7);
       }
       await button(page, 'Skip reflection').click();

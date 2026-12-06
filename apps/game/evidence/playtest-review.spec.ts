@@ -1,3 +1,4 @@
+import { enterMission } from '../e2e/enter-mission';
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -23,7 +24,7 @@ for (const phone of [true, false])
       await firstOpening(page);
       await button(page, 'Skip').click();
       await quiz(page, false, shot);
-      await button(page, "Let's go!").click();
+      await enterMission(page);
       await button(page, 'wave').click();
       await button(page, 'Map').click();
       await mapAction(page, "Tell us how it's going");

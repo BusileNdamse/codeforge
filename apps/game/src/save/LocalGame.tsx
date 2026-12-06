@@ -168,9 +168,7 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
       value={{
         value: settings,
         change: (patch) =>
-          void props.store
-            .configure(patch)
-            .catch((e) => setError(actionError(e))),
+          props.store.configure(patch).catch((e) => setError(actionError(e))),
       }}
     >
       {error && <p role="alert">{display(error)}</p>}

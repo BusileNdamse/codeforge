@@ -435,7 +435,13 @@ export default function Region({
     show('briefing');
   }
   const solved = useCallback(
-    (size: number, usedHints: boolean, paid: Rewards, source = '') => {
+    (
+      size: number,
+      usedHints: boolean,
+      paid: Rewards,
+      source: string,
+      world: import('@codeforge/engine').WorldState,
+    ) => {
       setFirst(paid.clearCredits > 0);
       setSolution(source);
       showPython(false);
@@ -443,7 +449,7 @@ export default function Region({
       const efficient = size <= level.starTarget,
         independent = !usedHints,
         stars = 1 + Number(efficient) + Number(independent);
-      setAward({ efficient, independent, stars, paid });
+      setAward({ efficient, independent, stars, paid, world });
       if (lit && level.starterSource) {
         sound('caught');
         setCaught(true);
@@ -775,7 +781,7 @@ export default function Region({
         >
           <div
             className="mission-shell"
-            hidden={!!interlude || !!practice}
+            hidden={!!interlude || !!practice || winning}
             inert={
               !!practice ||
               !!interlude ||
@@ -862,6 +868,8 @@ export default function Region({
         )}
         {winning && (
           <Win
+            painter={canyonPack?.canyonMachine}
+            look={look}
             invite={
               <Suspense fallback={null}>
                 {award.paid.learned?.length ? (

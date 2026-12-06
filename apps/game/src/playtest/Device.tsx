@@ -1,14 +1,11 @@
+import { Smoothness } from './Smoothness';
 import { useVoiceReport } from '../audio/useVoiceReport';
 import englishCopy from '../i18n/english/Device.json';
 import { display, message } from '../i18n/messages';
 import { serviceWorkers } from '../offline-update';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { awakeningLab } from '@codeforge/content';
-import { createWorld } from '@codeforge/engine';
 import { diagnostics, subscribeAudio, testSound } from '../audio/audio';
 import { buildLabel } from '../lib/build';
-import { drawTerrain, drawWorld, layoutWorld } from '../world/drawWorld';
-import { interpolate } from '../play/interpolate';
 import type { Saves } from '../save/saves';
 import './playtest.css';
 export default function Device({
@@ -24,9 +21,7 @@ export default function Device({
     [played, play] = useState(false),
     [timing, measure] = useState(englishCopy.notMeasured),
     [copy, copied] = useState('');
-  const canvas = useRef<HTMLCanvasElement>(null),
-    raf = useRef(0),
-    reportBox = useRef<HTMLTextAreaElement>(null);
+  const reportBox = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     let live = true;
     async function checkStorage() {
@@ -47,93 +42,8 @@ export default function Device({
     void checkStorage();
     return () => {
       live = false;
-      cancelAnimationFrame(raf.current);
     };
   }, []);
-  function benchmark() {
-    const surface = canvas.current!,
-      c = surface.getContext('2d'),
-      terrain = document.createElement('canvas');
-    terrain.width = surface.width;
-    terrain.height = surface.height;
-    const layer = terrain.getContext('2d');
-    if (!c || !layer) {
-      measure(englishCopy.canvasUnavailable);
-      return;
-    }
-    const level = awakeningLab[12]!,
-      world = createWorld(level.world),
-      layout = layoutWorld(
-        surface.width,
-        surface.height,
-        world.tiles[0]!.length,
-        world.tiles.length,
-        1,
-      ),
-      colors = {
-        ink: '#203e40',
-        teal: '#408279',
-        paper: '#ffdfad',
-        muted: '#888473',
-        accent: '#dfa655',
-        focus: '#368f87',
-      };
-    drawTerrain(layer, layout, world, colors, level.room);
-    measure(englishCopy.measuringFor5Seconds);
-    let start = 0,
-      last = 0,
-      frames = 0,
-      worst = 0,
-      draw = 0;
-    function frame(now: number) {
-      if (document.hidden) {
-        measure(englishCopy.interruptedTryAgainWithThisPageVisible);
-        return;
-      }
-      if (!start) {
-        start = now;
-        last = now;
-      } else {
-        frames++;
-        worst = Math.max(worst, now - last);
-      }
-      last = now;
-      const t = performance.now();
-      drawWorld(
-        c!,
-        layout,
-        {
-          state: world,
-          ...interpolate(world, world, 1),
-          room: level.room,
-          trail: [],
-          index: 0,
-          progress: 0,
-          motion: false,
-          colors,
-          light: 1,
-          idlePhase: now / 1000,
-        },
-        terrain,
-      );
-      draw += performance.now() - t;
-      if (now - start < 5000) {
-        raf.current = requestAnimationFrame(frame);
-        return;
-      }
-      measure(
-        message(
-          englishCopy.averageFrameValueMsWorstFrameValue2MsAverageDrawValue3M,
-          {
-            value: ((now - start) / frames).toFixed(2),
-            value2: worst.toFixed(2),
-            value3: (draw / (frames + 1)).toFixed(2),
-          },
-        ),
-      );
-    }
-    raf.current = requestAnimationFrame(frame);
-  }
   const voices = useVoiceReport();
   const report = [
     [englishCopy.app, buildLabel()],
@@ -206,18 +116,7 @@ export default function Device({
             ))}
           </div>
         )}
-        <p>
-          <button disabled={timing.startsWith('Measuring')} onClick={benchmark}>
-            {message(englishCopy.runSmoothnessTest)}
-          </button>
-        </p>
-        <canvas
-          ref={canvas}
-          width="320"
-          height="180"
-          hidden={timing === 'Not measured'}
-          aria-label={message(englishCopy.sampleGeneratorRoom)}
-        />
+        <Smoothness onResult={measure} />
         <label>
           {message(englishCopy.deviceReport)}
           <textarea rows={11} readOnly ref={reportBox} value={report} />

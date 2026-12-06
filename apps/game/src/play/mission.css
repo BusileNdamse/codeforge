@@ -880,7 +880,11 @@
     animation: none;
   }
 }
-.mission-card h1:focus {
+.mission-card h1:focus:not(:focus-visible),
+.mission-card h1[data-auto-focus] {
+  outline: none;
+}
+.mission-card h1:focus-visible {
   outline: 2px solid #836d42;
   outline-offset: 4px;
   border-radius: 4px;
@@ -925,4 +929,87 @@
   min-height: 48px;
   min-width: 48px;
   max-width: 100%;
+}
+
+.mission-card h1[data-auto-focus]:focus-visible {
+  outline: none;
+}
+.show-me {
+  width: min(92vw, 420px);
+  max-height: 90vh;
+  overflow: auto;
+  text-align: center;
+  background: #fff2d3;
+  color: #213c40;
+  border: 3px solid #284b50;
+  border-radius: 20px;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+.show-me::backdrop {
+  background: #102c39c9;
+}
+.show-me canvas,
+.win-room {
+  display: block;
+  width: 100%;
+  height: clamp(150px, 32vh, 280px);
+  border-radius: 12px;
+  background: #243e42;
+}
+.show-me p svg {
+  width: 1.6em;
+  vertical-align: middle;
+}
+.show-me[data-eye='true'] p svg {
+  filter: drop-shadow(0 0 3px #dc8d00);
+}
+.demo-numbers {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.demo-numbers b,
+.chunk-number[data-active='true'] {
+  border-radius: 1em;
+  padding: 0.15em 0.55em;
+}
+.show-me[data-demo='repeat'][data-chunk='1'] [data-n='1'],
+.show-me[data-demo='repeat'][data-chunk='2'] [data-n='2'],
+.show-me[data-demo='repeat'][data-chunk='3'] [data-n='3'],
+.show-me[data-demo='branch'][data-world='1'] [data-n='1'],
+.show-me[data-demo='branch'][data-world='2'] [data-n='2'],
+.chunk-number[data-active='true'] {
+  background: #ffdc75;
+  color: #213d40;
+  box-shadow: 0 0 6px #ffdd68;
+}
+
+.mission-card .watch-demo,
+.show-me button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 2px solid #346566;
+  border-radius: 14px;
+  color: #174545;
+  background: #e1eee2;
+  font: 700 1rem var(--font-body);
+  cursor: pointer;
+}
+.mission-card .watch-demo {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.show-me button {
+  margin-top: 8px;
+}
+.show-me h2 {
+  margin: 0 0 0.65em;
+}
+.board-message .bolt-speech .gremlin {
+  width: 42px;
+  height: 42px;
+  flex: none;
 }

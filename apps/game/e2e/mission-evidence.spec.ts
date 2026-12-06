@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { test, expect } from '@playwright/test';
 import { env } from 'node:process';
 import { fakeVoice } from './reach-support';
@@ -37,7 +38,7 @@ test('campaign, practice and running plans use the board-first layout', async ({
     );
     await expect(page.locator('.mission-card')).toBeVisible();
   };
-  const play = () => page.getByRole('button', { name: "Let's go!" }).click();
+  const play = () => enterMission(page);
   await card('lab-boss', true);
   await shot('boss-card');
   await play();

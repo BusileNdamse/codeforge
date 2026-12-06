@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { type Page } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -69,7 +70,7 @@ export async function canyonStop(page: Page, index: number) {
   await page
     .locator('[data-level="' + loopCanyon[index]!.id + '"] button')
     .click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
 }
 export async function buildLoop(page: Page, source: string) {
   const parents: string[] = [];

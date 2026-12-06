@@ -95,7 +95,7 @@ for (const device of ['phone', 'desktop'] as const)
               }
             }
         }
-        await button(page, 'Try for more stars').click();
+        await button(page, 'Play again').click();
         await expect(page.locator('.world-view')).toHaveAttribute(
           'data-light',
           'lit',

@@ -1,3 +1,4 @@
+import { enterMission } from './enter-mission';
 import { showPython } from './region-support';
 import { readFile } from 'node:fs/promises';
 import { env } from 'node:process';
@@ -88,7 +89,7 @@ test('gated shortcut opens each region and its story, marks exports and restores
   await expect(page.locator('.grove-map li button:enabled')).toHaveCount(1);
   await photo(page, 'map-after');
   await page.locator('[data-level="grove-01"] button').click();
-  await button(page, "Let's go!").click();
+  await enterMission(page);
   await button(page, 'Add move').click();
   await button(page, 'GO').click();
   await expect(page.locator('.missing-goal')).toBeVisible();

@@ -493,6 +493,7 @@ export class Saves {
       textSize,
       easyRead,
       boardView,
+      seenDemos,
     ] = await Promise.all(
       (
         [
@@ -513,6 +514,7 @@ export class Saves {
           'textSize',
           'easyRead',
           'boardView',
+          'seenDemos',
         ] as const
       ).map((k) => store.get([id, k])),
     );
@@ -524,6 +526,7 @@ export class Saves {
       locale: languages.find((l) => l === locale) ?? defaults.locale,
       textSize: textSizes.find((s) => s === textSize) ?? defaults.textSize,
       easyRead: easyRead === true,
+      seenDemos: typeof seenDemos === 'string' ? seenDemos : '',
       boardView: boardViews.find((v) => v === boardView) ?? defaults.boardView,
       readAloud: readAloud !== false,
       openingVersion: typeof seen === 'number' ? seen : 0,
