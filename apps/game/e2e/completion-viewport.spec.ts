@@ -66,7 +66,18 @@ for (const [width, height] of [
               await button(page, 'Clear').click();
             }
             const goals = page.locator('.goal-list li');
-            await expect(goals).toHaveCount(level.world.goals.length);
+            const reach = level.world.goals.find((g) => g.type === 'reach');
+            const shared =
+              reach &&
+              level.world.goals.some(
+                (g) =>
+                  (g.type === 'wave' && g.x === reach.x && g.y === reach.y) ||
+                  (g.type === 'deliver_all_crates' &&
+                    level.world.map[reach.y]?.[reach.x] === 'P'),
+              );
+            await expect(goals).toHaveCount(
+              level.world.goals.length - Number(!!shared),
+            );
             if (level.ui.mode === 'instant') {
               for (const line of level.referenceSolution.split('\n')) {
                 await button(page, line.replace('()', '')).click();

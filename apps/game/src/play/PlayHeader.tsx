@@ -1,7 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { defaults, textSizes, type Settings } from '../save/settings';
+import {
+  defaults,
+  textSizes,
+  type BoardPreference,
+  type Settings,
+} from '../save/settings';
 import { message } from '../i18n/messages';
 import copy from '../i18n/english/Play.json';
+import { BoardViewSetting } from './BoardViewSetting';
 import settingsCopy from '../i18n/english/Settings.json';
 import { SettingSwitch } from '../story/Settings';
 import { BlockIcon } from '../blocks/BlockIcon';
@@ -11,7 +17,18 @@ export const PlayPreferences = createContext<{
   value: Settings;
   change: (patch: Partial<Settings>) => void;
 } | null>(null);
+export function useBoardPreference() {
+  const prefs = useContext(PlayPreferences),
+    [local, setLocal] = useState<BoardPreference>('auto');
+  return {
+    boardView: prefs?.value.boardView ?? local,
+    changeBoard: (boardView: BoardPreference) =>
+      prefs ? prefs.change({ boardView }) : setLocal(boardView),
+  };
+}
 export function PlayHeader({
+  boardView,
+  changeBoard,
   title,
   mission,
   back,
@@ -22,6 +39,8 @@ export function PlayHeader({
   muted,
   onMute,
 }: {
+  boardView: BoardPreference;
+  changeBoard: (view: BoardPreference) => void;
   title: string;
   mission: LevelDefinition;
   back: () => void;
@@ -75,7 +94,7 @@ export function PlayHeader({
         onClick={hint}
       >
         <BlockIcon name="bulb" />
-        <small>{hints}</small>
+        {hints > 0 && <small>{hints}</small>}
       </button>
       <button
         ref={gear}
@@ -115,6 +134,7 @@ export function PlayHeader({
               }}
             />
           )}
+          <BoardViewSetting value={boardView} change={changeBoard} />
           <label>
             {message(settingsCopy.textSize)}{' '}
             <select

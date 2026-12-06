@@ -12,7 +12,7 @@ export function Gremlin({ jar = false }: { jar?: boolean }) {
       viewBox="0 0 80 84"
       className={jar ? 'glitch-jar' : 'gremlin'}
       aria-hidden="true"
-      shapeRendering="crispEdges"
+      strokeLinejoin="round"
     >
       {jar && (
         <>
@@ -29,14 +29,29 @@ export function Gremlin({ jar = false }: { jar?: boolean }) {
           <path d="M13 8h54v10H13z" fill="#887155" />
         </>
       )}
-      <path
-        d="M14 32h9V20h7v9h19v-9h8v13h8v24h-8v9H46v-8H32v8H21v-9h-8z"
-        fill="#ac7bef"
-        stroke="#38294f"
-        strokeWidth="3"
-      />
-      <path d="M23 37h11v8H23zm21 0h12v8H44z" fill="#fff2cf" />
-      <path d="M27 39h6v6h-6zm17 0h6v6h-6zm-11 9h15v4H33z" fill="#33294b" />
+      <g stroke="#352542" strokeWidth="3" strokeLinecap="round">
+        <path
+          fill="none"
+          d="M28 37Q24 18 15 19m36 18q6-21 16-22M20 48l-11-4m13 12L9 60m18 2-9 10m40-24 12-6m-12 14 13 4m-16 4 8 9"
+        />
+        <circle cx="14" cy="18" r="4" fill="#ffbc6b" />
+        <circle cx="67" cy="15" r="4" fill="#ffbc6b" />
+        <path
+          d="M15 48q0-20 21-22 25-5 30 17 5 25-20 29-24 3-31-17z"
+          fill="#9564cb"
+        />
+        <path
+          d="M20 52q24 12 43-4-2 20-21 21-15 1-22-17z"
+          fill="#754ba8"
+          stroke="none"
+        />
+        <ellipse cx="30" cy="41" rx="11" ry="13" fill="#fff1c9" />
+        <ellipse cx="52" cy="38" rx="11" ry="13" fill="#fff1c9" />
+        <ellipse cx="33" cy="42" rx="4" ry="6" fill="#342a48" />
+        <ellipse cx="50" cy="40" rx="4" ry="6" fill="#342a48" />
+        <path d="M32 56q12 5 21-5-2 13-13 12z" fill="#40263f" />
+        <path d="m44 56 4-2-1 5z" fill="#fff1c9" stroke="none" />
+      </g>
     </svg>
   );
 }

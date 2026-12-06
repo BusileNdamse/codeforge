@@ -1,3 +1,4 @@
+import { BoardViewSetting } from '../play/BoardViewSetting';
 import deviceCopy from '../i18n/english/Device.json';
 import { useVoiceReport } from '../audio/useVoiceReport';
 import englishCopy from '../i18n/english/Settings.json';
@@ -128,6 +129,10 @@ export function Settings({
           label={message(englishCopy.easyRead)}
           on={value.easyRead}
           toggle={() => change({ easyRead: !value.easyRead })}
+        />
+        <BoardViewSetting
+          value={value.boardView}
+          change={(boardView) => change({ boardView })}
         />
         <details>
           <summary>{message(englishCopy.deviceCheck)}</summary>

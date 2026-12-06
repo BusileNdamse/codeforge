@@ -15,6 +15,9 @@ test('all 13 lab worlds have touch-sized tiles at 390 by 844', async ({
     await expect
       .poll(async () => Number(await view.getAttribute('data-tile')))
       .toBeGreaterThanOrEqual(36);
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByLabel('Board view').selectOption('simple');
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
     const box = await view.locator('canvas').boundingBox();
     expect(box).toBeTruthy();
     const open = level.world.map.flatMap((row, y) =>

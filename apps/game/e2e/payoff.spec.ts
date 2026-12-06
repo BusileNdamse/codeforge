@@ -42,11 +42,8 @@ test('Predict grades the final tile on incomplete plans and pays once across rep
   await seedLab(page, ['lab-04']);
   await brief(page, 3);
   await start(page);
-  await expect(button(page, 'Predict')).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  await button(page, 'Predict').click();
+  await expect(button(page, 'Guess')).toHaveAttribute('aria-pressed', 'false');
+  await button(page, 'Guess').click();
   await button(page, 'Add move').click();
   await button(page, 'GO').click();
   await expect(page.getByText('Where will I stop? Tap a tile!')).toBeVisible();
@@ -79,7 +76,7 @@ test('Predict grades the final tile on incomplete plans and pays once across rep
   await openMap(page);
   await brief(page, 3);
   await start(page);
-  await expect(button(page, 'Predict')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Guess')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/Want to guess where/)).toHaveCount(0);
 });
 for (const i of [5, 8, 11])

@@ -23,3 +23,5 @@ Run `pnpm screenshots:step10` locally to reproduce the bundle in `evidence/step-
 For the learning model, download **learning-evidence** from the same workflow. It includes both viewport sizes and phone videos of the swap repair and maintenance mission. Run `pnpm screenshots:step11` to reproduce them in `evidence/step-11/`.
 
 Download **reach-evidence** from the Evidence workflow for the Step 12 phone and desktop captures. Run `pnpm screenshots:step12` to reproduce them locally in `evidence/step-12/`.
+
+The **toy-board-evidence** artifact contains the Step 14B phone recording and screenshots. Run `pnpm screenshots:step14b` to recreate the film in `evidence/step-14b/` and the PNGs in `docs/screenshots/step-14b/`.

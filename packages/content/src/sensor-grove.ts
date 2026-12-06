@@ -168,7 +168,7 @@ const lessons: Lesson[] = [
   },
   {
     title: 'Decide again and again',
-    goal: 'Check after each move.',
+    goal: 'Move, then check.',
     nudge: 'Batteries can sit along the path.',
     example: 'Repeat a move and a check.',
     controls: ['go', 'undo', 'clear'],

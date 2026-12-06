@@ -126,29 +126,39 @@ for (const index of [1, 6, 9, 12]) {
             ctx = canvas.getContext('2d')!,
             rect = canvas.getBoundingClientRect(),
             dpr = canvas.width / rect.width,
-            t = Number((el as HTMLElement).dataset.tile),
-            ox = (rect.width - 3 * t) / 2,
-            oy = (rect.height - 5 * t) / 2;
-          function lum(x: number, y: number) {
+            matrix = new DOMMatrix(
+              getComputedStyle(el.querySelector('.projected-grid')!).transform,
+            );
+          function lum(x: number, y: number, offsetX = 0, offsetY = 0) {
+            const point = matrix.transformPoint({ x: x * 48, y: y * 48 });
             const rgb = ctx.getImageData(
-              Math.round((ox + x * t) * dpr),
-              Math.round((oy + y * t) * dpr),
+              Math.round((point.x + offsetX) * dpr),
+              Math.round((point.y + offsetY) * dpr),
               1,
               1,
             ).data;
-            const c = Array.from(rgb.slice(0, 3)).map((v) => {
-              const n = v / 255;
+            const linear = (i: number) => {
+              const n = rgb[i]! / 255;
               return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
-            });
-            return c[0]! * 0.2126 + c[1]! * 0.7152 + c[2]! * 0.0722;
+            };
+            return linear(0) * 0.2126 + linear(1) * 0.7152 + linear(2) * 0.0722;
+          }
+          // Sample the ink outlining each upright sprite and the enamel immediately beside it.
+          function silhouette(x: number, y: number) {
+            const width = 48 * (matrix.a - matrix.c);
+            let ink = 1;
+            for (let i = -0.2; i <= 0.2; i += 0.025)
+              for (let j = -0.28; j <= 0; j += 0.025)
+                ink = Math.min(ink, lum(x, y, i * width, j * width));
+            return ink;
           }
           function contrast(a: number, b: number) {
             return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           }
           return {
-            tile: contrast(lum(1.5, 2.48), lum(0.51, 2.58)),
-            bolt: contrast(lum(1.5, 3.44), lum(1.065, 3.5)),
-            goal: contrast(lum(1.11, 1.5), lum(1.045, 1.5)),
+            tile: contrast(lum(1.5, 2.48), lum(0.3, 2.72)),
+            bolt: contrast(silhouette(1.5, 3.5), lum(1.5, 2.48)),
+            goal: contrast(silhouette(1.5, 1.5), lum(1.5, 2.48)),
           };
         });
         console.log('DIM_CONTRAST ' + JSON.stringify(ratios));

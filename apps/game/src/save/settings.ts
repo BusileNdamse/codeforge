@@ -5,7 +5,10 @@ export const textSizes = ['normal', 'large', 'extra'] as const;
 export function validRobotName(name: string) {
   return /^[\p{L} -]{1,12}$/u.test(name) && /\p{L}/u.test(name);
 }
+export const boardViews = ['auto', 'simple', 'toy'] as const;
+export type BoardPreference = (typeof boardViews)[number];
 export interface Settings {
+  boardView: BoardPreference;
   locale: Language;
   robotName: string;
   readAloud: boolean;
@@ -24,6 +27,7 @@ export interface Settings {
   openingVersion: number;
 }
 export const defaults: Settings = {
+  boardView: 'auto',
   locale: 'en',
   robotName: 'Bolt',
   readAloud: true,

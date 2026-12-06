@@ -1,5 +1,9 @@
 import { Goals, MissingGoal, CompletedSaveRetry } from '../play/GoalChecklist';
-import { PlayHeader, PlayPreferences } from '../play/PlayHeader';
+import {
+  PlayHeader,
+  PlayPreferences,
+  useBoardPreference,
+} from '../play/PlayHeader';
 import { missingGoal, targetTiles } from '../play/goals';
 import play from '../i18n/english/Play.json';
 import englishCopy from '../i18n/english/InstantPlayer.json';
@@ -48,6 +52,7 @@ export function InstantPlayer({
   submit: (s: Submission) => Promise<Rewards>;
   solved: (size: number, hints: boolean, paid: Rewards) => void;
 }) {
+  const preference = useBoardPreference();
   const prefs = useContext(PlayPreferences);
   const [localPython, setPython] = useState(false);
   const python = prefs?.value.codeVisible ?? localPython;
@@ -72,7 +77,7 @@ export function InstantPlayer({
       mounted.current = false;
     };
   }, []);
-  const { state, progress, send } = usePlayback(timeline);
+  const { state, progress, send, canvasClock } = usePlayback(timeline, true);
   useLayoutEffect(() => {
     planRunning(state.status === 'playing');
     return () => planRunning(false);
@@ -188,6 +193,7 @@ export function InstantPlayer({
     <main className="instant-player">
       <section className="instant-stage">
         <PlayHeader
+          {...preference}
           mission={level}
           title={en[level.titleKey]!}
           back={onBack}
@@ -218,7 +224,8 @@ export function InstantPlayer({
             audible={true}
           />
           <WorldView
-            view="simple"
+            mission={level}
+            view={preference.boardView === 'simple' ? 'simple' : 'toy'}
             highlight={highlight}
             look={look}
             mood={world.actionsUsed ? 'happy' : 'curious'}
@@ -226,6 +233,7 @@ export function InstantPlayer({
             timeline={timeline}
             index={state.frameIndex}
             progress={progress}
+            canvasClock={canvasClock}
             playing={state.status === 'playing'}
             finished={state.status === 'finished'}
             announcement=""
