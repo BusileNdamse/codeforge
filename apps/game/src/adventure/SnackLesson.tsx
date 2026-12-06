@@ -1,3 +1,4 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import englishCopy from '../i18n/english/SnackLesson.json';
 import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
@@ -195,6 +196,7 @@ export default function SnackLesson({
       step === 'truth' && guessed !== item.truth ? 'surprised' : 'curious',
     );
   }, [line, step, guessed, item.truth]);
+  const proceed = useNarratedAdvance(line);
   function restart() {
     learn([]);
     at(0);
@@ -228,7 +230,9 @@ export default function SnackLesson({
   return (
     <main className="payoff-stage" data-lesson={step}>
       <div className="stage-tools">
-        <button onClick={skip}>{message(englishCopy.skipLesson)}</button>
+        <button onClick={() => proceed(skip, true)}>
+          {message(englishCopy.skipLesson)}
+        </button>
       </div>
       <div className="stage-content">
         <Speaker />
@@ -311,55 +315,63 @@ export default function SnackLesson({
         )}
         <div className="stage-buttons">
           {step === 'intro' ? (
-            <button onClick={restart}>
+            <button onClick={() => proceed(restart)}>
               {message(englishCopy.startTeaching)}
             </button>
           ) : step === 'train' || step === 'extra' ? (
             <>
-              <button onClick={() => label(true)}>
+              <button onClick={() => proceed(() => label(true))}>
                 {message(englishCopy.snack)}
               </button>
               {step === 'train' && (
-                <button onClick={() => label(false)}>
+                <button onClick={() => proceed(() => label(false))}>
                   {message(englishCopy.notASnack)}
                 </button>
               )}
             </>
           ) : step === 'rule' || step === 'new-rule' ? (
             <button
-              onClick={() => {
-                at(0);
-                set('guess');
-              }}
+              onClick={() =>
+                proceed(() => {
+                  at(0);
+                  set('guess');
+                })
+              }
             >
               {message(englishCopy.testMyRule)}
             </button>
           ) : step === 'guess' ? (
-            <button onClick={() => set('truth')}>
+            <button onClick={() => proceed(() => set('truth'))}>
               {message(englishCopy.checkGuess)}
             </button>
           ) : step === 'truth' ? (
             <button
-              onClick={() => {
-                if (index < 2) {
-                  at(index + 1);
-                  set('guess');
-                } else set(!honest ? 'review' : corrected ? 'close' : 'extra');
-              }}
+              onClick={() =>
+                proceed(() => {
+                  if (index < 2) {
+                    at(index + 1);
+                    set('guess');
+                  } else
+                    set(!honest ? 'review' : corrected ? 'close' : 'extra');
+                })
+              }
             >
               {message(englishCopy.continue)}
             </button>
           ) : step === 'review' ? (
             <>
-              <button onClick={restart}>
+              <button onClick={() => proceed(restart)}>
                 {message(englishCopy.teachAgain)}
               </button>
-              <button onClick={() => set('close')}>
+              <button onClick={() => proceed(() => set('close'))}>
                 {message(englishCopy.finishLesson)}
               </button>
             </>
           ) : (
-            <button disabled={busy} onClick={() => void finish()}>
+            <button
+              disabled={busy}
+              onClick={() => proceed(() => void finish())}
+            >
               {message(englishCopy.keepMyLearningSpark)}
             </button>
           )}

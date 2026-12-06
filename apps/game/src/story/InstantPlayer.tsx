@@ -1,3 +1,4 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { Goals, MissingGoal, CompletedSaveRetry } from '../play/GoalChecklist';
 import {
   PlayHeader,
@@ -92,6 +93,7 @@ export function InstantPlayer({
     planRunning(state.status === 'playing');
     return () => planRunning(false);
   }, [state.status]);
+  const proceed = useNarratedAdvance(level.id);
   const lesson = lessons[level.order - 1]!;
   async function tap(command: (typeof actions)[number]) {
     if (busy || world.status !== 'running') return;
@@ -180,12 +182,14 @@ export function InstantPlayer({
       if (mounted.current) {
         commands.current.push(name + '()');
         if (success)
-          solved(
-            size,
-            hints > 0,
-            paid,
-            commands.current.join('\n'),
-            next.state,
+          proceed(() =>
+            solved(
+              size,
+              hints > 0,
+              paid,
+              commands.current.join('\n'),
+              next.state,
+            ),
           );
       }
     } catch (e) {

@@ -507,3 +507,11 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+.celebration .skip-reading {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 4;
+  min-height: 48px;
+}

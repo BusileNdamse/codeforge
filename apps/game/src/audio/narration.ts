@@ -30,6 +30,7 @@ export function observeVoices(fn: () => void) {
   return () => synth?.removeEventListener?.('voiceschanged', fn);
 }
 let speaking = false;
+let lastText: string | undefined;
 const queued: (() => void)[] = [];
 const listeners = new Set<() => void>();
 export const isReading = () => speaking;
@@ -60,10 +61,10 @@ function complete() {
   current = undefined;
   const next = queued.shift();
   if (next) {
-    speaking = false;
     next();
     return;
   }
+  lastText = undefined;
   state(false);
   const callbacks = [...waiting];
   waiting.clear();
@@ -72,6 +73,7 @@ function complete() {
 export function stopReading() {
   waiting.clear();
   queued.length = 0;
+  lastText = undefined;
   state(false);
   clearTimeout(pending);
   clearInterval(duckTimer);
@@ -87,25 +89,21 @@ export function finishReading() {
   callbacks.forEach((fn) => fn());
 }
 export function configureReading(settings: Settings) {
+  const previous = preferences;
+  preferences = settings;
   if (
-    settings.locale !== preferences.locale ||
+    settings.locale !== previous.locale ||
     !settings.readAloud ||
     settings.muted ||
     !settings.voice
   ) {
     finishReading();
   }
-  preferences = settings;
 }
 export function planRunning(value: boolean) {
   running = value;
-  if (value) stopReading();
 }
 export function read(text: string, duck: (seconds: number) => void, delay = 0) {
-  if (speaking) {
-    queued.push(() => read(text, duck, delay));
-    return;
-  }
   const selected = voice(preferences.locale);
   if (
     !selected ||
@@ -116,22 +114,33 @@ export function read(text: string, duck: (seconds: number) => void, delay = 0) {
     !text.trim()
   )
     return;
-  state(true);
-  pending = setTimeout(() => {
-    if (running) return;
-    const phrase = new SpeechSynthesisUtterance(text);
-    phrase.voice = selected;
-    phrase.lang = selected.lang;
-    phrase.rate = 0.9;
-    phrase.volume = preferences.voice;
-    current = phrase;
-    phrase.onstart = () => {
-      duck(0.7);
-      duckTimer = setInterval(() => duck(0.7), 500);
-    };
-    phrase.onend = phrase.onerror = () => {
-      complete();
-    };
-    engine()?.speak(phrase);
-  }, delay);
+  if (speaking && lastText === text) return;
+  lastText = text;
+  const start = () => {
+    state(true);
+    pending = setTimeout(() => {
+      if (running) {
+        complete();
+        return;
+      }
+      const phrase = new SpeechSynthesisUtterance(text);
+      phrase.voice = selected;
+      phrase.lang = selected.lang;
+      phrase.rate = 0.9;
+      phrase.volume = preferences.voice;
+      current = phrase;
+      phrase.onstart = () => {
+        duck(0.7);
+        duckTimer = setInterval(() => duck(0.7), 500);
+      };
+      phrase.onend = phrase.onerror = () => {
+        if (current !== phrase) return;
+        phrase.onend = phrase.onerror = null;
+        complete();
+      };
+      engine()?.speak(phrase);
+    }, delay);
+  };
+  if (speaking) queued.push(start);
+  else start();
 }
