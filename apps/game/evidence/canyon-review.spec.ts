@@ -138,6 +138,7 @@ for (const device of ['phone', 'desktop']) {
           }
           await button(page, 'Skip ending').click();
           await page.clock.resume();
+          await button(page, 'See details').click();
           await quiz(page, false);
         }
         await expect(page.locator('#win-title')).toBeVisible({
@@ -214,6 +215,7 @@ test('phone film follows the airship, the first repeat, nested wheels and the Lo
       await visibleFrame(page, '[data-cinema=ending]');
       const ride = Date.now();
       await button(page, 'Skip ending').click();
+      await button(page, 'See details').click();
       await quiz(page, false);
       await expect(page.locator('#win-title')).toBeVisible({ timeout: 22000 });
       clips.push([ride, Date.now()]);
