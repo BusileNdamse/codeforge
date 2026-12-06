@@ -26,6 +26,8 @@ import {
   type Look,
   type Rewards,
 } from '@codeforge/content';
+import { nextRoute } from '../play/route';
+import { ShowMe } from '../play/ShowMe';
 import { WorldView } from '../world/WorldView';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { SpeechBubble } from './SpeechBubble';
@@ -50,14 +52,20 @@ export function InstantPlayer({
   onMute: () => void;
   muted: boolean;
   submit: (s: Submission) => Promise<Rewards>;
-  solved: (size: number, hints: boolean, paid: Rewards) => void;
+  solved: (
+    size: number,
+    hints: boolean,
+    paid: Rewards,
+    source: string,
+    world: import('@codeforge/engine').WorldState,
+  ) => void;
 }) {
   const preference = useBoardPreference();
   const prefs = useContext(PlayPreferences);
   const [localPython, setPython] = useState(false);
   const python = prefs?.value.codeVisible ?? localPython;
   const togglePython = () =>
-    prefs ? prefs.change({ codeVisible: !python }) : setPython(!python);
+    prefs ? void prefs.change({ codeVisible: !python }) : setPython(!python);
   const [world, setWorld] = useState(() => createWorld(level.world)),
     [before, previous] = useState(world),
     [timeline, setTimeline] = useState<Timeline | null>(null);
@@ -65,6 +73,7 @@ export function InstantPlayer({
     [error, notify] = useState(''),
     [busy, lock] = useState(false);
   const [retryCommand, setRetryCommand] = useState<(typeof actions)[number]>();
+  const [demoOpen, showDemo] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [highlight, point] = useState<{
     id: number;
@@ -167,7 +176,8 @@ export function InstantPlayer({
           setTimeout(resolve, success ? 820 : 420),
         ),
       ]);
-      if (mounted.current && success) solved(size, hints > 0, paid);
+      if (mounted.current && success)
+        solved(size, hints > 0, paid, '', next.state);
     } catch (e) {
       if (mounted.current) {
         notify(actionError(e));
@@ -183,7 +193,11 @@ export function InstantPlayer({
   const lines = world.failure
     ? [reactions[world.failure]![0], clues[world.failure]!]
     : showHint
-      ? [levelText(level, level.hints[hints === 1 ? 0 : 2].textKey)!]
+      ? [
+          hints === 1
+            ? nextRoute(world).line
+            : levelText(level, level.hints[2].textKey)!,
+        ]
       : world.actionsUsed
         ? level.order === 1
           ? lesson.win
@@ -224,6 +238,7 @@ export function InstantPlayer({
             audible={true}
           />
           <WorldView
+            hint={showHint ? hints : 0}
             mission={level}
             view={preference.boardView === 'simple' ? 'simple' : 'toy'}
             highlight={highlight}
@@ -250,6 +265,17 @@ export function InstantPlayer({
             look={look}
           />
         </div>
+        {showHint && (
+          <button onClick={() => showDemo(true)}>{message(play.demo)}</button>
+        )}
+        {demoOpen && (
+          <ShowMe
+            level={level}
+            look={look}
+            mode="manual"
+            done={() => showDemo(false)}
+          />
+        )}
         {python && (
           <section className="mission-python" aria-label={message(play.python)}>
             <button onClick={togglePython}>{message(play.close)}</button>

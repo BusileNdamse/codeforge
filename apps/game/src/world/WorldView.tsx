@@ -19,6 +19,8 @@ import {
 } from './drawWorld';
 import { motionQuery, subscribeMotion, listen } from './motion';
 export type WorldViewProps = {
+  glitch?: boolean;
+  hint?: number | undefined;
   canvasClock?: import('../play/usePlayback').CanvasClock;
   mood?: import('@codeforge/content').Mood | undefined;
   turn?: string | undefined;

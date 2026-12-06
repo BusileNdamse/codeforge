@@ -1,3 +1,5 @@
+import { WinRoom } from './WinRoom';
+import copy from '../i18n/english/Play.json';
 import goalText from '../i18n/english/Goals.json';
 import common from '../i18n/english/Common.json';
 import englishCopy from '../i18n/english/Win.json';
@@ -13,6 +15,7 @@ import {
 import { RewardSummary } from '../region/RewardSummary';
 import { sound, speak } from '../audio/audio';
 export interface Award {
+  world?: import('@codeforge/engine').WorldState;
   stars: number;
   efficient: boolean;
   independent: boolean;
@@ -20,6 +23,8 @@ export interface Award {
 }
 export function Win({
   award,
+  look,
+  painter,
   invite,
   level,
   next,
@@ -27,6 +32,8 @@ export function Win({
   map,
 }: {
   award: Award;
+  look?: import('@codeforge/content').Look | undefined;
+  painter?: import('../world/RoomContext').RoomVisit['painter'];
   invite?: React.ReactNode;
   level: LevelDefinition;
   next: () => void;
@@ -94,26 +101,41 @@ export function Win({
         aria-modal="true"
         aria-labelledby="win-title"
         className="success-overlay"
+        data-boss={!!level.boss}
       >
         <p className="system-on">
           <BlockIcon name="spark" />
           {message(englishCopy.valueOnline, { value: display(line.system) })}
         </p>
+        <strong className="power-title">{message(copy.powerOn)}</strong>
         <h2 id="win-title">{message(englishCopy.missionComplete)}</h2>
-        <button
-          ref={first}
-          onKeyDown={(e) => {
-            if (e.key === 'Tab' && e.shiftKey) {
-              e.preventDefault();
-              last.current?.focus();
-            }
-          }}
-          className="go"
-          onClick={next}
-        >
-          {message(englishCopy.next)}
-        </button>
+        <div className="win-actions">
+          <button
+            ref={first}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab' && e.shiftKey) {
+                e.preventDefault();
+                last.current?.focus();
+              }
+            }}
+            className="go"
+            onClick={next}
+          >
+            {message(englishCopy.next)}
+          </button>
+          <button className="win-replay" onClick={retry}>
+            {message(copy.playAgain)}
+          </button>
+        </div>
         <div className="reward-details">
+          {award.world && (
+            <WinRoom
+              painter={painter}
+              world={award.world}
+              level={level}
+              look={look}
+            />
+          )}
           <div
             className="award-stars"
             role="img"
@@ -170,9 +192,6 @@ export function Win({
           <RewardSummary paid={award.paid} />
           {invite}
           <div>
-            <button onClick={retry}>
-              {message(englishCopy.tryForMoreStars)}
-            </button>{' '}
             <button
               ref={last}
               onKeyDown={(e) => {

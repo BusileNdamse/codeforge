@@ -113,8 +113,15 @@ export default function Grove({
     [store, episode, level],
   );
   const finish = useCallback(
-    (size: number, hints: boolean, paid: Rewards) =>
+    (
+      size: number,
+      hints: boolean,
+      paid: Rewards,
+      _source: string,
+      world: import('@codeforge/engine').WorldState,
+    ) =>
       win({
+        world,
         efficient: size <= level.starTarget,
         independent: !hints,
         stars: 1 + Number(size <= level.starTarget) + Number(!hints),
@@ -270,6 +277,7 @@ export default function Grove({
   if (award)
     return (
       <Win
+        look={look}
         level={level}
         award={award}
         invite={

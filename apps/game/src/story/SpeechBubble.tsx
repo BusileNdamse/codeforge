@@ -6,11 +6,13 @@ import { BoltPortrait } from '../world/BoltPortrait';
 import { speak } from '../audio/audio';
 export function SpeechBubble({
   lines,
+  portrait,
   silent = false,
   automatic = true,
   mood = 'curious',
   look,
 }: {
+  portrait?: React.ReactNode;
   automatic?: boolean;
   silent?: boolean;
   lines: readonly string[];
@@ -24,7 +26,7 @@ export function SpeechBubble({
   return (
     <div className="bolt-speech" data-mood={mood}>
       <Speaker disabled={silent} text={words} />
-      <BoltPortrait mood={mood} look={look} />
+      {portrait ?? <BoltPortrait mood={mood} look={look} />}
       <div
         className="speech-text"
         role="status"
