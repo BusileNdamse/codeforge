@@ -79,6 +79,7 @@ export function InstantPlayer({
     id: number;
     tiles: readonly { x: number; y: number }[];
   }>();
+  const commands = useRef<string[]>([]);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -176,8 +177,17 @@ export function InstantPlayer({
           setTimeout(resolve, success ? 820 : 420),
         ),
       ]);
-      if (mounted.current && success)
-        solved(size, hints > 0, paid, '', next.state);
+      if (mounted.current) {
+        commands.current.push(name + '()');
+        if (success)
+          solved(
+            size,
+            hints > 0,
+            paid,
+            commands.current.join('\n'),
+            next.state,
+          );
+      }
     } catch (e) {
       if (mounted.current) {
         notify(actionError(e));
@@ -325,6 +335,7 @@ export function InstantPlayer({
             <button
               onClick={() => {
                 const fresh = createWorld(level.world);
+                commands.current = [];
                 setWorld(fresh);
                 previous(fresh);
                 setTimeline(null);

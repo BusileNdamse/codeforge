@@ -11,5 +11,28 @@
   "solved": "Solved",
   "noHints": "No hints",
   "valueOnline": " {value} online",
-  "withinStarTargetValue": "Within {starTarget} {value}"
+  "withinStarTargetValue": "Within {starTarget} {value}",
+  "details": "See details",
+  "boltLine": "Beep-boop! We did it!",
+  "practiceTitle": "Great practice!",
+  "blocks": "blocks",
+  "creditsChip": "{count} credits",
+  "crystalsChip": "{count} crystals",
+  "winTitles": [
+    "First wave!",
+    "Charged up!",
+    "Signal sent!",
+    "Lights on!",
+    "Lift off!",
+    "Fans spinning!",
+    "Pump running!",
+    "Greenhouse glowing!",
+    "Radio ready!",
+    "Bridge open!",
+    "Crane online!",
+    "Doors open!",
+    "POWER ON!"
+  ],
+  "oneCredit": "{count} credit",
+  "oneCrystal": "{count} crystal"
 }

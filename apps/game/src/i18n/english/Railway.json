@@ -3,5 +3,20 @@
   "progressStars": "{progress} stars",
   "locked": "Locked",
   "play": "Play",
-  "chapterValue": "Chapter {value}"
+  "chapterValue": "Chapter {value}",
+  "winTitles": [
+    "Track ready!",
+    "Signal shining!",
+    "Turbine turning!",
+    "Cable car away!",
+    "Gate open!",
+    "Water flowing!",
+    "Points switched!",
+    "Cave glowing!",
+    "Platform lit!",
+    "Freight lifted!",
+    "Beacon bright!",
+    "Dynamo spinning!",
+    "ALL ABOARD!"
+  ]
 }

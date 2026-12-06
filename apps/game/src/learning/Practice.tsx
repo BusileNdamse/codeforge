@@ -1,8 +1,8 @@
 import { MissionCard } from '../play/MissionCard';
-import winText from '../i18n/english/Win.json';
+import { Win, type Award } from '../story/Win';
 import englishCopy from '../i18n/english/Practice.json';
 import { display, message } from '../i18n/messages';
-import { useCallback, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { createWorld } from '@codeforge/engine';
 import {
   rewards,
@@ -31,12 +31,8 @@ export default function Practice({
   painter?: typeof import('../canyon/machines').canyonMachine | undefined;
 }) {
   const [briefing, showCard] = useState(true);
-  const [paid, finish] = useState<Rewards>(),
+  const [award, finish] = useState<Award>(),
     [error, fail] = useState('');
-  const nextButton = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    if (paid) nextButton.current?.focus({ preventScroll: true });
-  }, [paid]);
   const config = useMemo(
     () => ({
       definition: mission.world,
@@ -68,10 +64,23 @@ export default function Practice({
     [store, id, mission],
   );
   const solved = useCallback(
-    (_size: number, _hint: boolean, result: Rewards) => finish(result),
-    [],
+    (
+      size: number,
+      hints: boolean,
+      paid: Rewards,
+      source: string,
+      world: import('@codeforge/engine').WorldState,
+    ) =>
+      finish({
+        stars: 0,
+        efficient: size <= mission.starTarget,
+        independent: !hints,
+        paid,
+        source,
+        world,
+      }),
+    [mission.starTarget],
   );
-  const review = mission.kind === 'review';
   async function leave() {
     try {
       await store.learn({ type: 'leave', id });
@@ -90,35 +99,25 @@ export default function Practice({
           back={() => void leave()}
           start={() => showCard(false)}
         />
-      ) : paid ? (
-        <main className="win-shade">
-          <article
-            className="station-card success-overlay"
-            aria-labelledby="practice-win"
-          >
-            <h1 id="practice-win">
-              {review
-                ? message(englishCopy.maintenanceComplete)
-                : message(englishCopy.niceNowTryTheFullMission)}
-            </h1>
-            <button className="go" ref={nextButton} onClick={back}>
-              {message(winText.next)}
-            </button>
-            <div className="reward-details">
-              {review && (
-                <p>
-                  {message(englishCopy.creditsCredits, {
-                    credits: paid.credits,
-                  })}
-                </p>
-              )}
-              <Cards
-                tags={paid.learned ?? []}
-                title={message(englishCopy.whatYouJustLearned)}
-              />
-            </div>
-          </article>
-        </main>
+      ) : award ? (
+        <Win
+          level={mission}
+          award={award}
+          painter={painter}
+          look={appearance(store.data.companion)}
+          next={back}
+          map={back}
+          retry={() => {
+            finish(undefined);
+            showCard(true);
+          }}
+          invite={
+            <Cards
+              tags={award.paid.learned ?? []}
+              title={message(englishCopy.whatYouJustLearned)}
+            />
+          }
+        />
       ) : (
         <RoomContext.Provider
           value={{ room: mission.room, lit: false, repairStart: null, painter }}

@@ -449,7 +449,7 @@ export default function Region({
       const efficient = size <= level.starTarget,
         independent = !usedHints,
         stars = 1 + Number(efficient) + Number(independent);
-      setAward({ efficient, independent, stars, paid, world });
+      setAward({ efficient, independent, stars, paid, world, source });
       if (lit && level.starterSource) {
         sound('caught');
         setCaught(true);

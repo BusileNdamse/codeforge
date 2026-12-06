@@ -117,10 +117,11 @@ export default function Grove({
       size: number,
       hints: boolean,
       paid: Rewards,
-      _source: string,
+      source: string,
       world: import('@codeforge/engine').WorldState,
     ) =>
       win({
+        source,
         world,
         efficient: size <= level.starTarget,
         independent: !hints,

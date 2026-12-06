@@ -59,5 +59,20 @@
   "seeResult": "Show the result",
   "emptyPickup": "Check for a battery before grabbing.",
   "eyeCheck": "Check the tile.",
-  "keepGoing": "Keep going until the light."
+  "keepGoing": "Keep going until the light.",
+  "winTitles": [
+    "Paths open!",
+    "Eye awake!",
+    "Fork cleared!",
+    "Sensor fixed!",
+    "Choices made!",
+    "Light spotted!",
+    "Branches fixed!",
+    "Loop complete!",
+    "Path clear!",
+    "Rule repaired!",
+    "Trail found!",
+    "Box delivered!",
+    "GROVE IN BLOOM!"
+  ]
 }
