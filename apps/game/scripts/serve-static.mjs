@@ -11,6 +11,8 @@ const root = resolve(
     process.argv[2] ?? fileURLToPath(new URL('../dist', import.meta.url)),
   ),
   port = Number(process.argv[3] ?? 4173);
+// Playwright serves the pinned fonts on the app origin under its production CSP.
+const testFonts = fileURLToPath(new URL('../e2e/fonts/', import.meta.url));
 const rules = [];
 for (const line of readFileSync(join(root, '_headers'), 'utf8').split('\n')) {
   if (line.startsWith('/')) rules.push({ path: line.trim(), headers: {} });
@@ -23,15 +25,23 @@ const types = {
   '.js': 'text/javascript',
   '.html': 'text/html',
   '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
 };
 async function serve(req, res) {
   const path = new URL(req.url, 'http://localhost').pathname,
-    file = resolve(root, '.' + (path === '/' ? '/index.html' : path));
+    font =
+      /^\/e2e\/fonts\/(layout\.css|DejaVuSans(?:Mono)?(?:-Bold)?\.(?:ttf|woff2))$/.exec(
+        path,
+      ),
+    file = font
+      ? join(testFonts, font[1])
+      : resolve(root, '.' + (path === '/' ? '/index.html' : path));
   if (
-    !file.startsWith(root + sep) ||
+    (!font && !file.startsWith(root + sep)) ||
     !['GET', 'HEAD'].includes(req.method) ||
     !types[extname(file)]
   ) {
