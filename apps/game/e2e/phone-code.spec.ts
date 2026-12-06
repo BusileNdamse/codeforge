@@ -77,15 +77,11 @@ test('every editable reference opens aligned Python and both boss plans keep the
         await expect(button(page, 'GO')).toBeInViewport({ ratio: 1 });
         const go = await button(page, 'GO').boundingBox();
         expect(go!.height).toBeGreaterThanOrEqual(64);
-        for (const control of ['Undo', 'Step', 'Playback speed']) {
-          const rect = await (
-            control === 'Playback speed'
-              ? page.getByRole('button', { name: /Playback speed/ })
-              : button(page, control)
-          ).boundingBox();
-          expect(rect!.width).toBeGreaterThanOrEqual(48);
-          expect(rect!.y).toBeLessThan(go!.y + go!.height);
-        }
+        const undo = await button(page, 'Undo').boundingBox();
+        expect(undo!.width).toBeGreaterThanOrEqual(48);
+        expect(undo!.y).toBeLessThan(go!.y + go!.height);
+        for (const name of [/^Step$/, /^Playback speed/, /^Guess$/])
+          await expect(page.getByRole('button', { name })).toHaveCount(0);
       }
       await button(page, 'Map').click();
     }

@@ -302,7 +302,7 @@ const lessons: Lesson[] = [
     goal: 'Check each new tile.',
     nudge: 'The box moves between worlds.',
     example: 'Check ahead at each step.',
-    controls: ['go', 'undo', 'clear', 'step', 'predict', 'speed'],
+    controls: ['go', 'undo', 'clear', 'speed'],
     idea: 'test a rule in an unseen world',
     worlds: [
       orchard('EESS', 1, 2),

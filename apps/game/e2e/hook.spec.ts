@@ -158,7 +158,7 @@ test('each mission exposes its authored controls and instant hints change stars'
     }
     await expect(
       page.getByRole('button', { name: /Playback speed/ }),
-    ).toHaveCount(l.ui.controls.includes('speed') ? 1 : 0);
+    ).toHaveCount(0);
     await expect(page.getByLabel('Timeline')).toHaveCount(0);
     if (!i) {
       await button(page, 'Hint').click();

@@ -227,7 +227,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'undo', 'clear', 'step', 'speed'],
+      controls: ['go', 'undo', 'clear', 'speed'],
     },
     pattern: { blocks: ['move', 'turn_left', 'move', 'turn_right'], count: 3 },
     concepts: ['loop.repeat', 'loop.pattern'],
@@ -864,7 +864,7 @@ export const loopCanyon: LevelDefinition[] = [
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'undo', 'clear', 'step', 'predict', 'speed'],
+      controls: ['go', 'undo', 'clear', 'speed'],
     },
     pattern: { blocks: ['repeat', 'pick_up', 'turn_right'], count: 4 },
     concepts: ['loop.repeat', 'loop.pattern', 'loop.nested'],

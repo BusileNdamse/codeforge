@@ -1283,7 +1283,7 @@ export function LevelPlayer({
                 </button>
               </>
             )}
-            {mission && visible('speed') && (playing || !invalid) && (
+            {mission && visible('speed') && playing && (
               <button
                 className="with-caption"
                 aria-label={message(play.speed) + ' ' + state.speed + '×'}
