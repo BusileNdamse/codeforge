@@ -37,9 +37,9 @@ export const demos = {
   holes: {
     first: 'lab-10',
     line: copy.holes,
-    worlds: [board(['.o.', '...'], [reach(2, 0)])],
+    worlds: [board(['..o.', '#...'], [reach(3, 0)])],
     source:
-      'turn_right()\nmove()\nturn_left()\nmove()\nmove()\nturn_left()\nmove()',
+      'move()\nturn_right()\nmove()\nturn_left()\nmove()\nmove()\nturn_left()\nmove()',
   },
   crate: {
     first: 'lab-11',
@@ -57,17 +57,25 @@ export const demos = {
     first: 'grove-02',
     line: grove.eyeCheck,
     worlds: [
-      board(['..', '..'], [reach(1, 0)]),
-      board(['.#', '..'], [reach(0, 1)]),
+      board(
+        ['.b', '..'],
+        [{ type: 'collect_all_batteries' }, { type: 'wave', x: 1, y: 0 }],
+      ),
+      board(['..', '..'], [{ type: 'wave', x: 1, y: 1 }]),
     ],
-    source: 'if path_clear():\n    move()\nelse:\n    turn_right()\n    move()',
+    source:
+      'move()\nif on_battery():\n    pick_up()\nelse:\n    turn_right()\n    move()\nwave()',
   },
   until: {
     first: 'grove-08',
     line: grove.keepGoing,
-    worlds: [board(['.b..'], [reach(3, 0)])],
-    source:
-      'while not at_goal():\n    move()\n    if on_battery():\n        pick_up()',
+    worlds: [
+      board(
+        ['..', '.#', '..', '..'],
+        [reach(0, 3), { type: 'wave', x: 0, y: 3 }],
+      ),
+    ],
+    source: 'turn_right()\nwhile not at_goal():\n    move()\nwave()',
   },
 } as const;
 export type DemoId = keyof typeof demos;
