@@ -17,6 +17,18 @@ async function failNextTransaction(page: Page) {
     };
   });
 }
+// Session bookkeeping can write while a plan plays. Fail the result itself.
+async function failNextResult(page: Page) {
+  await page.evaluate(() => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- Call the native method with its original object store.
+    const add = IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add = function (...args: Parameters<typeof add>) {
+      if (this.name !== 'attempts') return add.apply(this, args);
+      IDBObjectStore.prototype.add = add;
+      throw Error('Injected transaction failure');
+    };
+  });
+}
 const message = 'Something went wrong. Please try again.';
 for (const action of ['create', 'switch', 'delete', 'save'] as const) {
   test(action + ' failure is announced and logged', async ({ page }) => {
@@ -38,7 +50,7 @@ for (const action of ['create', 'switch', 'delete', 'save'] as const) {
       if (action === 'save') {
         await brief(page, 0);
         await start(page);
-        await failNextTransaction(page);
+        await failNextResult(page);
         await button(page, 'wave').click();
       } else {
         await mapAction(page, 'Switch player');
@@ -73,11 +85,14 @@ test('a solved plan can retry the interrupted save from Next', async ({
   await seedLab(page, ['lab-03']);
   await brief(page, 2);
   await build(page, 'move()\nmove()\nmove()\nwave()');
-  await failNextTransaction(page);
+  await failNextResult(page);
   await button(page, 'GO').click();
   await expect(page.getByRole('alert')).toHaveText(message);
-  await expect(button(page, 'Next')).toBeFocused();
-  await button(page, 'Next').click();
+  const retry = page
+    .locator('.completion-strip')
+    .getByRole('button', { name: 'Next' });
+  await expect(retry).toBeFocused();
+  await retry.click();
   await discoveriesBeforeReward(page);
   await expect(page.locator('.success-overlay .go')).toBeFocused();
 });
