@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { LevelDefinition, Look } from '@codeforge/content';
 import type { WorldState } from '@codeforge/engine';
 import { ToyBoard } from '../world/ToyBoard';
@@ -15,56 +15,62 @@ export function WinRoom({
   look?: Look | undefined;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = canvas.current!,
       c = el.getContext('2d');
     if (!c) return;
-    const w = el.clientWidth,
-      h = el.clientHeight;
-    if (!w || !h) return;
-    el.width = w;
-    el.height = h;
-    const renderer = new ToyBoard(
-      w,
-      h,
-      1,
-      world,
-      level.region,
-      c,
-      level.room,
-      painter,
-    );
-    const start = performance.now();
-    let raf = 0;
-    function draw(now: number) {
-      const reduced = motionQuery().matches;
-      renderer.paint(
-        c!,
-        {
-          state: world,
-          previous: world,
-          frame: undefined,
-          progress: 1,
-          index: 0,
-          trail: [],
-          light: 1,
-          time: reduced ? 1000 : now,
-          reduced,
-          playing: false,
-          mood: 'proud',
-          turn: undefined,
-          fallAge: 0,
-          look,
-        },
+    let raf = requestAnimationFrame(prepare);
+    let renderer: ToyBoard | undefined;
+    function prepare() {
+      const w = el.clientWidth,
+        h = el.clientHeight;
+      if (!w || !h) return;
+      el.width = w;
+      el.height = h;
+      renderer = new ToyBoard(
+        w,
+        h,
         1,
-        0,
+        world,
+        level.region,
+        c!,
+        level.room,
+        painter,
+        'lit',
       );
-      if (!reduced && now - start < 2400) raf = requestAnimationFrame(draw);
+      const start = performance.now(),
+        motion = motionQuery();
+
+      function draw(now: number) {
+        const reduced = motion.matches;
+        renderer!.paint(
+          c!,
+          {
+            state: world,
+            previous: world,
+            frame: undefined,
+            progress: 1,
+            index: 0,
+            trail: [],
+            light: 1,
+            time: reduced ? 1000 : now,
+            reduced,
+            playing: false,
+            mood: 'proud',
+            turn: undefined,
+            fallAge: 0,
+            look,
+          },
+          1,
+          0,
+        );
+        if (!reduced && now - start < 2400) raf = requestAnimationFrame(draw);
+      }
+      draw(start);
     }
-    draw(start);
     return () => {
       cancelAnimationFrame(raf);
-      renderer.dispose();
+      renderer?.dispose();
     };
   }, [level, look, world, painter]);
   return <canvas ref={canvas} className="win-room" aria-hidden="true" />;

@@ -781,7 +781,7 @@ export default function Region({
         >
           <div
             className="mission-shell"
-            hidden={!!interlude || !!practice}
+            hidden={!!interlude || !!practice || winning}
             inert={
               !!practice ||
               !!interlude ||

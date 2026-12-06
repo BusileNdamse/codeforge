@@ -177,6 +177,7 @@ export class ToyBoard implements BoardRenderer {
     ctx: Context,
     private readonly room?: RoomVisit['room'],
     private readonly painter: typeof drawMachine = drawMachine,
+    private readonly lighting: 'repair' | 'lit' = 'repair',
   ) {
     const bounds = playableBounds(world.definition.map);
     this.simple = projection('simple', bounds, w, h);
@@ -243,11 +244,15 @@ export class ToyBoard implements BoardRenderer {
     this.modelHeight = world.tiles.length;
     const fw = this.modelWidth * this.modelScale,
       fh = this.modelHeight * this.modelScale;
-    this.machineFrames = this.room ? buffer(fw * 3, fh * 3) : buffer(1, 1);
+    const columns = lighting === 'lit' ? 1 : 3;
+    this.machineFrames = this.room
+      ? buffer(fw * columns, fh * columns)
+      : buffer(1, 1);
     const machine = this.machineFrames.getContext('2d')!;
-    for (let step = 0; this.room && step < 9; step++) {
+    for (let slot = 0; this.room && slot < columns * columns; slot++) {
+      const step = lighting === 'lit' ? 8 : slot;
       machine.save();
-      machine.translate((step % 3) * fw, Math.floor(step / 3) * fh);
+      machine.translate((slot % columns) * fw, Math.floor(slot / columns) * fh);
       machine.scale(this.modelScale, this.modelScale);
       machine.beginPath();
       for (const tile of this.tiles) machine.rect(tile.x, tile.y, 1, 1);
@@ -423,7 +428,7 @@ export class ToyBoard implements BoardRenderer {
     if (!this.room) return;
     c.save();
     c.transform(p.a, p.b, p.c, p.d, p.x, p.y);
-    const step = Math.round(light * 8),
+    const step = this.lighting === 'lit' ? 0 : Math.round(light * 8),
       fw = this.modelWidth * this.modelScale,
       fh = this.modelHeight * this.modelScale;
     c.drawImage(
