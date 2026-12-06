@@ -22,5 +22,7 @@
   "saveName": "Save nickname",
   "credits": "{count} credits",
   "crystals": "{count} crystals",
-  "home": "Title screen"
+  "home": "Title screen",
+  "homeCrumb": "Home",
+  "location": "Location"
 }

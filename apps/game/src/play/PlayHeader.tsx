@@ -1,3 +1,5 @@
+import { LocationTrail, regionName } from '../menu/LocationTrail';
+import region from '../i18n/english/Region.json';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   defaults,
@@ -83,9 +85,9 @@ export function PlayHeader({
         )}
       >
         <BlockIcon name="back" />
-        {mission.kind === 'easier' && message(copy.mission)}
+        {message(mission.kind === 'easier' ? copy.mission : region.map)}
       </button>
-      <h1 className="mission-name">
+      <h1 className="mission-name" tabIndex={-1}>
         {mission.kind && <small>{message(copy.practice)}</small>}
         {message(title)}
       </h1>
@@ -109,6 +111,14 @@ export function PlayHeader({
         <BlockIcon name="gear" />
         <span>{message(copy.settings)}</span>
       </button>
+      <LocationTrail
+        parent={regionName(mission)}
+        current={String(mission.order)}
+        back={back}
+        here={() =>
+          gear.current?.closest('header')?.querySelector('h1')?.focus()
+        }
+      />
       {open && (
         <dialog
           className="play-sheet"

@@ -108,6 +108,7 @@ export default function Brain({
   power,
   learned,
   back,
+  destination,
   teach,
   skills,
   spark = false,
@@ -116,6 +117,7 @@ export default function Brain({
   power: number;
   learned: boolean;
   back: () => void;
+  destination?: string;
   sensing?: number;
   teach: () => void;
   skills: () => void;
@@ -159,7 +161,10 @@ export default function Brain({
     <main className="scene-page neural-scene">
       <header className="picture-actions">
         <button onClick={back}>
-          <Picture icon="back" label={message(englishCopy.back)} />
+          <Picture
+            icon="back"
+            label={destination ?? message(englishCopy.back)}
+          />
         </button>
         <button onClick={skills}>
           <Picture icon="notes" label={message(labels.notes)} />

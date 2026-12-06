@@ -599,3 +599,28 @@
     margin-left: 0;
   }
 }
+
+.atlas .atlas-head .round[data-icon-action='back'],
+.profile-place .profile-back {
+  width: auto;
+  min-width: 50px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  height: auto;
+}
+.atlas-bank-wrap {
+  z-index: 1;
+}
+.atlas-bank-wrap .location-trail {
+  justify-content: center;
+  background: #24454d;
+  color: #fff6da;
+}
+.sky-route button > .point-hand {
+  position: absolute;
+  width: 36px;
+  height: 32px;
+  left: 86%;
+  top: 18%;
+  pointer-events: none;
+}

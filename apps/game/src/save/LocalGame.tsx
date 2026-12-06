@@ -201,11 +201,11 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
     });
     return () => {
       active = false;
-      stopReading();
     };
   }, [settings, canyonUnlocked, groveUnlocked]);
   useEffect(
     () => () => {
+      stopReading();
       configureAudio(defaults);
       void applyPresentation(defaults);
     },
@@ -254,7 +254,15 @@ export default function LocalGame({
     void (async () => {
       const db = await connect(),
         all = await db.roster(),
-        single = all.length === 1 ? await db.select(all[0]!.id) : undefined;
+        last = all.reduce<(typeof all)[number] | undefined>(
+          (recent, item) =>
+            !recent || item.lastPlayedAt > recent.lastPlayedAt ? item : recent,
+          undefined,
+        ),
+        single =
+          last && (!manage || all.length === 1)
+            ? await db.select(last.id)
+            : undefined;
       if (
         single &&
         !manage &&
@@ -444,10 +452,11 @@ export default function LocalGame({
               <button
                 className="round profile-back"
                 data-icon-action="back"
-                aria-label={message(englishCopy.back)}
+                aria-label={message(menus.homeCrumb)}
                 onClick={onBack}
               >
                 <BlockIcon name="back" />
+                {message(menus.homeCrumb)}
               </button>
             </>
           )}

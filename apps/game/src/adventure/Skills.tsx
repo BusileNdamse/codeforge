@@ -15,11 +15,13 @@ export default function Skills({
   done,
   ending = false,
   fromMap = false,
+  destination,
 }: {
   data: PlayerData;
   done: () => void;
   ending?: boolean;
   fromMap?: boolean;
+  destination?: string;
 }) {
   const [cert, show] = useState(false);
   const e = data.profile.skills;
@@ -90,9 +92,12 @@ export default function Skills({
           <button onClick={done}>
             <Picture
               icon="back"
-              label={message(
-                fromMap ? settingsCopy.backToMap : englishCopy.backToBrain,
-              )}
+              label={
+                destination ??
+                message(
+                  fromMap ? settingsCopy.backToMap : englishCopy.backToBrain,
+                )
+              }
             />
           </button>
         )}

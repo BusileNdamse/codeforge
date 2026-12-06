@@ -7,7 +7,7 @@ export function Picture({ icon, label }: { icon: Icon; label: string }) {
       <BlockIcon name={icon} />
       <span
         data-icon-action={icon === 'back' ? 'back' : undefined}
-        className={icon === 'back' ? 'sr-only' : 'picture-label'}
+        className="picture-label"
       >
         {label}
       </span>

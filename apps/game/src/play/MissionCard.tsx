@@ -1,3 +1,6 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
+import { LocationTrail, regionName } from '../menu/LocationTrail';
+import region from '../i18n/english/Region.json';
 import { arrivalTask } from './goals';
 import { models, type Model } from '../world/toyArt';
 import type { LevelDefinition, Look } from '@codeforge/content';
@@ -7,7 +10,7 @@ import copy from '../i18n/english/Play.json';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { Gremlin } from '../adventure/Glitch';
 import { BoltPortrait } from '../world/BoltPortrait';
-import { Speaker } from '../audio/Speaker';
+import { Speaker, SkipReading } from '../audio/Speaker';
 import { ShowMe } from './ShowMe';
 import { introducedDemo } from './demos';
 import { PlayPreferences } from './PlayHeader';
@@ -159,6 +162,7 @@ export function MissionCard({
     setMode(null);
     if (mode === 'auto') start();
   }
+  const proceed = useNarratedAdvance(level.id);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [level.id]);
   const taunt = level.boss || !!level.bugKind;
@@ -181,9 +185,16 @@ export function MissionCard({
             )}
           >
             <BlockIcon name="back" />
+            {message(level.kind === 'easier' ? copy.mission : region.map)}
           </button>
           <strong>{message(copy.number, { number: level.order })}</strong>
         </header>
+        <LocationTrail
+          parent={regionName(level)}
+          current={String(level.order)}
+          back={back}
+          here={() => title.current?.focus()}
+        />
         <h1
           ref={title}
           tabIndex={-1}
@@ -196,6 +207,7 @@ export function MissionCard({
           {taunt ? <Gremlin /> : <BoltPortrait look={look} mood="curious" />}
           <p>{message(line)}</p>
           <Speaker text={line} />
+          <SkipReading />
         </div>
         <ol>
           {missionRows(level).map((row) => (
@@ -206,15 +218,20 @@ export function MissionCard({
           ))}
         </ol>
         {level.pattern && <PatternStrip level={level} />}
-        <button className="watch-demo" onClick={() => setMode('manual')}>
+        <button
+          className="watch-demo"
+          onClick={() => proceed(() => setMode('manual'))}
+        >
           {message(copy.demo)}
         </button>
         <button
           className="card-start"
-          onClick={() => {
-            if (introduction && !seen.includes(level.id)) setMode('auto');
-            else start();
-          }}
+          onClick={() =>
+            proceed(() => {
+              if (introduction && !seen.includes(level.id)) setMode('auto');
+              else start();
+            })
+          }
         >
           {message(copy.start)} <BlockIcon name="forward" />
         </button>
