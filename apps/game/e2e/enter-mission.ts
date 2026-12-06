@@ -6,8 +6,9 @@ export async function enterMission(page: Page) {
     .first()
     .waitFor();
   const skip = page.locator('.show-me[data-mode=auto] [data-skip-demo]');
-  if (await skip.isVisible()) {
-    await skip.click();
-    await skip.waitFor({ state: 'hidden' });
-  }
+  // The demonstration can finish naturally between a visibility check and a click.
+  await skip.evaluateAll((buttons) =>
+    (buttons[0] as HTMLButtonElement | undefined)?.click(),
+  );
+  await skip.waitFor({ state: 'hidden' });
 }
