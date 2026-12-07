@@ -13,6 +13,13 @@ export const button = (page: Page, name: string) =>
       : name === 'Map'
         ? page.getByRole('button', { name: /^(Map|Back to the map)$/ })
         : page.getByRole('button', { name, exact: true });
+export async function clearPlan(page: Page) {
+  await button(page, 'Clear all').click();
+  await page
+    .getByRole('dialog', { name: 'Clear all blocks?' })
+    .getByRole('button', { name: 'Yes', exact: true })
+    .click();
+}
 export async function showPython(page: Page) {
   await button(page, 'Settings').click();
   await page.getByRole('switch', { name: 'Show Python' }).click();
@@ -56,13 +63,14 @@ export async function createPlayer(page: Page, nickname = 'Bright Fox') {
   await button(page, nickname).click();
   await button(page, 'Create player').click();
   await button(page, 'Skip').click();
-  await button(page, 'Map').click();
+  await button(page, 'Forge Lab').click();
 }
 export async function enterProfile(page: Page) {
   const picker = page.getByRole('heading', { name: "Who's playing?" }),
-    map = page.getByRole('heading', { name: 'Awakening Lab' });
+    map = page.getByRole('heading', { name: 'Sky map' });
   await expect(picker.or(map)).toBeVisible();
   if (await picker.isVisible()) await createPlayer(page);
+  else await button(page, 'Forge Lab').click();
 }
 export async function openMap(page: Page, url = './') {
   await page.goto(url);
@@ -80,7 +88,7 @@ export async function brief(page: Page, index: number) {
 export async function start(page: Page) {
   await expect(
     page
-      .locator('.mission-player,.instant-player')
+      .locator('.mission-player,.instant-player,.glitch-scene')
       .or(button(page, "Let's go!")),
   ).toBeVisible();
   if (await button(page, "Let's go!").isVisible()) await enterMission(page);
@@ -96,7 +104,9 @@ export async function build(page: Page, source: string) {
 export async function executeSolution(page: Page, index: number, extra = '') {
   await start(page);
   const level = awakeningLab[index]!;
-  if (level.starterSource) await button(page, 'Clear').click();
+  if (await page.locator('.glitch-scene').isVisible())
+    await button(page, 'Skip Glitch').click();
+  if (level.starterSource) await clearPlan(page);
   if (level.ui.mode === 'instant') {
     for (const cmd of level.referenceSolution.split('\n'))
       await button(page, cmd.replace('()', '')).click();

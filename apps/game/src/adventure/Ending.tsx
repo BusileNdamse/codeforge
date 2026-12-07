@@ -1,3 +1,4 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import englishCopy from '../i18n/english/Ending.json';
 import { display, message } from '../i18n/messages';
 import { Speaker } from '../audio/Speaker';
@@ -24,6 +25,7 @@ export default function Ending({
   store: IndexedDbProgressStore;
 }) {
   const [scene, set] = useState(0);
+  const proceed = useNarratedAdvance(scene);
   useEffect(() => {
     if (scene === 2 || scene === 5) return;
     if (scene === 0) sound('generator');
@@ -35,13 +37,13 @@ export default function Ending({
       scene === 1 ? 'surprised' : 'proud',
     );
     const id = setTimeout(
-      () => set(scene + 1),
+      () => proceed(() => set(scene + 1)),
       [3200, 4800, 0, 3400, 4300][scene],
     );
     return () => clearTimeout(id);
-  }, [scene]);
+  }, [scene, proceed]);
   const skip = (
-    <button className="skip-ending" onClick={done}>
+    <button className="skip-ending" onClick={() => proceed(done, true)}>
       {message(englishCopy.skipEnding)}
     </button>
   );
@@ -124,7 +126,7 @@ export default function Ending({
           {lines.slice(1).map((l) => (
             <p key={l}>{display(l)}</p>
           ))}
-          <button onClick={() => set(scene + 1)}>
+          <button onClick={() => proceed(() => set(scene + 1))}>
             {scene === 4
               ? message(englishCopy.continue)
               : message(englishCopy.nextMoment)}

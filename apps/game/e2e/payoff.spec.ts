@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { enterMission } from './enter-mission';
 import { auditHeldScene, advanceTo, holdClock } from './playback-support';
 import { expect, test, type Page } from '@playwright/test';
@@ -17,6 +18,9 @@ import { seedLab } from './save-support';
 import { teach, train, quiz } from './payoff-support';
 const audit = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test('phone Play and dock lead to the next machine and earned-only field notes', async ({
   page,
 }) => {
@@ -28,7 +32,7 @@ test('phone Play and dock lead to the next machine and earned-only field notes',
   await expect(page.locator('.proof-list li')).toHaveCount(5);
   await expect(page.locator('.proof-list b')).toHaveCount(5);
   await audit(page);
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await next.click();
   await start(page);
   await expect(button(page, 'wave')).toBeVisible();
@@ -140,12 +144,13 @@ test('the boss teaches from actual labels and exports the child’s winning plan
       configurable: true,
       value: {
         getVoices: () => [{ lang: 'en-ZA', localService: true }],
-        speak: (phrase: { text: string }) => {
+        speak: (phrase: SpeechSynthesisUtterance) => {
           if (document.querySelector('[data-lesson="guess"]'))
             document.documentElement.dataset.spoken =
               (document.documentElement.dataset.spoken ?? '') +
               '|' +
               phrase.text;
+          phrase.onend?.call(phrase, new Event('end') as SpeechSynthesisEvent);
         },
         cancel: () => {},
       },
@@ -164,6 +169,7 @@ test('the boss teaches from actual labels and exports the child’s winning plan
     'none',
   );
   await auditHeldScene(page, page.locator('[data-ending="0"]'));
+  await page.clock.resume();
   await button(page, 'Next moment').click();
   await expect(page.locator('[data-ending="1"]')).toContainText(
     'Nobody told me!',
@@ -193,6 +199,10 @@ test('the boss teaches from actual labels and exports the child’s winning plan
   expect(await readFile(await download.path(), 'utf8')).toContain(
     '# Your program\nwave()\n' + awakeningLab[12]!.referenceSolution,
   );
+  // An earned certificate must also export when the idle PNG encoder never runs.
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.toBlob = () => {};
+  });
   await button(page, 'Certificate').click();
   await expect(button(page, 'Save image')).toBeEnabled();
   await audit(page);

@@ -78,7 +78,9 @@
   background: #ffd26c;
   color: #153740;
   font: 900 clamp(2rem, 7vw, 3.5rem) var(--font-display);
-  width: min(78vw, 300px);
+  width: max-content;
+  min-width: min(78vw, 300px);
+  max-width: 100%;
   padding: 0.25em 0.6em;
   box-shadow: 0 6px #7a513c;
 }
@@ -577,15 +579,18 @@ main.island-settings {
   min-height: 48px;
 }
 .response-scene .feedback-faces {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(5.5em, 28%)), 1fr)
+  );
 }
 .response-scene .feedback-faces button {
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 64px;
+  margin: 0;
   border-radius: 18px;
   padding: 0.45em;
 }
@@ -643,13 +648,6 @@ main.island-settings {
 .garage .skill-meters meter {
   width: 75%;
   height: 14px;
-}
-.response-scene .feedback-faces {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.response-scene .feedback-faces button {
-  margin: 0;
 }
 .award-scene .award-plaque > canvas.bolt-portrait {
   width: 175px !important;
@@ -880,6 +878,10 @@ html[data-text-size='extra'] .neural-board .skills-route {
   margin: 0.15em 0 0.4em;
 }
 .island-settings .pref-tiles {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(9rem, 40%)), 1fr)
+  );
   gap: 8px;
 }
 .island-settings .pref-tiles > .setting-switch {
@@ -891,7 +893,10 @@ html[data-text-size='extra'] .neural-board .skills-route {
 }
 .island-settings .settings-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(7.75rem, 26%)), 1fr)
+  );
   align-items: stretch;
   gap: 7px;
 }
@@ -1064,4 +1069,53 @@ main.island-settings > section {
 .language-choices button[aria-pressed='true'] {
   background: #ffce6e;
   border-color: #8e5d16;
+}
+
+.settings-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.settings-heading button {
+  flex: none;
+  min-width: 48px;
+  min-height: 48px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+}
+.settings-heading svg {
+  width: 24px;
+  height: 24px;
+}
+
+.island-settings .picture-choices > div {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(5.6rem, 28%)), 1fr)
+  );
+}
+.launch-tools button.round {
+  max-width: calc(50% - 4px);
+}
+.crew-brand .forge-logo {
+  font-size: clamp(2.4rem, 10vw, 84px);
+}
+html[lang='en'] .neural-board .skills-route {
+  grid-template-columns: repeat(2, minmax(min-content, 1fr));
+}
+html[lang='en'] .neural-board .skills-route button span {
+  overflow-wrap: normal;
+}
+.scrapbook .sticker-grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(10rem, 40%)), 1fr)
+  );
+}
+@media (max-width: 440px) {
+  .quiz-scene h1 {
+    font-size: clamp(1.6rem, 8vw, 2rem);
+  }
 }

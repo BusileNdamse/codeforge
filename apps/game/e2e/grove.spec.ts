@@ -1,3 +1,5 @@
+import { fakeVoice } from './reach-support';
+import { clearPlan } from './region-support';
 import {
   captureCompactBoss,
   checkWinBudget,
@@ -10,23 +12,25 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { env } from 'node:process';
-import { wideFont } from './reach-support';
+import { layoutFonts } from './reach-support';
 import { seedCanyon } from './canyon-support';
 import { button, mapAction } from './region-support';
 import { seedReviews, calendar } from './learning-support';
 import { contrastPhases } from './playback-support';
 import { familiarBossPlan, sensorGrove } from '@codeforge/content/sensor-grove';
 
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }, info) => {
-  if (env.CODEFORGE_WIDE_FONT || info.project.name === 'wide-font')
-    await wideFont(page);
+  await layoutFonts(page, info.project.name === 'wide-font');
 });
 async function enter(page: Page, size = 'normal') {
   await seedCanyon(page, 13);
   await mapAction(page, 'Settings');
   await page.locator('button[data-choice="' + size + '"]').click();
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await button(page, 'Sky map').click();
   await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
   await button(page, 'Next').click();
@@ -73,9 +77,7 @@ async function buildPlan(page: Page, source: string) {
       headers.push((await row.getAttribute('data-row'))!);
       const count = Number(/range\((\d+)\)/.exec(token)![1]);
       for (let n = 3; n < count; n++)
-        await row
-          .getByRole('button', { name: 'Increase repeat count' })
-          .click();
+        await row.getByRole('button', { name: 'One time more' }).click();
     } else if (/^(if|while) /.test(token)) {
       const arms =
         lines
@@ -93,10 +95,12 @@ async function buildPlan(page: Page, source: string) {
       const sensor = /(\w+)\(\):$/.exec(token)![1]!;
       if (sensor !== (kind === 'if' ? 'on_battery' : 'path_clear')) {
         await row.locator('.block-name').click();
+        await button(page, 'Eye check').click();
         await button(page, phrases[sensor]!).click();
       }
       if (token.includes('not ')) {
         await row.locator('.block-name').click();
+        await button(page, 'Eye check').click();
         await button(page, 'not').click();
       }
     } else await add(page, token.replace('()', '').replace(/_/g, ' '));
@@ -111,6 +115,7 @@ async function solve(page: Page, i: number) {
       )
       .first()
       .click();
+    await button(page, 'Swap').click();
     await button(
       page,
       l.bugKind === 'sensor'
@@ -284,7 +289,7 @@ test('world preview, ordered playback, second-world failure and condition Python
   const file = page.waitForEvent('download');
   await button(page, 'Grove code').click();
   const kit = await file;
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   expect(kit.suggestedFilename()).toBe('bolt_grove.py');
   const script = await readFile(await kit.path(), 'utf8');
   for (const l of sensorGrove)
@@ -314,7 +319,7 @@ test('world preview, ordered playback, second-world failure and condition Python
   await expect(button(page, 'World 2')).toHaveAttribute('aria-pressed', 'true');
   await audit();
   await evidence(page, 'world-two');
-  await button(page, 'Clear').click();
+  await clearPlan(page);
   await solve(page, 0);
   await button(page, 'Next').click();
   await enterMission(page);
@@ -324,7 +329,7 @@ test('world preview, ordered playback, second-world failure and condition Python
   await expect(page.locator('.missing-goal')).toContainText(
     'World 2: Check for a battery before grabbing.',
   );
-  await button(page, 'Clear').click();
+  await clearPlan(page);
   await solve(page, 1);
   await button(page, 'Next').click();
   await enterMission(page);
@@ -379,6 +384,7 @@ for (const bug of ['negation', 'branches', 'whileStop'])
               : 'while path is clear',
       })
       .click();
+    await button(page, 'Swap').click();
     const slots = page.locator('.swap-picker button');
     for (const size of await slots.evaluateAll((nodes) =>
       nodes.map((node) => ({
@@ -408,7 +414,7 @@ test('a due sensing review revisits the eye check without clearing a campaign be
   await seedCanyon(page, 13);
   await calendar(page, 3);
   await seedReviews(page, ['condition.branch']);
-  await button(page, 'Sky map').click();
+  await expect(page.locator('.atlas-sky')).toBeVisible();
   await page.getByRole('button', { name: /Explore Sensor Grove/ }).click();
   await button(page, 'Skip opening').click();
   await button(page, 'Try a Grove maintenance mission').click();

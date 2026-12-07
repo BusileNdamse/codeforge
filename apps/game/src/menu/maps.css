@@ -188,6 +188,13 @@
   font-size: 0.87rem;
   line-height: 1.05;
 }
+html[lang='en'] .atlas-dock {
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
+}
+html[lang='en'] .atlas-dock button {
+  overflow-wrap: normal;
+  word-break: normal;
+}
 .atlas-dock svg {
   width: 23px;
   height: 23px;
@@ -570,6 +577,10 @@
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+html[lang='en'] .profile-place .round.profile-lock {
+  max-width: calc(50% - 12px);
+  overflow-wrap: normal;
+}
 .round.switch .map-avatar {
   width: 34px;
   height: 34px;
@@ -597,5 +608,70 @@
   }
   .atlas .atlas-head h1 {
     margin-left: 0;
+  }
+}
+
+.atlas .atlas-head .round[data-icon-action='back'],
+.profile-place .profile-back {
+  width: auto;
+  min-width: 50px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  height: auto;
+}
+.atlas-bank-wrap {
+  z-index: 1;
+}
+.atlas-bank-wrap .location-trail {
+  justify-content: center;
+  background: #24454d;
+  color: #fff6da;
+}
+.sky-route button > .point-hand {
+  position: absolute;
+  width: 36px;
+  height: 32px;
+  left: 86%;
+  top: 18%;
+  pointer-events: none;
+}
+
+.region.map-page.atlas {
+  grid-template-columns: minmax(0, 1fr);
+}
+.atlas .atlas-head .round[data-icon-action='back'] {
+  max-width: 30%;
+  overflow-wrap: anywhere;
+}
+.atlas-bank-wrap,
+.atlas .atlas-bank,
+.atlas .wallet-chip {
+  min-width: 0;
+}
+
+html[lang='en'] .atlas .atlas-head .round[data-icon-action='back'],
+html[lang='en'] .atlas-head .round,
+html[lang='en'] .atlas-bank button {
+  overflow-wrap: normal;
+}
+html[lang='en'] .atlas-head h1 {
+  overflow-wrap: normal;
+}
+@media (max-width: 440px) {
+  html[lang='en'] .atlas .atlas-head {
+    display: grid;
+    grid-template-columns: min-content minmax(min-content, 1fr) min-content;
+    gap: 4px;
+  }
+  html[lang='en'] .atlas .atlas-head .round {
+    max-width: none;
+    min-width: 48px;
+  }
+  html[lang='en'] .atlas .atlas-head h1 {
+    font-size: clamp(1rem, 5.6vw, 1.5rem);
+  }
+  html[lang='en'] .atlas .atlas-bank button {
+    padding-inline: 4px;
+    min-width: min-content;
   }
 }

@@ -1,3 +1,5 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
+import { SkipReading } from '../audio/Speaker';
 import {
   useEffect,
   useLayoutEffect,
@@ -205,6 +207,7 @@ export function Win({
   retry: () => void;
   map: () => void;
 }) {
+  const proceed = useNarratedAdvance(level.id);
   const mapButton = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLButtonElement>(null),
     detailsButton = useRef<HTMLButtonElement>(null);
@@ -296,12 +299,14 @@ export function Win({
                   mapButton.current?.focus();
                 }
               }}
-              onClick={next}
+              onClick={() => proceed(next)}
             >
               {message(win.next)} <BlockIcon name="forward" />
             </button>
             <div>
-              <button onClick={retry}>{message(play.playAgain)}</button>
+              <button onClick={() => proceed(retry)}>
+                {message(play.playAgain)}
+              </button>
               <button ref={detailsButton} onClick={() => showDetails(true)}>
                 {message(win.details)}
               </button>
@@ -351,6 +356,7 @@ export function Win({
             />
           )}
         </div>
+        <SkipReading />
         <button
           ref={mapButton}
           onKeyDown={(e) => {
@@ -362,9 +368,10 @@ export function Win({
           className="party-map"
           data-icon-action="back"
           aria-label={mapLabel}
-          onClick={map}
+          onClick={() => proceed(map)}
         >
           <BlockIcon name="back" />
+          <span>{mapLabel}</span>
         </button>
       </div>
       {details && (

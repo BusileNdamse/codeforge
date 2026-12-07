@@ -1,10 +1,12 @@
+import { fakeVoice } from './reach-support';
+import { clearPlan } from './region-support';
 import {
   captureCompactBoss,
   checkWinBudget,
   measureWinBolt,
   checkBoltHeight,
 } from './win-budget';
-import { wideFont } from './reach-support';
+import { layoutFonts } from './reach-support';
 import { holdClock } from './playback-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
@@ -29,16 +31,15 @@ for (const [width, height] of [
 ] as const)
   for (const size of ['normal', 'extra'] as const)
     for (const canyon of [false, true]) {
+      test.beforeEach(async ({ page }) => {
+        await fakeVoice(page);
+      });
       test(`${canyon ? 'Canyon' : 'Lab'} completes all 13 missions at ${width}x${height} ${size}`, async ({
         page,
       }, info) => {
         test.setTimeout(150000);
         page.setDefaultTimeout(9000);
-        if (
-          process.env.CODEFORGE_WIDE_FONT ||
-          info.project.name === 'wide-font'
-        )
-          await wideFont(page);
+        await layoutFonts(page, info.project.name === 'wide-font');
         await measureWinBolt(page);
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -51,7 +52,7 @@ for (const [width, height] of [
           'data-text-size',
           size,
         );
-        await button(page, 'Back to map').click();
+        await button(page, 'Map').click();
         if (canyon) {
           await island(page);
           await button(page, 'Skip journey').click();
@@ -65,7 +66,7 @@ for (const [width, height] of [
             if (level.starterSource) {
               await button(page, 'Skip Glitch').click();
               await page.clock.resume();
-              await button(page, 'Clear').click();
+              await clearPlan(page);
             }
             if (level.id === 'can-01') {
               await expect(button(page, 'Add repeat')).toBeVisible();
@@ -80,7 +81,7 @@ for (const [width, height] of [
               await expect(
                 page.locator('.goal-list [data-missing=true]'),
               ).toHaveCount(1);
-              await button(page, 'Clear').click();
+              await clearPlan(page);
             }
             const goals = page.locator('.goal-list li');
             const reach = level.world.goals.find((g) => g.type === 'reach');

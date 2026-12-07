@@ -96,7 +96,7 @@ test('the selected player keeps the board view after reloading', async ({
   await openMap(page);
   await mapAction(page, 'Settings');
   await page.locator('button[data-choice="simple"]').click();
-  await button(page, 'Back to map').click();
+  await button(page, 'Map').click();
   await page.reload();
   await openMap(page);
   await brief(page, 0);
@@ -128,14 +128,19 @@ for (const reduced of [false, true]) {
       await holdClock(page);
       await page.clock.runFor(1000);
       const board = page.locator('.toy-surface'),
-        tile = async () => Number(await board.getAttribute('data-tile'));
-      const whole = await tile();
+        zoom = () =>
+          board.evaluate(
+            (el) =>
+              Number(el.getAttribute('data-tile')) /
+              Number(el.getAttribute('data-fitted-tile')),
+          );
+      expect(await zoom()).toBeCloseTo(1, 1);
       await button(page, 'GO').click();
       await advanceTo(
         page,
         board.and(page.locator('[data-action=pick_up][data-batteries="1"]')),
       );
-      const ratio = (await tile()) / whole;
+      const ratio = await zoom();
       if (reduced) expect(ratio).toBeCloseTo(1, 1);
       else {
         expect(ratio).toBeGreaterThan(1.27);
@@ -143,7 +148,7 @@ for (const reduced of [false, true]) {
       }
       await advanceTo(page, board.and(page.locator('[data-outcome=success]')));
       await page.clock.runFor(1000);
-      expect((await tile()) / whole).toBeCloseTo(1, 1);
+      expect(await zoom()).toBeCloseTo(1, 1);
     },
   );
 }

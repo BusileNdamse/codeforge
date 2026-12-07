@@ -1,3 +1,4 @@
+import region from '../i18n/english/Region.json';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   defaults,
@@ -57,6 +58,26 @@ export function PlayHeader({
   const change =
     prefs?.change ??
     ((patch: Partial<Settings>) => setLocal((v) => ({ ...v, ...patch })));
+  const name = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const heading = name.current!;
+    const words = heading.querySelector<HTMLElement>('.mission-long-title')!;
+    const fit = () => {
+      heading.dataset.short = String(words.offsetWidth > heading.clientWidth);
+    };
+    fit();
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(fit)
+        : undefined;
+    observer?.observe(heading);
+    observer?.observe(words);
+    window.addEventListener('resize', fit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [title]);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     gear = useRef<HTMLButtonElement>(null);
@@ -79,15 +100,23 @@ export function PlayHeader({
         onClick={back}
         data-icon-action="back"
         aria-label={message(
-          mission.kind === 'easier' ? copy.mission : copy.back,
+          mission.kind === 'easier' ? copy.mission : region.map,
         )}
       >
         <BlockIcon name="back" />
-        {mission.kind === 'easier' && message(copy.mission)}
+        {message(mission.kind === 'easier' ? copy.mission : region.map)}
       </button>
-      <h1 className="mission-name">
+      <h1
+        ref={name}
+        aria-label={message(title)}
+        className="mission-name"
+        tabIndex={-1}
+      >
         {mission.kind && <small>{message(copy.practice)}</small>}
-        {message(title)}
+        <span className="mission-long-title">{message(title)}</span>
+        <span className="mission-short-title" aria-hidden="true">
+          {mission.order}
+        </span>
       </h1>
       <button
         aria-label={message(copy.hintAt, { count: hints })}

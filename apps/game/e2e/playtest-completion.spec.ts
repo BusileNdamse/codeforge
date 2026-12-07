@@ -1,3 +1,5 @@
+import { advanceTo, holdClock } from './playback-support';
+import { fakeVoice } from './reach-support';
 import { expect, test } from '@playwright/test';
 import { env } from 'node:process';
 import { awakeningLab } from '@codeforge/content';
@@ -7,12 +9,16 @@ import {
   brief,
   start,
   build,
+  clearPlan,
   discoveriesBeforeReward,
   mapAction,
 } from './region-support';
 import { gate } from './playtest-support';
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test('the hand sign, a longer working plan and its star explanation', async ({
   page,
 }) => {
@@ -41,15 +47,32 @@ test('the hand sign, a longer working plan and its star explanation', async ({
   ).toBeVisible();
 });
 
-test('Step alone ticks goals and records a boss solve', async ({ page }) => {
+test('Step alone completes a repaired debugging mission', async ({ page }) => {
+  await seedLab(page, ['lab-06']);
+  await brief(page, 5);
+  await start(page);
+  await button(page, 'Skip Glitch').click();
+  await clearPlan(page);
+  const solution = awakeningLab[5]!.referenceSolution;
+  await build(page, solution);
+  const step = button(page, 'Step');
+  for (let i = 0; i < solution.split('\n').length; i++) await step.click();
+  await discoveriesBeforeReward(page);
+  await expect(page.locator('.success-overlay .go')).toBeFocused();
+});
+test('running the generator ticks goals and records a boss solve', async ({
+  page,
+}) => {
   await seedLab(page);
   await brief(page, 12);
   await start(page);
   await build(page, awakeningLab[12]!.referenceSolution);
-  const step = button(page, 'Step');
+  await page.clock.install();
+  await holdClock(page);
   const checklist = page.locator('.goal-list');
   await expect(checklist.locator('[data-met=true]')).toHaveCount(0);
-  for (let i = 0; i < 7; i++) await step.click();
+  await button(page, 'GO').click();
+  await advanceTo(page, checklist.locator('[data-met=true]').first());
   await expect(checklist.locator('[data-met=true]')).toHaveCount(1);
   if (env.CODEFORGE_PLAYTEST_EVIDENCE)
     await page.screenshot({
@@ -59,7 +82,8 @@ test('Step alone ticks goals and records a boss solve', async ({ page }) => {
     await page.screenshot({
       path: '../../docs/screenshots/step-13a/checklist-after.png',
     });
-  for (let i = 7; i < 16; i++) await step.click();
+  await advanceTo(page, page.locator('.completion-strip'));
+  await page.clock.resume();
   await expect(page.locator('.completion-strip')).toBeInViewport({ ratio: 1 });
   await discoveriesBeforeReward(page);
   await expect(page.locator('.success-overlay .go')).toBeFocused();

@@ -96,7 +96,9 @@ export async function captureCompactBoss(page: Page, id: string) {
   const font = await page
     .locator('#win-title')
     .evaluate((title) =>
-      getComputedStyle(title).fontFamily === 'monospace' ? 'wide' : 'default',
+      getComputedStyle(title).fontFamily.includes('DejaVu Sans Mono')
+        ? 'wide'
+        : 'default',
     );
   console.log(
     'COMPACT_BOSS',

@@ -1,4 +1,7 @@
-import type { Page } from '@playwright/test';
+import { atLayoutSizes } from './layout-sizes';
+import { expect, test, type Page } from '@playwright/test';
+import { splitWords } from './control-labels';
+
 export function visibleWords(
   page: Page,
   nicknames: string[] = [],
@@ -46,7 +49,7 @@ export function visibleWords(
           continue;
         if (proseOnly) {
           const control = el.closest<HTMLElement>(
-            'button,summary,label,legend',
+            'button,summary,label,legend,a[href]',
           );
           if (
             el.closest(
@@ -116,5 +119,30 @@ export function visibleWords(
       return words;
     },
     { names: nicknames, omitItemNames, proseOnly },
+  );
+}
+
+export async function checkMenuWordMatrix(
+  page: Page,
+  screen: string,
+  budget?: number,
+) {
+  await test.step(screen, () =>
+    atLayoutSizes(page, async (size) => {
+      expect
+        .soft(await splitWords(page, 'screen'), screen + ' at ' + size)
+        .toEqual([]);
+      if (budget !== undefined) {
+        const words = await visibleWords(
+          page,
+          ['Bright Fox'],
+          screen.startsWith('Garage'),
+          true,
+        );
+        expect
+          .soft(words.length, screen + ' at ' + size + ' · ' + words.join(' '))
+          .toBeLessThanOrEqual(budget);
+      }
+    }),
   );
 }

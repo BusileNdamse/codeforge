@@ -62,11 +62,13 @@ function Money({
 export function Bay({
   store,
   onBack,
+  destination,
   brain,
   gallery,
 }: {
   store: IndexedDbProgressStore;
   onBack: () => void;
+  destination?: string;
   brain: () => void;
   gallery: () => void;
 }) {
@@ -148,7 +150,10 @@ export function Bay({
     <main className="scene-page garage">
       <header className="garage-tools">
         <button onClick={onBack}>
-          <Picture icon="back" label={message(englishCopy.map)} />
+          <Picture
+            icon="back"
+            label={destination ?? message(englishCopy.map)}
+          />
         </button>
         <div
           className="wallet"

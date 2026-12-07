@@ -1,3 +1,4 @@
+import { LocationTrail } from './LocationTrail';
 import actionCopy from '../i18n/english/Screens.json';
 import {
   useEffect,
@@ -159,6 +160,7 @@ export function MapKit({
           onClick={back}
         >
           <BlockIcon name="back" />
+          <span>{backName}</span>
         </button>
         <h1 ref={heading} tabIndex={-1}>
           {title}
@@ -176,33 +178,45 @@ export function MapKit({
           <span>{message(copy.selectPlayer)}</span>
         </button>
       </header>
-      <div className="atlas-bank">
-        <button
-          aria-label={message(copy.stars, { count: nav.stars })}
-          onClick={() => nav.visit('skills')}
-        >
-          <BlockIcon name="star" />
-          {nav.stars} <span>{message(actionCopy.starTotal)}</span>
-        </button>
-        <div
-          className="wallet-chip"
-          role="group"
-          aria-label={message(copy.wallet, { ...nav.wallet })}
-        >
+      <div className="atlas-bank-wrap">
+        {place !== 'sky' && (
+          <LocationTrail
+            parent={backName}
+            current={title}
+            back={back}
+            here={() => heading.current?.focus()}
+          />
+        )}
+        <div className="atlas-bank">
           <button
-            onClick={() => nav.visit('bay')}
-            aria-label={message(copy.credits, { count: nav.wallet.credits })}
+            aria-label={message(copy.stars, { count: nav.stars })}
+            onClick={() => nav.visit('skills')}
           >
-            <i className="map-coin" />
-            {nav.wallet.credits} <span>{message(actionCopy.credits)}</span>
+            <BlockIcon name="star" />
+            {nav.stars} <span>{message(actionCopy.starTotal)}</span>
           </button>
-          <button
-            onClick={() => nav.visit('bay')}
-            aria-label={message(copy.crystals, { count: nav.wallet.crystals })}
+          <div
+            className="wallet-chip"
+            role="group"
+            aria-label={message(copy.wallet, { ...nav.wallet })}
           >
-            <i className="map-gem" />
-            {nav.wallet.crystals} <span>{message(actionCopy.crystals)}</span>
-          </button>
+            <button
+              onClick={() => nav.visit('bay')}
+              aria-label={message(copy.credits, { count: nav.wallet.credits })}
+            >
+              <i className="map-coin" />
+              {nav.wallet.credits} <span>{message(actionCopy.credits)}</span>
+            </button>
+            <button
+              onClick={() => nav.visit('bay')}
+              aria-label={message(copy.crystals, {
+                count: nav.wallet.crystals,
+              })}
+            >
+              <i className="map-gem" />
+              {nav.wallet.crystals} <span>{message(actionCopy.crystals)}</span>
+            </button>
+          </div>
         </div>
       </div>
       <div className="atlas-view" ref={viewport} key={place}>

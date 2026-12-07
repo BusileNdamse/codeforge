@@ -1,7 +1,7 @@
 import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { checkGoals, type WorldState } from '@codeforge/engine';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { sound } from '../audio/audio';
@@ -23,6 +23,7 @@ export function Goals({
 }) {
   const goals = useMemo(() => checkGoals(world.definition, world), [world]);
   const previous = useRef(goals);
+  const [explained, explain] = useState<number>();
   useEffect(() => {
     if (audible)
       goals.forEach(({ met }, i) => {
@@ -47,33 +48,48 @@ export function Goals({
       data-multiple={goals.length > 1}
       aria-label={message(copy.goals)}
     >
-      {chips.map(({ goal, met }, i) => (
-        <li
-          key={i}
-          data-goal={goal.type}
-          data-met={met}
-          data-missing={failed && !met}
-        >
-          <button
-            type="button"
-            onClick={() => point?.(goal)}
-            title={message(goalCopy(goal).label)}
+      {chips.map(({ goal, met }, i) => {
+        const battery = goal.type === 'collect_all_batteries';
+        const words = message(
+          battery ? actionCopy.batteries : goalCopy(goal).label,
+        );
+        const count = battery
+          ? world.batteriesCollected +
+            ' / ' +
+            (world.batteriesCollected +
+              world.items.filter((item) => item.kind === 'battery').length)
+          : met
+            ? '1/1'
+            : '0/1';
+        return (
+          <li
+            key={i}
+            data-goal={goal.type}
+            data-met={met}
+            data-missing={failed && !met}
           >
-            <BlockIcon name={met ? 'check' : goalCopy(goal).icon} />
-            <span className="sr-only">
-              {message(met ? copy.met : copy.todo)}.{' '}
-            </span>
-            {goal.type === 'collect_all_batteries'
-              ? message(actionCopy.batteries) +
-                ' ' +
-                world.batteriesCollected +
-                ' / ' +
-                (world.batteriesCollected +
-                  world.items.filter((i) => i.kind === 'battery').length)
-              : message(goalCopy(goal).label)}
-          </button>
-        </li>
-      ))}
+            <button
+              type="button"
+              onClick={() => {
+                point?.(goal);
+                explain(explained === i ? undefined : i);
+              }}
+              aria-label={
+                message(met ? copy.met : copy.todo) + '. ' + words + ' ' + count
+              }
+              title={words}
+            >
+              <BlockIcon name={met ? 'check' : goalCopy(goal).icon} />
+              <span className="goal-word" data-explained={explained === i}>
+                {words}
+              </span>{' '}
+              <span className={battery ? undefined : 'goal-count'}>
+                {count}
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

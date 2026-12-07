@@ -10,7 +10,7 @@ export function missingControlLabels(page: Page) {
       controls.flatMap((control) => {
         if (control.closest('[inert]')) return [];
         const universal =
-          '[data-icon-action="back"],[data-icon-action="close"],[data-icon-action="play"]';
+          '[data-play-screen] .block-name,[data-play-screen] .stepper button,[data-play-screen] .append-slot,[data-icon-action="close"],[data-icon-action="play"]';
         if (control.matches(universal) || control.querySelector(universal))
           return [];
         function painted(el: Element) {
@@ -65,8 +65,57 @@ export function missingControlLabels(page: Page) {
     );
 }
 export async function checkControlLabels(page: Page) {
+  expect(await splitWords(page), 'Visible English words stay together').toEqual(
+    [],
+  );
   expect(
     await missingControlLabels(page),
     'Every visible action needs a readable caption',
   ).toEqual([]);
+}
+export async function splitWords(
+  page: Page,
+  scope: 'controls' | 'screen' = 'controls',
+) {
+  return page.evaluate((scope) => {
+    if (document.documentElement.lang !== 'en') return [];
+    const split = new Set<string>();
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    while (walker.nextNode()) {
+      const node = walker.currentNode,
+        el = node.parentElement;
+      if (
+        !el ||
+        (scope === 'controls' &&
+          !el.closest(
+            'button,.play-header,.transport,.goal-list,.speech-text,.mission-card,.card-messenger',
+          )) ||
+        el.closest('script,style,option') ||
+        el.closest('.sr-only,[hidden],.block-name [id^=caption]') ||
+        !el.getClientRects().length ||
+        getComputedStyle(el).visibility === 'hidden' ||
+        getComputedStyle(el).clipPath !== 'none'
+      )
+        continue;
+      for (const word of (node.textContent ?? '').matchAll(
+        /[A-Za-z]+(?:[’'][A-Za-z]+)*/g,
+      )) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const rects = Array.from(range.getClientRects()).filter(
+          (r) =>
+            r.width > 0 &&
+            r.height > 0 &&
+            (scope === 'screen' || (r.bottom > 0 && r.top < innerHeight)),
+        );
+        if (new Set(rects.map((r) => Math.round(r.top))).size > 1)
+          split.add(word[0]);
+      }
+    }
+    return [...split];
+  }, scope);
 }

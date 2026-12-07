@@ -1,4 +1,4 @@
-import { Speaker } from '../audio/Speaker';
+import { Speaker, SkipReading } from '../audio/Speaker';
 import { message, display } from '../i18n/messages';
 import { useEffect } from 'react';
 import type { Mood, Look } from '@codeforge/content';
@@ -26,6 +26,7 @@ export function SpeechBubble({
   return (
     <div className="bolt-speech" data-mood={mood}>
       <Speaker disabled={silent} text={words} />
+      <SkipReading />
       {portrait ?? <BoltPortrait mood={mood} look={look} />}
       <div
         className="speech-text"

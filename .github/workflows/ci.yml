@@ -30,6 +30,8 @@ jobs:
       - run: pnpm test:python
       - run: pnpm build
   browser:
+    env:
+      CODEFORGE_LINUX_FONTS: '1'
     strategy:
       fail-fast: false
       matrix:

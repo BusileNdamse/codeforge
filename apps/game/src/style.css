@@ -275,6 +275,16 @@ th,
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+html[lang='en'] {
+  hyphens: none;
+}
+html[lang='en'] * {
+  hyphens: inherit;
+}
+html[lang='en'] :is(.play-header, .transport) button {
+  overflow-wrap: normal;
+  word-break: normal;
+}
 /* English titles wrap at word boundaries before emergency breaks for long words. */
 h1:lang(en),
 h2:lang(en),

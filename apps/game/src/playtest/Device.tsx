@@ -1,3 +1,5 @@
+import { Picture } from '../menu/Picture';
+import labels from '../i18n/english/Screens.json';
 import { Smoothness } from './Smoothness';
 import { useVoiceReport } from '../audio/useVoiceReport';
 import englishCopy from '../i18n/english/Device.json';
@@ -125,7 +127,9 @@ export default function Device({
           {message(englishCopy.copyReport)}
         </button>
         <p role="status">{display(copy)}</p>
-        <button onClick={back}>{message(englishCopy.back)}</button>
+        <button onClick={back}>
+          <Picture icon="back" label={message(labels.grown)} />
+        </button>
       </article>
     </main>
   );

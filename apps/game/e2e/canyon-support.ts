@@ -90,7 +90,7 @@ export async function buildLoop(page: Page, source: string) {
       for (let k = 0; k < Math.abs(count - 3); k++)
         await row
           .getByRole('button', {
-            name: count < 3 ? 'Decrease repeat count' : 'Increase repeat count',
+            name: count < 3 ? 'One time fewer' : 'One time more',
           })
           .click();
     } else

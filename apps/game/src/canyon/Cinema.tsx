@@ -1,3 +1,4 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import englishCopy from '../i18n/english/Cinema.json';
 import { display, message } from '../i18n/messages';
 import { useEffect, useState } from 'react';
@@ -31,6 +32,7 @@ export default function Cinema({
   look: Look;
 }) {
   const [scene, set] = useState(0);
+  const proceed = useNarratedAdvance(scene);
   const [rails, light] = useState(0);
   useEffect(() => {
     if (arrival || scene !== 0) return;
@@ -44,14 +46,11 @@ export default function Cinema({
     speak(line!, 'curious');
     if (!arrival && scene === 1) sound('clock');
     const t = setTimeout(
-      () => {
-        if (scene === 2) done();
-        else set(scene + 1);
-      },
+      () => proceed(() => (scene === 2 ? done() : set(scene + 1))),
       arrival ? 6500 : 4800,
     );
     return () => clearTimeout(t);
-  }, [arrival, scene, line, done]);
+  }, [arrival, scene, line, done, proceed]);
   return (
     <main
       className="canyon-cinema"
@@ -84,7 +83,7 @@ export default function Cinema({
           />
         </svg>
       )}
-      <button className="cinema-skip" onClick={done}>
+      <button className="cinema-skip" onClick={() => proceed(done, true)}>
         {arrival
           ? message(englishCopy.skipJourney)
           : message(englishCopy.skipEnding)}
@@ -125,7 +124,11 @@ export default function Cinema({
           <h1>{display(title)}</h1>
           <p>{display(line)}</p>
           <Speaker text={line} />
-          <button onClick={() => (scene === 2 ? done() : set(scene + 1))}>
+          <button
+            onClick={() =>
+              proceed(() => (scene === 2 ? done() : set(scene + 1)))
+            }
+          >
             {scene === 2
               ? message(englishCopy.continue)
               : message(englishCopy.nextMoment)}

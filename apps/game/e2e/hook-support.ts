@@ -14,14 +14,22 @@ export async function firstOpening(page: Page) {
 export async function nextScene(page: Page, scene: number, paused = false) {
   const next = button(page, scene === 2 ? 'Wake Bolt' : 'Continue');
   await next.press('Enter');
-  if (scene === 2 && paused) await page.clock.runFor(1500);
+  if (paused)
+    await advanceTo(
+      page,
+      page.locator('.opening[data-scene="' + String(scene + 2) + '"]'),
+      5000,
+    );
   await expect(page.locator('.opening')).toHaveAttribute(
     'data-scene',
     String(scene + 2),
   );
 }
 export async function greetings(page: Page) {
-  for (let i = 0; i < 4; i++) await button(page, 'Continue').press('Enter');
+  for (let i = 0; i < 4; i++) {
+    await page.clock.runFor(600);
+    await button(page, 'Continue').press('Enter');
+  }
   await expect(button(page, 'Yes!')).toBeVisible();
 }
 

@@ -1,12 +1,15 @@
+import { Picture } from '../menu/Picture';
 import { useState } from 'react';
 import englishCopy from '../i18n/english/Grown.json';
 import { display, message } from '../i18n/messages';
 import './playtest.css';
 export function AdultGate({
   back,
+  destination,
   unlock,
 }: {
   back: () => void;
+  destination: string;
   unlock: () => void;
 }) {
   const [[left, right]] = useState(
@@ -47,7 +50,9 @@ export function AdultGate({
           <button>{message(englishCopy.enterGrownUpArea)}</button>
         </form>
         {error && <p role="alert">{display(error)}</p>}
-        <button onClick={back}>{message(englishCopy.back)}</button>
+        <button onClick={back}>
+          <Picture icon="back" label={destination} />
+        </button>
       </article>
     </main>
   );

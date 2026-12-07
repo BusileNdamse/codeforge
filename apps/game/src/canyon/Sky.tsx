@@ -6,6 +6,7 @@ import { display, message } from '../i18n/messages';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { brainParts } from '@codeforge/content';
 import './canyon.css';
+import { PointHand } from '../story/PointHand';
 const islands = [
   [25, 12],
   [73, 25],
@@ -16,6 +17,7 @@ const islands = [
   [34, 91],
 ] as const;
 export default function Sky({
+  guide,
   current,
   due,
   power,
@@ -27,6 +29,7 @@ export default function Sky({
   groveUnlocked: boolean;
   enterGrove: () => void;
   due: boolean[];
+  guide: boolean;
   current: number;
   power: number;
   unlocked: boolean;
@@ -180,6 +183,7 @@ export default function Sky({
               </svg>
             </span>
           )}
+          {i === 0 && guide && <PointHand />}
           {i === current && (
             <svg className="sky-airship" viewBox="0 0 78 48" aria-hidden="true">
               <path

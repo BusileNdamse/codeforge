@@ -527,7 +527,7 @@ export const awakeningLab: LevelDefinition[] = [
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'undo', 'clear', 'step', 'predict', 'speed'],
+      controls: ['go', 'undo', 'clear', 'predict', 'speed'],
     },
     boss: false,
     titleKey: 'lab-10.title',
@@ -705,7 +705,7 @@ export const awakeningLab: LevelDefinition[] = [
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'undo', 'clear', 'step', 'predict', 'speed'],
+      controls: ['go', 'undo', 'clear', 'speed'],
     },
     boss: true,
     titleKey: 'lab-boss.title',

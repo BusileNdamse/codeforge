@@ -1,8 +1,16 @@
+import skipCopy from '../i18n/english/Opening.json';
 import labels from '../i18n/english/Screens.json';
 import englishCopy from '../i18n/english/Speaker.json';
 import { presentation, message } from '../i18n/messages';
 import { useSyncExternalStore } from 'react';
-import { hasVoice, observeVoices, read } from './narration';
+import {
+  hasVoice,
+  observeVoices,
+  read,
+  observeReading,
+  isReading,
+  finishReading,
+} from './narration';
 import { duckMusic } from './audio';
 import type { Language } from '../save/settings';
 export function useVoice(language?: Language) {
@@ -21,6 +29,14 @@ function panelText(node: Node): string {
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+export function SkipReading() {
+  const reading = useSyncExternalStore(observeReading, isReading);
+  return reading ? (
+    <button className="skip-reading" onClick={finishReading}>
+      {message(skipCopy.skip)}
+    </button>
+  ) : null;
 }
 export function Speaker({
   text,

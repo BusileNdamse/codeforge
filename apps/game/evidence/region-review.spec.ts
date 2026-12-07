@@ -1,3 +1,4 @@
+import { clearPlan } from '../e2e/region-support';
 import { advanceTo, holdClock } from '../e2e/playback-support';
 import { discoveriesBeforeReward } from '../e2e/region-support';
 import { test, expect } from '@playwright/test';
@@ -44,7 +45,7 @@ for (const [device, width, height] of [
         for (let n = 0; n < 3; n++) await button(page, 'Next hint').click();
         await page.locator('.ghosts').scrollIntoViewIfNeeded();
         await shot('hint-ghost');
-        await button(page, 'Clear').click();
+        await clearPlan(page);
         await build(page, level.referenceSolution);
         await holdClock(page);
         await button(page, 'GO').click();

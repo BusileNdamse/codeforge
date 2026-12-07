@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { fakeVoice } from './reach-support';
 import { seedLab } from './save-support';
 import { button, brief, start, executeSolution } from './region-support';
 import { advanceTo, holdClock, contrastPhases } from './playback-support';
@@ -11,6 +12,7 @@ test('map, player and generator ending retain text contrast throughout CSS anima
   page,
 }) => {
   test.setTimeout(90000);
+  await fakeVoice(page);
   await page.clock.install();
   await seedLab(page, ['lab-03']);
   await contrastPhases(page, '.floor-grid');

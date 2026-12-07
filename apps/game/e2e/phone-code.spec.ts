@@ -1,3 +1,5 @@
+import { fakeVoice } from './reach-support';
+import { clearPlan } from './region-support';
 import { test, expect } from '@playwright/test';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
@@ -8,6 +10,7 @@ test('every editable reference opens aligned Python and both boss plans keep the
   page,
 }) => {
   test.setTimeout(180000);
+  await fakeVoice(page);
   await seedCanyon(page, 13);
   for (const [region, levels] of [awakeningLab, loopCanyon].entries()) {
     if (region) {
@@ -23,7 +26,7 @@ test('every editable reference opens aligned Python and both boss plans keep the
         await brief(page, i);
         await start(page);
       }
-      if (l.starterSource) await button(page, 'Clear').click();
+      if (l.starterSource) await clearPlan(page);
       if (region) await buildLoop(page, l.referenceSolution);
       else await build(page, l.referenceSolution);
       if (!(await page.locator('.mission-python').isVisible()))
@@ -76,15 +79,11 @@ test('every editable reference opens aligned Python and both boss plans keep the
         await expect(button(page, 'GO')).toBeInViewport({ ratio: 1 });
         const go = await button(page, 'GO').boundingBox();
         expect(go!.height).toBeGreaterThanOrEqual(64);
-        for (const control of ['Undo', 'Step', 'Playback speed']) {
-          const rect = await (
-            control === 'Playback speed'
-              ? page.getByRole('button', { name: /Playback speed/ })
-              : button(page, control)
-          ).boundingBox();
-          expect(rect!.width).toBeGreaterThanOrEqual(48);
-          expect(rect!.y).toBeLessThan(go!.y + go!.height);
-        }
+        const undo = await button(page, 'Undo').boundingBox();
+        expect(undo!.width).toBeGreaterThanOrEqual(48);
+        expect(undo!.y).toBeLessThan(go!.y + go!.height);
+        for (const name of [/^Step$/, /^Playback speed/, /^Guess$/])
+          await expect(page.getByRole('button', { name })).toHaveCount(0);
       }
       await button(page, 'Map').click();
     }

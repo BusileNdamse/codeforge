@@ -63,6 +63,7 @@ export function Settings({
   replay,
   children,
   back,
+  destination,
 }: {
   children?: import('react').ReactNode;
   value: Preferences;
@@ -71,6 +72,7 @@ export function Settings({
   change: (s: Partial<Preferences>) => void;
   replay: () => void;
   back: () => void;
+  destination?: string;
 }) {
   const voice = useVoice(presentation().locale);
   const voiceReport = useVoiceReport();
@@ -85,7 +87,16 @@ export function Settings({
   return (
     <main className="island-settings">
       <section>
-        <h1>{message(englishCopy.settings)}</h1>
+        <header className="settings-heading">
+          {' '}
+          <button data-destination="map" onClick={back}>
+            <Picture
+              icon="back"
+              label={destination ?? message(englishCopy.backToMap)}
+            />
+          </button>
+          <h1>{message(englishCopy.settings)}</h1>
+        </header>
         <div className="pref-tiles">
           <SettingSwitch
             label={message(englishCopy.sound)}
@@ -124,9 +135,6 @@ export function Settings({
           />
         </div>
         <div className="picture-actions settings-grid">
-          <button data-destination="map" onClick={back}>
-            <Picture icon="back" label={message(englishCopy.backToMap)} />
-          </button>
           <button onClick={replay}>
             <Picture icon="reset" label={message(labels.story)} />
           </button>

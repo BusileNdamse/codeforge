@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { playerTile } from './region-support';
 import { managePlayers } from './playtest-support';
 import { advanceTo, holdClock } from './playback-support';
@@ -14,6 +15,9 @@ import {
   createPlayer,
 } from './region-support';
 import { bay, clearFirst, seedLab } from './save-support';
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test('a reload keeps stars and a replay never pays twice', async ({ page }) => {
   await clearFirst(page);
   await button(page, 'See details').click();
@@ -83,6 +87,7 @@ test('two players keep separate wallets, stars and looks', async ({ page }) => {
   await button(page, 'Map').click();
   await mapAction(page, 'Switch player');
   await playerTile(page, 'Bright Fox').click();
+  await button(page, 'Forge Lab').click();
   await bay(page);
   await expect(page.locator('.wallet')).toHaveAccessibleName(/25 credits/);
 });
@@ -152,7 +157,7 @@ test('delete requires a full hold and separate confirmation; keyboard can cancel
   await expect(page.getByRole('dialog')).toBeVisible();
   await button(page, 'Delete player').click();
   await expect(target).toHaveCount(0);
-  await button(page, 'Back').click();
+  await button(page, 'Switch player').click();
   await expect(playerTile(page, 'Bright Fox')).toHaveCount(0);
 });
 test('blocked IndexedDB offers a dismissible notice and a playable session', async ({
@@ -268,6 +273,7 @@ test('profile picker, bay, shop and reward results pass axe', async ({
   await mapAction(page, 'Switch player');
   await audit();
   await playerTile(page, 'Bright Fox').click();
+  await button(page, 'Forge Lab').click();
   await bay(page);
   await audit();
   await button(page, 'Hats').click();

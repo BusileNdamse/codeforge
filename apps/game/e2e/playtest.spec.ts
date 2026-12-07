@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile, readdir } from 'node:fs/promises';
@@ -10,6 +11,9 @@ import type { Saves } from '../src/save/saves';
 const numericDate =
   /\b(?:\d{1,2}\/\d{1,2}\b|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})(?!\d)/;
 type Results = Awaited<ReturnType<Saves['results']>>;
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test.use({
   baseURL: 'https://127.0.0.1:4174',
   ignoreHTTPSErrors: true,
@@ -52,6 +56,8 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   };
   await firstOpening(page);
   await button(page, 'Skip').click();
+  await button(page, 'Forge Lab').click();
+  await button(page, 'Play 1').click();
   await quiz(page, false, async () => audit());
   await start(page);
   await button(page, 'wave').click();
@@ -96,7 +102,7 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
     'PLAYTEST_DEVICE ' +
       JSON.stringify(await page.getByLabel('Device report').inputValue()),
   );
-  await button(page, 'Back').click();
+  await button(page, 'Grown-ups').click();
   const json = page.waitForEvent('download');
   await button(page, 'Export JSON').click();
   const jf = await json;
@@ -146,6 +152,8 @@ test('HTTPS local playtest, gate, sound, copy, feedback, exports and private sta
   await context.setOffline(true);
   await page.reload();
   await button(page, 'Play').click();
+  await expect(page.locator('.atlas-sky')).toBeVisible();
+  await button(page, 'Forge Lab').click();
   await expect(
     page.getByRole('heading', { name: 'Awakening Lab' }),
   ).toBeVisible();
@@ -158,6 +166,8 @@ test('opening skip and first lab boss offer form B and feedback', async ({
   test.setTimeout(100000);
   await firstOpening(page);
   await button(page, 'Skip').click();
+  await button(page, 'Forge Lab').click();
+  await button(page, 'Play 1').click();
   await button(page, 'Maybe later').click();
   await expect(button(page, 'Quiz for Bolt')).toHaveCount(0);
   await button(page, 'Map').click();
@@ -188,6 +198,8 @@ test('shared-device tables and exports keep each nickname’s measurements toget
 }) => {
   await firstOpening(page);
   await button(page, 'Skip').click();
+  await button(page, 'Forge Lab').click();
+  await button(page, 'Play 1').click();
   await button(page, 'Maybe later').click();
   await button(page, 'Map').click();
   await page.evaluate(

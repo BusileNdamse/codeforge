@@ -1,3 +1,4 @@
+import play from '../i18n/english/Play.json';
 import actionCopy from '../i18n/english/Screens.json';
 import {
   useContext,
@@ -13,7 +14,7 @@ import type { TrailPoint } from '@codeforge/runner';
 import { prepare, simulate } from '@codeforge/runner';
 import type { WorldViewProps } from './WorldView';
 import { RoomContext, repairDuration } from './RoomContext';
-import { ToyBoard, type ToyFrame, type BoardRenderer } from './ToyBoard';
+import { ToyBoard, type ToyFrame } from './ToyBoard';
 import { Gremlin } from '../adventure/Glitch';
 import { nextRoute } from '../play/route';
 import {
@@ -171,7 +172,7 @@ export function CampaignBoard(
       layer = overlays.current!,
       c = el.getContext('2d');
     if (!c) return;
-    let renderer: BoardRenderer | undefined,
+    let renderer: ToyBoard | undefined,
       w = 0,
       h = 0,
       dpr = 1,
@@ -363,17 +364,20 @@ export function CampaignBoard(
       dpr = density;
       el.width = Math.round(w * dpr);
       el.height = Math.round(h * dpr);
-      renderer?.dispose();
-      renderer = new ToyBoard(
-        w,
-        h,
-        dpr,
-        initial,
-        mission.region,
-        c!,
-        mission.room,
-        latest.current.visit?.painter,
-      );
+      // A taller running board still uses the same room artwork and Bolt poses.
+      if (renderer) renderer.resize(w, h, dpr, c!);
+      else
+        renderer = new ToyBoard(
+          w,
+          h,
+          dpr,
+          initial,
+          mission.region,
+          c!,
+          mission.room,
+          latest.current.visit?.painter,
+        );
+      host.dataset.fittedTile = String(renderer.iso.a - renderer.iso.c);
       lastMix = -1;
       paint();
     }
@@ -475,6 +479,14 @@ export function CampaignBoard(
               )
         }
       />
+      {props.overviewControls && (
+        <label
+          className="tap-board"
+          htmlFor={props.overviewControls.zoom}
+          aria-label={message(play.enlargeBoard)}
+          aria-hidden="true"
+        />
+      )}
       {props.glitch && (
         <span
           className="edge-glitch"
@@ -490,6 +502,16 @@ export function CampaignBoard(
       )}
       <div className="board-overlays" ref={overlays}>
         <div className="projected-grid">
+          {props.overviewControls?.bolt && (
+            <label
+              className="tap-bolt"
+              aria-label={message(play.bolt)}
+              aria-hidden="true"
+              htmlFor={props.overviewControls.bolt}
+              data-height={state.definition.heights?.[y]?.[x]}
+              style={style(x, y)}
+            />
+          )}
           {picking && (
             <div
               ref={hintGrid}

@@ -1,3 +1,4 @@
+import { Picture } from '../menu/Picture';
 import { AdultGate } from './AdultGate';
 import { playerSummary } from './summary';
 import englishCopy from '../i18n/english/Grown.json';
@@ -151,12 +152,14 @@ function exportResults(data: Results, ext: 'json' | 'csv' | 'mastery') {
 export default function Grown({
   store,
   back,
+  destination,
   device,
   unlocked,
   unlock,
 }: {
   store: IndexedDbProgressStore;
   back: () => void;
+  destination: string;
   device: () => void;
   unlocked: boolean;
   unlock: () => void;
@@ -181,7 +184,8 @@ export default function Grown({
       live = false;
     };
   }, [unlocked, store]);
-  if (!unlocked) return <AdultGate back={back} unlock={unlock} />;
+  if (!unlocked)
+    return <AdultGate back={back} destination={destination} unlock={unlock} />;
   const p = data?.profiles.find((v) => v.id === id),
     sessions = data?.sessions.filter((v) => v.profileId === id) ?? [],
     days = new Map<string, number>();
@@ -277,7 +281,7 @@ export default function Grown({
         </section>
         <button onClick={device}>{message(englishCopy.deviceCheck)}</button>
         <button data-destination="map" onClick={back}>
-          {message(englishCopy.backToMap)}
+          <Picture icon="back" label={destination} />
         </button>
         {data && (
           <>

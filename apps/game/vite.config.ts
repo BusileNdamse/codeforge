@@ -58,6 +58,15 @@ export default defineConfig(({ mode }) => ({
     ...(mode === 'benchmark' && { 'import.meta.env.DEV': 'true' }),
   },
   base: './',
+  server: {
+    watch: {
+      ignored: [
+        '**/.turbo/**',
+        '**/test-results/**',
+        '**/playwright-report/**',
+      ],
+    },
+  },
   oxc: { target: targets },
   optimizeDeps: { rolldownOptions: { transform: { target: targets } } },
   plugins: [react(), offlineShell()],

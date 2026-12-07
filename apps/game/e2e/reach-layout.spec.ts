@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { pseudo } from '../src/i18n/pseudo';
 import { button, mapAction } from './region-support';
 import { seedCanyon } from './canyon-support';
-import { noTextOverflow, wideFont, fakeVoice } from './reach-support';
+import { noTextOverflow, layoutFonts, fakeVoice } from './reach-support';
 
 test.use({
   baseURL: 'http://127.0.0.1:5179',
@@ -32,7 +32,7 @@ async function menu(page: Page, name: string) {
 for (const font of ['default', 'wide']) {
   test.describe(font + ' fonts', () => {
     test.beforeEach(async ({ page }) => {
-      if (font === 'wide') await wideFont(page);
+      await layoutFonts(page, font === 'wide');
       await fakeVoice(page);
     });
     test('pseudo-English Grove, player picker and colour swatches fit at 360px', async ({
@@ -44,7 +44,6 @@ for (const font of ['default', 'wide']) {
       await page.setViewportSize({ width: 360, height: 640 });
       await page.locator('.atlas-dock button').last().click();
       await page.locator('[data-choice="extra"]').click();
-      await named(page, 'Back to map').click();
       await named(page, 'Sky map').click();
       await page.locator('.sky-route button').nth(2).click();
       await page.locator('.grove-story button').last().click();
@@ -62,13 +61,18 @@ for (const font of ['default', 'wide']) {
       for (const label of ['Play', 'New player', 'Bright Fox', 'Create player'])
         await button(page, label).click();
       await named(page, 'Skip').click();
+      await page.locator('.sky-route button').first().click();
+      await page.locator('[data-level=lab-01] button').click();
       await named(page, 'Quiz for {robot}').click();
       for (let n = 0; n < 8; n++) {
+        await expect(page.locator('.quiz-dots i').nth(n)).toHaveClass(
+          'current',
+        );
         await checkScreen(page, '.playtest h1');
         if (font === 'wide')
           await expect(page.locator('.playtest h1')).toHaveCSS(
             'font-family',
-            'monospace',
+            '"DejaVu Sans Mono"',
           );
         if (n === 0) await page.locator('.picture-grid button').first().click();
         else if (n === 2) {
@@ -76,6 +80,12 @@ for (const font of ['default', 'wide']) {
             await page.locator('.quiz-options button:enabled').first().click();
         } else await page.locator('.quiz-options button').first().click();
       }
+      await expect(
+        page.getByRole('heading', {
+          name: pseudo('Quiz finisher'),
+          exact: true,
+        }),
+      ).toBeVisible();
       await checkScreen(page, '.playtest h1');
       await named(page, 'Continue').click();
       await enterMission(page);
@@ -97,15 +107,15 @@ for (const font of ['default', 'wide']) {
       await checkScreen(page, '.brain-reveal');
       await named(page, 'Notes').click();
       await checkScreen(page, '.scrapbook');
-      await named(page, 'Back to brain').click();
-      await named(page, 'Back').click();
+      await named(page, 'Brain').click();
+      await named(page, 'Bolt').click();
       await named(page, 'Map').click();
       await menu(page, 'Feedback');
       await checkScreen(page, '.feedback-faces');
-      await named(page, 'Back').click();
+      await named(page, 'Settings').click();
       await menu(page, 'Settings');
       await checkScreen(page, '.island-settings');
-      await named(page, 'Back to map').click();
+      await named(page, 'Map').click();
       await menu(page, 'Grown-ups');
       const gate = page.locator('.playtest form');
       const numbers = (await gate.innerText()).match(/(\d+) × (\d+)/)!;
@@ -124,7 +134,7 @@ for (const font of ['default', 'wide']) {
       await page
         .getByRole('button', { name: 'Pseudo-English', exact: true })
         .click();
-      await named(page, 'Back to map').click();
+      await named(page, 'Map').click();
       await named(page, 'Sky map').click();
       await checkScreen(page, '.sky-route');
       await page.locator('.sky-route button').nth(1).click();

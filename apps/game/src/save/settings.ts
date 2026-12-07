@@ -8,6 +8,8 @@ export function validRobotName(name: string) {
 export const boardViews = ['auto', 'simple', 'toy'] as const;
 export type BoardPreference = (typeof boardViews)[number];
 export interface Settings {
+  inGrove: boolean;
+  editorTips: string;
   seenDemos: string;
   boardView: BoardPreference;
   locale: Language;
@@ -28,6 +30,8 @@ export interface Settings {
   openingVersion: number;
 }
 export const defaults: Settings = {
+  inGrove: false,
+  editorTips: '',
   seenDemos: '',
   boardView: 'auto',
   locale: 'en',

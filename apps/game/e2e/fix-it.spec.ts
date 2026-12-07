@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { captureLearning, saveLearningVideo } from './learning-support';
@@ -5,6 +6,9 @@ import { seedLab } from './save-support';
 import { seedCanyon, canyonStop, island } from './canyon-support';
 import { button, brief, start } from './region-support';
 
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
+});
 test.use({ hasTouch: true });
 for (const canyon of [false, true])
   test(
@@ -30,6 +34,7 @@ for (const canyon of [false, true])
         await row.focus();
         await row.press('Enter');
       } else await row.locator('.block-name').tap();
+      await button(page, 'Swap').click();
       const picker = page.getByRole('region', { name: 'Swap for...' });
       await expect(picker).toBeVisible();
       await captureLearning(page, 'swap-' + (canyon ? 'canyon' : 'lab'));
@@ -57,12 +62,12 @@ for (const canyon of [false, true])
       await button(page, 'Undo').click();
       if (canyon) {
         await row.focus();
-        await row.getByRole('button', { name: 'Drag pick up' }).focus();
-        await page.keyboard.press('Space');
+        await row.press('Space');
         await page.keyboard.press('ArrowLeft');
         await page.keyboard.press('Enter');
       } else {
         await row.locator('.block-name').click();
+        await button(page, 'Swap').click();
         await picker
           .getByRole('button', { name: 'turn left', exact: true })
           .click();

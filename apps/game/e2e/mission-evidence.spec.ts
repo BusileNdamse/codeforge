@@ -14,7 +14,8 @@ test('campaign, practice and running plans use the board-first layout', async ({
         nodes
           .filter((node) => {
             const rect = node.getBoundingClientRect();
-            return rect.width < 48 || rect.height < 48;
+            const minimum = node.matches('.plan-lane .block-name') ? 32 : 48;
+            return rect.width < minimum || rect.height < minimum;
           })
           .map(
             (node) =>

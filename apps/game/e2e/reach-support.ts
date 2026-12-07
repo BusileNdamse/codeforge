@@ -1,3 +1,4 @@
+import { splitWords } from './control-labels';
 import { expect, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -17,8 +18,10 @@ export async function capture(page: Page, name: string) {
     animations: 'disabled',
   });
 }
-export function fakeVoice(page: Page) {
-  return page.addInitScript(() => {
+export function fakeVoice(page: Page, hold = false) {
+  return page.addInitScript((hold) => {
+    let finish: (() => void) | undefined;
+    document.addEventListener('finish-speech', () => finish?.());
     Object.defineProperty(window, 'SpeechSynthesisUtterance', {
       configurable: true,
       value: class {
@@ -33,7 +36,10 @@ export function fakeVoice(page: Page) {
           { name: 'Device Afrikaans', lang: 'af', localService: true },
           { name: 'Device English', lang: 'en-ZA', localService: true },
         ],
-        cancel: () => {},
+        cancel: () => {
+          finish = undefined;
+          document.documentElement.dataset.voiceCancelled = 'true';
+        },
         speak: (utterance: SpeechSynthesisUtterance) => {
           const data = document.documentElement.dataset;
           const events = JSON.parse(data.utterances ?? '[]') as unknown[];
@@ -47,14 +53,17 @@ export function fakeVoice(page: Page) {
               'Pause',
           });
           data.utterances = JSON.stringify(events);
-          utterance.onend?.call(
-            utterance,
-            new Event('end') as SpeechSynthesisEvent,
-          );
+          finish = () => {
+            utterance.onend?.call(
+              utterance,
+              new Event('end') as SpeechSynthesisEvent,
+            );
+          };
+          if (!hold) finish();
         },
       }),
     });
-  });
+  }, hold);
 }
 interface Utterance {
   text: string;
@@ -94,6 +103,9 @@ export async function mastery(page: Page) {
   });
 }
 export async function noTextOverflow(page: Page) {
+  expect(await splitWords(page), 'Visible English words stay together').toEqual(
+    [],
+  );
   const issues = await page.evaluate(() => {
     const failures: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth + 1)
@@ -210,18 +222,24 @@ export async function seedFieldNotes(
   );
 }
 
-export async function wideFont(page: Page) {
-  await page.addInitScript(() => {
-    const apply = () => {
-      const style = document.createElement('style');
-      // System monospace faces have different advances on macOS and Linux.
-      // Exercise wide celebration text consistently, including the reward chips.
-      style.textContent = `
-        html body, html body * { font-family: monospace !important; }
-        .celebration, .celebration * { font-size-adjust: ch-width 0.66 !important; }
-      `;
-      document.head.appendChild(style);
-    };
-    document.addEventListener('DOMContentLoaded', apply, { once: true });
-  });
+export async function layoutFonts(page: Page, wide = false) {
+  const mono = wide || env.CODEFORGE_WIDE_FONT === '1';
+  if (!mono && env.CODEFORGE_LINUX_FONTS !== '1') return;
+  await page.context().addInitScript(
+    (mode) => {
+      // Insert before app startup so navigation waits for the test stylesheet.
+      const observer = new MutationObserver(() => {
+        if (!document.head) return;
+        observer.disconnect();
+        document.documentElement.dataset.layoutFont = mode;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/e2e/fonts/layout.css';
+        link.setAttribute('blocking', 'render');
+        document.head.appendChild(link);
+      });
+      observer.observe(document, { childList: true, subtree: true });
+    },
+    mono ? 'mono' : 'sans',
+  );
 }

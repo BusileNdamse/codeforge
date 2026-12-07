@@ -487,6 +487,17 @@ export class Saves {
       await tx.done;
     }
   }
+  // Keep a tap across a reload that interrupts its IndexedDB transaction.
+  private pendingTips(id: string, value?: string | null) {
+    const key = 'codeforge.pending-editor-tips.' + id;
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else if (value !== undefined) localStorage.setItem(key, value);
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
   async select(id: string) {
     if (this.db) {
       const tx = this.db.transaction('profiles', 'readwrite');
@@ -501,6 +512,16 @@ export class Saves {
     const settings = this.db
       ? await this.readSettings(id)
       : this.preferences.get(id);
+    const pending = this.db && this.pendingTips(id);
+    if (pending && settings) {
+      const tips = new Set(
+        (settings.editorTips + ',' + pending).split(',').filter(Boolean),
+      );
+      Object.assign(
+        settings,
+        await this.changeSettings(id, { editorTips: [...tips].join(',') }),
+      );
+    }
     const owner = episodeOwner();
     let data = await this.load(id);
     if (
@@ -537,6 +558,8 @@ export class Saves {
       easyRead,
       boardView,
       seenDemos,
+      inGrove,
+      editorTips,
     ] = await Promise.all(
       (
         [
@@ -558,6 +581,8 @@ export class Saves {
           'easyRead',
           'boardView',
           'seenDemos',
+          'inGrove',
+          'editorTips',
         ] as const
       ).map((k) => store.get([id, k])),
     );
@@ -569,6 +594,8 @@ export class Saves {
       locale: languages.find((l) => l === locale) ?? defaults.locale,
       textSize: textSizes.find((s) => s === textSize) ?? defaults.textSize,
       easyRead: easyRead === true,
+      inGrove: inGrove === true,
+      editorTips: typeof editorTips === 'string' ? editorTips : '',
       seenDemos: typeof seenDemos === 'string' ? seenDemos : '',
       boardView: boardViews.find((v) => v === boardView) ?? defaults.boardView,
       readAloud: readAloud !== false,
@@ -598,6 +625,7 @@ export class Saves {
       return updated;
     }
     const tx = this.db.transaction(['profiles', 'settings'], 'readwrite');
+    if (patch.editorTips) this.pendingTips(id, patch.editorTips);
     // Queue writes in the gesture turn, so a quick navigation cannot interrupt a read/modify/write sequence.
     const profile = tx.objectStore('profiles').getKey(id);
     const writes = (Object.keys(patch) as (keyof Settings)[]).map((key) =>
@@ -609,9 +637,12 @@ export class Saves {
       throw Error('Player removed');
     }
     await Promise.all([...writes, tx.done]);
+    if (patch.editorTips && this.pendingTips(id) === patch.editorTips)
+      this.pendingTips(id, null);
     return this.readSettings(id);
   }
   async delete(id: string) {
+    this.pendingTips(id, null);
     if (!this.db) {
       for (const rows of Object.values(this.localRows))
         for (const row of rows.values())

@@ -20,6 +20,7 @@ import {
 } from './drawWorld';
 import { motionQuery, subscribeMotion, listen } from './motion';
 export type WorldViewProps = {
+  overviewControls?: { zoom: string; bolt?: string | undefined } | undefined;
   glitch?: boolean;
   hint?: number | undefined;
   canvasClock?: import('../play/usePlayback').CanvasClock;

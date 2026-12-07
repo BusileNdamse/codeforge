@@ -107,6 +107,7 @@ type Screen =
   | 'bay';
 export default function Region({
   grownEntry = false,
+  resumeMap = false,
   store,
   onBack,
   onWorkshop,
@@ -114,12 +115,17 @@ export default function Region({
 }: {
   store: IndexedDbProgressStore;
   grownEntry?: boolean;
+  resumeMap?: boolean;
   onSwitch: () => void;
   onBack: () => void;
   onWorkshop?: () => void;
 }) {
   const [screen, show] = useState<Screen>(
-      store.settings.openingVersion >= openingVersion ? 'map' : 'opening',
+      store.settings.openingVersion >= openingVersion
+        ? resumeMap
+          ? 'map'
+          : 'sky'
+        : 'opening',
     ),
     [index, choose] = useState(0);
   const [canyonPack, setPack] = useState<typeof import('../canyon/machines')>();
@@ -143,7 +149,9 @@ export default function Region({
   const [applyUpdate, setUpdate] = useState<() => void>();
   type Place = 'map' | 'sky' | 'grove';
   const [origin, setOrigin] = useState<Place>('map'),
-    [skyOrigin, setSkyOrigin] = useState<'map' | 'grove'>('map'),
+    [skyOrigin, setSkyOrigin] = useState<'map' | 'grove'>(
+      store.settings.inGrove ? 'grove' : 'map',
+    ),
     [notesBack, setNotesBack] = useState<Place | 'brain'>('brain'),
     [groveStart, setGroveStart] = useState<number>();
   const [award, setAward] = useState<Award>({
@@ -168,7 +176,7 @@ export default function Region({
     let active = true;
     void import('../canyon/machines')
       .then((pack) => {
-        if (active) setPack(pack);
+        if (active && store.settings.inCanyon) setPack(pack);
       })
       .catch((e) => notify(actionError(e)));
     return () => {
@@ -205,8 +213,9 @@ export default function Region({
   }, [store, measuringPlay]);
   const level = levels[index]!;
   function selectIsland(toCanyon: boolean) {
+    setSkyOrigin('map');
     if (!toCanyon) {
-      change({ inCanyon: false });
+      change({ inCanyon: false, inGrove: false });
       setPack(undefined);
       choose(0);
       show('map');
@@ -220,7 +229,11 @@ export default function Region({
         const seen = store.settings.journeySeen && !playtestOpening;
         if (playtestOpening)
           await store.evidence({ seenPlaytestOpening: 'loop-canyon' });
-        await store.configure({ journeySeen: true, inCanyon: true });
+        await store.configure({
+          journeySeen: true,
+          inCanyon: true,
+          inGrove: false,
+        });
         setPack(pack);
         choose(0);
 
@@ -276,7 +289,7 @@ export default function Region({
         choose(0);
         won(false);
         again((n) => n + 1);
-        show('briefing');
+        show('sky');
       })
       .catch((e) => notify(actionError(e)));
   }
@@ -436,16 +449,16 @@ export default function Region({
     else if (level.boss) show('restored');
     else brief(index + 1);
   }
-  function brief(i: number) {
+  function brief(i: number, campaign = levels) {
     if (
       i < 0 ||
-      i >= levels.length ||
-      (i > 0 && !passedForAccess(progress, grant, levels[i - 1]!.id))
+      i >= campaign.length ||
+      (i > 0 && !passedForAccess(progress, grant, campaign[i - 1]!.id))
     )
       return;
 
     markReturn(null);
-    setLit(!!progress[levels[i]!.id]);
+    setLit(!!progress[campaign[i]!.id]);
     beginRepair(null);
     setEpisode(newEpisode());
     choose(i);
@@ -531,6 +544,13 @@ export default function Region({
   if (panel === 'grown')
     return (
       <Grown
+        destination={message(
+          grownEntry
+            ? menuCopy.homeCrumb
+            : origin === 'sky'
+              ? englishCopy.skyMap
+              : englishCopy.map,
+        )}
         store={store}
         unlocked={adult}
         unlock={() => unlock(true)}
@@ -553,6 +573,11 @@ export default function Region({
   if (panel === 'feedback')
     return (
       <Feedback
+        destination={message(
+          screen === 'settings'
+            ? englishCopy.settings
+            : winText.missionComplete,
+        )}
         store={store}
         levelId={level.id}
         done={() => setPanel(undefined)}
@@ -589,6 +614,9 @@ export default function Region({
     if (dest === 'brain') brainFrom('map');
     show(dest);
   };
+  const destination = message(
+    origin === 'sky' ? englishCopy.skyMap : englishCopy.map,
+  );
   const nav: Navigation = {
     nickname: store.data.profile.nickname,
     look,
@@ -602,6 +630,7 @@ export default function Region({
       <>
         {notice}
         <Settings
+          destination={destination}
           canyonUnlocked={canyonUnlocked}
           groveUnlocked={groveUnlocked}
           value={settings}
@@ -661,10 +690,16 @@ export default function Region({
     );
   if (screen === 'sky') {
     const inGrove = skyOrigin === 'grove' && groveUnlocked;
-    const groveIndex = Math.max(
+    const inCanyon = !inGrove && canyonUnlocked && settings.inCanyon;
+    const islandPrefix = inGrove ? 'grove' : 'can';
+    const islandIndex = Math.max(
       0,
-      Array.from({ length: 13 }, (_, i) =>
-        i === 12 ? 'grove-boss' : 'grove-' + String(i + 1).padStart(2, '0'),
+      Array.from(
+        { length: 13 },
+        (_, i) =>
+          islandPrefix +
+          '-' +
+          (i === 12 ? 'boss' : String(i + 1).padStart(2, '0')),
       ).findIndex((id) => !progress[id]),
     );
     return (
@@ -672,19 +707,26 @@ export default function Region({
         title={message(englishCopy.skyMap)}
         place="sky"
         nav={nav}
-        backName={message(englishCopy.back)}
-        back={() => show(inGrove ? 'grove' : 'map')}
-        number={(inGrove ? groveIndex : nextIndex) + 1}
+        backName={message(menuCopy.homeCrumb)}
+        back={onBack}
+        number={(inGrove || inCanyon ? islandIndex : nextIndex) + 1}
         play={() => {
           if (inGrove) {
-            setGroveStart(groveIndex);
+            setGroveStart(islandIndex);
             show('grove');
+          } else if (inCanyon && !canyonPack) {
+            void import('../canyon/machines')
+              .then((pack) => {
+                setPack(pack);
+                brief(islandIndex, pack.loopCanyon);
+              })
+              .catch((e) => notify(actionError(e)));
           } else brief(nextIndex);
         }}
       >
         {notice}
         <Sky
-          current={inGrove ? 2 : canyon ? 1 : 0}
+          current={inGrove ? 2 : inCanyon ? 1 : 0}
           due={[
             due.some((c) => !c.startsWith('loop.') && c !== 'condition.branch'),
             due.some((c) => c.startsWith('loop.') && c !== 'loop.while'),
@@ -694,7 +736,10 @@ export default function Region({
           unlocked={canyonUnlocked}
           enter={selectIsland}
           groveUnlocked={groveUnlocked}
+          guide={!progress['lab-01'] && !canyonUnlocked}
           enterGrove={() => {
+            change({ inGrove: true });
+            setSkyOrigin('grove');
             setGroveStart(undefined);
             show('grove');
           }}
@@ -716,6 +761,13 @@ export default function Region({
     return (
       <Skills
         data={store.data}
+        destination={message(
+          notesBack === 'brain'
+            ? menuCopy.brain
+            : notesBack === 'sky'
+              ? englishCopy.skyMap
+              : englishCopy.map,
+        )}
         fromMap={notesBack !== 'brain'}
         done={() => show(notesBack)}
       />
@@ -734,6 +786,7 @@ export default function Region({
   if (screen === 'brain')
     return (
       <Brain
+        destination={brainBack === 'bay' ? message(menuCopy.bolt) : destination}
         power={awakeningLab.filter((l) => progress[l.id]).length}
         sensing={
           Object.keys(progress).filter(
@@ -876,6 +929,7 @@ export default function Region({
   if (screen === 'bay')
     return (
       <Bay
+        destination={destination}
         store={store}
         onBack={() => show(origin)}
         brain={() => showBrain('bay')}

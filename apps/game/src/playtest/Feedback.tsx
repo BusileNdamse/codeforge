@@ -20,10 +20,12 @@ const labels = [
 export default function Feedback({
   store,
   levelId,
+  destination,
   done,
 }: {
   store: IndexedDbProgressStore;
   levelId: string;
+  destination: string;
   done: () => void;
 }) {
   const [face, pick] = useState(0),
@@ -113,7 +115,7 @@ export default function Feedback({
             {message(labelsCopy.send)}
           </button>
           <button onClick={done}>
-            <Picture icon="back" label={message(englishCopy.back)} />
+            <Picture icon="back" label={destination} />
           </button>
         </p>
         {error && <p role="alert">{display(error)}</p>}

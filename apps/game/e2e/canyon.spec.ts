@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import {
   contrastPhases,
   auditHeldScene,
@@ -16,6 +17,9 @@ const audit = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
+});
+test.beforeEach(async ({ page }) => {
+  await fakeVoice(page);
 });
 test.use({ viewport: { width: 390, height: 844 } });
 test('the generator unlocks the sky route and the airship flies once', async ({
@@ -65,9 +69,8 @@ test('the generator unlocks the sky route and the airship flies once', async ({
   await page.reload();
   await button(page, 'Play').click();
   await expect(
-    page.getByRole('heading', { name: 'Loop Canyon', exact: true }),
-  ).toBeVisible();
-  await button(page, 'Sky map').click();
+    page.locator('.sky-route [aria-current=location]'),
+  ).toHaveAccessibleName(/Loop Canyon/);
   await page.getByRole('button', { name: 'Play 1', exact: true }).click();
   await expect(page.locator('.mission-pattern')).toBeVisible();
 });
@@ -184,10 +187,11 @@ test('nested counts, railway ending, earned saving and downloadable winning cany
     'none',
   );
   await button(page, 'Next moment').click();
-  await expect(page.locator('[data-train]')).toBeVisible();
+  await advanceTo(page, page.locator('[data-train]'));
   await auditHeldScene(page, page.locator('[data-cinema=ending] [data-train]'));
   await contrastPhases(page, '[data-cinema=ending] [data-train]', true);
   await button(page, 'Next moment').click();
+  await advanceTo(page, page.locator('.lens-glint'));
   await contrastPhases(page, '[data-cinema=ending] .lens-glint', true);
   await button(page, 'Skip ending').click();
   await page.clock.resume();

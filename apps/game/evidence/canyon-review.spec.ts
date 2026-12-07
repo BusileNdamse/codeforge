@@ -1,3 +1,5 @@
+import { fakeVoice } from '../e2e/reach-support';
+import { clearPlan } from '../e2e/region-support';
 import { enterMission } from '../e2e/enter-mission';
 import { advanceTo, holdClock, visibleFrame } from '../e2e/playback-support';
 import { test, expect } from '@playwright/test';
@@ -23,6 +25,7 @@ for (const device of ['phone', 'desktop']) {
     device + ' follows every stop from the dock to the station clock',
     async ({ page }) => {
       test.setTimeout(360000);
+      await fakeVoice(page);
       await page.clock.install();
       const scanned = await watchScreenText(page);
       await mkdir(dir, { recursive: true });
@@ -87,7 +90,7 @@ for (const device of ['phone', 'desktop']) {
           await shot(level.id + '-glitch');
           await page.clock.resume();
           await expect(page.locator('.mission-player')).toBeVisible();
-          await button(page, 'Clear').click();
+          await clearPlan(page);
         }
         if (await page.locator('.mission-python').isVisible())
           await button(page, 'Close').click();
@@ -111,6 +114,7 @@ for (const device of ['phone', 'desktop']) {
           await expect(page.locator('.loop-counter')).toHaveCount(i ? 2 : 1);
           await page.locator('.loop-counter').first().scrollIntoViewIfNeeded();
           await shot(i ? 'nested-counters' : 'loop-counter');
+          await advanceTo(page, button(page, 'Collect card'));
           await page.clock.resume();
         }
         if (i === 12) {
@@ -132,7 +136,7 @@ for (const device of ['phone', 'desktop']) {
         if (i === 12) {
           await advanceTo(page, page.locator('[data-cinema=ending]'));
           await button(page, 'Next moment').click();
-          await expect(page.locator('[data-train]')).toBeVisible();
+          await advanceTo(page, page.locator('[data-train]'));
           await shot('boss-ending');
           if (playtest) {
             await button(page, 'Next moment').click();

@@ -1,3 +1,4 @@
+import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import actionCopy from '../i18n/english/Screens.json';
 import englishCopy from '../i18n/english/Opening.json';
 import { display, message } from '../i18n/messages';
@@ -39,6 +40,7 @@ export default function Opening({
   const [scene, setScene] = useState(0),
     [awake, wake] = useState(false),
     [line, say] = useState(0);
+  const proceed = useNarratedAdvance(scene + ':' + line + ':' + awake);
   const next = useRef<HTMLButtonElement>(null);
   function advance() {
     if (scene < 2) setScene(scene + 1);
@@ -54,6 +56,8 @@ export default function Opening({
     next.current?.focus({ preventScroll: true });
   }, [scene]);
   useEffect(() => {
+    if (scene < 2 || (scene === 2 && !awake))
+      speak(captions[scene]!, 'curious');
     if (scene === 3) speak(openingLines[line]!, 'curious');
     const delay =
       scene === 0
@@ -66,12 +70,16 @@ export default function Opening({
               ? 4800
               : 0;
     if (!delay) return;
-    const t = setTimeout(() => {
-      if (scene < 3) setScene((s) => s + 1);
-      else say((n) => n + 1);
-    }, delay);
+    const t = setTimeout(
+      () =>
+        proceed(() => {
+          if (scene < 3) setScene((s) => s + 1);
+          else say((n) => n + 1);
+        }),
+      delay,
+    );
     return () => clearTimeout(t);
-  }, [scene, awake, line]);
+  }, [scene, awake, line, proceed]);
   const text =
     scene === 3
       ? openingLines[line]!
@@ -97,14 +105,16 @@ export default function Opening({
               ][scene],
             )}
           </span>
-          <button onClick={done}>{message(englishCopy.skip)}</button>
+          <button onClick={() => proceed(done, true)}>
+            {message(englishCopy.skip)}
+          </button>
         </div>
         {scene === 2 ? (
           <button
             ref={next}
             className={'wake-target ' + (awake ? 'booting' : '')}
             disabled={awake}
-            onClick={advance}
+            onClick={() => proceed(advance)}
             aria-label={message(actionCopy.wake)}
             title={message(englishCopy.tapRobotToWakeHimUp)}
           >
@@ -125,7 +135,11 @@ export default function Opening({
             <Caption key={text} line={message(text)} />
           </div>
           {scene !== 2 && (
-            <button ref={next} className="story-go" onClick={advance}>
+            <button
+              ref={next}
+              className="story-go"
+              onClick={() => proceed(advance)}
+            >
               {scene === 3 && line === openingLines.length - 1
                 ? message(englishCopy.yes)
                 : message(englishCopy.continue)}{' '}

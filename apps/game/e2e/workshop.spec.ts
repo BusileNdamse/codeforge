@@ -1,3 +1,4 @@
+import { fakeVoice } from './reach-support';
 import { holdClock } from './playback-support';
 import { openMap, brief, start, solve, button } from './region-support';
 import { expect, test } from '@playwright/test';
@@ -116,9 +117,7 @@ test('keyboard alone opens the Workshop, runs, pauses, steps and resets', async 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('heading', { name: 'Awakening Lab' }),
-  ).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Sky map' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('button', { name: 'Switch player' }),
@@ -179,6 +178,7 @@ test('offline shell loads the player and advances to a second mission', async ({
   page,
   context,
 }) => {
+  await fakeVoice(page);
   await openMap(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

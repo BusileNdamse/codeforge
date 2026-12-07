@@ -1,3 +1,5 @@
+import { atLayoutSizes } from './layout-sizes';
+import { env } from 'node:process';
 import { checkControlLabels } from './control-labels';
 import { checkWinBudget } from './win-budget';
 import {
@@ -18,32 +20,31 @@ import {
   grovePractice,
   groveReviews,
 } from '@codeforge/content/sensor-grove';
-import { wideFont } from './reach-support';
-import { env } from 'node:process';
+import { layoutFonts } from './reach-support';
 test.describe.configure({ mode: 'parallel' });
 test.use({ viewport: { width: 390, height: 844 } });
 for (const [label, levels] of [
   ['Awakening Lab', awakeningLab],
   ['Loop Canyon', loopCanyon],
   ['Sensor Grove', sensorGrove],
-  [
-    'Lab and Canyon practice',
-    practicePuzzles.filter((l) => l.kind === 'easier'),
-  ],
-  [
-    'Lab and Canyon reviews',
-    practicePuzzles.filter((l) => l.kind === 'review'),
-  ],
-  [
-    'Grove practice and reviews',
-    [...sensorGrove.map(grovePractice), ...groveReviews],
-  ],
+  ...(['awakening-lab', 'loop-canyon'] as const).flatMap((region) =>
+    (['easier', 'review'] as const).map(
+      (kind) =>
+        [
+          region + ' ' + kind,
+          practicePuzzles.filter(
+            (level) => level.kind === kind && level.region === region,
+          ),
+        ] as const,
+    ),
+  ),
+  ['Grove practice', sensorGrove.map(grovePractice)],
+  ['Grove reviews', groveReviews],
 ] as const) {
   test(
     label + ' cards and plans stay within the reading budget',
     async ({ page }, info) => {
-      if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
-        await wideFont(page);
+      await layoutFonts(page, info.project.name === 'wide-font');
       for (const level of levels) {
         await test.step(level.id, async () => {
           await page.goto(
@@ -63,57 +64,62 @@ for (const [label, levels] of [
           await expect(page.locator('.world-view canvas')).toBeVisible();
           await expect(page.locator('.bolt-speech:visible p')).toHaveCount(1);
           await checkControlLabels(page);
-          const words = await page.locator('main').evaluate((root) => {
-            const walker = document.createTreeWalker(
-              root,
-              NodeFilter.SHOW_TEXT,
-            );
-            const visible = [];
-            while (walker.nextNode()) {
-              const n = walker.currentNode,
-                el = n.parentElement;
-              if (
-                !el ||
-                el.closest(
-                  '.sr-only,.goal-list,.palette,.block-name,.stepper,.else-label,.instant-command,.mission-pattern',
+          async function checkPlanBudget(size: string) {
+            const words = await page.locator('main').evaluate((root) => {
+              const walker = document.createTreeWalker(
+                root,
+                NodeFilter.SHOW_TEXT,
+              );
+              const visible = [];
+              while (walker.nextNode()) {
+                const n = walker.currentNode,
+                  el = n.parentElement;
+                if (
+                  !el ||
+                  el.closest(
+                    '.location-trail,.plan-count,.sr-only,.goal-list,.palette,.block-name,.stepper,.else-label,.instant-command,.mission-pattern',
+                  )
                 )
-              )
-                continue;
-              const control = el.closest('button');
-              if (
-                control &&
-                (control.innerText.match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)
-                  ?.length ?? 0) <= 2
-              )
-                continue;
-              const range = document.createRange();
-              range.selectNodeContents(n);
-              if (
-                !el.getClientRects().length ||
-                getComputedStyle(el).visibility === 'hidden'
-              )
-                continue;
-              const rect = range.getBoundingClientRect();
-              if (
-                rect.width &&
-                rect.height &&
-                rect.bottom > 0 &&
-                rect.top < innerHeight &&
-                rect.right > 0 &&
-                rect.left < innerWidth
-              )
-                visible.push(
-                  ...(n.textContent?.match(
-                    /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu,
-                  ) ?? []),
-                );
-            }
-            return visible;
-          });
-          expect(
-            words.length,
-            level.id + ' ' + words.join(' '),
-          ).toBeLessThanOrEqual(15);
+                  continue;
+                const control = el.closest('button');
+                if (
+                  control &&
+                  (control.innerText.match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)
+                    ?.length ?? 0) <= 2
+                )
+                  continue;
+                const range = document.createRange();
+                range.selectNodeContents(n);
+                if (
+                  !el.getClientRects().length ||
+                  getComputedStyle(el).visibility === 'hidden'
+                )
+                  continue;
+                const rect = range.getBoundingClientRect();
+                if (
+                  rect.width &&
+                  rect.height &&
+                  rect.bottom > 0 &&
+                  rect.top < innerHeight &&
+                  rect.right > 0 &&
+                  rect.left < innerWidth
+                )
+                  visible.push(
+                    ...(n.textContent?.match(
+                      /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu,
+                    ) ?? []),
+                  );
+              }
+              return visible;
+            });
+            expect(
+              words.length,
+              level.id + ' ' + size + ' ' + words.join(' '),
+            ).toBeLessThanOrEqual(15);
+          }
+          if (env.CODEFORGE_LINUX_FONTS === '1')
+            await atLayoutSizes(page, checkPlanBudget);
+          else await checkPlanBudget('390×844');
         });
       }
     },
@@ -123,8 +129,7 @@ for (const [label, levels] of [
 test('the celebration reading budget, stars, reward details and actual Python', async ({
   page,
 }, info) => {
-  if (info.project.name === 'wide-font' || env.CODEFORGE_WIDE_FONT)
-    await wideFont(page);
+  await layoutFonts(page, info.project.name === 'wide-font');
   await openMap(page);
   await brief(page, 0);
   await start(page);
@@ -135,6 +140,8 @@ test('the celebration reading budget, stars, reward details and actual Python', 
   const win = page.locator('.success-overlay');
   await checkControlLabels(page);
   await checkWinBudget(win);
+  if (env.CODEFORGE_LINUX_FONTS === '1')
+    await atLayoutSizes(page, () => checkWinBudget(win));
   await expect(button(page, 'Next')).toBeFocused();
   expect(
     await win
