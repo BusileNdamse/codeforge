@@ -312,3 +312,42 @@ it.each(['indexedDB', 'memory'])(
     saves.db?.close();
   },
 );
+it('remembers coaching within one mission and player across a reload', async () => {
+  const s = await openSaves(() => {}),
+    one = await s.create('Fox', colours[0]),
+    two = await s.create('Bee', colours[1]);
+  const first = await s.select(one.id);
+  const mistake = {
+    kind: 'short',
+    robot: { x: 1, y: 1, facing: 'E' },
+    target: { x: 4, y: 1 },
+    world: 1,
+    path: [],
+    step: 1,
+  } as const;
+  const attempt: import('../src/save/saves').Submission = {
+    levelId: 'lab-03',
+    outcome: 'incomplete',
+    source: 'move()',
+    size: 1,
+    hintsUsed: 0,
+    mistake: { ...mistake, path: [] },
+  };
+  await first.submit(attempt);
+  const again = await s.select(one.id);
+  await again.submit({ ...attempt, source: 'move()\nmove()', size: 2 });
+  expect(again.data.profile.coaching?.['lab-03']?.picture).toEqual(
+    attempt.mistake,
+  );
+  expect(again.data.profile.coaching?.['lab-04']).toBeUndefined();
+  expect((await s.select(two.id)).data.profile.coaching).toBeUndefined();
+  const paid = await again.submit({
+    ...attempt,
+    outcome: 'success',
+    source: 'move()\nmove()\nmove()\nwave()',
+    size: 4,
+  });
+  expect(paid.starCrystal).toBe(1);
+  expect(again.data.profile.coaching?.['lab-03']).toBeUndefined();
+  s.db!.close();
+});

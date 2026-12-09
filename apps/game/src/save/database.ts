@@ -17,6 +17,7 @@ export interface SkillEvidence {
 }
 export type PlaytestRegion = 'loop-canyon' | 'sensor-grove';
 export interface Profile {
+  coaching?: Record<string, import('../play/mistake').CoachingHistory>;
   openedForPlaytest?: boolean;
   playtestRegion?: PlaytestRegion;
   playtestOpeningPending?: boolean;
