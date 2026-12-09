@@ -95,6 +95,20 @@ interface Props {
   active: string | undefined;
   failure: string | undefined;
 }
+function PlanIcon({ block }: { block: Block }) {
+  if (!isCondition(block))
+    return (
+      <BlockIcon name={block.type === 'command' ? block.name : 'repeat'} />
+    );
+  return (
+    <span className="condition-picture" aria-hidden="true">
+      <BlockIcon name="eye" />
+      <BlockIcon name={sensorIcons[block.sensor]} />
+      {block.negated && <small>{message(grove.not)}</small>}
+    </span>
+  );
+}
+
 function WholePlan({
   blocks,
   close,
@@ -117,15 +131,7 @@ function WholePlan({
       <ol>
         {items.map((b) => (
           <li key={b.id} data-group={b.type !== 'command' || undefined}>
-            <BlockIcon
-              name={
-                b.type === 'command'
-                  ? b.name
-                  : b.type === 'repeat'
-                    ? 'repeat'
-                    : sensorIcons[b.sensor]
-              }
-            />{' '}
+            <PlanIcon block={b} />{' '}
             <span className="whole-label">
               {b.type === 'command' ? message(tileWords[b.name]) : label(b)}
             </span>
@@ -891,17 +897,11 @@ export const BlockEditor = memo(function BlockEditor({
                     }}
                   >
                     <span aria-hidden="true">
-                      <BlockIcon
-                        name={
-                          current && !mission
-                            ? 'executing'
-                            : b.type === 'repeat'
-                              ? 'repeat'
-                              : isCondition(b)
-                                ? sensorIcons[b.sensor]
-                                : b.name
-                        }
-                      />
+                      {current && !mission && !isCondition(b) ? (
+                        <BlockIcon name="executing" />
+                      ) : (
+                        <PlanIcon block={b} />
+                      )}
                     </span>{' '}
                     <span
                       id={'caption-' + b.id}
