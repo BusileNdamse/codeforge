@@ -133,10 +133,13 @@ export async function discoveriesBeforeReward(page: Page) {
 }
 export async function solve(page: Page, index: number, extra = '') {
   await executeSolution(page, index, extra);
-  // A replay can go straight to its reward. Sample and activate an optional
-  // repair skip in the same frame so it cannot disappear between two actions.
+  // A narrated instant win waits for the device voice or the child's Skip.
+  // Use the visible skip actions while waiting for the reward.
   await page.waitForFunction(
     () => {
+      document
+        .querySelector<HTMLButtonElement>('.instant-player .skip-reading')
+        ?.click();
       const skip = document.querySelector<HTMLButtonElement>('.repair-skip');
       if (skip && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         skip.click();
