@@ -385,12 +385,16 @@ export const BlockEditor = memo(function BlockEditor({
   useLayoutEffect(() => {
     const el = lane.current;
     if (!el || !mission) return;
+    if (running) {
+      // The running layout follows the active instruction, not the last edit.
+      el.style.maxHeight = '';
+      return;
+    }
     function fit() {
       if (!el) return;
       const body = el.closest<HTMLElement>('.work-body'),
         editor = el.closest<HTMLElement>('.block-editor');
       if (
-        !running &&
         body &&
         editor &&
         matchMedia('(max-width:740px) and (orientation:portrait)').matches

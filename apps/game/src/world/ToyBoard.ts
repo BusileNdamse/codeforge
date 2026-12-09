@@ -152,7 +152,10 @@ export class ToyBoard implements BoardRenderer {
   readonly camera: Projection;
   private readonly tiles;
   private readonly decorations: readonly Decoration[];
-  private readonly cache = new Array<HTMLCanvasElement | undefined>(8);
+  private readonly cache = new Array<
+    | { image: HTMLCanvasElement; projection: Projection; density: number }
+    | undefined
+  >(8);
   private readonly robots = new Map<Mood, (HTMLCanvasElement | undefined)[]>();
   private readonly art = Object.fromEntries(
     Object.keys(models).map((k) => [k, sprite(k as Model)]),
@@ -290,10 +293,9 @@ export class ToyBoard implements BoardRenderer {
     );
     Object.assign(this.iso, fitModel(this.tiles, w, h));
     this.background = this.backdrop(ctx);
-    this.clearTerrain();
   }
   private clearTerrain() {
-    for (const layer of this.cache) if (layer) layer.width = 0;
+    for (const layer of this.cache) if (layer) layer.image.width = 0;
     this.cache.fill(undefined);
   }
   dispose() {
@@ -470,20 +472,27 @@ export class ToyBoard implements BoardRenderer {
   private layer(view: BoardView, lit: boolean, decorated: boolean) {
     const key = (view === 'toy' ? 2 : 0) + (lit ? 1 : 0) + (decorated ? 4 : 0);
     let result = this.cache[key];
-    if (!result) {
-      result = buffer(
+    const projection = view === 'toy' ? this.iso : this.simple;
+    // A layout change can move the board without changing the size of a tile.
+    // Reproject the existing pixels and rerasterise only at a different resolution.
+    const targetSize = (projection.a - projection.c) * this.dpr;
+    const tileSize =
+      result && (result.projection.a - result.projection.c) * result.density;
+    if (
+      !result ||
+      !tileSize ||
+      targetSize > tileSize * 1.25 ||
+      targetSize < tileSize * 0.75
+    ) {
+      if (result) result.image.width = 0;
+      const image = buffer(
         Math.round(this.w * this.dpr),
         Math.round(this.h * this.dpr),
       );
-      const c = result.getContext('2d')!;
+      result = { image, projection: { ...projection }, density: this.dpr };
+      const c = image.getContext('2d')!;
       c.scale(this.dpr, this.dpr);
-      this.terrain(
-        c,
-        view === 'toy' ? this.iso : this.simple,
-        view === 'toy' ? 1 : 0,
-        lit,
-        decorated,
-      );
+      this.terrain(c, projection, view === 'toy' ? 1 : 0, lit, decorated);
       this.cache[key] = result;
     }
     return result;
@@ -498,7 +507,8 @@ export class ToyBoard implements BoardRenderer {
     decorated: boolean,
   ) {
     if (opacity <= 0) return;
-    const source = view === 'toy' ? this.iso : this.simple,
+    const layer = this.layer(view, lit, decorated);
+    const source = layer.projection,
       p = this.camera;
     const determinant = source.a * source.d - source.b * source.c;
     const a = (p.a * source.d - p.c * source.b) / determinant,
@@ -515,7 +525,13 @@ export class ToyBoard implements BoardRenderer {
       p.y - b * source.x - d * source.y,
     );
     c.globalAlpha = opacity;
-    c.drawImage(this.layer(view, lit, decorated), 0, 0, this.w, this.h);
+    c.drawImage(
+      layer.image,
+      0,
+      0,
+      layer.image.width / layer.density,
+      layer.image.height / layer.density,
+    );
     c.restore();
   }
   private robot(
