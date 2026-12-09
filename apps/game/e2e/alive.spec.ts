@@ -28,14 +28,9 @@ test('two edited short runs explain the tiles without charging a hint or coverin
   await button(page, 'Add move').click();
   await button(page, 'GO').click();
   await expect(card).toHaveAttribute('data-mistake', 'short');
-  await expect(card.getByRole('img')).toHaveAccessibleName(
-    'Count the tiles still ahead.',
-  );
-  await expect(card.getByRole('img').locator('text')).toHaveText([
-    '1',
-    '2',
-    '3',
-  ]);
+  const marks = page.locator('.world-view .mistake-marks');
+  await expect(marks).toHaveAccessibleName('Count the tiles still ahead.');
+  await expect(marks.locator('text')).toHaveText(['1', '2', '3']);
   const rect = await card.boundingBox();
   for (const control of [
     page.locator('[data-row]').first(),
@@ -44,12 +39,11 @@ test('two edited short runs explain the tiles without charging a hint or coverin
     const box = await control.boundingBox();
     expect(rect!.y + rect!.height).toBeLessThanOrEqual(box!.y + 1);
   }
-  await button(page, 'Done').click();
   await button(page, 'Try again').click();
   await button(page, 'Hint').click();
   await button(page, "Why didn't it work?").click();
   await expect(card).toBeVisible();
-  await button(page, 'Done').click();
+  await button(page, 'Try again').click();
   await expect(
     page.getByRole('button', { name: 'Hint 0', exact: true }),
   ).toBeVisible();

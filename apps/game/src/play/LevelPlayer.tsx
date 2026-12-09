@@ -270,12 +270,19 @@ export function LevelPlayer({
 
   const [previewWorld, setPreviewWorld] = useState(1);
   const frame = timeline?.frames[state.frameIndex];
-  const worldNumber = frame?.worldNumber ?? previewWorld;
+  const worldNumber = shownMistake?.world ?? frame?.worldNumber ?? previewWorld;
   const definition = mission?.variants?.[worldNumber - 1] ?? level.definition;
   const initial = useMemo(
     () =>
       definition === level.definition ? level.initial : createWorld(definition),
     [definition, level],
+  );
+  const boardInitial = useMemo(
+    () =>
+      shownMistake
+        ? { ...initial, ...shownMistake.contents, robot: shownMistake.robot }
+        : initial,
+    [initial, shownMistake],
   );
   const world = frame?.state ?? initial;
   const simulatePlan = useCallback(
@@ -825,6 +832,7 @@ export function LevelPlayer({
       data-play-screen={mission ? true : undefined}
       data-region={mission?.region}
       data-running={playing || undefined}
+      data-coaching={shownMistake ? true : undefined}
       style={
         {
           '--min-board-height': (bounds.bottom - bounds.top + 1) * 28 + 'px',
@@ -909,7 +917,7 @@ export function LevelPlayer({
           </div>
           {mission && (
             <Goals
-              world={world}
+              world={shownMistake ? boardInitial : world}
               audible={ran}
               failed={!!failed}
               point={pointAt}
@@ -984,6 +992,7 @@ export function LevelPlayer({
             </div>
           )}
           <WorldView
+            mistake={shownMistake}
             overviewControls={
               mission && !playing && !picking
                 ? {
@@ -1018,7 +1027,7 @@ export function LevelPlayer({
             look={look}
             mood={mission ? mood : undefined}
             turn={!playing ? turn : undefined}
-            initial={initial}
+            initial={boardInitial}
             timeline={timeline}
             index={state.frameIndex}
             progress={progress}
@@ -1029,7 +1038,7 @@ export function LevelPlayer({
               shownMistake ? mistakeLine(shownMistake) : display(announcement)
             }
           />
-          {mission && !playing && !picking && (
+          {mission && !playing && !picking && !shownMistake && (
             <div className="overview-actions">
               {bubbleHidden && !hintOpen && <SkipReading />}
               {bubbleHidden && !hintOpen && line && (
@@ -1112,20 +1121,7 @@ export function LevelPlayer({
           {mission && shownMistake && (
             <MistakeCard
               picture={shownMistake}
-              board={
-                (mission.variants?.[shownMistake.world - 1] ?? level.definition)
-                  .map
-              }
-              retry={failed ? reset : undefined}
-              smaller={
-                smaller && failures >= 3
-                  ? () => {
-                      countFailure(0);
-                      smaller();
-                    }
-                  : undefined
-              }
-              done={() => showMistake(false)}
+              retry={reset}
               hints={() => {
                 showMistake(false);
                 nextHint();
@@ -1269,6 +1265,16 @@ export function LevelPlayer({
                 </button>
               )}
             </div>
+          )}
+          {shownMistake && failed && smaller && failures >= 3 && (
+            <button
+              onClick={() => {
+                countFailure(0);
+                smaller();
+              }}
+            >
+              {message(play.easier)}
+            </button>
           )}
           {modeNote && (
             <p role="status" className="mode-note">

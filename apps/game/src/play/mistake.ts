@@ -19,6 +19,10 @@ export type MistakeKind =
   | 'while';
 export interface Mistake {
   kind: MistakeKind;
+  contents?: Pick<
+    WorldState,
+    'items' | 'carrying' | 'batteriesCollected' | 'wavedAt'
+  >;
   robot: Robot;
   target: Position;
   path: Position[];
@@ -88,6 +92,12 @@ export function classify(
     return {
       kind,
       robot: state.robot,
+      contents: {
+        items: state.items,
+        carrying: state.carrying,
+        batteriesCollected: state.batteriesCollected,
+        wavedAt: state.wavedAt,
+      },
       target: route.target,
       path,
       world,

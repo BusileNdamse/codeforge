@@ -1761,77 +1761,97 @@ html:root
   min-height: 48px;
   min-width: 48px;
 }
+
 .work-card.board .mistake-card {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  overflow: auto;
-  border-radius: inherit;
-  background: #122e37;
-  color: #fff5d9;
-  text-align: center;
-}
-.mistake-picture {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 0;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  border-top: 2px solid #a0caba;
+  background: #15353b;
+  color: #fff5d9;
 }
-.mistake-picture > svg:first-child {
-  width: 100%;
-  height: 100%;
-  max-height: 210px;
+.mistake-card strong {
+  flex: 1 1 auto;
+  font-size: clamp(15px, 0.95rem, 20px);
+  line-height: 1.12;
 }
-.mistake-picture > span {
-  display: grid;
+.mistake-card strong svg {
+  vertical-align: middle;
 }
 .mistake-actions {
   display: flex;
-  justify-content: center;
-  gap: 3px;
-  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
 }
-.mistake-actions button {
+.workshop.mission-player[data-play-screen] .mistake-actions button {
+  width: clamp(64px, 18vw, 84px);
+  white-space: normal;
+  hyphens: none;
+  word-break: normal;
+  overflow-wrap: normal;
+  flex: none;
   min-height: 48px;
+  min-width: 48px;
   padding: 2px 6px;
+  font-size: clamp(14px, 0.86rem, 18px);
+  line-height: 1.1;
+}
+.mistake-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mistake-turn {
-    animation: explain-turn 2.4s ease-in-out 2;
-    --end: -90deg;
-  }
-  .mistake-turn.turn_right {
-    --end: 90deg;
-  }
   .mistake-pulse {
     animation: explain-item 1s ease-in-out 3 alternate;
   }
 }
-@keyframes explain-turn {
-  50%,
-  100% {
-    transform: rotate(var(--end));
-  }
-}
 @keyframes explain-item {
   to {
-    filter: drop-shadow(0 0 3px #ffd56a);
+    filter: drop-shadow(0 0 2px #ffd56a);
   }
 }
-@media (min-height: 741px) {
-  .workshop.mission-player[data-play-screen] .work-card.board .mistake-card {
-    inset: auto 4px 4px;
-    border: 2px solid #98cdbb;
-    padding: 6px;
-    grid-template-columns: minmax(110px, 0.95fr) minmax(0, 1.3fr);
+@media (max-width: 740px) and (orientation: portrait) {
+  html:root .workshop.mission-player[data-coaching] .board .world-view {
+    min-height: 0;
   }
-  .mistake-card .mistake-picture {
-    height: clamp(92px, 17vh, 150px);
+  .workshop.mission-player[data-coaching] .board .world-strip {
+    bottom: auto;
+    max-height: calc(100% - 108px);
   }
+}
+@media (max-height: 740px) and (max-width: 740px) and (orientation: portrait) {
+  .workshop.mission-player[data-coaching] .palette {
+    display: none;
+  }
+  .workshop.mission-player[data-coaching] .plan-lane {
+    min-height: var(--tile-size);
+  }
+  .workshop.mission-player[data-coaching] .board .mission-pattern {
+    display: none;
+  }
+}
+.condition-picture {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.workshop .block-name .condition-picture svg {
+  width: min(23px, calc(var(--tile-size, 48px) * 0.46));
+  height: auto;
+}
+.condition-picture small {
+  grid-column: 1/-1;
+  text-align: center;
+  font-size: max(12px, 0.7em);
+  line-height: 1;
 }

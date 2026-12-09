@@ -184,7 +184,12 @@ for (const canyon of [false, true])
       await button(page, 'Add turn right').click();
       await button(page, 'GO').click();
       const accept = button(page, 'Try an easier one');
-      await expect(page.locator('.board-toast')).toContainText('Not yet:');
+      if (canyon)
+        await expect(page.locator('.board-toast')).toContainText('Not yet:');
+      else
+        await expect(page.locator('.mistake-card strong')).toHaveText(
+          'Count the tiles still ahead.',
+        );
       await expect(accept).toHaveCount(0);
       await button(page, 'Try again').click();
       await button(page, 'Add move').click();
