@@ -57,7 +57,11 @@ import { createWorld } from '@codeforge/engine';
 import { LevelPlayer } from '../play/LevelPlayer';
 
 import { watchForUpdate } from '../offline-update';
-import type { IndexedDbProgressStore, Submission } from '../save/saves';
+import {
+  welcomeAfter,
+  type IndexedDbProgressStore,
+  type Submission,
+} from '../save/saves';
 import './region.css';
 import '../adventure/payoff.css';
 import { Gremlin, GlitchScene } from '../adventure/Glitch';
@@ -302,9 +306,26 @@ export default function Region({
       ),
     [store.data.companion, store.data.profile.colour, store.data.levels],
   );
+  const [returnVisit, newVisit] = useState(0);
+  useEffect(() => {
+    let hiddenAt: number | undefined = document.hidden ? Date.now() : undefined;
+    function visibility() {
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (hiddenAt !== undefined && Date.now() - hiddenAt >= welcomeAfter) {
+        store.welcomeBack = true;
+        newVisit((v) => v + 1);
+      }
+      hiddenAt = undefined;
+    }
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, [store]);
   useEffect(() => {
     if (screen === 'sky') store.welcomeBack = false;
-  }, [screen, store]);
+  }, [screen, store, returnVisit]);
   const [episode, setEpisode] = useState(newEpisode);
   const [practice, setPractice] = useState<{
     id: string;
@@ -713,6 +734,7 @@ export default function Region({
     return (
       <MapKit
         title={message(englishCopy.skyMap)}
+        key={returnVisit}
         place="sky"
         welcome={store.welcomeBack}
         nav={nav}

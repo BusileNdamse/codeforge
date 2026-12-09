@@ -115,3 +115,28 @@ test('Bolt rests when hidden or motion is reduced and rate-limits taps', async (
   await page.keyboard.press('Enter');
   await expect(hello).toHaveAttribute('data-test-reactions', '1');
 });
+test('returning to an open tab after time away greets once on the sky map', async ({
+  page,
+}) => {
+  await seedLab(page);
+  await button(page, 'Sky map').click();
+  await expect(button(page, 'Hello')).toBeVisible();
+  await page.clock.install();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.clock.setSystemTime(new Date(Date.now() + 26 * 3600000));
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(button(page, "You're back!")).toBeVisible();
+  await button(page, 'Forge Lab').click();
+  await button(page, 'Sky map').click();
+  await expect(button(page, 'Hello')).toBeVisible();
+  await expect(button(page, "You're back!")).toHaveCount(0);
+});

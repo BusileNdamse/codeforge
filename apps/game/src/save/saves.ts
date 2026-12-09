@@ -43,6 +43,7 @@ import {
 } from './database';
 import type { ProgressStore, Progress } from '../region/progress';
 export const colours = ['#0072b2', '#d55e00', '#009e73', '#cc79a7'] as const;
+export const welcomeAfter = 24 * 60 * 60 * 1000;
 export function validName(name: string) {
   return name.trim().length > 0 && /^[\p{L}\p{N} ]{1,12}$/u.test(name);
 }
@@ -562,7 +563,7 @@ export class Saves {
       this,
       data,
       settings ?? { ...defaults, openingVersion: 0 },
-      Date.now() - previousVisit >= 86400000,
+      Date.now() - previousVisit >= welcomeAfter,
     );
   }
   private async readSettings(id: string): Promise<Settings> {
