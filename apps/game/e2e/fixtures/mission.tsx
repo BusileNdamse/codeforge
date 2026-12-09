@@ -1,3 +1,5 @@
+import { recordings, recordMistake } from './mistake-runs';
+import { observe, type MistakeKind } from '../../src/play/mistake';
 import { createRoot } from 'react-dom/client';
 import { useState } from 'react';
 import {
@@ -36,18 +38,30 @@ const levels = [
   ...sensorGrove.map(grovePractice),
   ...groveReviews,
 ];
+const sample = query.get('mistake') as MistakeKind | null;
+const recording =
+  sample && Object.prototype.hasOwnProperty.call(recordings, sample)
+    ? recordMistake(sample)
+    : undefined;
 const level = levels.find((l) => l.id === query.get('id'))!;
 const config = {
   name: levelText(level, level.titleKey)!,
   goal: levelText(level, level.missionKey)!,
   definition: level.world,
   initial: createWorld(level.world),
-  source: query.has('solution')
-    ? level.referenceSolution
-    : (level.starterSource ?? ''),
+  source: recording
+    ? recording.source
+    : query.has('solution')
+      ? level.referenceSolution
+      : (level.starterSource ?? ''),
 };
 const look = appearance(newCompanion());
 function Fixture() {
+  const [coaching, save] = useState(() =>
+    recording
+      ? observe(undefined, 'previous edit', recording.picture)
+      : undefined,
+  );
   const [card, show] = useState(true);
   const back = () => show(true);
   if (query.has('cards'))
@@ -93,6 +107,13 @@ function Fixture() {
         ) : (
           <LevelPlayer
             mission={level}
+            coaching={coaching}
+            {...(recording && {
+              onAttempt: (run: import('../../src/save/saves').Submission) => {
+                save((previous) => observe(previous, run.source!, run.mistake));
+                return Promise.resolve(rewards(0, 0, false));
+              },
+            })}
             look={look}
             level={config}
             options={{

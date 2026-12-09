@@ -76,3 +76,10 @@ jobs:
           name: illustrated-menus
           path: evidence/step-15b/after/
           if-no-files-found: error
+      - run: pnpm screenshots:step16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bolt-alive
+          path: evidence/step-16/
+          if-no-files-found: error
