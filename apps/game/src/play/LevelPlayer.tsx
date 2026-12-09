@@ -5,7 +5,7 @@ import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { playableBounds } from '../world/drawWorld';
 import actionCopy from '../i18n/english/Screens.json';
 import { PatternStrip } from './MissionCard';
-import { PlayHeader, useBoardPreference } from './PlayHeader';
+import { PlayHeader, PlayPreferences, useBoardPreference } from './PlayHeader';
 import play from '../i18n/english/Play.json';
 import { targetTiles } from './goals';
 import './mission.css';
@@ -17,7 +17,7 @@ import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
 import { missingGoal } from './goals';
 import englishCopy from '../i18n/english/LevelPlayer.json';
 import { display, message } from '../i18n/messages';
-import { useLayoutEffect } from 'react';
+import { useContext, useLayoutEffect } from 'react';
 import { afterReading, planRunning, stopReading } from '../audio/narration';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { nextRoute } from './route';
@@ -39,7 +39,7 @@ import {
   type History,
   type Options,
 } from '@codeforge/blocks';
-import { BlockEditor } from '../blocks/BlockEditor';
+import { BlockEditor, type TutorialTip } from '../blocks/BlockEditor';
 import { message as explainError, type LangError } from '@codeforge/lang';
 import {
   prepare,
@@ -172,6 +172,17 @@ export function LevelPlayer({
     false,
   );
   const preference = useBoardPreference();
+  const prefs = useContext(PlayPreferences);
+  const [tips, setTips] = useState(prefs?.value.editorTips ?? '');
+  const teach = useCallback(
+    (tip: TutorialTip) => {
+      if (!mission || tips.split(',').includes(tip)) return;
+      const next = [tips, tip].filter(Boolean).join(',');
+      setTips(next);
+      void prefs?.change({ editorTips: next });
+    },
+    [mission, prefs, tips],
+  );
   const [boardExpanded, expandBoard] = useState(false);
   useEffect(() => {
     if (!boardExpanded) return;
@@ -427,6 +438,9 @@ export function LevelPlayer({
         (action.type === 'PLAY' || action.type === 'STEP_FORWARD') &&
         mission
       ) {
+        if (action.type === 'PLAY' && mission.id === 'lab-03') teach('go');
+        if (action.type === 'STEP_FORWARD' && mission.order === 6)
+          teach('step');
         setBuilding(false);
         expandBoard(false);
         sound('go');
@@ -524,6 +538,7 @@ export function LevelPlayer({
       source,
       coaching,
       simulatePlan,
+      teach,
       send,
       invalid,
       unlocks,
@@ -819,6 +834,30 @@ export function LevelPlayer({
     return ids;
   }, [compiled.map, timeline, state.frameIndex]);
   const bounds = useMemo(() => playableBounds(definition.map), [definition]);
+  const hasRepeat = useMemo(
+    () => entries(editor.h.doc).some((e) => e.block.type === 'repeat'),
+    [editor.h.doc],
+  );
+  const seen = tips.split(',');
+  function nextHand(): TutorialTip | undefined {
+    if (!mission || playing || finished || shownMistake || hintOpen || demoOpen)
+      return;
+    if (
+      blocks &&
+      mission.bugKind &&
+      editor.h.doc.blocks.length &&
+      !seen.includes('edit')
+    )
+      return 'edit';
+    if (blocks && mission.commands.includes('move') && !seen.includes('tray'))
+      return 'tray';
+    if (blocks && hasRepeat && !seen.includes('repeat')) return 'repeat';
+    if (invalid) return;
+    if (mission.id === 'lab-03' && !ran && !seen.includes('go')) return 'go';
+    if (mission.order === 6 && !timeline && !seen.includes('step'))
+      return 'step';
+  }
+  const hand = nextHand();
   if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
@@ -1283,6 +1322,8 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
+              hand={hand}
+              teach={teach}
               completedIds={completedIds}
               python={mission && pythonOpen ? compiled : undefined}
               closePython={togglePython}
@@ -1403,7 +1444,7 @@ export function LevelPlayer({
                   }
                 >
                   {playing ? message(play.stop) : message(englishCopy.gO)}
-                  {mission.id === 'lab-03' && !invalid && !ran && <PointHand />}
+                  {hand === 'go' && <PointHand />}
                 </button>
               ) : (
                 <>
@@ -1462,7 +1503,7 @@ export function LevelPlayer({
                   ) : (
                     message(englishCopy.stepForward)
                   )}
-                  {mission?.order === 6 && !timeline && <PointHand />}
+                  {hand === 'step' && <PointHand />}
                 </button>
               </>
             )}

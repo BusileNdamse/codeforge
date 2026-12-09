@@ -1,4 +1,3 @@
-import { PlayPreferences } from '../play/PlayHeader';
 import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
@@ -18,7 +17,6 @@ import {
   Fragment,
   memo,
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -72,7 +70,10 @@ const tileWords = {
   drop: play.drop,
   wave: play.hello,
 };
+export type TutorialTip = 'tray' | 'edit' | 'repeat' | 'go' | 'step';
 interface Props {
+  hand: TutorialTip | undefined;
+  teach: (tip: TutorialTip) => void;
   closePython?: (() => void) | undefined;
   completedIds?: ReadonlySet<string | undefined>;
   extendPlan?: (() => void) | undefined;
@@ -202,6 +203,8 @@ function ClearConfirmation({
   );
 }
 export const BlockEditor = memo(function BlockEditor({
+  hand,
+  teach,
   completedIds,
   closePython,
   extendPlan,
@@ -225,8 +228,6 @@ export const BlockEditor = memo(function BlockEditor({
   failure,
 }: Props) {
   const [more, setMore] = useState(false);
-  const prefs = useContext(PlayPreferences);
-  const [tips, setTips] = useState(prefs?.value.editorTips ?? '');
   const [clearPrompt, setClearPrompt] = useState(false);
   const wholeButton = useRef<HTMLButtonElement>(null);
   const [whole, showWhole] = useState(false);
@@ -235,12 +236,6 @@ export const BlockEditor = memo(function BlockEditor({
   const [newest, setNewest] = useState<string>();
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
   const held = useRef(false);
-  function teach(tip: string) {
-    if (!mission || tips.split(',').includes(tip)) return;
-    const next = [tips, tip].filter(Boolean).join(',');
-    setTips(next);
-    void prefs?.change({ editorTips: next });
-  }
   useEffect(() => () => clearTimeout(hold.current), []);
   function preview(target: EventTarget | null) {
     previewTurn?.(
@@ -255,6 +250,7 @@ export const BlockEditor = memo(function BlockEditor({
   );
   const { doc } = h;
   const list = useMemo(() => entries(doc), [doc]);
+  const firstRepeat = list.find((e) => e.block.type === 'repeat')?.block.id;
   const byId = useMemo(() => new Map(list.map((e) => [e.block.id, e])), [list]);
   const [selection, select] = useState<string | null>(null),
     selected = selection === null ? undefined : byId.get(selection);
@@ -914,9 +910,7 @@ export const BlockEditor = memo(function BlockEditor({
                       )}
                     </span>
                   </button>
-                  {mission?.bugKind &&
-                    !tips.split(',').includes('edit') &&
-                    e === list[0] && <PointHand />}
+                  {hand === 'edit' && e === list[0] && <PointHand />}
                   {counters?.has(b.id) && (
                     <>
                       {' '}
@@ -967,10 +961,9 @@ export const BlockEditor = memo(function BlockEditor({
                           ? message(play.times, { count: b.times })
                           : b.times}{' '}
                       </span>
-                      {mission &&
-                        !tips.split(',').includes('repeat') &&
-                        list.find((e) => e.block.type === 'repeat')?.block
-                          .id === b.id && <PointHand />}
+                      {hand === 'repeat' && firstRepeat === b.id && (
+                        <PointHand />
+                      )}
                       <button
                         aria-label={message(
                           mission
@@ -1303,9 +1296,7 @@ export const BlockEditor = memo(function BlockEditor({
                 <span aria-hidden="true">
                   <BlockIcon name={c.name} />
                 </span>{' '}
-                {mission &&
-                  c.name === 'move' &&
-                  !tips.split(',').includes('tray') && <PointHand />}
+                {hand === 'tray' && c.name === 'move' && <PointHand />}
                 {mission
                   ? message(tileWords[c.name])
                   : display(c.name.replace(/_/g, ' '))}
