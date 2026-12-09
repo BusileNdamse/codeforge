@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import type { Look, Mood } from '@codeforge/content';
 import { drawFace } from './Face';
 import { motionQuery, listen } from './motion';
-import { newReaction, sampleGesture, type Gesture } from './personality';
+import {
+  centered,
+  lookToward,
+  newReaction,
+  sampleGesture,
+  type Gesture,
+} from './personality';
 import { chirp } from '../audio/audio';
 import { message } from '../i18n/messages';
 import play from '../i18n/english/Play.json';
@@ -28,7 +34,7 @@ export function BoltHello({
     const el = canvas.current!,
       motion = motionQuery();
     let timer = 0,
-      gaze = 0,
+      gaze: ReturnType<typeof lookToward> | undefined,
       age = 0,
       lastFrame = 0;
     function paint() {
@@ -54,7 +60,12 @@ export function BoltHello({
         false,
         age / 360,
         move.waving || (!quiet && (cycle > 7100 || (welcome && age < 1300))),
-        quiet ? 0 : gaze || (age > 800 ? Math.sin((age - 800) / 950) * 0.5 : 0),
+        quiet
+          ? centered
+          : (gaze ?? {
+              x: age > 800 ? Math.sin((age - 800) / 950) * 0.5 : 0,
+              y: 0,
+            }),
         quiet ? 0 : move.tilt,
         quiet
           ? 1
@@ -62,18 +73,17 @@ export function BoltHello({
               (cycle > 5100 && cycle < 6100
                 ? 0.075 * Math.sin(((cycle - 5100) / 1000) * Math.PI)
                 : 0),
+        quiet ? 0 : move.lift,
       );
       if (!quiet || t < 880)
         timer = window.setTimeout(paint, t < 880 ? 32 : 90);
     }
     function watch(e: PointerEvent) {
       const box = el.getBoundingClientRect();
-      gaze = Math.max(
-        -1,
-        Math.min(
-          1,
-          (e.clientX - box.left - box.width / 2) / Math.max(1, box.width / 2),
-        ),
+      gaze = lookToward(
+        e.clientX - box.left - box.width / 2,
+        e.clientY - box.top - box.height / 2,
+        box.width / 2,
       );
     }
     document.addEventListener('pointerdown', watch, { passive: true });

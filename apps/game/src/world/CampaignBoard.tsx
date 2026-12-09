@@ -1,4 +1,4 @@
-import { newReaction, type Gesture } from './personality';
+import { centered, lookToward, newReaction, type Gesture } from './personality';
 import { chirp } from '../audio/audio';
 import play from '../i18n/english/Play.json';
 import actionCopy from '../i18n/english/Screens.json';
@@ -156,7 +156,7 @@ export function CampaignBoard(
   const reaction = useRef<{ at: number; gesture: Gesture } | undefined>(
     undefined,
   );
-  const gaze = useRef(0);
+  const gaze = useRef<Position>(centered);
   const repaint = useRef<(() => void) | null>(null);
   function hello() {
     const at = performance.now();
@@ -284,7 +284,7 @@ export function CampaignBoard(
         !quiet && reaction.current && now - reaction.current.at < 880
           ? reaction.current
           : undefined;
-      scene.gaze = quiet ? 0 : gaze.current;
+      scene.gaze = quiet ? centered : gaze.current;
       scene.fallAge = fallStart < 0 ? 0 : now - fallStart;
       scene.target = info.route.target;
       scene.guide = info.guide;
@@ -412,7 +412,16 @@ export function CampaignBoard(
     window.addEventListener('resize', resize);
     const watch = (e: PointerEvent) => {
       const rect = host.getBoundingClientRect();
-      gaze.current = Math.sign(e.clientX - rect.left - rect.width / 2);
+      if (!renderer) return;
+      const camera = renderer.camera,
+        { props: p } = latest.current;
+      const robot = (p.timeline?.frames[p.index]?.state ?? p.initial).robot;
+      const dx =
+        e.clientX - rect.left - screenX(camera, robot.x + 0.5, robot.y + 0.5);
+      const dy =
+        e.clientY - rect.top - screenY(camera, robot.x + 0.5, robot.y + 0.5);
+      const eyes = lookToward(dx, dy, Math.max(12, camera.a - camera.c));
+      gaze.current = { x: Math.round(eyes.x), y: Math.round(eyes.y) };
     };
     document.addEventListener('pointerdown', watch, { passive: true });
     document.addEventListener('visibilitychange', paint);

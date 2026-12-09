@@ -1,7 +1,8 @@
+import { centered } from './personality';
 import { shapes } from './shapes';
 import { expression } from './expression';
 import type { Look, Mood } from '@codeforge/content';
-import type { Facing } from '@codeforge/engine';
+import type { Position, Facing } from '@codeforge/engine';
 import type { Palette } from './drawWorld';
 export function drawCharacter(
   c: CanvasRenderingContext2D,
@@ -14,7 +15,7 @@ export function drawCharacter(
   phase = 0,
   powered = false,
   learning = false,
-  gaze = 0,
+  gaze: Position = centered,
   sensing = false,
 ) {
   const { box, circle, ring, stroke } = shapes(c);
@@ -81,8 +82,11 @@ export function drawCharacter(
     box(-0.21, -0.19, 0.22, 0.019, 0.01, '#8edac0');
     for (const side of [-1, 1]) {
       if (sideView && side === -1) continue;
-      const x = side * 0.127 + gaze * 0.05,
-        y = -0.039 + (mood === 'curious' && side < 0 ? 0.025 : 0);
+      const x = side * 0.127 + gaze.x * (facing === 'W' ? -0.05 : 0.05),
+        y =
+          -0.039 +
+          gaze.y * 0.032 +
+          (mood === 'curious' && side < 0 ? 0.025 : 0);
       if (mood === 'dizzy') {
         ring(x, y, 0.045, mint, 0.018);
         circle(x + 0.01, y, 0.012, gold);

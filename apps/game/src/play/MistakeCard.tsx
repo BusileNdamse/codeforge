@@ -72,6 +72,12 @@ export function MistakeCard({
       : p.marks;
   const w = board[0]!.length * cell,
     h = board.length * cell;
+  const angle = { N: 0, E: 90, S: 180, W: 270 }[p.robot.facing];
+  // At phone size the hands need a close-up. Other diagrams keep the full route in view.
+  const bounds =
+    p.kind === 'turn'
+      ? [cx(p.robot.x) - 25, cx(p.robot.y) - 23, 50, 46]
+      : [-3, -3, w + 6, h + 6];
   const hand = p.kind === 'grab' || p.kind === 'drop';
   return (
     <section
@@ -80,11 +86,7 @@ export function MistakeCard({
       aria-label={line}
     >
       <div className="mistake-picture">
-        <svg
-          viewBox={[-3, -3, w + 6, h + 6].join(' ')}
-          role="img"
-          aria-label={line}
-        >
+        <svg viewBox={bounds.join(' ')} role="img" aria-label={line}>
           {board.flatMap((row, y) =>
             [...row].map((tile, x) => (
               <g key={y + ',' + x}>
@@ -155,7 +157,7 @@ export function MistakeCard({
               ' ' +
               cx(p.robot.y) +
               ') rotate(' +
-              { N: 0, E: 90, S: 180, W: 270 }[p.robot.facing] +
+              angle +
               ')'
             }
           >
@@ -195,10 +197,14 @@ export function MistakeCard({
                     stroke="#ffd56a"
                     strokeWidth="2"
                   />
-                  <text x="-10" y="2">
+                  <text
+                    x="-10"
+                    y="2"
+                    transform={'rotate(' + -angle + ' -10 0)'}
+                  >
                     {message(play.leftMark)}
                   </text>
-                  <text x="10" y="2">
+                  <text x="10" y="2" transform={'rotate(' + -angle + ' 10 0)'}>
                     {message(play.rightMark)}
                   </text>
                 </g>

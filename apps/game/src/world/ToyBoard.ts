@@ -1,6 +1,6 @@
-import { sampleGesture, type Gesture } from './personality';
+import { centered, sampleGesture, type Gesture } from './personality';
 import type { LevelDefinition, Look, Mood } from '@codeforge/content';
-import type { Facing, WorldState } from '@codeforge/engine';
+import type { Position, Facing, WorldState } from '@codeforge/engine';
 import type { Frame, TrailPoint } from '@codeforge/runner';
 import { drawMachine } from './rooms';
 import type { RoomVisit } from './RoomContext';
@@ -132,7 +132,7 @@ export interface ToyFrame {
   turn: string | undefined;
   fallAge: number;
   gesture?: { at: number; gesture: Gesture } | undefined;
-  gaze?: number;
+  gaze?: Position;
   look: Look | undefined;
   target?: { x: number; y: number };
   chunk?: readonly { x: number; y: number }[] | undefined;
@@ -525,14 +525,14 @@ export class ToyBoard implements BoardRenderer {
     mood: Mood,
     wave: boolean,
     raised: boolean,
-    gaze = 0,
+    gaze: Position = centered,
   ) {
     if (this.look !== look) {
       this.robots.clear();
       this.look = look;
     }
     const key =
-      (Math.sign(gaze) + 1) * 32 +
+      (Math.sign(gaze.x) + 1 + (Math.sign(gaze.y) + 1) * 3) * 32 +
       dirs.indexOf(face) * 8 +
       (blink ? 1 : 0) +
       (wave ? 2 : 0) +
@@ -915,6 +915,7 @@ export class ToyBoard implements BoardRenderer {
       ? sampleGesture(s.gesture.gesture, s.time - s.gesture.at)
       : undefined;
     if (gesture) {
+      c.translate(0, -gesture.lift * botSize);
       c.rotate(gesture.tilt);
       c.scale(1 / gesture.stretch, gesture.stretch);
     }
@@ -937,7 +938,7 @@ export class ToyBoard implements BoardRenderer {
         s.mood ?? 'idle',
         wave,
         phase > 0.4 || dance > 0 || (idle && Math.sin(s.time / 200) > 0),
-        idle ? s.gaze : 0,
+        idle ? s.gaze : centered,
       ),
       0,
       0,

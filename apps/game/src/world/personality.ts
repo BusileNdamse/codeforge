@@ -1,3 +1,9 @@
+export const centered = { x: 0, y: 0 } as const;
+export function lookToward(dx: number, dy: number, span: number) {
+  const axis = (offset: number) =>
+    Math.max(-1, Math.min(1, offset / Math.max(1, span)));
+  return { x: axis(dx), y: axis(dy) };
+}
 export const gestures = ['spin', 'giggle', 'bounce', 'wave'] as const;
 export type Gesture = (typeof gestures)[number];
 export function sampleGesture(gesture: Gesture, time: number) {
@@ -13,6 +19,10 @@ export function sampleGesture(gesture: Gesture, time: number) {
     stretch:
       1 +
       (gesture === 'bounce' ? Math.abs(Math.sin(t * Math.PI * 2)) * 0.13 : 0),
+    lift:
+      gesture === 'bounce' && t < 1
+        ? Math.abs(Math.sin(t * Math.PI * 2)) * 0.075
+        : 0,
     waving: gesture === 'wave' && t < 1,
   };
 }
