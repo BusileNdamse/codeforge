@@ -2,7 +2,7 @@ import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { checkGoals, type WorldState } from '@codeforge/engine';
+import { checkGoals, createWorld, type WorldState } from '@codeforge/engine';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { sound } from '../audio/audio';
 import { message } from '../i18n/messages';
@@ -22,6 +22,15 @@ export function Goals({
   point?: (goal: import('@codeforge/engine').Goal) => void;
 }) {
   const goals = useMemo(() => checkGoals(world.definition, world), [world]);
+  const initiallyMet = useMemo(
+    () =>
+      new Set(
+        checkGoals(world.definition, createWorld(world.definition))
+          .filter((entry) => entry.met)
+          .map((entry) => entry.goal),
+      ),
+    [world.definition],
+  );
   const previous = useRef(goals);
   const [explained, explain] = useState<number>();
   useEffect(() => {
@@ -53,14 +62,20 @@ export function Goals({
         const words = message(
           battery ? actionCopy.batteries : goalCopy(goal).label,
         );
-        const count = battery
-          ? world.batteriesCollected +
-            ' / ' +
-            (world.batteriesCollected +
-              world.items.filter((item) => item.kind === 'battery').length)
-          : met
-            ? '1/1'
-            : '0/1';
+        const tickOnly =
+          met &&
+          initiallyMet.has(goal) &&
+          (goal !== shared || (!!arrival && initiallyMet.has(arrival.goal)));
+        const count = tickOnly
+          ? ''
+          : battery
+            ? world.batteriesCollected +
+              ' / ' +
+              (world.batteriesCollected +
+                world.items.filter((item) => item.kind === 'battery').length)
+            : met
+              ? '1/1'
+              : '0/1';
         return (
           <li
             key={i}
@@ -80,12 +95,16 @@ export function Goals({
               title={words}
             >
               <BlockIcon name={met ? 'check' : goalCopy(goal).icon} />
-              <span className="goal-word" data-explained={explained === i}>
-                {words}
-              </span>{' '}
-              <span className={battery ? undefined : 'goal-count'}>
-                {count}
-              </span>
+              {(!tickOnly || explained === i) && (
+                <span className="goal-word" data-explained={explained === i}>
+                  {words}
+                </span>
+              )}{' '}
+              {count && (
+                <span className={battery ? undefined : 'goal-count'}>
+                  {count}
+                </span>
+              )}
             </button>
           </li>
         );
