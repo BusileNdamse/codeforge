@@ -98,9 +98,8 @@ for (const { width, height, size } of sizes) {
         const chip = page.locator('[data-goal=collect_all_batteries]');
         await expect(chip.locator('[data-icon=check]')).toBeVisible();
         await expect(chip).toHaveText('');
-        await expect(chip.getByRole('button')).toHaveAccessibleName(
-          /Batteries/i,
-        );
+        await expect(chip.getByRole('button')).toHaveCount(0);
+        await expect(chip.getByRole('img')).toHaveAccessibleName(/Batteries/i);
       }
       if (process.env.CODEFORGE_CAPTURE_COACHING) {
         console.log(

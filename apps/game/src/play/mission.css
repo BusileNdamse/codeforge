@@ -282,7 +282,8 @@
   border: 0;
   background: none;
 }
-.goal-list li button {
+.goal-list li button,
+.goal-list .goal-tick {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -297,7 +298,8 @@
   font-size: 0.78rem;
   line-height: 1.12;
 }
-.goal-list [data-met='true'] button {
+.goal-list [data-met='true'] button,
+.goal-list .goal-tick {
   background: #c7edb1;
   color: #194c32;
 }

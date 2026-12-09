@@ -66,16 +66,27 @@ export function Goals({
           met &&
           initiallyMet.has(goal) &&
           (goal !== shared || (!!arrival && initiallyMet.has(arrival.goal)));
-        const count = tickOnly
-          ? ''
-          : battery
-            ? world.batteriesCollected +
-              ' / ' +
-              (world.batteriesCollected +
-                world.items.filter((item) => item.kind === 'battery').length)
-            : met
-              ? '1/1'
-              : '0/1';
+        if (tickOnly)
+          return (
+            <li key={i} data-goal={goal.type} data-met={met}>
+              <span
+                className="goal-tick"
+                role="img"
+                aria-label={message(copy.met) + '. ' + words}
+                title={words}
+              >
+                <BlockIcon name="check" />
+              </span>
+            </li>
+          );
+        const count = battery
+          ? world.batteriesCollected +
+            ' / ' +
+            (world.batteriesCollected +
+              world.items.filter((item) => item.kind === 'battery').length)
+          : met
+            ? '1/1'
+            : '0/1';
         return (
           <li
             key={i}
@@ -95,16 +106,12 @@ export function Goals({
               title={words}
             >
               <BlockIcon name={met ? 'check' : goalCopy(goal).icon} />
-              {(!tickOnly || explained === i) && (
-                <span className="goal-word" data-explained={explained === i}>
-                  {words}
-                </span>
-              )}{' '}
-              {count && (
-                <span className={battery ? undefined : 'goal-count'}>
-                  {count}
-                </span>
-              )}
+              <span className="goal-word" data-explained={explained === i}>
+                {words}
+              </span>{' '}
+              <span className={battery ? undefined : 'goal-count'}>
+                {count}
+              </span>
             </button>
           </li>
         );
