@@ -214,6 +214,23 @@ export function createGraph(ctx: BaseAudioContext) {
       for (const n of score[name])
         tone(n, name === 'generator' ? volume * 0.78 : volume, scale);
     },
+    chirp(mood: Mood | 'excited', volume: number) {
+      const notes =
+        mood === 'excited'
+          ? [740, 990, 1240]
+          : mood === 'dizzy'
+            ? [780, 530, 680]
+            : mood === 'sleepy'
+              ? [440, 310]
+              : mood === 'worried'
+                ? [650, 560]
+                : mood === 'proud'
+                  ? [660, 825, 990]
+                  : [pitches[mood], pitches[mood] * 1.25];
+      notes.forEach((hz, i) =>
+        tone(['voice', hz, hz * 1.08, 0.082, i * 0.095], volume),
+      );
+    },
     speech(line: string, mood: Mood, volume: number) {
       const count = Math.min(6, line.match(/[aeiouy]+/gi)?.length ?? 1);
       for (let i = 0; i < count; i++) {
@@ -296,6 +313,9 @@ export function createSynth(
     },
     play(name: Sound, scale = 1) {
       request(() => graph?.event(name, settings.effects, scale));
+    },
+    chirp(mood: Mood | 'excited') {
+      request(() => graph?.chirp(mood, settings.voice));
     },
     speak(line: string, mood: Mood) {
       request(() => graph?.speech(line, mood, settings.voice));

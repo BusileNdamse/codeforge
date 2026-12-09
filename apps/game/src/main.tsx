@@ -8,7 +8,15 @@ import './style.css';
 import { App } from './App';
 import { consumeUpdateReturn, serviceWorkers } from './offline-update';
 const unbind = bindAudio();
-if (import.meta.hot) import.meta.hot.dispose(unbind);
+const visibility = () =>
+  document.documentElement.toggleAttribute('data-page-hidden', document.hidden);
+visibility();
+document.addEventListener('visibilitychange', visibility);
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    unbind();
+    document.removeEventListener('visibilitychange', visibility);
+  });
 const resumeLevels = consumeUpdateReturn();
 const root = document.getElementById('root');
 if (!root) throw new Error(englishCopy.missingGameMountPoint);

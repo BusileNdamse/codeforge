@@ -14,6 +14,8 @@ export function drawCharacter(
   phase = 0,
   powered = false,
   learning = false,
+  gaze = 0,
+  sensing = false,
 ) {
   const { box, circle, ring, stroke } = shapes(c);
   const body = look?.body ?? '#24978a',
@@ -32,11 +34,18 @@ export function drawCharacter(
     box(-0.2, 0.26, 0.16, 0.15, 0.055, dark);
     box(0.04, 0.26, 0.16, 0.15, 0.055, dark);
   }
+  if (look?.springs)
+    for (const x of [-0.12, 0.12])
+      stroke(
+        [x - 0.064, 0.29, x + 0.064, 0.31, x - 0.064, 0.34, x + 0.064, 0.36],
+        mint,
+        0.022,
+      );
   box(-0.195, 0.12, 0.39, 0.22, 0.09, dark);
   box(-0.175, 0.13, 0.35, 0.18, 0.07, body);
   box(-0.09, 0.18, 0.18, 0.065, 0.023, gold);
   circle(0.12, 0.19, 0.016, mint);
-  if (powered) {
+  if (powered || look?.core) {
     circle(0.03, 0.2, 0.085, '#ffe395');
     circle(0.03, 0.2, 0.045, '#fffcee');
   }
@@ -72,7 +81,7 @@ export function drawCharacter(
     box(-0.21, -0.19, 0.22, 0.019, 0.01, '#8edac0');
     for (const side of [-1, 1]) {
       if (sideView && side === -1) continue;
-      const x = side * 0.127,
+      const x = side * 0.127 + gaze * 0.05,
         y = -0.039 + (mood === 'curious' && side < 0 ? 0.025 : 0);
       if (mood === 'dizzy') {
         ring(x, y, 0.045, mint, 0.018);
@@ -150,8 +159,12 @@ export function drawCharacter(
     box(0.09, -0.37, 0.07, 0.16, 0.02, gold);
     box(0.055, -0.38, 0.14, 0.04, 0.015, dark);
   }
-  if (look?.eye) {
+  if (look?.eye || look?.lens) {
     const x = sideView ? 0.18 : 0.1;
+    if (look.lens && sensing) {
+      ring(x, -0.13, 0.12, '#baffef', 0.03);
+      ring(x, -0.13, 0.16, '#6cebd7', 0.014);
+    }
     circle(x, -0.13, 0.086, dark);
     ring(x, -0.13, 0.071, gold, 0.024);
     circle(x, -0.13, 0.049, '#55d3d5');

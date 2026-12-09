@@ -75,5 +75,17 @@
     "Box delivered!",
     "GROVE IN BLOOM!"
   ],
-  "codeFile": "Grove code"
+  "codeFile": "Grove code",
+  "lensGlow": "My lens lights up!",
+  "eyeReport": "World {world}: {clue}.",
+  "pathYes": "the path was clear",
+  "pathNo": "the path was blocked",
+  "batteryYes": "I saw a battery",
+  "batteryNo": "I saw no battery",
+  "crateYes": "I saw a box",
+  "crateNo": "I saw no box",
+  "handsYes": "I held a box",
+  "handsNo": "my hands were empty",
+  "goalYes": "I reached the goal",
+  "goalNo": "I was off the goal"
 }

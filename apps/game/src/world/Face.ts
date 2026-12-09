@@ -9,12 +9,17 @@ export function drawFace(
   spark = false,
   phase = 0,
   waving = false,
+  gaze = 0,
+  tilt = 0,
+  stretch = 1,
 ) {
   const c = canvas.getContext('2d');
   if (!c) return;
   c.setTransform(canvas.width, 0, 0, canvas.height, 0, 0);
   c.clearRect(0, 0, 1, 1);
   c.translate(0.5, 0.5);
+  c.rotate(tilt);
+  c.scale(1 / stretch, stretch);
   drawCharacter(
     c,
     canvasPalette(canvas),
@@ -26,5 +31,6 @@ export function drawFace(
     phase,
     spark,
     spark,
+    gaze,
   );
 }

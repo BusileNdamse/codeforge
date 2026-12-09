@@ -15,9 +15,23 @@ export function drawBolt(
   blink = false,
   facing: Facing = 'S',
   powered = false,
+  gaze = 0,
 ) {
   c.save();
-  drawCharacter(c, p, mood, blink, look, facing, waving, phase, powered);
+  drawCharacter(
+    c,
+    p,
+    mood,
+    blink,
+    look,
+    facing,
+    waving,
+    phase,
+    powered,
+    false,
+    gaze,
+    query,
+  );
   c.restore();
   if (query) {
     c.beginPath();

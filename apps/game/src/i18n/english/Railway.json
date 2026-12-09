@@ -19,5 +19,8 @@
     "Dynamo spinning!",
     "ALL ABOARD!"
   ],
-  "codeFile": "Canyon code"
+  "codeFile": "Canyon code",
+  "countPass": "Count where each repeat ends.",
+  "chunkBlocks": "These blocks make one chunk.",
+  "springs": "Spring legs ready!"
 }
