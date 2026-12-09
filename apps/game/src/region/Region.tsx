@@ -294,9 +294,17 @@ export default function Region({
       .catch((e) => notify(actionError(e)));
   }
   const look = useMemo(
-    () => appearance(store.data.companion, store.data.profile.colour),
-    [store.data.companion, store.data.profile.colour],
+    () =>
+      appearance(
+        store.data.companion,
+        store.data.profile.colour,
+        store.data.levels,
+      ),
+    [store.data.companion, store.data.profile.colour, store.data.levels],
   );
+  useEffect(() => {
+    if (screen === 'sky') store.welcomeBack = false;
+  }, [screen, store]);
   const [episode, setEpisode] = useState(newEpisode);
   const [practice, setPractice] = useState<{
     id: string;
@@ -706,6 +714,7 @@ export default function Region({
       <MapKit
         title={message(englishCopy.skyMap)}
         place="sky"
+        welcome={store.welcomeBack}
         nav={nav}
         backName={message(menuCopy.homeCrumb)}
         back={onBack}
@@ -1003,6 +1012,7 @@ export default function Region({
                 toggleCode={() =>
                   change({ codeVisible: !settings.codeVisible })
                 }
+                coaching={store.data.profile.coaching?.[level.id]}
                 onAttempt={submit}
                 onSolved={solved}
               />

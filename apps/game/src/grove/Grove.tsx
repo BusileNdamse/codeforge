@@ -140,7 +140,11 @@ export default function Grove({
   );
   const report = (e: unknown) => fail(actionError(e));
   const notice = error && <p role="alert">{message(error)}</p>;
-  const look = appearance(store.data.companion, store.data.profile.colour);
+  const look = appearance(
+    store.data.companion,
+    store.data.profile.colour,
+    store.data.levels,
+  );
   const due = dueConcepts(store.data.reviews, () => new Date()).find(
     (c) => c === 'loop.while' || c === 'condition.branch',
   );
@@ -318,7 +322,11 @@ export default function Grove({
             key={episode}
             level={config}
             mission={level}
-            look={appearance(store.data.companion, store.data.profile.colour)}
+            look={appearance(
+              store.data.companion,
+              store.data.profile.colour,
+              store.data.levels,
+            )}
             options={{
               maxBlocks: level.blockLimit,
               unlockedCommands: level.commands,
@@ -339,6 +347,7 @@ export default function Grove({
                 .catch(report)
             }
             suspended={!!practice}
+            coaching={store.data.profile.coaching?.[level.id]}
             onAttempt={submit}
             onSolved={finish}
             onBack={() =>

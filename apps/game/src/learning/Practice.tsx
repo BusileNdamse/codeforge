@@ -95,7 +95,11 @@ export default function Practice({
       {briefing ? (
         <MissionCard
           level={mission}
-          look={appearance(store.data.companion, store.data.profile.colour)}
+          look={appearance(
+            store.data.companion,
+            store.data.profile.colour,
+            store.data.levels,
+          )}
           back={() => void leave()}
           start={() => showCard(false)}
         />
@@ -104,7 +108,11 @@ export default function Practice({
           level={mission}
           award={award}
           painter={painter}
-          look={appearance(store.data.companion, store.data.profile.colour)}
+          look={appearance(
+            store.data.companion,
+            store.data.profile.colour,
+            store.data.levels,
+          )}
           next={back}
           map={back}
           retry={() => {
@@ -133,7 +141,11 @@ export default function Practice({
               unlockedCommands: mission.commands,
               features: mission.features,
             }}
-            look={appearance(store.data.companion, store.data.profile.colour)}
+            look={appearance(
+              store.data.companion,
+              store.data.profile.colour,
+              store.data.levels,
+            )}
             muted={store.settings.muted}
             onMute={() =>
               void store
@@ -147,6 +159,7 @@ export default function Practice({
                 .catch((e) => fail(actionError(e)))
             }
             onBack={() => void leave()}
+            coaching={store.data.profile.coaching?.[mission.id]}
             onAttempt={submit}
             onSolved={solved}
           />

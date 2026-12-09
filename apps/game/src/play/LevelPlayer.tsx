@@ -1,3 +1,5 @@
+import { classify, type CoachingHistory } from './mistake';
+import { MistakeCard } from './MistakeCard';
 import { SkipReading } from '../audio/Speaker';
 import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { playableBounds } from '../world/drawWorld';
@@ -70,7 +72,7 @@ import type { ReactNode } from 'react';
 import '../workshop/workshop.css';
 
 import { SpeechBubble } from '../story/SpeechBubble';
-import { sound } from '../audio/audio';
+import { chirp, sound } from '../audio/audio';
 const noNotes: Note[] = [];
 const direction = {
   N: englishCopy.north,
@@ -116,6 +118,7 @@ interface PlayerProps {
   toggleCode?: () => void;
   mission?: LevelDefinition;
   look?: import('@codeforge/content').Look;
+  coaching?: CoachingHistory | undefined;
   onAttempt?: (
     run: import('../save/saves').Submission,
   ) => Promise<import('@codeforge/content').Rewards>;
@@ -162,8 +165,12 @@ export function LevelPlayer({
   predictionEnabled,
   togglePrediction,
   onAttempt,
+  coaching,
   look,
 }: PlayerProps) {
+  const [coachingMode, showMistake] = useState<'auto' | 'manual' | false>(
+    false,
+  );
   const preference = useBoardPreference();
   const [boardExpanded, expandBoard] = useState(false);
   useEffect(() => {
@@ -208,6 +215,7 @@ export function LevelPlayer({
   const [ran, markRun] = useState(false);
 
   const receipt = useRef<{
+    edited: boolean;
     claim: () => Promise<import('@codeforge/content').Rewards | null>;
     hints: number;
     source: string;
@@ -236,6 +244,11 @@ export function LevelPlayer({
     [editor.h.doc, options],
   );
   const source = blocks ? compiled.source : editor.text;
+  const explainMistake =
+    coachingMode === 'manual' ||
+    (coachingMode === 'auto' &&
+      coaching?.source === source &&
+      coaching.count >= 2);
   const invalid =
     blocks && (problems.length > 0 || !editor.h.doc.blocks.length);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
@@ -305,6 +318,7 @@ export function LevelPlayer({
   }, [errors, finished, world.failure, feedback, blocks]);
   const reset = useCallback(() => {
     setBuilding(true);
+    showMistake(false);
     if (timeline)
       keepFootprints(
         timeline.trail.filter(
@@ -434,7 +448,23 @@ export function LevelPlayer({
         (finished || !receipt.current)
       ) {
         setSaveError('');
+        const reference =
+          run.outcome.kind !== 'success' &&
+          prepare(mission.referenceSolution, unlocks);
+        const mistake =
+          reference && reference.ok
+            ? classify(
+                run,
+                simulate(
+                  reference,
+                  run.frames[run.frames.length - 1]!.state.definition,
+                  { runToEnd: !!mission.variants },
+                ),
+                source,
+              )
+            : undefined;
         const submission = {
+          ...(mistake && { mistake }),
           levelId: mission.id,
           ...(run.failedWorld && { failedWorld: run.failedWorld }),
           ...(run.outcome.kind !== 'success' && {
@@ -463,7 +493,12 @@ export function LevelPlayer({
               setSaveError(actionError(error));
               return null;
             }));
-        receipt.current = { hints, source, claim };
+        receipt.current = {
+          hints,
+          source,
+          claim,
+          edited: coaching?.source !== source,
+        };
         if (action.type === 'PLAY' && run.outcome.kind !== 'success')
           void claim();
       }
@@ -478,6 +513,7 @@ export function LevelPlayer({
     [
       timeline,
       source,
+      coaching,
       simulatePlan,
       send,
       invalid,
@@ -587,6 +623,7 @@ export function LevelPlayer({
     ) {
       lastFailedPlan.current = attempt.source;
       countFailure((n) => n + 1);
+      if (attempt.edited) showMistake('auto');
     }
   }, [mission, timeline, onSolved, prediction, proceed]);
   const last = (timeline?.frames.length ?? 1) - 1;
@@ -658,6 +695,9 @@ export function LevelPlayer({
   useEffect(() => {
     if (!mission || !playing || frame?.kind !== 'action') return;
     const failed = frame.state.failure;
+    if (failed === 'bumped_wall') chirp('dizzy');
+    else if (failed === 'fell_in_hole') chirp('worried');
+    else if (battery) chirp('happy');
     sound(
       failed === 'bumped_wall'
         ? 'wall'
@@ -701,18 +741,20 @@ export function LevelPlayer({
     failed &&
     entries(editor.h.doc).length > starterIds.size;
   const hintLine = mission
-    ? hints === 1
-      ? mission.pattern
-        ? message(play.hintChunk, {
-            goal: message(nextRoute(world).line),
-            number:
-              frame?.loops.find((l) => l.total === mission.pattern?.count)
-                ?.index ?? 1,
-          })
-        : nextRoute(world).line
-      : hints === 2
-        ? levelText(mission, mission.hints[2].textKey)
-        : play.starter
+    ? hints === 0
+      ? play.why
+      : hints === 1
+        ? mission.pattern
+          ? message(play.hintChunk, {
+              goal: message(nextRoute(world).line),
+              number:
+                frame?.loops.find((l) => l.total === mission.pattern?.count)
+                  ?.index ?? 1,
+            })
+          : nextRoute(world).line
+        : hints === 2
+          ? levelText(mission, mission.hints[2].textKey)
+          : play.starter
     : '';
   const line = hintOpen
     ? hintLine
@@ -817,7 +859,12 @@ export function LevelPlayer({
           mission={mission}
           back={onBack}
           hints={hints}
-          hint={nextHint}
+          hint={() => {
+            if (coaching?.picture) {
+              showMistake(false);
+              setHintOpen(true);
+            } else nextHint();
+          }}
           python={pythonOpen}
           onPython={blocks ? togglePython : undefined}
           muted={muted}
@@ -1015,6 +1062,7 @@ export function LevelPlayer({
             </p>
           )}
           {mission &&
+            !(explainMistake && coaching?.picture) &&
             line &&
             (!bubbleHidden || playing || hintOpen) &&
             (!failed || hintOpen) &&
@@ -1029,6 +1077,16 @@ export function LevelPlayer({
                 />
                 {hintOpen && (
                   <div className="hint-panel">
+                    {coaching?.picture && (
+                      <button
+                        onClick={() => {
+                          setHintOpen(false);
+                          showMistake('manual');
+                        }}
+                      >
+                        {message(play.why)}
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         if (playing) send({ type: 'PAUSE' });
@@ -1047,45 +1105,73 @@ export function LevelPlayer({
                 )}
               </div>
             )}
-          {mission && failed && !hintOpen && (
-            <div className="board-toast">
-              {predictionLine && <small>{message(predictionLine)}</small>}
-              {extendedFailure && <small>{message(play.swapTip)}</small>}
-              <MissingGoal
-                world={world}
-                worldNumber={frame?.worldNumber}
-                reason={timeline ? stopReason(timeline) : undefined}
-              />
-              <button
-                onClick={() => {
-                  const g = checkGoals(definition, world).find(
-                    (g) => !g.met,
-                  )?.goal;
-                  if (g) pointAt(g, true);
-                }}
-              >
-                {message(play.show)}
-              </button>
-              <button
-                onClick={() => {
-                  reset();
-                  setHintOpen(false);
-                }}
-              >
-                {message(play.retry)}
-              </button>
-              {smaller && failures >= 3 && (
+          {mission && explainMistake && coaching?.picture && !playing && (
+            <MistakeCard
+              picture={coaching.picture}
+              board={
+                (
+                  mission.variants?.[coaching.picture.world - 1] ??
+                  level.definition
+                ).map
+              }
+              retry={failed ? reset : undefined}
+              smaller={
+                smaller && failures >= 3
+                  ? () => {
+                      countFailure(0);
+                      smaller();
+                    }
+                  : undefined
+              }
+              done={() => showMistake(false)}
+              hints={() => {
+                showMistake(false);
+                nextHint();
+              }}
+            />
+          )}
+          {mission &&
+            failed &&
+            !hintOpen &&
+            !(explainMistake && coaching?.picture) && (
+              <div className="board-toast">
+                {predictionLine && <small>{message(predictionLine)}</small>}
+                {extendedFailure && <small>{message(play.swapTip)}</small>}
+                <MissingGoal
+                  world={world}
+                  worldNumber={frame?.worldNumber}
+                  reason={timeline ? stopReason(timeline) : undefined}
+                />
                 <button
                   onClick={() => {
-                    countFailure(0);
-                    smaller();
+                    const g = checkGoals(definition, world).find(
+                      (g) => !g.met,
+                    )?.goal;
+                    if (g) pointAt(g, true);
                   }}
                 >
-                  {message(play.easier)}
+                  {message(play.show)}
                 </button>
-              )}
-            </div>
-          )}
+                <button
+                  onClick={() => {
+                    reset();
+                    setHintOpen(false);
+                  }}
+                >
+                  {message(play.retry)}
+                </button>
+                {smaller && failures >= 3 && (
+                  <button
+                    onClick={() => {
+                      countFailure(0);
+                      smaller();
+                    }}
+                  >
+                    {message(play.easier)}
+                  </button>
+                )}
+              </div>
+            )}
           {!mission && finished && (
             <section
               className="feedback"

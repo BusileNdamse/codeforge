@@ -1328,9 +1328,14 @@ html[lang='en'] .instant-board .speech-text p {
   padding-inline: 4px;
 }
 
-.tap-board,
-.tap-bolt {
+.tap-board {
   display: none;
+}
+.tap-bolt {
+  display: block;
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
 }
 @media (max-width: 740px) and (orientation: portrait) {
   .tap-board {
@@ -1338,12 +1343,6 @@ html[lang='en'] .instant-board .speech-text p {
     position: absolute;
     inset: 0;
     cursor: zoom-in;
-  }
-  .tap-bolt {
-    display: block;
-    position: absolute;
-    pointer-events: auto;
-    cursor: pointer;
   }
 }
 .mission-short-title,
@@ -1761,4 +1760,78 @@ html:root
 .workshop[data-play-screen] .edit-bar .whole-trigger {
   min-height: 48px;
   min-width: 48px;
+}
+.work-card.board .mistake-card {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  overflow: auto;
+  border-radius: inherit;
+  background: #122e37;
+  color: #fff5d9;
+  text-align: center;
+}
+.mistake-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+}
+.mistake-picture > svg:first-child {
+  width: 100%;
+  height: 100%;
+  max-height: 210px;
+}
+.mistake-picture > span {
+  display: grid;
+}
+.mistake-actions {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.mistake-actions button {
+  min-height: 48px;
+  padding: 2px 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mistake-turn {
+    animation: explain-turn 2.4s ease-in-out 2;
+    --end: -90deg;
+  }
+  .mistake-turn.turn_right {
+    --end: 90deg;
+  }
+  .mistake-pulse {
+    animation: explain-item 1s ease-in-out 3 alternate;
+  }
+}
+@keyframes explain-turn {
+  50%,
+  100% {
+    transform: rotate(var(--end));
+  }
+}
+@keyframes explain-item {
+  to {
+    filter: drop-shadow(0 0 3px #ffd56a);
+  }
+}
+@media (min-height: 741px) {
+  .workshop.mission-player[data-play-screen] .work-card.board .mistake-card {
+    inset: auto 4px 4px;
+    border: 2px solid #98cdbb;
+    padding: 6px;
+    grid-template-columns: minmax(110px, 0.95fr) minmax(0, 1.3fr);
+  }
+  .mistake-card .mistake-picture {
+    height: clamp(92px, 17vh, 150px);
+  }
 }
