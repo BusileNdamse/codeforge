@@ -8,9 +8,11 @@ export function WinRoom({
   look,
   world,
   painter,
+  stars,
 }: {
   level: LevelDefinition;
   world: WorldState;
+  stars: number;
   painter?: import('../world/RoomContext').RoomVisit['painter'];
   look?: Look | undefined;
 }) {
@@ -24,6 +26,7 @@ export function WinRoom({
     let renderer: ToyBoard | undefined;
     let started = 0;
     function draw(now: number) {
+      if (document.hidden) return;
       const w = el.clientWidth,
         h = el.clientHeight;
       if (!w || !h) return;
@@ -49,14 +52,17 @@ export function WinRoom({
         look,
         motion.matches ? 0 : now - started,
         !!level.boss,
+        (level.order - 1) % 5,
+        stars,
       );
       if (!motion.matches && now - started < 4500)
         frame = requestAnimationFrame(draw);
     }
     function refresh() {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(draw);
+      if (!document.hidden) frame = requestAnimationFrame(draw);
     }
+    document.addEventListener('visibilitychange', refresh);
     const observer =
       typeof ResizeObserver === 'function' ? new ResizeObserver(refresh) : null;
     observer?.observe(el);
@@ -69,7 +75,8 @@ export function WinRoom({
       unsubscribe();
       window.removeEventListener('resize', refresh);
       renderer?.dispose();
+      document.removeEventListener('visibilitychange', refresh);
     };
-  }, [level, look, world, painter]);
+  }, [level, look, world, painter, stars]);
   return <canvas ref={canvas} className="win-room" aria-hidden="true" />;
 }

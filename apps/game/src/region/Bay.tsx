@@ -24,6 +24,10 @@ import {
   type Item,
 } from '@codeforge/content';
 import type { IndexedDbProgressStore, ShopAction } from '../save/saves';
+import play from '../i18n/english/Play.json';
+import railway from '../i18n/english/Railway.json';
+import orchard from '../i18n/english/Grove.json';
+import { BoltHello } from '../world/BoltHello';
 import { BoltPortrait } from '../world/BoltPortrait';
 const Cards = lazy(() => import('../learning/Cards'));
 const credits = (count: number) => message(englishCopy.costCredits, { count });
@@ -110,11 +114,16 @@ export function Bay({
     const id = setTimeout(() => react(0), 1100);
     return () => clearTimeout(id);
   }, [reacting]);
-  const look = appearance(companion, store.data.profile.colour);
+  const look = appearance(
+    companion,
+    store.data.profile.colour,
+    store.data.levels,
+  );
   const dressed = (i: Item) =>
     appearance(
       { ...companion, equipped: { ...companion.equipped, [i.kind]: i.id } },
       store.data.profile.colour,
+      store.data.levels,
     );
   async function change(i: Item, action: ShopAction) {
     pending(true);
@@ -218,13 +227,32 @@ export function Bay({
       )}
       <div className="turntable">
         <GarageWall />
-        <BoltPortrait look={look} mood={reacting ? 'happy' : 'idle'} />
+        <BoltHello look={look} mood={reacting ? 'happy' : 'idle'} />
       </div>
       <div
         className="module-shelf"
         role="group"
         aria-label={message(englishCopy.installedModules)}
       >
+        {(
+          [
+            [look.core, play.core, 'power'],
+            [look.springs, railway.springs, 'repeat'],
+            [look.lens, orchard.lensGlow, 'eye'],
+          ] as const
+        )
+          .filter(([earned]) => earned)
+          .map(([, label, icon]) => (
+            <span
+              className="upgrade-badge"
+              key={icon}
+              role="img"
+              aria-label={message(label)}
+              title={message(label)}
+            >
+              <BlockIcon name={icon} />
+            </span>
+          ))}
         {companion.modules.map((id) => (
           <span
             key={id}

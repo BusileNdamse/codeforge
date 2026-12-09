@@ -22,7 +22,7 @@ import python from '../i18n/english/PythonPlan.json';
 import goals from '../i18n/english/Goals.json';
 import common from '../i18n/english/Common.json';
 import { RewardSummary } from '../region/RewardSummary';
-import { sound, speak } from '../audio/audio';
+import { chirp, sound, speak } from '../audio/audio';
 import { motionQuery, subscribeMotion } from '../world/motion';
 import type { RoomVisit } from '../world/RoomContext';
 import './celebration.css';
@@ -213,6 +213,7 @@ export function Win({
     detailsButton = useRef<HTMLButtonElement>(null);
   const [details, showDetails] = useState(false),
     [selected, select] = useState<number>();
+  const [highFive, highFived] = useState(false);
   const quiet = useSyncExternalStore(
     subscribeMotion,
     () => motionQuery().matches,
@@ -227,8 +228,18 @@ export function Win({
       : win.practiceTitle
     : (titles[level.region as keyof typeof titles]?.[level.order - 1] ??
       win.missionComplete);
-  const line =
-    level.kind === 'easier' ? practice.niceNowTryTheFullMission : win.boltLine;
+  const upgrade = level.boss && !unscored && !!award.paid.clearCredits;
+  const upgradeLines: Record<string, string> = {
+    'lab-boss': play.core,
+    'can-boss': canyon.springs,
+    'grove-boss': grove.lensGlow,
+  };
+  const cheer = upgrade
+    ? (upgradeLines[level.id] ?? win.boltLine)
+    : level.kind === 'easier'
+      ? practice.niceNowTryTheFullMission
+      : win.boltLine;
+  const line = highFive ? play.fiveDone : cheer;
   const unit =
     level.ui.mode === 'instant'
       ? message(level.starTarget === 1 ? common.tap : common.taps)
@@ -247,7 +258,7 @@ export function Win({
   }, []);
   useEffect(() => {
     sound('success');
-    speak(message(line), 'proud');
+    speak(cheer, 'proud');
     if (unscored) return;
     const still = motionQuery().matches;
     const timers = [true, award.efficient, award.independent].map((met, i) =>
@@ -259,7 +270,7 @@ export function Win({
     if (award.paid.credits)
       timers.push(setTimeout(() => sound('credit'), still ? 270 : 980));
     return () => timers.forEach(clearTimeout);
-  }, [award, line, unscored]);
+  }, [award, cheer, unscored]);
   return (
     <div className="win-shade celebration" data-region={level.region}>
       <div
@@ -340,10 +351,25 @@ export function Win({
           {award.world && (
             <WinRoom
               level={level}
+              stars={award.stars}
               world={award.world}
               look={look}
               painter={painter}
             />
+          )}
+          {award.world && (
+            <button
+              className="high-five"
+              disabled={highFive}
+              onClick={() => {
+                highFived(true);
+                chirp('excited');
+              }}
+            >
+              <span>
+                <BlockIcon name="wave" /> {message(play.five)}
+              </span>
+            </button>
           )}
           <p className="bolt-cheer" role="status">
             {selected === undefined ? message(line) : reasons[selected]}
