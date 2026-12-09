@@ -15,6 +15,7 @@ for (const [kind, { id }] of Object.entries(recordings)) {
     await expect(card).toHaveAttribute('data-mistake', kind, {
       timeout: 25000,
     });
+    await expect(page.locator('.block-note')).toHaveCount(0);
     await page.screenshot({ path: folder + '/' + kind + '.png' });
   });
 }

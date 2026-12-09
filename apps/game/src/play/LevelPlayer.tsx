@@ -1,5 +1,5 @@
 import { classify, type CoachingHistory } from './mistake';
-import { MistakeCard } from './MistakeCard';
+import { MistakeCard, mistakeLine } from './MistakeCard';
 import { SkipReading } from '../audio/Speaker';
 import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { playableBounds } from '../world/drawWorld';
@@ -261,6 +261,8 @@ export function LevelPlayer({
   useEffect(() => heading.current?.focus(), []);
   const finished = state.status === 'finished',
     playing = state.status === 'playing';
+  const shownMistake =
+    explainMistake && !playing ? coaching?.picture : undefined;
   useLayoutEffect(() => {
     planRunning(playing);
     return () => planRunning(false);
@@ -1023,7 +1025,9 @@ export function LevelPlayer({
             canvasClock={canvasClock}
             playing={playing}
             finished={finished}
-            announcement={display(announcement)}
+            announcement={
+              shownMistake ? mistakeLine(shownMistake) : display(announcement)
+            }
           />
           {mission && !playing && !picking && (
             <div className="overview-actions">
@@ -1062,7 +1066,7 @@ export function LevelPlayer({
             </p>
           )}
           {mission &&
-            !(explainMistake && coaching?.picture) &&
+            !shownMistake &&
             line &&
             (!bubbleHidden || playing || hintOpen) &&
             (!failed || hintOpen) &&
@@ -1105,14 +1109,12 @@ export function LevelPlayer({
                 )}
               </div>
             )}
-          {mission && explainMistake && coaching?.picture && !playing && (
+          {mission && shownMistake && (
             <MistakeCard
-              picture={coaching.picture}
+              picture={shownMistake}
               board={
-                (
-                  mission.variants?.[coaching.picture.world - 1] ??
-                  level.definition
-                ).map
+                (mission.variants?.[shownMistake.world - 1] ?? level.definition)
+                  .map
               }
               retry={failed ? reset : undefined}
               smaller={
@@ -1130,48 +1132,45 @@ export function LevelPlayer({
               }}
             />
           )}
-          {mission &&
-            failed &&
-            !hintOpen &&
-            !(explainMistake && coaching?.picture) && (
-              <div className="board-toast">
-                {predictionLine && <small>{message(predictionLine)}</small>}
-                {extendedFailure && <small>{message(play.swapTip)}</small>}
-                <MissingGoal
-                  world={world}
-                  worldNumber={frame?.worldNumber}
-                  reason={timeline ? stopReason(timeline) : undefined}
-                />
+          {mission && failed && !hintOpen && !shownMistake && (
+            <div className="board-toast">
+              {predictionLine && <small>{message(predictionLine)}</small>}
+              {extendedFailure && <small>{message(play.swapTip)}</small>}
+              <MissingGoal
+                world={world}
+                worldNumber={frame?.worldNumber}
+                reason={timeline ? stopReason(timeline) : undefined}
+              />
+              <button
+                onClick={() => {
+                  const g = checkGoals(definition, world).find(
+                    (g) => !g.met,
+                  )?.goal;
+                  if (g) pointAt(g, true);
+                }}
+              >
+                {message(play.show)}
+              </button>
+              <button
+                onClick={() => {
+                  reset();
+                  setHintOpen(false);
+                }}
+              >
+                {message(play.retry)}
+              </button>
+              {smaller && failures >= 3 && (
                 <button
                   onClick={() => {
-                    const g = checkGoals(definition, world).find(
-                      (g) => !g.met,
-                    )?.goal;
-                    if (g) pointAt(g, true);
+                    countFailure(0);
+                    smaller();
                   }}
                 >
-                  {message(play.show)}
+                  {message(play.easier)}
                 </button>
-                <button
-                  onClick={() => {
-                    reset();
-                    setHintOpen(false);
-                  }}
-                >
-                  {message(play.retry)}
-                </button>
-                {smaller && failures >= 3 && (
-                  <button
-                    onClick={() => {
-                      countFailure(0);
-                      smaller();
-                    }}
-                  >
-                    {message(play.easier)}
-                  </button>
-                )}
-              </div>
-            )}
+              )}
+            </div>
+          )}
           {!mission && finished && (
             <section
               className="feedback"
@@ -1320,13 +1319,15 @@ export function LevelPlayer({
                   : undefined
               }
               failure={
-                notes[0]?.text ??
-                (mission &&
-                hints >= 2 &&
-                finished &&
-                timeline?.outcome.kind === 'incomplete'
-                  ? feedback.map((f) => feedbackText(f, 'blocks')).join(' ')
-                  : undefined)
+                shownMistake
+                  ? undefined
+                  : (notes[0]?.text ??
+                    (mission &&
+                    hints >= 2 &&
+                    finished &&
+                    timeline?.outcome.kind === 'incomplete'
+                      ? feedback.map((f) => feedbackText(f, 'blocks')).join(' ')
+                      : undefined))
               }
             />
           )}
@@ -1349,7 +1350,7 @@ export function LevelPlayer({
                 playing={playing}
                 readOnly={blocks}
                 span={frame?.span}
-                notes={notes}
+                notes={shownMistake ? noNotes : notes}
               />
             </div>
           )}

@@ -8,7 +8,7 @@ import canyon from '../i18n/english/Railway.json';
 import grove from '../i18n/english/Grove.json';
 import type { Mistake } from './mistake';
 
-function sentence(p: Mistake) {
+export function mistakeLine(p: Mistake) {
   if (p.sensor) {
     const clues = {
       path_clear: [grove.pathNo, grove.pathYes],
@@ -56,7 +56,7 @@ export function MistakeCard({
   retry?: (() => void) | undefined;
   smaller?: (() => void) | undefined;
 }) {
-  const line = sentence(p);
+  const line = mistakeLine(p);
   useEffect(() => {
     speak(line, 'curious');
     return stopReading;
