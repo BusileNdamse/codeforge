@@ -604,7 +604,7 @@ export class ToyBoard implements BoardRenderer {
     const w = this.w,
       h = this.h;
     c.drawImage(
-      this.layer('toy', true, true),
+      this.layer('toy', true, true).image,
       w * 0.04,
       -h * 0.04,
       w * 0.92,

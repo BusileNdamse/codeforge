@@ -46,6 +46,8 @@ test('return greeting, idle, tap, upgrade dance and high five on a phone', async
     folder,
     'bolt.webm',
     async (page, clips) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
       await seedLab(page);
       await page.goto('/');
       // This fixture represents a saved profile whose last visit was two days ago.
@@ -95,6 +97,15 @@ test('return greeting, idle, tap, upgrade dance and high five on a phone', async
       );
       await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       await sample(page, 'boss win');
+      const painted = await page
+        .locator('.win-room')
+        .evaluate((canvas: HTMLCanvasElement) => {
+          const ctx = canvas.getContext('2d')!;
+          return ctx
+            .getImageData(0, 0, canvas.width, canvas.height)
+            .data.some((v, i) => i % 4 === 3 && v > 0);
+        });
+      expect(painted).toBe(true);
       await sample(page, 'approach');
       await button(page, 'High five').click();
       await expect(page.locator('.bolt-cheer')).toHaveText('Up top!');
@@ -108,6 +119,7 @@ test('return greeting, idle, tap, upgrade dance and high five on a phone', async
       const core = Date.now();
       await sample(page, 'core');
       clips.push([core, Date.now()]);
+      expect(errors).toEqual([]);
     },
   );
 });
