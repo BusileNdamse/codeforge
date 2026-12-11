@@ -27,7 +27,7 @@ import menu from '../i18n/english/Menu.json';
 import grove from '../i18n/english/Grove.json';
 import { actionError } from '../lib/actionError';
 import { download } from '../lib/download';
-import {Machine,FactoryWalls} from './FactoryArt';
+import { Machine, FactoryWalls } from './FactoryArt';
 import './factory.css';
 export default function Factory({
   store,
@@ -112,7 +112,7 @@ export default function Factory({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <FactoryWalls/>
+            <FactoryWalls />
             <path
               d="M95 540 C20 435 335 486 248 370 S32 342 80 230 S261 232 235 94"
               stroke="#283e4c"
@@ -156,7 +156,7 @@ export default function Factory({
                 )}
                 onClick={() => enter(i)}
               >
-                <Machine station={i} lit={done}/>
+                <Machine station={i} lit={done} />
                 <StopBadge
                   number={i + 1}
                   active={i === next}
