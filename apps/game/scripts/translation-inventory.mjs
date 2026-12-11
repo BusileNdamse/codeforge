@@ -26,6 +26,9 @@ function priorityOf(key) {
     /^ui\.Menu\.(canyon|grove)$/.test(key) ||
     /^(concept\.condition|reflection\.2\.|brain\.2\.3)/.test(key) ||
     /^ui\.Play\.(both|worlds|stair|pattern)$/.test(key) ||
+    /^(ui\.Factory\.|factory-|editor\.(name|taken|recursion|unknown)$)/.test(
+      key,
+    ) ||
     key === 'editor.conditionDepth' ||
     /^(grove-|ui\.Grove\.|story\.bugInstructions\.(sensor|negation|branches|whileStop))/.test(
       key,
@@ -113,7 +116,12 @@ try {
   const { sensorGrove, grovePractice } = await load(
     '../../../packages/content/src/sensor-grove.ts',
   );
+  const { automationFactory, factoryPractice } = await load(
+    '../../../packages/content/src/automation-factory.ts',
+  );
   for (const level of [
+    ...automationFactory,
+    ...factoryPractice,
     ...content.regions['loop-canyon'],
     ...practicePuzzles,
     ...sensorGrove,
