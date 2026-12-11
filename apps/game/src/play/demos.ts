@@ -2,6 +2,7 @@ import type { Goal, WorldDefinition } from '@codeforge/engine';
 import { createWorld } from '@codeforge/engine';
 import type { LevelDefinition } from '@codeforge/content';
 import { prepare, simulate } from '@codeforge/runner';
+import factory from '../i18n/english/Factory.json';
 import grove from '../i18n/english/Grove.json';
 import copy from '../i18n/english/Play.json';
 
@@ -16,6 +17,12 @@ function board(map: string[], goals: Goal[]): WorldDefinition {
 }
 const reach = (x: number, y: number): Goal => ({ type: 'reach', x, y });
 export const demos = {
+  notebook: {
+    first: 'factory-01',
+    line: factory.learn,
+    worlds: [board(['....', '#..#'], [reach(2, 0)])],
+    source: 'def hop():\n    move()\n    wave()\nhop()\nhop()',
+  },
   wave: {
     first: 'lab-01',
     line: copy.ring,
@@ -94,6 +101,7 @@ export function introducedDemo(level: LevelDefinition): DemoId | undefined {
 export function demoFor(level: LevelDefinition): DemoId {
   const exact = introducedDemo(level);
   if (exact) return exact;
+  if (level.notebook) return 'notebook';
   if (level.features.includes('while')) return 'until';
   if (level.features.includes('if')) return 'branch';
   if (level.pattern) return 'repeat';
@@ -118,7 +126,7 @@ export function demoScenes(id: DemoId) {
       'on_battery',
       'path_clear',
     ],
-    features: ['for', 'if', 'while', 'boolean'],
+    features: ['for', 'if', 'while', 'boolean', 'def'],
   });
   if (!program.ok) throw Error('Invalid practice program: ' + id);
   return demo.worlds.map((world) => {

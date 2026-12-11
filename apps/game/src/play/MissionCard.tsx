@@ -1,6 +1,7 @@
 import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { LocationTrail, regionName } from '../menu/LocationTrail';
 import region from '../i18n/english/Region.json';
+import { MadeBadge } from '../blocks/Workbench';
 import { arrivalTask } from './goals';
 import { models, type Model } from '../world/toyArt';
 import type { LevelDefinition, Look } from '@codeforge/content';
@@ -217,6 +218,19 @@ export function MissionCard({
             </li>
           ))}
         </ol>
+        {level.notebook && (
+          <div
+            className="mission-pattern"
+            aria-label={message(levelText(level, level.missionKey)!)}
+          >
+            <MadeBadge name={level.notebook.names[0]!} />
+            <b>{level.notebook.names[0]} = </b>
+            {level.notebook.chunk.map((a, i) => (
+              <BlockIcon key={i} name={a} />
+            ))}
+            <b> ×{level.notebook.uses}</b>
+          </div>
+        )}
         {level.pattern && <PatternStrip level={level} />}
         <button
           className="watch-demo"

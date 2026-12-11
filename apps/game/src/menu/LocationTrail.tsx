@@ -2,15 +2,18 @@ import { BlockIcon } from '../blocks/BlockIcon';
 import { message } from '../i18n/messages';
 import copy from '../i18n/english/Menu.json';
 import region from '../i18n/english/Region.json';
+import factory from '../i18n/english/Factory.json';
 import grove from '../i18n/english/Grove.json';
 import type { LevelDefinition } from '@codeforge/content';
 export function regionName(level: LevelDefinition) {
   return message(
-    level.region === 'loop-canyon'
-      ? region.loopCanyon
-      : level.region === 'sensor-grove'
-        ? grove.title
-        : region.awakeningLab,
+    level.region === 'automation-factory'
+      ? factory.title
+      : level.region === 'loop-canyon'
+        ? region.loopCanyon
+        : level.region === 'sensor-grove'
+          ? grove.title
+          : region.awakeningLab,
   );
 }
 export function LocationTrail({

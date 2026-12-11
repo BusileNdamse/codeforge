@@ -39,8 +39,11 @@ function offlineShell(): Plugin {
 }
 // Android WebView follows its Chromium engine. Keep these floors aligned with root browserslist.
 const targets = ['chrome80', 'safari14', 'ios14'];
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   define: {
+    'import.meta.env.VITE_FACTORY_PREVIEW': JSON.stringify(
+      command === 'serve' || mode === 'test' || mode === 'factory-preview',
+    ),
     'import.meta.env.VITE_BUILD': JSON.stringify({
       version: (
         JSON.parse(

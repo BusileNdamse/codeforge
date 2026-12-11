@@ -30,6 +30,37 @@ try {
     'sensor-grove.ts',
   );
   const { prepare, simulate } = await loadPackage('runner', 'index.ts');
+  const { factoryKit } = await server.ssrLoadModule('/src/factory/takeHome.ts');
+  const factoryFile = join(folder, 'bolt_factory.py');
+  await writeFile(factoryFile, factoryKit());
+  execFileSync('python3', ['-m', 'py_compile', factoryFile]);
+  const factoryText = execFileSync('python3', [factoryFile, '--text'], {
+    encoding: 'utf8',
+  });
+  assert.equal(factoryText.split('World solved!').length - 1, 4);
+  const { automationFactory } = await loadPackage(
+    'content',
+    'automation-factory.ts',
+  );
+  const factoryTrace = JSON.parse(
+    execFileSync('python3', [factoryFile, '--trace'], { encoding: 'utf8' }),
+  );
+  const tracesByJob = automationFactory.map((l) => {
+    const p = prepare(l.referenceSolution, {
+      features: l.features,
+      unlockedCommands: l.commands,
+    });
+    assert.ok(p.ok);
+    return simulate(p, l.world, { runToEnd: true }).frames.flatMap((f) =>
+      f.kind === 'action'
+        ? [[f.command, f.state.robot.x, f.state.robot.y, f.state.robot.facing]]
+        : [],
+    );
+  });
+  assert.deepEqual(
+    factoryTrace.map((world) => world.trace),
+    tracesByJob,
+  );
   const groveFile = join(folder, 'bolt_grove.py');
   await writeFile(groveFile, groveKit());
   execFileSync('python3', ['-m', 'py_compile', groveFile]);
