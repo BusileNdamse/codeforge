@@ -19,7 +19,18 @@ export type RunStep =
   | { kind: 'command'; name: string; args: Value[]; span: Span }
   | { kind: 'done' }
   | { kind: 'error'; error: LangError };
+export interface CallSite {
+  readonly name: string;
+  readonly span: Span;
+  readonly visit: number;
+}
+interface Context {
+  loops: LoopStack;
+  whileDepth: number;
+  calls: readonly CallSite[];
+}
 export interface Run {
+  readonly calls: readonly CallSite[];
   readonly loops: LoopStack;
   readonly inWhile: boolean;
   next(hostValue?: boolean): RunStep;
@@ -96,7 +107,7 @@ function numeric(op: string, a: Value, b: Value, span: Span): Value {
 function* execute(
   program: Program,
   opts: RunOptions,
-  context: { loops: LoopStack; whileDepth: number },
+  context: Context,
 ): Steps<void> {
   const commands = commandMap(opts.commands);
   const max = opts.maxSteps ?? 10000,
@@ -109,7 +120,8 @@ function* execute(
   )
     fail('bad_input', origin);
   let used = 0,
-    depth = 0;
+    depth = 0,
+    visits = 0;
   function highlight(span: Span, loop?: Iteration): RunStep {
     if (++used > max) fail('too_many_steps', span);
     return { kind: 'statement', span, ...(loop && { loop }) };
@@ -156,7 +168,10 @@ function* execute(
         if (++depth > limit) fail('call_depth', span);
         const local = frame(definition.body, target.env);
         definition.params.forEach((p, i) => local.names.set(p, args[i]));
+        const outer = context.calls;
+        context.calls = [...outer, { name: e.name, span, visit: ++visits }];
         const flow = yield* block(definition.body, local);
+        context.calls = outer;
         depth--;
         return flow?.kind === 'return' ? flow.value : null;
       }
@@ -252,8 +267,9 @@ function* execute(
   yield* block(program.body, frame(program.body, null));
 }
 export function createRun(program: Program, options: RunOptions): Run {
-  const context: { loops: LoopStack; whileDepth: number } = {
+  const context: Context = {
     loops: [],
+    calls: [],
     whileDepth: 0,
   };
   let terminal: RunStep | undefined;
@@ -264,6 +280,9 @@ export function createRun(program: Program, options: RunOptions): Run {
   }
   const iter = start();
   return {
+    get calls() {
+      return context.calls;
+    },
     get inWhile() {
       return context.whileDepth > 0;
     },

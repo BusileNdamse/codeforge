@@ -13,6 +13,7 @@ import {
 import {
   createRun,
   type LangError,
+  type CallSite,
   type LoopStack,
   type RunOptions,
   type Span,
@@ -22,6 +23,7 @@ import type { Prepared } from './prepare';
 export type Frame = {
   readonly worldNumber?: number;
   readonly transition?: boolean;
+  readonly calls?: readonly CallSite[];
   readonly loops: LoopStack;
   readonly index: number;
   readonly state: WorldState;
@@ -84,6 +86,7 @@ export function simulate(
   ): Timeline {
     frames.push({
       loops: run.loops,
+      ...(run.calls.length && { calls: run.calls }),
       index: frames.length,
       kind: 'end',
       state,
@@ -126,6 +129,7 @@ export function simulate(
       case 'statement':
         frames.push({
           loops: run.loops,
+          ...(run.calls.length && { calls: run.calls }),
           index,
           kind: 'statement',
           span: step.span,
@@ -140,6 +144,7 @@ export function simulate(
           reply = readQuery(command, state);
           frames.push({
             loops: run.loops,
+            ...(run.calls.length && { calls: run.calls }),
             index,
             kind: 'query',
             command: command.name,
@@ -160,6 +165,7 @@ export function simulate(
         frames.push({
           index,
           loops: run.loops,
+          ...(run.calls.length && { calls: run.calls }),
           kind: 'action',
           command: command.name,
           action: command.mapping,

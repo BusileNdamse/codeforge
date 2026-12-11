@@ -1,0 +1,19 @@
+[
+  ["move"],
+  ["turn_left"],
+  ["move"],
+  ["turn_left"],
+  ["move"],
+  ["turn_left"],
+  ["move"],
+  ["turn_left"],
+  ["path_clear"],
+  ["move"],
+  ["turn_left"],
+  ["path_clear"],
+  ["move"],
+  ["turn_left"],
+  ["move"],
+  ["turn_left"],
+  ["path_clear"]
+]

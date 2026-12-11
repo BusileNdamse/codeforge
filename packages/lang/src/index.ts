@@ -5,9 +5,18 @@ export function countSourceLines(source: string): number {
   return source.split(/\r\n|\r|\n/u).length;
 }
 
+import { builtins } from './builtins';
+import { keywords } from './lexer';
+export const reservedNames = [...builtins, ...keywords];
 export { parse, type ParseResult } from './parser';
 export { check } from './checker';
-export { createRun, type Run, type RunStep, type LoopStack } from './run';
+export {
+  createRun,
+  type Run,
+  type RunStep,
+  type LoopStack,
+  type CallSite,
+} from './run';
 export { format, programSize } from './format';
 export { message, type LangError } from './errors';
 export { en, type ErrorCode, type MessageKey } from './messages/en';
