@@ -1,3 +1,4 @@
+import { observe } from '../play/mistake';
 import { episodeOwner } from './episode';
 import {
   freshLearning,
@@ -42,6 +43,7 @@ import {
 } from './database';
 import type { ProgressStore, Progress } from '../region/progress';
 export const colours = ['#0072b2', '#d55e00', '#009e73', '#cc79a7'] as const;
+export const welcomeAfter = 24 * 60 * 60 * 1000;
 export function validName(name: string) {
   return name.trim().length > 0 && /^[\p{L}\p{N} ]{1,12}$/u.test(name);
 }
@@ -55,6 +57,7 @@ type AttemptData = Pick<
   Attempt,
   'levelId' | 'outcome' | 'size' | 'hintsUsed' | 'reason' | 'failedWorld'
 > & {
+  mistake?: import('../play/mistake').Mistake;
   unseenStar?: boolean;
   episodeId?: string;
   source?: string;
@@ -110,6 +113,18 @@ async function requestPersistence() {
     // Storage policy can deny this optional request even after a successful save.
   }
 }
+function saveCoaching(profile: Profile, run: AttemptData) {
+  if (!run.source) return;
+  const coaching = { ...profile.coaching };
+  if (run.outcome === 'success') delete coaching[run.levelId];
+  else
+    coaching[run.levelId] = observe(
+      coaching[run.levelId],
+      run.source,
+      run.mistake,
+    );
+  profile.coaching = coaching;
+}
 function record(
   data: PlayerData,
   run: AttemptData,
@@ -134,6 +149,8 @@ function record(
         ? 1 + Number(run.size <= level.starTarget) + Number(!run.hintsUsed)
         : 0;
   }
+  if (!watchingBug(level.starterSource, run.source))
+    saveCoaching(data.profile, run);
   const old = data.levels.find((l) => l.levelId === level.id);
   const paid: Rewards = rewards(old?.bestStars ?? 0, stars, level.boss);
   const skills = { ...data.profile.skills };
@@ -251,14 +268,20 @@ export class Saves {
           : 'feedback';
     if (this.db) {
       const tx = this.db.transaction(['profiles', name], 'readwrite');
-      if (await tx.objectStore('profiles').count(row.profileId))
-        await tx.objectStore(name).put(row);
-      else throw Error('Player removed');
+      const profiles = tx.objectStore('profiles');
+      const profile = await profiles.get(row.profileId);
+      if (!profile) throw Error('Player removed');
+      await tx.objectStore(name).put(row);
+      if ('activeMs' in row && row.end > profile.lastPlayedAt)
+        await profiles.put({ ...profile, lastPlayedAt: row.end });
       await tx.done;
     } else {
       if (!this.memory.has(row.profileId)) throw Error('Player removed');
-      if ('activeMs' in row) this.localRows.sessions.set(row.id, row);
-      else if ('answers' in row) this.localRows.skillsChecks.set(row.id, row);
+      if ('activeMs' in row) {
+        this.localRows.sessions.set(row.id, row);
+        const profile = this.memory.get(row.profileId)!.profile;
+        profile.lastPlayedAt = Math.max(profile.lastPlayedAt, row.end);
+      } else if ('answers' in row) this.localRows.skillsChecks.set(row.id, row);
       else this.localRows.feedback.set(row.id, row);
     }
   }
@@ -356,7 +379,7 @@ export class Saves {
       levels: SavedLevel[],
     ) => ({
       ...profile,
-      look: appearance(companion, profile.colour),
+      look: appearance(companion, profile.colour, levels),
       stars: levels.reduce((sum, level) => sum + level.bestStars, 0),
     });
     if (!this.db)
@@ -499,15 +522,20 @@ export class Saves {
     }
   }
   async select(id: string) {
+    let previousVisit = Date.now();
     if (this.db) {
       const tx = this.db.transaction('profiles', 'readwrite');
       const profile = await tx.store.get(id);
       if (!profile) throw Error('This player was removed.');
+      previousVisit = profile.lastPlayedAt;
       await tx.store.put({ ...profile, lastPlayedAt: Date.now() });
       await tx.done;
     } else {
       const d = this.memory.get(id);
-      if (d) d.profile.lastPlayedAt = Date.now();
+      if (d) {
+        previousVisit = d.profile.lastPlayedAt;
+        d.profile.lastPlayedAt = Date.now();
+      }
     }
     const settings = this.db
       ? await this.readSettings(id)
@@ -535,6 +563,7 @@ export class Saves {
       this,
       data,
       settings ?? { ...defaults, openingVersion: 0 },
+      Date.now() - previousVisit >= welcomeAfter,
     );
   }
   private async readSettings(id: string): Promise<Settings> {
@@ -707,6 +736,8 @@ export class Saves {
     const apply = (data: PlayerData) => {
       const clock = () => new Date(at);
       if ('learning' in operation) {
+        if (operation.practiceAttempt)
+          saveCoaching(data.profile, operation.practiceAttempt);
         const paid = applyLearning(data, operation.learning, clock);
         data.wallet.credits += paid.credits;
         return paid;
@@ -894,6 +925,7 @@ export class IndexedDbProgressStore implements ProgressStore {
     readonly saves: Saves,
     public data: PlayerData,
     public settings: Settings,
+    public welcomeBack = false,
   ) {
     this.stars = this.snapshot(data);
   }

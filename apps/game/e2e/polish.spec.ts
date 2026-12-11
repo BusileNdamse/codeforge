@@ -213,9 +213,11 @@ test('edit a plan by tapping, stepping the count, moving, swapping or confirming
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(fixture + 'can-01');
   await enterMission(page);
+  await expect(page.locator('.point-hand')).toHaveCount(1);
   await expect(page.locator('.palette .point-hand').first()).toBeVisible();
   await shot(page, 'first-hand');
   await button(page, 'Add repeat').click();
+  await expect(page.locator('.point-hand')).toHaveCount(1);
   await expect(page.locator('.stepper .point-hand')).toBeVisible();
   await shot(page, 'repeat');
   await button(page, 'One time more').click();
@@ -227,6 +229,7 @@ test('edit a plan by tapping, stepping the count, moving, swapping or confirming
   await expect(page.locator('.repeat-body [data-row]')).toHaveCount(1);
   await page.goto(fixture + 'lab-06');
   await enterMission(page);
+  await expect(page.locator('.point-hand')).toHaveCount(1);
   await expect(page.locator('.block-row .point-hand')).toBeVisible();
   await page.locator('.block-name').first().click();
   await expect(page.locator('.block-row .point-hand')).toHaveCount(0);

@@ -98,6 +98,9 @@ export function configureAudio(value: Parameters<typeof synth.configure>[0]) {
 export function sound(name: Sound, scale = 1) {
   synth.play(name, scale);
 }
+export function chirp(mood: Mood | 'excited') {
+  if (!document.hidden) synth.chirp(mood);
+}
 export function speak(line: string, mood: Mood) {
   if (prefs.voice > 0 && !prefs.muted) duckMusic(0.65);
   synth.speak(line, mood);

@@ -2,7 +2,7 @@ import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { checkGoals, type WorldState } from '@codeforge/engine';
+import { checkGoals, createWorld, type WorldState } from '@codeforge/engine';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { sound } from '../audio/audio';
 import { message } from '../i18n/messages';
@@ -22,6 +22,15 @@ export function Goals({
   point?: (goal: import('@codeforge/engine').Goal) => void;
 }) {
   const goals = useMemo(() => checkGoals(world.definition, world), [world]);
+  const initiallyMet = useMemo(
+    () =>
+      new Set(
+        checkGoals(world.definition, createWorld(world.definition))
+          .filter((entry) => entry.met)
+          .map((entry) => entry.goal),
+      ),
+    [world.definition],
+  );
   const previous = useRef(goals);
   const [explained, explain] = useState<number>();
   useEffect(() => {
@@ -53,6 +62,23 @@ export function Goals({
         const words = message(
           battery ? actionCopy.batteries : goalCopy(goal).label,
         );
+        const tickOnly =
+          met &&
+          initiallyMet.has(goal) &&
+          (goal !== shared || (!!arrival && initiallyMet.has(arrival.goal)));
+        if (tickOnly)
+          return (
+            <li key={i} data-goal={goal.type} data-met={met}>
+              <span
+                className="goal-tick"
+                role="img"
+                aria-label={message(copy.met) + '. ' + words}
+                title={words}
+              >
+                <BlockIcon name="check" />
+              </span>
+            </li>
+          );
         const count = battery
           ? world.batteriesCollected +
             ' / ' +

@@ -1,9 +1,8 @@
 name: Evidence
+# Screenshot and video capture is run by hand (Actions > Evidence > Run workflow)
+# to save GitHub Actions minutes; each run takes about 15 minutes.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'apps/game/**'
 permissions:
   contents: read
 jobs:
@@ -75,4 +74,18 @@ jobs:
         with:
           name: illustrated-menus
           path: evidence/step-15b/after/
+          if-no-files-found: error
+      - run: pnpm screenshots:step16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bolt-alive
+          path: evidence/step-16/
+          if-no-files-found: error
+      - run: pnpm screenshots:step16.1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coaching-phone-layouts
+          path: evidence/step-16-1/after/
           if-no-files-found: error

@@ -357,3 +357,8 @@ html .read-speaker {
   font-weight: 700;
   line-height: 1.05;
 }
+html[data-page-hidden] *,
+html[data-page-hidden] *::before,
+html[data-page-hidden] *::after {
+  animation-play-state: paused !important;
+}

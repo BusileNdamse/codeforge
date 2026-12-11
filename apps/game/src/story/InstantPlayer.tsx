@@ -80,7 +80,7 @@ export function InstantPlayer({
     id: number;
     tiles: readonly { x: number; y: number }[];
   }>();
-  const commands = useRef<string[]>([]);
+  const [commands, setCommands] = useState<string[]>([]);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -95,6 +95,13 @@ export function InstantPlayer({
   }, [state.status]);
   const proceed = useNarratedAdvance(level.id);
   const lesson = lessons[level.order - 1]!;
+  const availableActions = actions.filter((c) =>
+    level.commands.includes(c.name),
+  );
+  const nextAction =
+    !busy && world.status === 'running'
+      ? availableActions.find((c) => !commands.includes(c.name + '()'))
+      : undefined;
   async function tap(command: (typeof actions)[number]) {
     if (busy || world.status !== 'running') return;
     const name = command.name;
@@ -180,16 +187,11 @@ export function InstantPlayer({
         ),
       ]);
       if (mounted.current) {
-        commands.current.push(name + '()');
+        const recorded = [...commands, name + '()'];
+        setCommands(recorded);
         if (success)
           proceed(() =>
-            solved(
-              size,
-              hints > 0,
-              paid,
-              commands.current.join('\n'),
-              next.state,
-            ),
+            solved(size, hints > 0, paid, recorded.join('\n'), next.state),
           );
       }
     } catch (e) {
@@ -311,35 +313,30 @@ export function InstantPlayer({
           </section>
         )}
         <div className="instant-actions">
-          {actions
-            .filter((c) => level.commands.includes(c.name))
-            .map((command) => (
-              <button
-                key={command.name}
-                className="instant-command"
-                aria-disabled={busy || world.status !== 'running'}
-                onClick={() => void tap(command)}
-                aria-label={
-                  presentation().locale === 'en'
-                    ? command.name
-                    : message(command.name) + ' ' + command.name + '()'
-                }
-              >
-                <BlockIcon name={command.name} /> {display(command.name)}
-                {presentation().locale !== 'en' && (
-                  <code className="command-caption">
-                    {' '}
-                    {command.name + '()'}
-                  </code>
-                )}
-                {!world.actionsUsed && <PointHand />}
-              </button>
-            ))}
+          {availableActions.map((command) => (
+            <button
+              key={command.name}
+              className="instant-command"
+              aria-disabled={busy || world.status !== 'running'}
+              onClick={() => void tap(command)}
+              aria-label={
+                presentation().locale === 'en'
+                  ? command.name
+                  : message(command.name) + ' ' + command.name + '()'
+              }
+            >
+              <BlockIcon name={command.name} /> {display(command.name)}
+              {presentation().locale !== 'en' && (
+                <code className="command-caption"> {command.name + '()'}</code>
+              )}
+              {command === nextAction && <PointHand />}
+            </button>
+          ))}
           {world.failure && (
             <button
               onClick={() => {
                 const fresh = createWorld(level.world);
-                commands.current = [];
+                setCommands([]);
                 setWorld(fresh);
                 previous(fresh);
                 setTimeline(null);

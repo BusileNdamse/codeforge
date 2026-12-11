@@ -1,3 +1,5 @@
+import { centered, lookToward, newReaction, type Gesture } from './personality';
+import { chirp } from '../audio/audio';
 import play from '../i18n/english/Play.json';
 import actionCopy from '../i18n/english/Screens.json';
 import {
@@ -151,7 +153,21 @@ export function CampaignBoard(
     ghost,
     lamps,
   });
+  const reaction = useRef<{ at: number; gesture: Gesture } | undefined>(
+    undefined,
+  );
+  const gaze = useRef<Position>(centered);
   const repaint = useRef<(() => void) | null>(null);
+  function hello() {
+    const at = performance.now();
+    if (reaction.current && at - reaction.current.at < 1150) return;
+    const gesture = newReaction();
+    reaction.current = { at, gesture };
+    chirp(
+      gesture === 'spin' ? 'dizzy' : gesture === 'bounce' ? 'excited' : 'happy',
+    );
+    repaint.current?.();
+  }
   useLayoutEffect(() => {
     latest.current = {
       props,
@@ -264,6 +280,11 @@ export function CampaignBoard(
       scene.frame = f;
       scene.mood = p.mood;
       scene.look = p.look;
+      scene.gesture =
+        !quiet && reaction.current && now - reaction.current.at < 880
+          ? reaction.current
+          : undefined;
+      scene.gaze = quiet ? centered : gaze.current;
       scene.fallAge = fallStart < 0 ? 0 : now - fallStart;
       scene.target = info.route.target;
       scene.guide = info.guide;
@@ -333,6 +354,7 @@ export function CampaignBoard(
       if (host.dataset.light !== light) host.dataset.light = light;
       if (p.playing && canvasClock) return; // Playback already supplies the next frame.
       if (
+        scene.gesture ||
         scene.ghost ||
         mix !== target ||
         entry > 0 ||
@@ -388,6 +410,20 @@ export function CampaignBoard(
       typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
     observer?.observe(el);
     window.addEventListener('resize', resize);
+    const watch = (e: PointerEvent) => {
+      const rect = host.getBoundingClientRect();
+      if (!renderer) return;
+      const camera = renderer.camera,
+        { props: p } = latest.current;
+      const robot = (p.timeline?.frames[p.index]?.state ?? p.initial).robot;
+      const dx =
+        e.clientX - rect.left - screenX(camera, robot.x + 0.5, robot.y + 0.5);
+      const dy =
+        e.clientY - rect.top - screenY(camera, robot.x + 0.5, robot.y + 0.5);
+      const eyes = lookToward(dx, dy, Math.max(12, camera.a - camera.c));
+      gaze.current = { x: Math.round(eyes.x), y: Math.round(eyes.y) };
+    };
+    document.addEventListener('pointerdown', watch, { passive: true });
     document.addEventListener('visibilitychange', paint);
     return () => {
       disposed = true;
@@ -397,6 +433,7 @@ export function CampaignBoard(
       unsubscribe?.();
       observer?.disconnect();
       window.removeEventListener('resize', resize);
+      document.removeEventListener('pointerdown', watch);
       document.removeEventListener('visibilitychange', paint);
     };
   }, [initial, mission.region, mission.room, marks, canvasClock]);
@@ -502,12 +539,13 @@ export function CampaignBoard(
       )}
       <div className="board-overlays" ref={overlays}>
         <div className="projected-grid">
-          {props.overviewControls?.bolt && (
+          {!picking && !props.playing && (
             <label
               className="tap-bolt"
+              onClick={hello}
               aria-label={message(play.bolt)}
               aria-hidden="true"
-              htmlFor={props.overviewControls.bolt}
+              htmlFor={props.overviewControls?.bolt}
               data-height={state.definition.heights?.[y]?.[x]}
               style={style(x, y)}
             />

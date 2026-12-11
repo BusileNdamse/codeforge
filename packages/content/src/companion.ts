@@ -72,7 +72,11 @@ export const newCompanion = (): Companion => ({
   owned: [],
 });
 export type Wallet = Record<Currency, number>;
-export function appearance(c: Companion, baseColour?: string) {
+export function appearance(
+  c: Companion,
+  baseColour?: string,
+  levels: readonly { levelId: string; bestStars: number }[] = [],
+) {
   const value = (kind: Kind) =>
     shop.find((i) => i.id === c.equipped[kind] && i.kind === kind)?.value;
   return {
@@ -80,6 +84,15 @@ export function appearance(c: Companion, baseColour?: string) {
     topper: value('topper'),
     eyes: value('eyes'),
     trail: value('trail'),
+    ...(levels.some((l) => l.levelId === 'lab-boss' && l.bestStars > 0) && {
+      core: true,
+    }),
+    ...(levels.some((l) => l.levelId === 'can-boss' && l.bestStars > 0) && {
+      springs: true,
+    }),
+    ...(levels.some((l) => l.levelId === 'grove-boss' && l.bestStars > 0) && {
+      lens: true,
+    }),
     gyro: c.modules.includes('gyro'),
     eye: c.modules.includes('eye'),
     motor: c.modules.includes('motor'),

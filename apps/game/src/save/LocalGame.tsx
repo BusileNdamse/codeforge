@@ -263,7 +263,7 @@ export default function LocalGame({
           undefined,
         ),
         single =
-          last && (!manage || all.length === 1)
+          live && last && (!manage || all.length === 1)
             ? await db.select(last.id)
             : undefined;
       if (

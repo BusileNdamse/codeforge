@@ -14,6 +14,7 @@ import {
   type Wallet,
 } from '@codeforge/content';
 import { BlockIcon } from '../blocks/BlockIcon';
+import { BoltHello } from '../world/BoltHello';
 import { BoltPortrait } from '../world/BoltPortrait';
 import { Gremlin } from '../adventure/Glitch';
 import { display, message } from '../i18n/messages';
@@ -107,6 +108,7 @@ export function MapKit({
   play,
   children,
   extras,
+  welcome = false,
 }: {
   place: MapPlace;
   title: string;
@@ -117,6 +119,7 @@ export function MapKit({
   play: () => void;
   children: ReactNode;
   extras?: ReactNode;
+  welcome?: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -224,6 +227,7 @@ export function MapKit({
       </div>
       <div className="atlas-launch">
         {extras}
+        <BoltHello key={place} look={nav.look} welcome={welcome} />
         <button className="map-primary" onClick={play}>
           <BlockIcon name="executing" />
           {message(copy.play, { number })}

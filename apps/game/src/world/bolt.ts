@@ -1,5 +1,6 @@
+import { centered } from './personality';
 import { drawCharacter } from './character';
-import type { Facing } from '@codeforge/engine';
+import type { Position, Facing } from '@codeforge/engine';
 export { shapes } from './shapes';
 import type { Mood } from '@codeforge/content';
 import type { Look } from '@codeforge/content';
@@ -15,9 +16,23 @@ export function drawBolt(
   blink = false,
   facing: Facing = 'S',
   powered = false,
+  gaze: Position = centered,
 ) {
   c.save();
-  drawCharacter(c, p, mood, blink, look, facing, waving, phase, powered);
+  drawCharacter(
+    c,
+    p,
+    mood,
+    blink,
+    look,
+    facing,
+    waving,
+    phase,
+    powered,
+    false,
+    gaze,
+    query,
+  );
   c.restore();
   if (query) {
     c.beginPath();

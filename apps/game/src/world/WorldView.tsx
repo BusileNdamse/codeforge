@@ -9,6 +9,8 @@ import { blinkDelay } from './expression';
 import { canvasPalette } from './bolt';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WorldState } from '@codeforge/engine';
+import type { Mistake } from '../play/mistake';
+import { mistakeBounds, MistakeMarks } from '../play/MistakeMarks';
 import type { Timeline } from '@codeforge/runner';
 import { interpolate } from '../play/interpolate';
 import {
@@ -20,6 +22,7 @@ import {
 } from './drawWorld';
 import { motionQuery, subscribeMotion, listen } from './motion';
 export type WorldViewProps = {
+  mistake?: Mistake | undefined;
   overviewControls?: { zoom: string; bolt?: string | undefined } | undefined;
   glitch?: boolean;
   hint?: number | undefined;
@@ -45,13 +48,69 @@ export type WorldViewProps = {
   onPick?: (p: { x: number; y: number }) => void;
 };
 export function WorldView(props: WorldViewProps) {
+  if (props.mistake) return <CoachingView {...props} picture={props.mistake} />;
   if (props.mission && props.view)
     return (
       <CampaignBoard {...props} mission={props.mission} view={props.view} />
     );
   return <FlatWorldView {...props} />;
 }
+function CoachingView(props: WorldViewProps & { picture: Mistake }) {
+  const p = props.picture;
+  const [turned, setTurned] = useState(false);
+  useLayoutEffect(() => {
+    if (!p.turn) return;
+    const motion = motionQuery();
+    let timer = 0,
+      phase = 0;
+    function replay() {
+      window.clearTimeout(timer);
+      setTurned(false);
+      phase = 0;
+      if (document.hidden || motion.matches) return;
+      function step() {
+        setTurned(++phase % 2 === 1);
+        if (phase < 4) timer = window.setTimeout(step, 850);
+      }
+      timer = window.setTimeout(step, 850);
+    }
+    const stop = listen(motion, replay);
+    document.addEventListener('visibilitychange', replay);
+    replay();
+    return () => {
+      window.clearTimeout(timer);
+      stop();
+      document.removeEventListener('visibilitychange', replay);
+    };
+  }, [p]);
+  const initial = useMemo(() => {
+    const directions = ['N', 'E', 'S', 'W'] as const;
+    const facing =
+      turned && p.turn
+        ? directions[
+            (directions.indexOf(p.robot.facing) +
+              (p.turn === 'turn_left' ? 3 : 1)) %
+              4
+          ]!
+        : p.robot.facing;
+    return {
+      ...props.initial,
+      robot: { ...p.robot, facing },
+    };
+  }, [props.initial, p, turned]);
+  return (
+    <FlatWorldView
+      {...props}
+      view="simple"
+      initial={initial}
+      mood={undefined}
+      turn={undefined}
+      highlight={undefined}
+    />
+  );
+}
 function FlatWorldView({
+  mistake,
   look,
   mood,
   turn,
@@ -150,8 +209,12 @@ function FlatWorldView({
   }, []);
   const bounds = useMemo(
     () =>
-      view === 'simple' ? playableBounds(initial.definition.map) : undefined,
-    [view, initial.definition],
+      mistake
+        ? mistakeBounds(mistake)
+        : view === 'simple'
+          ? playableBounds(initial.definition.map)
+          : undefined,
+    [view, initial.definition, mistake],
   );
   useLayoutEffect(() => {
     if (!palette.current || !size.w || !size.h) return;
@@ -176,7 +239,7 @@ function FlatWorldView({
     );
     terrain.current = layer;
   }, [initial, size, room, bounds]);
-  const frame = timeline?.frames[index],
+  const frame = mistake ? undefined : timeline?.frames[index],
     state = frame?.state ?? initial;
   useLayoutEffect(() => {
     const c = canvas.current?.getContext('2d');
@@ -224,13 +287,15 @@ function FlatWorldView({
         frame,
         progress: t,
         motion: playing && !reduced,
-        trail: frame?.worldNumber
-          ? (timeline?.trail.filter(
-              (p) =>
-                timeline.frames[p.frameIndex]?.worldNumber ===
-                frame.worldNumber,
-            ) ?? [])
-          : (timeline?.trail ?? []),
+        trail: mistake
+          ? []
+          : frame?.worldNumber
+            ? (timeline?.trail.filter(
+                (p) =>
+                  timeline.frames[p.frameIndex]?.worldNumber ===
+                  frame.worldNumber,
+              ) ?? [])
+            : (timeline?.trail ?? []),
         colors: palette.current,
       },
       terrain.current,
@@ -250,6 +315,7 @@ function FlatWorldView({
     }
   }, [
     painter,
+    mistake,
     bounds,
     size,
     room,
@@ -408,6 +474,9 @@ function FlatWorldView({
               )
         }
       />
+      {mistake && (
+        <MistakeMarks picture={mistake} layout={layout} facing={facing} />
+      )}
       <div
         className="sr-only"
         role="status"

@@ -176,7 +176,11 @@ export default function Quiz({
         <div className="quiz-guide" data-react={n > 0} key={n}>
           <BoltPortrait
             still
-            look={appearance(store.data.companion, store.data.profile.colour)}
+            look={appearance(
+              store.data.companion,
+              store.data.profile.colour,
+              store.data.levels,
+            )}
             mood={n ? 'happy' : 'curious'}
           />
         </div>

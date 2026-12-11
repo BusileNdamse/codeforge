@@ -1,9 +1,11 @@
+import { classify, type CoachingHistory } from './mistake';
+import { MistakeCard, mistakeLine } from './MistakeCard';
 import { SkipReading } from '../audio/Speaker';
 import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { playableBounds } from '../world/drawWorld';
 import actionCopy from '../i18n/english/Screens.json';
 import { PatternStrip } from './MissionCard';
-import { PlayHeader, useBoardPreference } from './PlayHeader';
+import { PlayHeader, PlayPreferences, useBoardPreference } from './PlayHeader';
 import play from '../i18n/english/Play.json';
 import { targetTiles } from './goals';
 import './mission.css';
@@ -15,7 +17,7 @@ import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
 import { missingGoal } from './goals';
 import englishCopy from '../i18n/english/LevelPlayer.json';
 import { display, message } from '../i18n/messages';
-import { useLayoutEffect } from 'react';
+import { useContext, useLayoutEffect } from 'react';
 import { afterReading, planRunning, stopReading } from '../audio/narration';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { nextRoute } from './route';
@@ -37,7 +39,7 @@ import {
   type History,
   type Options,
 } from '@codeforge/blocks';
-import { BlockEditor } from '../blocks/BlockEditor';
+import { BlockEditor, type TutorialTip } from '../blocks/BlockEditor';
 import { message as explainError, type LangError } from '@codeforge/lang';
 import {
   prepare,
@@ -70,7 +72,7 @@ import type { ReactNode } from 'react';
 import '../workshop/workshop.css';
 
 import { SpeechBubble } from '../story/SpeechBubble';
-import { sound } from '../audio/audio';
+import { chirp, sound } from '../audio/audio';
 const noNotes: Note[] = [];
 const direction = {
   N: englishCopy.north,
@@ -116,6 +118,7 @@ interface PlayerProps {
   toggleCode?: () => void;
   mission?: LevelDefinition;
   look?: import('@codeforge/content').Look;
+  coaching?: CoachingHistory | undefined;
   onAttempt?: (
     run: import('../save/saves').Submission,
   ) => Promise<import('@codeforge/content').Rewards>;
@@ -162,9 +165,24 @@ export function LevelPlayer({
   predictionEnabled,
   togglePrediction,
   onAttempt,
+  coaching,
   look,
 }: PlayerProps) {
+  const [coachingMode, showMistake] = useState<'auto' | 'manual' | false>(
+    false,
+  );
   const preference = useBoardPreference();
+  const prefs = useContext(PlayPreferences);
+  const [tips, setTips] = useState(prefs?.value.editorTips ?? '');
+  const teach = useCallback(
+    (tip: TutorialTip) => {
+      if (!mission || tips.split(',').includes(tip)) return;
+      const next = [tips, tip].filter(Boolean).join(',');
+      setTips(next);
+      void prefs?.change({ editorTips: next });
+    },
+    [mission, prefs, tips],
+  );
   const [boardExpanded, expandBoard] = useState(false);
   useEffect(() => {
     if (!boardExpanded) return;
@@ -208,6 +226,7 @@ export function LevelPlayer({
   const [ran, markRun] = useState(false);
 
   const receipt = useRef<{
+    edited: boolean;
     claim: () => Promise<import('@codeforge/content').Rewards | null>;
     hints: number;
     source: string;
@@ -236,6 +255,11 @@ export function LevelPlayer({
     [editor.h.doc, options],
   );
   const source = blocks ? compiled.source : editor.text;
+  const explainMistake =
+    coachingMode === 'manual' ||
+    (coachingMode === 'auto' &&
+      coaching?.source === source &&
+      coaching.count >= 2);
   const invalid =
     blocks && (problems.length > 0 || !editor.h.doc.blocks.length);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
@@ -248,6 +272,8 @@ export function LevelPlayer({
   useEffect(() => heading.current?.focus(), []);
   const finished = state.status === 'finished',
     playing = state.status === 'playing';
+  const shownMistake =
+    explainMistake && !playing ? coaching?.picture : undefined;
   useLayoutEffect(() => {
     planRunning(playing);
     return () => planRunning(false);
@@ -255,12 +281,19 @@ export function LevelPlayer({
 
   const [previewWorld, setPreviewWorld] = useState(1);
   const frame = timeline?.frames[state.frameIndex];
-  const worldNumber = frame?.worldNumber ?? previewWorld;
+  const worldNumber = shownMistake?.world ?? frame?.worldNumber ?? previewWorld;
   const definition = mission?.variants?.[worldNumber - 1] ?? level.definition;
   const initial = useMemo(
     () =>
       definition === level.definition ? level.initial : createWorld(definition),
     [definition, level],
+  );
+  const boardInitial = useMemo(
+    () =>
+      shownMistake
+        ? { ...initial, ...shownMistake.contents, robot: shownMistake.robot }
+        : initial,
+    [initial, shownMistake],
   );
   const world = frame?.state ?? initial;
   const simulatePlan = useCallback(
@@ -305,6 +338,7 @@ export function LevelPlayer({
   }, [errors, finished, world.failure, feedback, blocks]);
   const reset = useCallback(() => {
     setBuilding(true);
+    showMistake(false);
     if (timeline)
       keepFootprints(
         timeline.trail.filter(
@@ -404,6 +438,9 @@ export function LevelPlayer({
         (action.type === 'PLAY' || action.type === 'STEP_FORWARD') &&
         mission
       ) {
+        if (action.type === 'PLAY' && mission.id === 'lab-03') teach('go');
+        if (action.type === 'STEP_FORWARD' && mission.order === 6)
+          teach('step');
         setBuilding(false);
         expandBoard(false);
         sound('go');
@@ -434,7 +471,23 @@ export function LevelPlayer({
         (finished || !receipt.current)
       ) {
         setSaveError('');
+        const reference =
+          run.outcome.kind !== 'success' &&
+          prepare(mission.referenceSolution, unlocks);
+        const mistake =
+          reference && reference.ok
+            ? classify(
+                run,
+                simulate(
+                  reference,
+                  run.frames[run.frames.length - 1]!.state.definition,
+                  { runToEnd: !!mission.variants },
+                ),
+                source,
+              )
+            : undefined;
         const submission = {
+          ...(mistake && { mistake }),
           levelId: mission.id,
           ...(run.failedWorld && { failedWorld: run.failedWorld }),
           ...(run.outcome.kind !== 'success' && {
@@ -463,7 +516,12 @@ export function LevelPlayer({
               setSaveError(actionError(error));
               return null;
             }));
-        receipt.current = { hints, source, claim };
+        receipt.current = {
+          hints,
+          source,
+          claim,
+          edited: coaching?.source !== source,
+        };
         if (action.type === 'PLAY' && run.outcome.kind !== 'success')
           void claim();
       }
@@ -478,7 +536,9 @@ export function LevelPlayer({
     [
       timeline,
       source,
+      coaching,
       simulatePlan,
+      teach,
       send,
       invalid,
       unlocks,
@@ -587,6 +647,7 @@ export function LevelPlayer({
     ) {
       lastFailedPlan.current = attempt.source;
       countFailure((n) => n + 1);
+      if (attempt.edited) showMistake('auto');
     }
   }, [mission, timeline, onSolved, prediction, proceed]);
   const last = (timeline?.frames.length ?? 1) - 1;
@@ -658,6 +719,9 @@ export function LevelPlayer({
   useEffect(() => {
     if (!mission || !playing || frame?.kind !== 'action') return;
     const failed = frame.state.failure;
+    if (failed === 'bumped_wall') chirp('dizzy');
+    else if (failed === 'fell_in_hole') chirp('worried');
+    else if (battery) chirp('happy');
     sound(
       failed === 'bumped_wall'
         ? 'wall'
@@ -701,18 +765,20 @@ export function LevelPlayer({
     failed &&
     entries(editor.h.doc).length > starterIds.size;
   const hintLine = mission
-    ? hints === 1
-      ? mission.pattern
-        ? message(play.hintChunk, {
-            goal: message(nextRoute(world).line),
-            number:
-              frame?.loops.find((l) => l.total === mission.pattern?.count)
-                ?.index ?? 1,
-          })
-        : nextRoute(world).line
-      : hints === 2
-        ? levelText(mission, mission.hints[2].textKey)
-        : play.starter
+    ? hints === 0
+      ? play.why
+      : hints === 1
+        ? mission.pattern
+          ? message(play.hintChunk, {
+              goal: message(nextRoute(world).line),
+              number:
+                frame?.loops.find((l) => l.total === mission.pattern?.count)
+                  ?.index ?? 1,
+            })
+          : nextRoute(world).line
+        : hints === 2
+          ? levelText(mission, mission.hints[2].textKey)
+          : play.starter
     : '';
   const line = hintOpen
     ? hintLine
@@ -768,6 +834,30 @@ export function LevelPlayer({
     return ids;
   }, [compiled.map, timeline, state.frameIndex]);
   const bounds = useMemo(() => playableBounds(definition.map), [definition]);
+  const hasRepeat = useMemo(
+    () => entries(editor.h.doc).some((e) => e.block.type === 'repeat'),
+    [editor.h.doc],
+  );
+  const seen = tips.split(',');
+  function nextHand(): TutorialTip | undefined {
+    if (!mission || playing || finished || shownMistake || hintOpen || demoOpen)
+      return;
+    if (
+      blocks &&
+      mission.bugKind &&
+      editor.h.doc.blocks.length &&
+      !seen.includes('edit')
+    )
+      return 'edit';
+    if (blocks && mission.commands.includes('move') && !seen.includes('tray'))
+      return 'tray';
+    if (blocks && hasRepeat && !seen.includes('repeat')) return 'repeat';
+    if (invalid) return;
+    if (mission.id === 'lab-03' && !ran && !seen.includes('go')) return 'go';
+    if (mission.order === 6 && !timeline && !seen.includes('step'))
+      return 'step';
+  }
+  const hand = nextHand();
   if (suspended) return null;
   const visible = (control: LevelDefinition['ui']['controls'][number]) =>
     !mission || mission.ui.controls.includes(control);
@@ -781,6 +871,7 @@ export function LevelPlayer({
       data-play-screen={mission ? true : undefined}
       data-region={mission?.region}
       data-running={playing || undefined}
+      data-coaching={shownMistake ? true : undefined}
       style={
         {
           '--min-board-height': (bounds.bottom - bounds.top + 1) * 28 + 'px',
@@ -817,7 +908,12 @@ export function LevelPlayer({
           mission={mission}
           back={onBack}
           hints={hints}
-          hint={nextHint}
+          hint={() => {
+            if (coaching?.picture) {
+              showMistake(false);
+              setHintOpen(true);
+            } else nextHint();
+          }}
           python={pythonOpen}
           onPython={blocks ? togglePython : undefined}
           muted={muted}
@@ -860,7 +956,7 @@ export function LevelPlayer({
           </div>
           {mission && (
             <Goals
-              world={world}
+              world={shownMistake ? boardInitial : world}
               audible={ran}
               failed={!!failed}
               point={pointAt}
@@ -935,6 +1031,7 @@ export function LevelPlayer({
             </div>
           )}
           <WorldView
+            mistake={shownMistake}
             overviewControls={
               mission && !playing && !picking
                 ? {
@@ -969,16 +1066,18 @@ export function LevelPlayer({
             look={look}
             mood={mission ? mood : undefined}
             turn={!playing ? turn : undefined}
-            initial={initial}
+            initial={boardInitial}
             timeline={timeline}
             index={state.frameIndex}
             progress={progress}
             canvasClock={canvasClock}
             playing={playing}
             finished={finished}
-            announcement={display(announcement)}
+            announcement={
+              shownMistake ? mistakeLine(shownMistake) : display(announcement)
+            }
           />
-          {mission && !playing && !picking && (
+          {mission && !playing && !picking && !shownMistake && (
             <div className="overview-actions">
               {bubbleHidden && !hintOpen && <SkipReading />}
               {bubbleHidden && !hintOpen && line && (
@@ -1015,6 +1114,7 @@ export function LevelPlayer({
             </p>
           )}
           {mission &&
+            !shownMistake &&
             line &&
             (!bubbleHidden || playing || hintOpen) &&
             (!failed || hintOpen) &&
@@ -1029,6 +1129,16 @@ export function LevelPlayer({
                 />
                 {hintOpen && (
                   <div className="hint-panel">
+                    {coaching?.picture && (
+                      <button
+                        onClick={() => {
+                          setHintOpen(false);
+                          showMistake('manual');
+                        }}
+                      >
+                        {message(play.why)}
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         if (playing) send({ type: 'PAUSE' });
@@ -1047,7 +1157,17 @@ export function LevelPlayer({
                 )}
               </div>
             )}
-          {mission && failed && !hintOpen && (
+          {mission && shownMistake && (
+            <MistakeCard
+              picture={shownMistake}
+              retry={reset}
+              hints={() => {
+                showMistake(false);
+                nextHint();
+              }}
+            />
+          )}
+          {mission && failed && !hintOpen && !shownMistake && (
             <div className="board-toast">
               {predictionLine && <small>{message(predictionLine)}</small>}
               {extendedFailure && <small>{message(play.swapTip)}</small>}
@@ -1185,6 +1305,16 @@ export function LevelPlayer({
               )}
             </div>
           )}
+          {shownMistake && failed && smaller && failures >= 3 && (
+            <button
+              onClick={() => {
+                countFailure(0);
+                smaller();
+              }}
+            >
+              {message(play.easier)}
+            </button>
+          )}
           {modeNote && (
             <p role="status" className="mode-note">
               {display(modeNote)}
@@ -1192,6 +1322,8 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
+              hand={hand}
+              teach={teach}
               completedIds={completedIds}
               python={mission && pythonOpen ? compiled : undefined}
               closePython={togglePython}
@@ -1234,13 +1366,15 @@ export function LevelPlayer({
                   : undefined
               }
               failure={
-                notes[0]?.text ??
-                (mission &&
-                hints >= 2 &&
-                finished &&
-                timeline?.outcome.kind === 'incomplete'
-                  ? feedback.map((f) => feedbackText(f, 'blocks')).join(' ')
-                  : undefined)
+                shownMistake
+                  ? undefined
+                  : (notes[0]?.text ??
+                    (mission &&
+                    hints >= 2 &&
+                    finished &&
+                    timeline?.outcome.kind === 'incomplete'
+                      ? feedback.map((f) => feedbackText(f, 'blocks')).join(' ')
+                      : undefined))
               }
             />
           )}
@@ -1263,7 +1397,7 @@ export function LevelPlayer({
                 playing={playing}
                 readOnly={blocks}
                 span={frame?.span}
-                notes={notes}
+                notes={shownMistake ? noNotes : notes}
               />
             </div>
           )}
@@ -1310,7 +1444,7 @@ export function LevelPlayer({
                   }
                 >
                   {playing ? message(play.stop) : message(englishCopy.gO)}
-                  {mission.id === 'lab-03' && !invalid && !ran && <PointHand />}
+                  {hand === 'go' && <PointHand />}
                 </button>
               ) : (
                 <>
@@ -1369,7 +1503,7 @@ export function LevelPlayer({
                   ) : (
                     message(englishCopy.stepForward)
                   )}
-                  {mission?.order === 6 && !timeline && <PointHand />}
+                  {hand === 'step' && <PointHand />}
                 </button>
               </>
             )}

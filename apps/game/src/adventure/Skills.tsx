@@ -75,7 +75,7 @@ export default function Skills({
     return (
       <Certificate
         name={data.profile.nickname}
-        look={appearance(data.companion, data.profile.colour)}
+        look={appearance(data.companion, data.profile.colour, data.levels)}
         loopSkills={loopSkills}
         skills={skills.filter(([ok]) => ok).map(([, line]) => line)}
         back={() => show(false)}

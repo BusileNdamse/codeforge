@@ -1,5 +1,6 @@
+import { centered, sampleGesture, type Gesture } from './personality';
 import type { LevelDefinition, Look, Mood } from '@codeforge/content';
-import type { Facing, WorldState } from '@codeforge/engine';
+import type { Position, Facing, WorldState } from '@codeforge/engine';
 import type { Frame, TrailPoint } from '@codeforge/runner';
 import { drawMachine } from './rooms';
 import type { RoomVisit } from './RoomContext';
@@ -130,6 +131,8 @@ export interface ToyFrame {
   mood: Mood | undefined;
   turn: string | undefined;
   fallAge: number;
+  gesture?: { at: number; gesture: Gesture } | undefined;
+  gaze?: Position;
   look: Look | undefined;
   target?: { x: number; y: number };
   chunk?: readonly { x: number; y: number }[] | undefined;
@@ -149,7 +152,10 @@ export class ToyBoard implements BoardRenderer {
   readonly camera: Projection;
   private readonly tiles;
   private readonly decorations: readonly Decoration[];
-  private readonly cache = new Array<HTMLCanvasElement | undefined>(8);
+  private readonly cache = new Array<
+    | { image: HTMLCanvasElement; projection: Projection; density: number }
+    | undefined
+  >(8);
   private readonly robots = new Map<Mood, (HTMLCanvasElement | undefined)[]>();
   private readonly art = Object.fromEntries(
     Object.keys(models).map((k) => [k, sprite(k as Model)]),
@@ -287,10 +293,9 @@ export class ToyBoard implements BoardRenderer {
     );
     Object.assign(this.iso, fitModel(this.tiles, w, h));
     this.background = this.backdrop(ctx);
-    this.clearTerrain();
   }
   private clearTerrain() {
-    for (const layer of this.cache) if (layer) layer.width = 0;
+    for (const layer of this.cache) if (layer) layer.image.width = 0;
     this.cache.fill(undefined);
   }
   dispose() {
@@ -467,20 +472,27 @@ export class ToyBoard implements BoardRenderer {
   private layer(view: BoardView, lit: boolean, decorated: boolean) {
     const key = (view === 'toy' ? 2 : 0) + (lit ? 1 : 0) + (decorated ? 4 : 0);
     let result = this.cache[key];
-    if (!result) {
-      result = buffer(
+    const projection = view === 'toy' ? this.iso : this.simple;
+    // A layout change can move the board without changing the size of a tile.
+    // Reproject the existing pixels and rerasterise only at a different resolution.
+    const targetSize = (projection.a - projection.c) * this.dpr;
+    const tileSize =
+      result && (result.projection.a - result.projection.c) * result.density;
+    if (
+      !result ||
+      !tileSize ||
+      targetSize > tileSize * 1.25 ||
+      targetSize < tileSize * 0.75
+    ) {
+      if (result) result.image.width = 0;
+      const image = buffer(
         Math.round(this.w * this.dpr),
         Math.round(this.h * this.dpr),
       );
-      const c = result.getContext('2d')!;
+      result = { image, projection: { ...projection }, density: this.dpr };
+      const c = image.getContext('2d')!;
       c.scale(this.dpr, this.dpr);
-      this.terrain(
-        c,
-        view === 'toy' ? this.iso : this.simple,
-        view === 'toy' ? 1 : 0,
-        lit,
-        decorated,
-      );
+      this.terrain(c, projection, view === 'toy' ? 1 : 0, lit, decorated);
       this.cache[key] = result;
     }
     return result;
@@ -495,7 +507,8 @@ export class ToyBoard implements BoardRenderer {
     decorated: boolean,
   ) {
     if (opacity <= 0) return;
-    const source = view === 'toy' ? this.iso : this.simple,
+    const layer = this.layer(view, lit, decorated);
+    const source = layer.projection,
       p = this.camera;
     const determinant = source.a * source.d - source.b * source.c;
     const a = (p.a * source.d - p.c * source.b) / determinant,
@@ -512,7 +525,13 @@ export class ToyBoard implements BoardRenderer {
       p.y - b * source.x - d * source.y,
     );
     c.globalAlpha = opacity;
-    c.drawImage(this.layer(view, lit, decorated), 0, 0, this.w, this.h);
+    c.drawImage(
+      layer.image,
+      0,
+      0,
+      layer.image.width / layer.density,
+      layer.image.height / layer.density,
+    );
     c.restore();
   }
   private robot(
@@ -522,12 +541,14 @@ export class ToyBoard implements BoardRenderer {
     mood: Mood,
     wave: boolean,
     raised: boolean,
+    gaze: Position = centered,
   ) {
     if (this.look !== look) {
       this.robots.clear();
       this.look = look;
     }
     const key =
+      (Math.sign(gaze.x) + 1 + (Math.sign(gaze.y) + 1) * 3) * 32 +
       dirs.indexOf(face) * 8 +
       (blink ? 1 : 0) +
       (wave ? 2 : 0) +
@@ -556,6 +577,8 @@ export class ToyBoard implements BoardRenderer {
       mood,
       blink,
       face,
+      false,
+      gaze,
     );
     c.globalCompositeOperation = 'source-atop';
     const sheen = c.createLinearGradient(-0.32, -0.4, 0.27, 0.28);
@@ -574,26 +597,64 @@ export class ToyBoard implements BoardRenderer {
     look: Look | undefined,
     elapsed: number,
     boss: boolean,
+    dance = 0,
+    stars = 1,
   ) {
     c.clearRect(0, 0, this.w, this.h);
     const w = this.w,
       h = this.h;
     c.drawImage(
-      this.layer('toy', true, true),
+      this.layer('toy', true, true).image,
       w * 0.04,
       -h * 0.04,
       w * 0.92,
       h * 0.82,
     );
-    const beat = Math.sin(elapsed / 165);
+    const dancing = elapsed > 0 && elapsed < 2600;
+    const beat = dancing ? Math.sin(elapsed / 165) : 0;
+    const approach = Math.min(1, Math.max(0, (elapsed - 2550) / 900));
+    const pieces = (boss ? 34 : 14) + (stars === 3 ? 16 : 0);
+    if (elapsed > 0 && elapsed < 3800)
+      for (let i = 0; i < pieces; i++) {
+        const y =
+          ((elapsed * (0.09 + (i % 4) * 0.015) + i * 67) % (h + 25)) - 15;
+        c.fillStyle = ['#ffcd68', '#8cf4cc', '#ff9484', '#bda7ff'][i % 4]!;
+        c.fillRect(
+          (w * ((i * 0.618) % 1) + Math.sin(elapsed / 280 + i) * 9 + w) % w,
+          y,
+          4 + (i % 4),
+          3 + (i % 6),
+        );
+      }
     const size = Math.min(w * (boss ? 0.91 : 0.78), h * 0.95, boss ? 340 : 286);
     const x = w / 2 + beat * size * 0.035;
     const base = h * 0.94;
     oval(c, w / 2, base, size * 0.32, size * 0.06, '#061e2bb3');
     c.save();
-    c.translate(x, base - size * 0.36 - Math.abs(beat) * size * 0.065);
-    c.rotate(beat * 0.095);
-    stamp(c, this.robot('S', false, look, 'proud', true, beat > 0), 0, 0, size);
+    const hop = Math.abs(beat) * (dance === 1 || dance === 3 ? 0.17 : 0.045);
+    c.translate(x, base - size * (0.4 + hop + approach * 0.04));
+    c.scale(1 + approach * 0.14, 1 + approach * 0.14);
+    if (dancing && dance === 0) c.scale(Math.cos(elapsed / 175), 1);
+    if (dancing && dance === 3)
+      c.rotate(
+        Math.floor(elapsed / 850) * Math.PI * 2 +
+          Math.PI * 2 * Math.min(1, (elapsed % 850) / 650),
+      );
+    else c.rotate(dance === 2 ? Math.round(beat * 2) * 0.1 : beat * 0.08);
+    stamp(
+      c,
+      this.robot(
+        'S',
+        false,
+        look,
+        'proud',
+        dance === 4 || approach > 0 || !dancing,
+        beat > 0 || approach > 0,
+      ),
+      0,
+      0,
+      size,
+    );
     c.restore();
   }
   paint(c: Context, s: ToyFrame, t: number, entry: number) {
@@ -829,7 +890,9 @@ export class ToyBoard implements BoardRenderer {
       state.status === 'success' && !s.reduced ? Math.sin(s.time * 0.019) : 0;
     const hop = s.reduced
       ? 0
-      : (moving ? phase * 0.16 : Math.sin(s.time * 0.003) * 0.018) +
+      : (moving
+          ? phase * (s.look?.springs ? 0.28 : 0.16)
+          : Math.sin(s.time * 0.003) * 0.018) +
         Math.abs(dance) * 0.11;
     const fallPhase =
       fall && !respawn ? Math.min(1, Math.max(0, (s.fallAge - 160) / 270)) : 0;
@@ -863,7 +926,25 @@ export class ToyBoard implements BoardRenderer {
       shrink * (1 - (moving ? phase * 0.06 : 0)),
     );
     const face = dirs[(Math.round(angle / (Math.PI / 2)) + 4) % 4]!;
-    const wave = action === 'wave' || state.status === 'success';
+    const idle = !s.playing && !s.reduced && !s.frame;
+    const gesture = s.gesture
+      ? sampleGesture(s.gesture.gesture, s.time - s.gesture.at)
+      : undefined;
+    if (gesture) {
+      c.translate(0, -gesture.lift * botSize);
+      c.rotate(gesture.tilt);
+      c.scale(1 / gesture.stretch, gesture.stretch);
+    }
+    if (idle && s.time % 9000 > 7300)
+      c.scale(
+        1,
+        1 + 0.045 * Math.sin((((s.time % 9000) - 7300) * Math.PI) / 1700),
+      );
+    const wave =
+      gesture?.waving ||
+      (idle && s.time % 8500 > 7000) ||
+      action === 'wave' ||
+      state.status === 'success';
     stamp(
       c,
       this.robot(
@@ -872,12 +953,20 @@ export class ToyBoard implements BoardRenderer {
         s.look,
         s.mood ?? 'idle',
         wave,
-        phase > 0.4 || dance > 0,
+        phase > 0.4 || dance > 0 || (idle && Math.sin(s.time / 200) > 0),
+        idle ? s.gaze : centered,
       ),
       0,
       0,
       botSize,
     );
+    if (s.look?.lens && s.frame?.kind === 'query') {
+      c.strokeStyle = '#aeffe5';
+      c.lineWidth = botSize * 0.03;
+      c.beginPath();
+      c.arc(botSize * 0.09, -botSize * 0.12, botSize * 0.105, 0, tau);
+      c.stroke();
+    }
     if (this.total) {
       const mw = botSize * 0.36;
       c.fillStyle = '#16393d';

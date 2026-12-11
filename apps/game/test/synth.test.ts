@@ -116,3 +116,20 @@ it('plays the fresh unlocking sound once and discards the stale request', async 
   expect(voices).toHaveLength(2);
   expect(voices[0]!.frequency.setValueAtTime).toHaveBeenCalledWith(680, 2);
 });
+it.each(['happy', 'proud', 'worried', 'dizzy', 'sleepy', 'excited'] as const)(
+  'plays a short %s chirp only with voice sound enabled',
+  (mood) => {
+    const { synth, voices } = audio();
+    synth.unlock();
+    synth.configure({ ...defaults, voice: 0 });
+    synth.chirp(mood);
+    expect(voices.length).toBe(0);
+    synth.configure({ ...defaults, muted: true });
+    synth.chirp(mood);
+    expect(voices.length).toBe(0);
+    synth.configure({ ...defaults, muted: false, voice: 1 });
+    synth.chirp(mood);
+    expect(voices.length).toBeGreaterThanOrEqual(4);
+    expect(voices.length).toBeLessThanOrEqual(6);
+  },
+);
