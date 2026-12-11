@@ -12,6 +12,10 @@ import {
 import AxeBuilder from '@axe-core/playwright';
 import { enterMission } from './enter-mission';
 import { expect, test } from '@playwright/test';
+import {
+  automationFactory,
+  factoryPractice,
+} from '@codeforge/content/automation-factory';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { practicePuzzles } from '@codeforge/content/practice';
@@ -26,6 +30,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 for (const [label, levels] of [
   ['Awakening Lab', awakeningLab],
   ['Loop Canyon', loopCanyon],
+  ['Automation Factory', automationFactory],
+  ['Factory practice', factoryPractice],
   ['Sensor Grove', sensorGrove],
   ...(['awakening-lab', 'loop-canyon'] as const).flatMap((region) =>
     (['easier', 'review'] as const).map(

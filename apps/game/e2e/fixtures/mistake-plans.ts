@@ -1,5 +1,19 @@
 import type { MistakeKind } from '../../src/play/mistake';
 export const recordings: Record<MistakeKind, { id: string; source: string }> = {
+  madeBody: {
+    id: 'factory-04',
+    source:
+      'def feed():\n    move()\n    wave()\n    wave()\nfeed()\nturn_right()\nfeed()\nturn_right()\nfeed()',
+  },
+  madeCount: {
+    id: 'factory-02',
+    source: 'def hop():\n    move()\n    move()\n    pick_up()\nhop()',
+  },
+  madePlace: {
+    id: 'factory-02',
+    source:
+      'def hop():\n    move()\n    move()\n    pick_up()\nturn_right()\nhop()',
+  },
   turn: { id: 'lab-05', source: 'move()\nmove()\nturn_right()\nmove()' },
   short: { id: 'lab-03', source: 'move()\nmove()' },
   long: { id: 'lab-08', source: 'move()\nmove()' },
