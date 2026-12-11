@@ -1,6 +1,14 @@
 import actionCopy from '../i18n/english/Screens.json';
 import play from '../i18n/english/Play.json';
 import grove from '../i18n/english/Grove.json';
+import factory from '../i18n/english/Factory.json';
+import {
+  isGroup,
+  call,
+  nameIssue,
+  definitionDependsOn,
+} from '@codeforge/blocks';
+import { BlockNaming, MadeBadge } from './Workbench';
 import { conditionLabel, conditionCode, sensorIcons } from './conditions';
 import {
   condition,
@@ -72,8 +80,11 @@ const tileWords = {
 };
 export type TutorialTip = 'tray' | 'edit' | 'repeat' | 'go' | 'step';
 interface Props {
+  callIds?: readonly string[] | undefined;
+  coachingBlock?: string | undefined;
   hand: TutorialTip | undefined;
   teach: (tip: TutorialTip) => void;
+  writePython?: (() => void) | undefined;
   closePython?: (() => void) | undefined;
   completedIds?: ReadonlySet<string | undefined>;
   extendPlan?: (() => void) | undefined;
@@ -97,6 +108,7 @@ interface Props {
   failure: string | undefined;
 }
 function PlanIcon({ block }: { block: Block }) {
+  if (block.type === 'call') return <MadeBadge name={block.name} />;
   if (!isCondition(block))
     return (
       <BlockIcon name={block.type === 'command' ? block.name : 'repeat'} />
@@ -131,12 +143,12 @@ function WholePlan({
     return (
       <ol>
         {items.map((b) => (
-          <li key={b.id} data-group={b.type !== 'command' || undefined}>
+          <li key={b.id} data-group={isGroup(b) || undefined}>
             <PlanIcon block={b} />{' '}
             <span className="whole-label">
               {b.type === 'command' ? message(tileWords[b.name]) : label(b)}
             </span>
-            {b.type !== 'command' && group(b.body)}
+            {isGroup(b) && group(b.body)}
             {isCondition(b) && b.otherwise && (
               <>
                 {message(grove.no)}
@@ -203,9 +215,12 @@ function ClearConfirmation({
   );
 }
 export const BlockEditor = memo(function BlockEditor({
+  callIds,
+  coachingBlock,
   hand,
   teach,
   completedIds,
+  writePython,
   closePython,
   extendPlan,
   addedIds,
@@ -249,7 +264,34 @@ export const BlockEditor = memo(function BlockEditor({
     [python],
   );
   const { doc } = h;
-  const list = useMemo(() => entries(doc), [doc]);
+  const [naming, setNaming] = useState(false);
+  const [editing, setEditing] = useState<string>();
+  const def = doc.definitions?.find((d) => d.id === editing);
+  const root = def?.id ?? null,
+    roots = def?.body ?? doc.blocks;
+
+  const list = useMemo(() => {
+    const scope = doc.definitions?.find((d) => d.id === editing);
+    return scope
+      ? entries({ blocks: scope.body }).map((e) => ({
+          ...e,
+          parent: e.parent ?? scope.id,
+        }))
+      : entries({ blocks: doc.blocks });
+  }, [doc, editing]);
+  const count = mission?.notebook && !def ? blockCount(doc) : list.length;
+  const activeBlock =
+    callIds && doc.definitions?.length
+      ? entries(doc).find((e) => e.block.id === active)?.block
+      : undefined;
+  const played =
+    activeBlock?.type === 'call'
+      ? doc.definitions?.find((d) => d.name === activeBlock.name)
+      : callIds?.length
+        ? doc.definitions?.find((d) =>
+            entries({ blocks: d.body }).some((e) => e.block.id === active),
+          )
+        : undefined;
   const firstRepeat = list.find((e) => e.block.type === 'repeat')?.block.id;
   const byId = useMemo(() => new Map(list.map((e) => [e.block.id, e])), [list]);
   const [selection, select] = useState<string | null>(null),
@@ -258,10 +300,10 @@ export const BlockEditor = memo(function BlockEditor({
   const cursor: Path =
     insertion ??
     (selected
-      ? selected.block.type !== 'command' && !selected.block.body.length
+      ? isGroup(selected.block) && !selected.block.body.length
         ? { parent: selected.block.id, index: 0 }
         : { parent: selected.parent, index: selected.index + 1 }
-      : { parent: null, index: doc.blocks.length });
+      : { parent: root, index: roots.length });
   let branch = selected;
   while (branch && !isCondition(branch.block))
     branch = branch.parent
@@ -311,7 +353,7 @@ export const BlockEditor = memo(function BlockEditor({
     const entry = byId.get(id);
     setInsertion(
       mission && entry?.block.type === 'command'
-        ? { parent: null, index: doc.blocks.length }
+        ? { parent: root, index: roots.length }
         : undefined,
     );
     select(id);
@@ -320,6 +362,15 @@ export const BlockEditor = memo(function BlockEditor({
     setSwapId(!mission && entry && isCondition(entry.block) ? id : undefined);
   }
   const [notice, setNotice] = useState('');
+  function changeBench(id?: string) {
+    setEditing(id);
+    select(null);
+    setMore(false);
+    setSwapId(undefined);
+    setInsertion(undefined);
+    setNotice('');
+  }
+
   const [drag, setDrag] = useState<string | null>(null),
     [over, setOver] = useState<Destination | null>(null);
   const [dragOrigin, setDragOrigin] = useState<Path>(cursor);
@@ -473,7 +524,7 @@ export const BlockEditor = memo(function BlockEditor({
     setMore(false);
     setSwapId(undefined);
     const destination =
-      mission && !insertion && selected?.block.type === 'command'
+      mission && !insertion && selected && !isGroup(selected.block)
         ? {
             parent: selected.parent,
             index: list.filter((e) => e.parent === selected.parent).length,
@@ -529,7 +580,7 @@ export const BlockEditor = memo(function BlockEditor({
       const e = byId.get(node.dataset.row!)!;
       const rect = node.getBoundingClientRect(),
         part = (y - rect.top) / rect.height;
-      if (e.block.type !== 'command' && part >= 0.3 && part <= 0.7)
+      if (isGroup(e.block) && part >= 0.3 && part <= 0.7)
         return { parent: e.block.id, index: e.block.body.length };
       return { parent: e.parent, index: e.index + Number(part >= 0.5) };
     },
@@ -633,7 +684,7 @@ export const BlockEditor = memo(function BlockEditor({
         dest = { parent: container.parent, index: container.index + 1 };
       } else if (e.key === 'ArrowRight') {
         const before = peers[pos - 1]?.block;
-        if (before && before.type !== 'command')
+        if (before && isGroup(before))
           dest = { parent: before.id, index: before.body.length };
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         const target = Math.max(
@@ -762,7 +813,7 @@ export const BlockEditor = memo(function BlockEditor({
       <>
         {blocks.map((b, i) => {
           const e = byId.get(b.id)!,
-            current = b.id === active,
+            current = b.id === active || !!callIds?.includes(b.id),
             chosen = selected?.block.id === b.id;
           const counter = counters?.get(b.id);
           const codeCaption =
@@ -813,6 +864,12 @@ export const BlockEditor = memo(function BlockEditor({
                   data-added={addedIds?.has(b.id) || undefined}
                   data-new={newest === b.id || undefined}
                   style={{ '--block-depth': e.depth } as React.CSSProperties}
+                  data-coached={
+                    (!!coachingBlock &&
+                      b.type === 'call' &&
+                      b.name === coachingBlock) ||
+                    undefined
+                  }
                   data-row={b.id}
                   data-kind={b.type === 'command' ? b.name : b.type}
                   data-done={completedIds?.has(b.id)}
@@ -836,11 +893,11 @@ export const BlockEditor = memo(function BlockEditor({
                           .map((part) => part + '-' + b.id)
                           .join(' ')
                   }
-                  aria-expanded={b.type !== 'command' ? true : undefined}
+                  aria-expanded={isGroup(b) ? true : undefined}
                   aria-selected={chosen}
                   aria-current={current ? 'step' : undefined}
                   tabIndex={chosen || (!selected && list[0] === e) ? 0 : -1}
-                  aria-owns={b.type !== 'command' ? 'group-' + b.id : undefined}
+                  aria-owns={isGroup(b) ? 'group-' + b.id : undefined}
                   aria-describedby={
                     problem || (current && failure) ? 'note-' + b.id : undefined
                   }
@@ -901,7 +958,9 @@ export const BlockEditor = memo(function BlockEditor({
                     </span>{' '}
                     <span
                       id={'caption-' + b.id}
-                      className={mission ? 'sr-only' : undefined}
+                      className={
+                        mission && b.type !== 'call' ? 'sr-only' : undefined
+                      }
                     >
                       {' '}
                       {visibleLabel}{' '}
@@ -1012,7 +1071,7 @@ export const BlockEditor = memo(function BlockEditor({
                     </button>
                   )}
                 </div>
-                {b.type !== 'command' && (
+                {isGroup(b) && (
                   <div
                     role="group"
                     id={'group-' + b.id}
@@ -1077,6 +1136,9 @@ export const BlockEditor = memo(function BlockEditor({
         onBlurCapture={(e) => preview(e.relatedTarget)}
         onPointerDownCapture={(e) => preview(e.target)}
         onPointerUpCapture={() => preview(document.activeElement)}
+        data-notebook={!!mission?.notebook || undefined}
+        data-workbench={def?.name}
+        data-notebook-python={(!!mission?.notebook && !!python) || undefined}
         data-loop-editor={mission?.features.includes('for') || undefined}
         data-running={running || undefined}
         className="work-card block-editor"
@@ -1210,6 +1272,32 @@ export const BlockEditor = memo(function BlockEditor({
             </button>
           </section>
         )}
+        {naming && mission?.notebook && (
+          <BlockNaming
+            suggestions={mission.notebook.names}
+            close={() => setNaming(false)}
+            addName={(name) => {
+              const problem =
+                nameIssue(name) ??
+                (doc.definitions?.some((d) => d.name === name)
+                  ? 'taken'
+                  : undefined);
+              if (problem) return message(messages[problem]);
+              const id = nextId();
+              update(
+                record(h, {
+                  ...doc,
+                  definitions: [
+                    ...(doc.definitions ?? []),
+                    { name, id, body: [] },
+                  ],
+                }),
+              );
+              setNaming(false);
+              changeBench(id);
+            }}
+          />
+        )}
         {hintPanel}
         {ghost.length > 0 && (
           <div className="ghosts">
@@ -1224,7 +1312,7 @@ export const BlockEditor = memo(function BlockEditor({
                 ? conditionLabel(b)
                 : message(name.replace(/_/g, ' '));
               const code =
-                b.type === 'command'
+                b.type === 'command' || b.type === 'call'
                   ? b.name + '()'
                   : b.type === 'repeat'
                     ? 'for i in range(' + b.times + '):'
@@ -1240,19 +1328,21 @@ export const BlockEditor = memo(function BlockEditor({
                   })}
                   onClick={() =>
                     add(
-                      b.type === 'command'
-                        ? command(b.name, nextId)
-                        : b.type === 'repeat'
-                          ? repeat(b.times, nextId)
-                          : {
-                              ...condition(
-                                b.type,
-                                b.sensor,
-                                nextId,
-                                !!b.otherwise,
-                              ),
-                              negated: b.negated,
-                            },
+                      b.type === 'call'
+                        ? call(b.name, nextId)
+                        : b.type === 'command'
+                          ? command(b.name, nextId)
+                          : b.type === 'repeat'
+                            ? repeat(b.times, nextId)
+                            : {
+                                ...condition(
+                                  b.type,
+                                  b.sensor,
+                                  nextId,
+                                  !!b.otherwise,
+                                ),
+                                negated: b.negated,
+                              },
                     )
                   }
                 >
@@ -1270,6 +1360,26 @@ export const BlockEditor = memo(function BlockEditor({
           className="palette"
           aria-label={message(englishCopy.blockPalette)}
         >
+          {mission?.notebook && (
+            <>
+              <button onClick={() => setNaming(true)}>
+                <BlockIcon name="plus" />
+                {message(factory.make)}
+              </button>
+              {doc.definitions?.map((d) => (
+                <button
+                  data-made-call={d.name}
+                  key={d.id}
+                  disabled={!!def && definitionDependsOn(doc, d.name, def.name)}
+                  aria-label={message(factory.use, { name: d.name })}
+                  onClick={() => add(call(d.name, nextId))}
+                >
+                  <MadeBadge name={d.name} />
+                  {d.name}
+                </button>
+              ))}
+            </>
+          )}
           {actions
             .filter(
               (c) =>
@@ -1359,8 +1469,8 @@ export const BlockEditor = memo(function BlockEditor({
           )}
           {mission && (
             <span className="plan-count">
-              {message(list.length === 1 ? play.singleBlock : play.count, {
-                count: list.length,
+              {message(count === 1 ? play.singleBlock : play.count, {
+                count,
               })}
               {overflow && (
                 <span className="scroll-cue"> · {message(play.scroll)}</span>
@@ -1379,7 +1489,7 @@ export const BlockEditor = memo(function BlockEditor({
           )}
           {whole && (
             <WholePlan
-              blocks={doc.blocks}
+              blocks={roots}
               close={() => {
                 showWhole(false);
                 requestAnimationFrame(() =>
@@ -1387,6 +1497,41 @@ export const BlockEditor = memo(function BlockEditor({
                 );
               }}
             />
+          )}
+          {mission?.notebook && (
+            <div
+              className="definitions"
+              role="group"
+              aria-label={message(factory.my)}
+            >
+              <strong>{message(def ? factory.bench : factory.my)}</strong>
+              {def && (
+                <span>
+                  <MadeBadge name={def.name} /> {def.name}
+                </span>
+              )}
+              {(def ? [] : (doc.definitions ?? [])).map((d) => (
+                <button
+                  key={d.id}
+                  data-coached={
+                    (!!coachingBlock &&
+                      definitionDependsOn(doc, d.name, coachingBlock)) ||
+                    undefined
+                  }
+                  aria-label={message(factory.edit, { name: d.name })}
+                  onClick={() => changeBench(d.id)}
+                >
+                  <MadeBadge name={d.name} />
+                  {d.name}
+                </button>
+              ))}
+              {def && (
+                <button onClick={() => changeBench()}>
+                  <BlockIcon name="check" />
+                  {message(factory.done)}
+                </button>
+              )}
+            </div>
           )}
           {planAction}
           {python && !mission && (
@@ -1417,7 +1562,19 @@ export const BlockEditor = memo(function BlockEditor({
                   return;
                 }
                 select(null);
-                update(record(h, { blocks: [] }));
+                update(
+                  record(
+                    h,
+                    def
+                      ? {
+                          ...doc,
+                          definitions: doc.definitions!.map((d) =>
+                            d === def ? { ...d, body: [] } : d,
+                          ),
+                        }
+                      : { ...doc, blocks: [] },
+                  ),
+                );
               }}
             >
               {mission && <BlockIcon name="trash" />}
@@ -1431,10 +1588,46 @@ export const BlockEditor = memo(function BlockEditor({
             clear={() => {
               setMore(false);
               select(null);
-              update(record(h, { blocks: [] }));
+              update(
+                record(
+                  h,
+                  def
+                    ? {
+                        ...doc,
+                        definitions: doc.definitions!.map((d) =>
+                          d === def ? { ...d, body: [] } : d,
+                        ),
+                      }
+                    : { ...doc, blocks: [] },
+                ),
+              );
               setClearPrompt(false);
             }}
           />
+        )}
+        {def && !def.body.length && (
+          <span className="workbench-prompt" role="status">
+            {message(factory.empty)}
+          </span>
+        )}
+        {played && (
+          <aside
+            className="playing-workbench"
+            aria-label={message(factory.notebook)}
+          >
+            <MadeBadge name={played.name} />
+            <strong>{played.name}</strong>
+            {entries({ blocks: played.body }).map(({ block }) => (
+              <span
+                key={block.id}
+                role="img"
+                aria-current={active === block.id ? 'step' : undefined}
+                aria-label={label(block)}
+              >
+                <PlanIcon block={block} />
+              </span>
+            ))}
+          </aside>
         )}
         <div
           ref={lane}
@@ -1461,7 +1654,7 @@ export const BlockEditor = memo(function BlockEditor({
             ref={tree}
             tabIndex={list.length ? -1 : 0}
           >
-            {children(doc.blocks, null, '')}
+            {children(roots, root, '')}
           </div>
           {mission && (
             <button
@@ -1471,7 +1664,7 @@ export const BlockEditor = memo(function BlockEditor({
                 select(null);
                 setMore(false);
                 setSwapId(undefined);
-                setInsertion({ parent: null, index: doc.blocks.length });
+                setInsertion({ parent: root, index: roots.length });
                 tree.current
                   ?.closest('.block-editor')
                   ?.querySelector<HTMLButtonElement>('.palette button')
@@ -1627,10 +1820,17 @@ export const BlockEditor = memo(function BlockEditor({
       {mission && python && (
         <section
           className="mission-python"
+          data-notebook-python={!!mission.notebook || undefined}
           aria-label={message(englishCopy.python)}
         >
           <header>
             <strong>{message(englishCopy.python)}</strong>
+            {writePython && (
+              <button onClick={writePython}>
+                <BlockIcon name="code" />
+                {message(factory.editCode)}
+              </button>
+            )}
             <button onClick={closePython} aria-label={message(play.close)}>
               {message(play.close)}
             </button>
@@ -1649,6 +1849,16 @@ export const BlockEditor = memo(function BlockEditor({
                 aria-current={active === id && id ? 'step' : undefined}
                 onClick={() => {
                   if (id) {
+                    if (doc.definitions?.length) {
+                      const owner = doc.definitions.find(
+                        (d) =>
+                          d.id === id ||
+                          entries({ blocks: d.body }).some(
+                            (e) => e.block.id === id,
+                          ),
+                      );
+                      changeBench(owner?.id);
+                    }
                     select(id);
                     setMore(true);
                     setInsertion(undefined);

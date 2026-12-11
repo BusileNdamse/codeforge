@@ -20,6 +20,7 @@ export type RunStep =
   | { kind: 'done' }
   | { kind: 'error'; error: LangError };
 export interface CallSite {
+  readonly inRepeat: boolean;
   readonly name: string;
   readonly span: Span;
   readonly visit: number;
@@ -169,7 +170,15 @@ function* execute(
         const local = frame(definition.body, target.env);
         definition.params.forEach((p, i) => local.names.set(p, args[i]));
         const outer = context.calls;
-        context.calls = [...outer, { name: e.name, span, visit: ++visits }];
+        context.calls = [
+          ...outer,
+          {
+            name: e.name,
+            span,
+            visit: ++visits,
+            inRepeat: context.loops.length > 0,
+          },
+        ];
         const flow = yield* block(definition.body, local);
         context.calls = outer;
         depth--;

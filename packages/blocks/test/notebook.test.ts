@@ -1,7 +1,12 @@
 import { it, expect } from 'vitest';
 import fc from 'fast-check';
 import {
-  insertAt,remove,call,command,unrolledSize,definitionDependsOn,
+  insertAt,
+  remove,
+  call,
+  command,
+  unrolledSize,
+  definitionDependsOn,
   fromSource,
   toSource,
   blockCount,
@@ -73,17 +78,55 @@ it('rejects direct and indirect recursion, invalid names and Python or robot bui
   expect(nameIssue('hop_2')).toBeUndefined();
 });
 
-it('edits a definition in place and expands nested calls only when estimating runtime',()=>{
- const r=read('def hop():\n    move()\ndef dance():\n    hop()\n    hop()\nfor i in range(3):\n    dance()');if(!('doc' in r))throw Error(r.unsupported);
- const [hop,dance]=r.doc.definitions!;const edit=insertAt(r.doc,{parent:hop!.id,index:1},command('wave',()=> 'new'));
- expect(edit.reason).toBeUndefined();expect(unrolledSize(edit.doc)).toBe(12);expect(blockCount(edit.doc)).toBe(6);
- expect(remove(edit.doc,'new').doc).toEqual(r.doc);
- expect(insertAt(r.doc,{parent:hop!.id,index:0},call('dance',()=> 'cycle')).reason).toBe('recursion');
- expect(definitionDependsOn(r.doc,'dance','nobody')).toBe(false);
- expect(insertAt(r.doc,{parent:dance!.id,index:2},call('missing',()=> 'unknown')).reason).toBe('unknown');
- expect(validate({blocks:[],definitions:[{id:'',name:'wave',body:[]},{id:'',name:'wave',body:[]}]}).map(p=>p.reason)).toEqual(['taken','empty','id','taken','empty','id']);
- expect(unrolledSize({blocks:[call('absent',()=> 'x')]})).toBe(0);
- const loop=read('def i():\n    move()\nfor n in range(2):\n    i()');if(!('doc' in loop))throw Error(loop.unsupported);
- expect(toSource(loop.doc).source).toContain('for i_ in range(2):');
- for(const source of ['def hop():\n    pass\nhop()', 'def hop(x):\n    wave()','wave()\ndef hop():\n    wave()'])expect(read(source)).toHaveProperty(source.includes('pass')?'doc':'unsupported');
+it('edits a definition in place and expands nested calls only when estimating runtime', () => {
+  const r = read(
+    'def hop():\n    move()\ndef dance():\n    hop()\n    hop()\nfor i in range(3):\n    dance()',
+  );
+  if (!('doc' in r)) throw Error(r.unsupported);
+  const [hop, dance] = r.doc.definitions!;
+  const edit = insertAt(
+    r.doc,
+    { parent: hop!.id, index: 1 },
+    command('wave', () => 'new'),
+  );
+  expect(edit.reason).toBeUndefined();
+  expect(unrolledSize(edit.doc)).toBe(12);
+  expect(blockCount(edit.doc)).toBe(6);
+  expect(remove(edit.doc, 'new').doc).toEqual(r.doc);
+  expect(
+    insertAt(
+      r.doc,
+      { parent: hop!.id, index: 0 },
+      call('dance', () => 'cycle'),
+    ).reason,
+  ).toBe('recursion');
+  expect(definitionDependsOn(r.doc, 'dance', 'nobody')).toBe(false);
+  expect(
+    insertAt(
+      r.doc,
+      { parent: dance!.id, index: 2 },
+      call('missing', () => 'unknown'),
+    ).reason,
+  ).toBe('unknown');
+  expect(
+    validate({
+      blocks: [],
+      definitions: [
+        { id: '', name: 'wave', body: [] },
+        { id: '', name: 'wave', body: [] },
+      ],
+    }).map((p) => p.reason),
+  ).toEqual(['taken', 'empty', 'id', 'taken', 'empty', 'id']);
+  expect(unrolledSize({ blocks: [call('absent', () => 'x')] })).toBe(0);
+  const loop = read('def i():\n    move()\nfor n in range(2):\n    i()');
+  if (!('doc' in loop)) throw Error(loop.unsupported);
+  expect(toSource(loop.doc).source).toContain('for i_ in range(2):');
+  for (const source of [
+    'def hop():\n    pass\nhop()',
+    'def hop(x):\n    wave()',
+    'wave()\ndef hop():\n    wave()',
+  ])
+    expect(read(source)).toHaveProperty(
+      source.includes('pass') ? 'doc' : 'unsupported',
+    );
 });

@@ -1,0 +1,213 @@
+.made-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #324557;
+  color: #182d37;
+  border-radius: 7px;
+  padding: 2px;
+  vertical-align: middle;
+}
+.made-badge svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.factory-naming {
+  color: #243849;
+  background: #fff2cc;
+  border: 3px solid #324b57;
+  border-radius: 18px;
+  max-width: min(90vw, 28rem);
+  max-height: 85vh;
+  box-shadow: 0 9px 0 #293f48;
+}
+.factory-naming::backdrop {
+  background: #172937a6;
+}
+.factory-naming form {
+  display: grid;
+  gap: 10px;
+}
+.factory-naming h2 {
+  margin: 0.1em 0;
+}
+.factory-naming label {
+  display: grid;
+  gap: 4px;
+  font-weight: bold;
+}
+.factory-naming input {
+  max-width: 100%;
+  font: inherit;
+  min-height: 48px;
+}
+.factory-naming button,
+.definitions button {
+  min-height: 48px;
+}
+.name-choices,
+.definitions,
+.playing-workbench {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.factory-naming button[aria-pressed='true'] {
+  outline: 3px solid #305d58;
+}
+.definitions,
+.playing-workbench {
+  padding: 3px 6px;
+  background: #243f49;
+  color: #fff0bc;
+  border-radius: 8px;
+}
+.definitions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.playing-workbench [aria-current='step'],
+.block-editor [data-coached='true'] {
+  outline: 3px solid #ffbd42;
+  box-shadow: 0 0 8px #f8c456;
+}
+.playing-workbench span[aria-label] {
+  padding: 4px;
+  border-radius: 4px;
+}
+.block-editor[data-notebook] .block-name:has(.made-badge) {
+  height: auto;
+  width: auto;
+  max-width: 100%;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.block-editor[data-notebook] .edit-bar .definitions {
+  order: -1;
+  flex-basis: 100%;
+  grid-column: 1/-1;
+}
+.workshop .block-editor[data-notebook] .edit-bar {
+  flex-wrap: wrap;
+}
+.block-editor[data-workbench] .plan-lane {
+  border: 2px solid #deb863;
+  background: #293f48;
+}
+.workshop [data-notebook] .palette button {
+  white-space: normal;
+  min-width: max-content;
+}
+.definitions button,
+.palette [data-made-call] {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook]
+    .palette
+    > button {
+    min-width: 54px;
+    min-height: 48px;
+    font-size: 14px;
+  }
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook]
+    .plan-lane {
+    min-height: 52px;
+    max-height: 120px;
+  }
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook]
+    .edit-bar {
+    display: flex;
+    gap: 2px;
+  }
+  .definitions strong {
+    font-size: 14px;
+  }
+  .definitions button {
+    font-size: 14px;
+  }
+  .workshop[data-play-screen]
+    .block-editor[data-notebook]
+    .edit-bar
+    .whole-trigger {
+    margin-left: auto;
+  }
+}
+
+.workshop[data-play-screen] .block-row[data-kind='call'] .block-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: var(--tile-size);
+  width: max-content;
+  max-width: 100%;
+}
+.workshop[data-play-screen]
+  .block-row[data-kind='call']
+  .block-name
+  > [id^='caption-'] {
+  clip-path: none;
+  position: static;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  font: 700 12px/1.1 monospace;
+  white-space: normal;
+}
+.mission-python[data-notebook-python] header {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.mission-python[data-notebook-python] header button {
+  font-size: max(14px, 0.84rem);
+  white-space: nowrap;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook-python] {
+    display: none;
+  }
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .mission-python[data-notebook-python] {
+    max-height: 52vh;
+    max-height: 52dvh;
+    width: 100%;
+  }
+}
+
+.demo-notebook {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.demo-notebook code,
+.demo-notebook span {
+  background: #ffe2a7;
+  border: 2px solid #436271;
+  border-radius: 8px;
+  color: #223c46;
+  padding: 8px;
+}
+.show-me[data-assembling='name'] [data-demo-part],
+.show-me[data-assembling='move'] [data-demo-part='wave'] {
+  visibility: hidden;
+}
+.show-me[data-assembling]:not([data-assembling='use']) .demo-numbers {
+  visibility: hidden;
+}
+.show-me[data-demo='notebook'][data-chunk='1'] [data-n='1'],
+.show-me[data-demo='notebook'][data-chunk='2'] [data-n='2'] {
+  outline: 3px solid #e8a32b;
+}
