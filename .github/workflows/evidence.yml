@@ -1,9 +1,8 @@
 name: Evidence
+# Screenshot and video capture is run by hand (Actions > Evidence > Run workflow)
+# to save GitHub Actions minutes; each run takes about 15 minutes.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'apps/game/**'
 permissions:
   contents: read
 jobs:
