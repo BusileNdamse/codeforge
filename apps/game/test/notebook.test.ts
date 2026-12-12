@@ -71,3 +71,18 @@ it('lets a child choose or type the name of the conveyor dance', () => {
     expect(simulateNotebook(p, level).outcome.kind).toBe('success');
   }
 });
+
+it('offers illustrated naming choices and the right controls in every Factory job', () => {
+  for (const level of [...automationFactory, ...factoryPractice]) {
+    const { names, chunk } = level.notebook!;
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.length).toBeGreaterThanOrEqual(3);
+    expect(names.length).toBeLessThanOrEqual(6);
+    expect(chunk.length).toBeGreaterThan(0);
+    expect(level.ui.controls).toEqual(
+      level.order === 1
+        ? ['go', 'undo', 'step', 'speed', 'reset']
+        : ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
+    );
+  }
+});

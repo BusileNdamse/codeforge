@@ -70,6 +70,14 @@ for (const [width, height] of layoutViewports)
         await expect(editor.locator('.tray-destination')).toHaveText(
           'Adding to dance',
         );
+        await expect(editor.locator('.tray-destination')).toBeInViewport({
+          ratio: 1,
+        });
+        expect(
+          await editor
+            .locator('.palette')
+            .evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
         await expect(editor.locator('.folded-plan')).toHaveText(
           'Plan · 0 blocks',
         );

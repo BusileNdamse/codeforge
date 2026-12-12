@@ -228,6 +228,8 @@
   overflow-wrap: anywhere;
 }
 .finish-block {
+  flex: none;
+  white-space: nowrap;
   position: relative;
   margin-left: auto;
   min-height: 48px;
@@ -238,6 +240,9 @@
   right: 80%;
   top: 35%;
   pointer-events: none;
+}
+.workshop[data-play-screen] [data-workbench] .palette {
+  flex-wrap: wrap;
 }
 .tray-destination {
   flex: 0 0 100%;
