@@ -157,6 +157,11 @@ export const levelSchema = z
         chunk: z
           .array(z.enum(['move', 'turn_left', 'turn_right', 'pick_up', 'wave']))
           .min(1),
+        secondChunk: z
+          .array(z.enum(['move', 'pick_up', 'drop']))
+          .min(1)
+          .optional(),
+        exactChunk: z.boolean().optional(),
         insideRepeat: z.boolean().optional(),
         separated: z.boolean().optional(),
       })

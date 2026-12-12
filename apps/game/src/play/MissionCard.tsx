@@ -242,8 +242,12 @@ export function MissionCard({
               <>
                 <MadeBadge name={level.notebook.names[1]!} />
                 <b>{level.notebook.names[1]} = </b>
-                <BlockIcon name={level.order === 5 ? 'turn_right' : 'move'} />
-                <BlockIcon name={level.order === 5 ? 'turn_right' : 'drop'} />
+                {(
+                  level.notebook.secondChunk ??
+                  (['turn_right', 'turn_right'] as const)
+                ).map((action, i) => (
+                  <BlockIcon key={i} name={action} />
+                ))}
               </>
             ) : (
               <b> ×{level.notebook.uses}</b>

@@ -14,6 +14,8 @@ interface Job {
   numbers?: number[];
   condition?: 'if' | 'while';
   loop?: boolean;
+  exactChunk?: boolean;
+  secondChunk?: Lesson['secondChunk'];
 }
 const batteries: Goal = { type: 'collect_all_batteries' };
 const wave = (x: number, y: number): Goal => ({ type: 'wave', x, y });
@@ -32,15 +34,17 @@ const walk = 'def walk(steps):\n    for i in range(steps):\n        move()';
 function jobs(small: boolean): Job[] {
   const steps = small ? 2 : 3;
   const n = small ? 2 : 4;
-  const lap = small ? 1 : 2;
+
   const route = small
     ? 'walk(1)\nturn_right()\nwalk(2)'
     : 'walk(2)\nturn_right()\nwalk(4)\nturn_right()\nwalk(1)';
-  const delivery = grab + '\ndef unload():\n    move()\n    drop()';
+  const delivery = small
+    ? 'def roll():\n    move()\ndef charge():\n    pick_up()'
+    : grab + '\ndef unload():\n    move()\n    drop()';
   const collect = 'def collect():\n    move()\n    pick_up()';
   const corridor =
     'def patrol():\n    while path_clear():\n        move()\n    pick_up()';
-  const order = small ? 'load()\nunload()' : 'load()\nunload()\nwave()';
+  const order = small ? 'roll()\ncharge()' : 'load()\nunload()\nwave()';
   return [
     {
       title: 'Two blocks',
@@ -79,31 +83,46 @@ function jobs(small: boolean): Job[] {
       uses: steps,
       condition: 'if',
       worlds: [
-        board(small ? ['.b.'] : ['.b.b'], batteries, wave(steps, 0)),
-        board(small ? ['..b'] : ['..b.'], batteries, wave(steps, 0)),
+        board(
+          small ? ['.b.'] : ['.b.b'],
+          batteries,
+          small ? { type: 'reach', x: steps, y: 0 } : wave(steps, 0),
+        ),
+        board(
+          small ? ['..b'] : ['..b.'],
+          batteries,
+          small ? { type: 'reach', x: steps, y: 0 } : wave(steps, 0),
+        ),
       ],
       source:
         'def inspect():\n    move()\n    if on_battery():\n        pick_up()\n' +
         Array.from({ length: steps }, () => 'inspect()').join('\n') +
-        '\nwave()',
+        (small ? '' : '\nwave()'),
     },
     {
       title: 'Fix the dispatch',
-      goal: 'Deliver the waiting box.',
-      hint: 'Load the box before unloading.',
-      names: ['load', 'unload', 'dispatch'],
-      chunk: ['move', 'pick_up'],
+      goal: small ? 'Charge the loading switch.' : 'Deliver the waiting box.',
+      hint: small ? 'Roll before you grab.' : 'Load the box before unloading.',
+      names: small
+        ? ['roll', 'charge', 'dispatch']
+        : ['load', 'unload', 'dispatch'],
+      chunk: small ? ['move'] : ['move', 'pick_up'],
+      secondChunk: small ? ['pick_up'] : ['move', 'drop'],
       uses: 2,
       worlds: [
         board(
-          ['.cP'],
-          { type: 'deliver_all_crates' },
+          small ? ['.b'] : ['.cP'],
+          small ? batteries : { type: 'deliver_all_crates' },
           ...(small ? [] : [wave(2, 0)]),
         ),
       ],
       source: delivery + '\n' + order,
       broken:
-        delivery + '\n' + order.replace('load()\nunload()', 'unload()\nload()'),
+        delivery +
+        '\n' +
+        (small
+          ? 'charge()\nroll()'
+          : order.replace('load()\nunload()', 'unload()\nload()')),
     },
     {
       title: 'A block that keeps going',
@@ -122,17 +141,29 @@ function jobs(small: boolean): Job[] {
       source:
         corridor + '\npatrol()' + (small ? '' : '\nturn_right()\npatrol()'),
     },
-    {
-      title: 'A number slot',
-      goal: 'Walk to the signal.',
-      hint: 'Repeat Move using your number slot.',
-      names: ['walk', 'stride', 'travel'],
-      chunk: ['move'],
-      uses: 1,
-      numbers: [steps],
-      worlds: [board(['.'.repeat(steps + 1)], wave(steps, 0))],
-      source: walk + '\nwalk(' + steps + ')\nwave()',
-    },
+    small
+      ? {
+          title: 'One step',
+          goal: 'Move one tile.',
+          hint: 'Put Move inside your block.',
+          names: ['step', 'walk', 'stride'],
+          chunk: ['move'],
+          uses: 1,
+          exactChunk: true,
+          worlds: [board(['..'], { type: 'reach', x: 1, y: 0 })],
+          source: 'def step():\n    move()\nstep()',
+        }
+      : {
+          title: 'A number slot',
+          goal: 'Walk to the signal.',
+          hint: 'Repeat Move using your number slot.',
+          names: ['walk', 'stride', 'travel'],
+          chunk: ['move'],
+          uses: 1,
+          numbers: [steps],
+          worlds: [board(['.'.repeat(steps + 1)], wave(steps, 0))],
+          source: walk + '\nwalk(' + steps + ')\nwave()',
+        },
     {
       title: 'Different numbers',
       goal: 'Follow the bent belt.',
@@ -174,41 +205,67 @@ function jobs(small: boolean): Job[] {
         (small ? 'walk(1)' : 'walk(2)\nturn_right()\nwalk(1)') +
         '\nwave()',
     },
+    ...(small ? bossWarmups() : [bossJob()]),
+  ];
+}
+function bossWarmups(): Job[] {
+  return [
     {
-      title: 'Restart the factory',
-      goal: 'Power the control room.',
-      hint: 'Walk each belt and inspect its switch.',
-      names: ['walk', 'inspect', 'patrol'],
+      title: 'Walk twice',
+      goal: 'Reach the belt end.',
+      hint: 'Use walk with one, then two.',
+      names: ['walk', 'stride', 'roll'],
       chunk: ['move'],
-      uses: 3,
-      numbers: [lap, lap, 1],
+      uses: 2,
+      numbers: [1, 2],
+      worlds: [board(['....'], { type: 'reach', x: 3, y: 0 })],
+      source: walk + '\nwalk(1)\nwalk(2)',
+    },
+    {
+      title: 'Walk and inspect',
+      goal: 'Inspect the switch.',
+      hint: 'Walk, then check for a battery.',
+      names: ['walk', 'inspect', 'check'],
+      chunk: ['move'],
+      uses: 1,
+      numbers: [2],
       condition: 'if',
-      loop: true,
-      worlds: small
-        ? [
-            board(['.b', 'b.'], batteries, wave(0, 1)),
-            board(['..', '.b'], batteries, wave(0, 1)),
-          ]
-        : [
-            board(['..b##', '##.##', '#bb..', '##.##'], batteries, wave(1, 2)),
-            board(['...##', '##.##', '#b...', '##.##'], batteries, wave(1, 2)),
-          ],
-      source:
-        walk +
-        '\n' +
-        sense +
-        '\nfor i in range(2):\n    walk(' +
-        lap +
-        ')\n    inspect()\n    turn_right()\nwalk(1)\ninspect()\nwave()',
+      worlds: ['..b', '...'].map((row) =>
+        board([row], { type: 'reach', x: 2, y: 0 }, batteries),
+      ),
+      source: walk + '\n' + sense + '\nwalk(2)\ninspect()',
     },
   ];
+}
+
+function bossJob(): Job {
+  return {
+    title: 'Restart the factory',
+    goal: 'Power the control room.',
+    hint: 'Walk each belt and inspect its switch.',
+    names: ['walk', 'inspect', 'patrol'],
+    chunk: ['move'],
+    uses: 3,
+    numbers: [2, 2, 1],
+    condition: 'if',
+    loop: true,
+    worlds: [
+      board(['..b##', '##.##', '#bb..', '##.##'], batteries, wave(1, 2)),
+      board(['...##', '##.##', '#b...', '##.##'], batteries, wave(1, 2)),
+    ],
+    source:
+      walk +
+      '\n' +
+      sense +
+      '\nfor i in range(2):\n    walk(2)\n    inspect()\n    turn_right()\nwalk(1)\ninspect()\nwave()',
+  };
 }
 export function laterJobs(
   small: boolean,
   template: LevelDefinition,
 ): LevelDefinition[] {
   return jobs(small).map((job, i) => {
-    const order = i + 5,
+    const order = Math.min(i + 5, 13),
       boss = order === 13,
       id = boss ? 'factory-boss' : 'factory-' + String(order).padStart(2, '0');
     const target = job.source
@@ -227,10 +284,10 @@ export function laterJobs(
     const features: LevelDefinition['features'] = ['def'];
     if (job.condition) features.push(job.condition);
     if (job.numbers) features.push('for', 'variables');
-    const title = small ? 'Little ' + job.names[0] : job.title;
+    const title = small && !boss ? 'Little ' + job.names[0] : job.title;
     return levelSchema.parse({
       ...template,
-      id: id + (small ? '-small' : ''),
+      id: id + (i === 9 ? '-inspect-small' : small ? '-small' : ''),
       kind: small ? 'easier' : undefined,
       easierVariant: small ? undefined : id + '-small',
       order,
@@ -261,7 +318,7 @@ export function laterJobs(
             'beacon',
             'clock',
           ] as const
-        )[i],
+        )[order - 5],
         socket: [job.worlds[0]!.map[0]!.length - 1, 0],
       },
       world: job.worlds[0],
@@ -283,6 +340,8 @@ export function laterJobs(
         chunk: job.chunk,
         uses: job.uses,
         numbers: job.numbers,
+        exactChunk: job.exactChunk,
+        secondChunk: job.secondChunk,
         insideRepeat: job.loop,
         separated: order === 6,
       },

@@ -127,3 +127,36 @@ it('requires the slot-controlled repeat to do the walking', () => {
   if (!p.ok) throw Error(JSON.stringify(p.errors));
   expect(simulateNotebook(p, level).outcome.kind).toBe('incomplete');
 });
+
+it('keeps every practice reference at least two blocks shorter than its mission', () => {
+  for (const job of factoryPractice) {
+    const campaign = automationFactory.find((l) => l.order === job.order)!;
+    expect(job.starTarget, job.id).toBeLessThanOrEqual(campaign.starTarget - 2);
+  }
+  const parts = factoryPractice.filter((job) => job.order === 13);
+  expect(parts.map((job) => job.starTarget)).toEqual([4, 6]);
+  for (const job of parts) {
+    const attempts = [
+      job.referenceSolution.replace('range(steps)', 'range(2)'),
+    ];
+    if (job.notebook!.uses === 2)
+      attempts.push(
+        job.referenceSolution.replace('walk(1)\nwalk(2)', 'walk(3)'),
+      );
+    else
+      attempts.push(
+        job.referenceSolution.replace(
+          'walk(2)\ninspect()',
+          'walk(2)\nif on_battery():\n    pick_up()',
+        ),
+      );
+    for (const source of attempts) {
+      const p = prepare(source, {
+        features: job.features,
+        unlockedCommands: job.commands,
+      });
+      if (!p.ok) throw Error(JSON.stringify(p.errors));
+      expect(simulateNotebook(p, job).outcome.kind, source).not.toBe('success');
+    }
+  }
+});
