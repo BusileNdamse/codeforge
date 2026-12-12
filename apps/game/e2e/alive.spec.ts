@@ -114,7 +114,7 @@ test('returning to an open tab after time away greets once on the sky map', asyn
 }) => {
   await seedLab(page);
   await button(page, 'Sky map').click();
-  await expect(button(page, 'Hello')).toBeVisible();
+  await expect(button(page, 'Greet Bolt')).toBeVisible();
   await page.clock.install();
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', {
@@ -131,6 +131,6 @@ test('returning to an open tab after time away greets once on the sky map', asyn
   await expect(button(page, "You're back!")).toBeVisible();
   await button(page, 'Forge Lab').click();
   await button(page, 'Sky map').click();
-  await expect(button(page, 'Hello')).toBeVisible();
+  await expect(button(page, 'Greet Bolt')).toBeVisible();
   await expect(button(page, "You're back!")).toHaveCount(0);
 });
