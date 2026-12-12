@@ -1287,6 +1287,7 @@ export const BlockEditor = memo(function BlockEditor({
           <BlockNaming
             moves={mission.notebook.chunk}
             suggestions={mission.notebook.names}
+            takenNames={(doc.definitions ?? []).map((d) => d.name)}
             close={() => setNaming(false)}
             addName={(name) => {
               const problem =

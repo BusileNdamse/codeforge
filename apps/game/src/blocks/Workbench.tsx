@@ -31,16 +31,20 @@ export function MadeBadge({ name }: { name: string }) {
 
 export function BlockNaming({
   suggestions,
+  takenNames,
   moves,
   addName,
   close,
 }: {
   suggestions: readonly string[];
+  takenNames: readonly string[];
   moves: readonly ActionName[];
   addName: (s: string) => string | undefined | void;
   close: () => void;
 }) {
-  const [name, setName] = useState(suggestions[0] ?? '');
+  const [name, setName] = useState(
+    () => suggestions.find((n) => !takenNames.includes(n)) ?? '',
+  );
   const [custom, setCustom] = useState(false);
   const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -76,6 +80,7 @@ export function BlockNaming({
             <button
               type="button"
               key={n}
+              disabled={takenNames.includes(n)}
               aria-pressed={!custom && n === name}
               onClick={() => {
                 setCustom(false);
@@ -130,7 +135,7 @@ export function BlockNaming({
             {error}
           </p>
         )}
-        <button className="make-it" type="submit">
+        <button className="make-it" type="submit" disabled={!name}>
           <BlockIcon name="check" />
           {message(copy.makeIt)}
         </button>

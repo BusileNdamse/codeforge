@@ -118,6 +118,14 @@ for (const [width, height] of layoutViewports)
         ).toHaveCount(1);
         await expect(button(page, 'Guess')).toHaveCount(0);
         await capture(page, folder, 'plan');
+        await button(page, 'Make a block').click();
+        await expect(
+          naming.getByRole('button', { name: 'dance' }),
+        ).toBeDisabled();
+        await expect(
+          naming.getByRole('button', { name: 'twirl' }),
+        ).toHaveAttribute('aria-pressed', 'true');
+        await naming.getByRole('button', { name: 'Close' }).click();
         await button(page, 'Settings').click();
         await page.getByRole('switch', { name: /Python/ }).click();
         await expect(page.locator('.mission-python code')).toHaveText([
