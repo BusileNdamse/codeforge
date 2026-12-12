@@ -8,6 +8,7 @@ export function validRobotName(name: string) {
 export const boardViews = ['auto', 'simple', 'toy'] as const;
 export type BoardPreference = (typeof boardViews)[number];
 export interface Settings {
+  factoryOpened: boolean;
   inGrove: boolean;
   editorTips: string;
   seenDemos: string;
@@ -30,6 +31,7 @@ export interface Settings {
   openingVersion: number;
 }
 export const defaults: Settings = {
+  factoryOpened: false,
   inGrove: false,
   editorTips: '',
   seenDemos: '',

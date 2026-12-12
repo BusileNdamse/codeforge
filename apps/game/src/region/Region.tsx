@@ -81,9 +81,7 @@ const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
 const Practice = lazy(() => import('../learning/Practice'));
 const Cards = lazy(() => import('../learning/Cards'));
 const Reflection = lazy(() => import('../learning/Reflection'));
-const Factory = import.meta.env.VITE_FACTORY_PREVIEW
-  ? lazy(() => import('../factory/Factory'))
-  : null;
+const Factory = lazy(() => import('../factory/Factory'));
 const Grove = lazy(() => import('../grove/Grove'));
 const Sky = lazy(() => import('../canyon/Sky'));
 const Trail = lazy(() =>
@@ -669,6 +667,7 @@ export default function Region({
           destination={destination}
           canyonUnlocked={canyonUnlocked}
           groveUnlocked={groveUnlocked}
+          factoryUnlocked={passedForAccess(progress, grant, 'grove-boss')}
           value={settings}
           change={change}
           replay={() => show('opening')}
@@ -715,7 +714,7 @@ export default function Region({
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
-  if (screen === 'factory' && Factory && progress['grove-boss'])
+  if (screen === 'factory' && passedForAccess(progress, grant, 'grove-boss'))
     return (
       <Factory
         store={store}
@@ -738,9 +737,7 @@ export default function Region({
     );
   if (screen === 'sky') {
     const inFactory =
-      import.meta.env.VITE_FACTORY_PREVIEW &&
-      skyOrigin === 'factory' &&
-      !!progress['grove-boss'];
+      skyOrigin === 'factory' && passedForAccess(progress, grant, 'grove-boss');
     const inGrove = skyOrigin === 'grove' && groveUnlocked;
     const inCanyon =
       !inFactory && !inGrove && canyonUnlocked && settings.inCanyon;
@@ -748,7 +745,7 @@ export default function Region({
     const islandIndex = Math.max(
       0,
       Array.from(
-        { length: inFactory ? 4 : 13 },
+        { length: 13 },
         (_, i) =>
           islandPrefix +
           '-' +
@@ -786,9 +783,7 @@ export default function Region({
       >
         {notice}
         <Sky
-          factoryOpen={
-            import.meta.env.VITE_FACTORY_PREVIEW && !!progress['grove-boss']
-          }
+          factoryOpen={passedForAccess(progress, grant, 'grove-boss')}
           enterFactory={() => {
             setFactoryStart(undefined);
             setSkyOrigin('factory');
@@ -799,6 +794,7 @@ export default function Region({
             due.some((c) => !c.startsWith('loop.') && c !== 'condition.branch'),
             due.some((c) => c.startsWith('loop.') && c !== 'loop.while'),
             due.some((c) => c === 'condition.branch' || c === 'loop.while'),
+            due.some((c) => c === 'function.define' || c === 'function.param'),
           ]}
           power={awakeningLab.filter((l) => progress[l.id]).length}
           unlocked={canyonUnlocked}
@@ -854,6 +850,7 @@ export default function Region({
   if (screen === 'brain')
     return (
       <Brain
+        routines={store.data.mastery.learned.includes('function.define')}
         destination={brainBack === 'bay' ? message(menuCopy.bolt) : destination}
         power={awakeningLab.filter((l) => progress[l.id]).length}
         sensing={

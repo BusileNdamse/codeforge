@@ -388,7 +388,9 @@ export function drawWorld(
     s.frame?.kind === 'action' && s.frame.action === 'wave',
     phase,
     s.frame?.kind === 'query',
-    s.look,
+    s.look?.toolArm
+      ? { ...s.look, toolOpen: !!s.frame?.calls?.length }
+      : s.look,
     s.mood ??
       (state.failure === 'bumped_wall'
         ? 'dizzy'

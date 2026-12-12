@@ -589,6 +589,7 @@ export class Saves {
       seenDemos,
       inGrove,
       editorTips,
+      factoryOpened,
     ] = await Promise.all(
       (
         [
@@ -612,6 +613,7 @@ export class Saves {
           'seenDemos',
           'inGrove',
           'editorTips',
+          'factoryOpened',
         ] as const
       ).map((k) => store.get([id, k])),
     );
@@ -623,6 +625,7 @@ export class Saves {
       locale: languages.find((l) => l === locale) ?? defaults.locale,
       textSize: textSizes.find((s) => s === textSize) ?? defaults.textSize,
       easyRead: easyRead === true,
+      factoryOpened: factoryOpened === true,
       inGrove: inGrove === true,
       editorTips: typeof editorTips === 'string' ? editorTips : '',
       seenDemos: typeof seenDemos === 'string' ? seenDemos : '',
@@ -725,9 +728,7 @@ export class Saves {
         ? (await import('@codeforge/content/loop-canyon')).loopCanyon
         : 'run' in operation && operation.run.levelId.startsWith('grove-')
           ? (await import('@codeforge/content/sensor-grove')).sensorGrove
-          : 'run' in operation &&
-              operation.run.levelId.startsWith('factory-') &&
-              import.meta.env.VITE_FACTORY_PREVIEW
+          : 'run' in operation && operation.run.levelId.startsWith('factory-')
             ? (await import('@codeforge/content/automation-factory'))
                 .automationFactory
             : awakeningLab;

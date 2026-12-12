@@ -10,7 +10,9 @@ export function passedForAccess(
   return (
     !!progress[id] ||
     (!!region && id.startsWith('lab-')) ||
-    (region === 'sensor-grove' && id.startsWith('can-'))
+    ((region === 'sensor-grove' || region === 'automation-factory') &&
+      id.startsWith('can-')) ||
+    (region === 'automation-factory' && id.startsWith('grove-'))
   );
 }
 export interface ProgressStore {

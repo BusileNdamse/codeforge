@@ -1,3 +1,4 @@
+import factory from '../i18n/english/Factory.json';
 import { useNarratedAdvance } from '../audio/useNarratedAdvance';
 import { SkipReading } from '../audio/Speaker';
 import {
@@ -39,6 +40,7 @@ const titles = {
   'awakening-lab': win.winTitles,
   'loop-canyon': canyon.winTitles,
   'sensor-grove': grove.winTitles,
+  'automation-factory': factory.winTitles,
 };
 const starPath = 'M48 4 61 30 90 34 69 55 74 84 48 70 22 84 27 55 6 34 35 30Z';
 function PrizeStar({ earned }: { earned: boolean }) {
@@ -233,6 +235,7 @@ export function Win({
     'lab-boss': play.core,
     'can-boss': canyon.springs,
     'grove-boss': grove.lensGlow,
+    'factory-boss': factory.arm,
   };
   const cheer = upgrade
     ? (upgradeLines[level.id] ?? win.boltLine)

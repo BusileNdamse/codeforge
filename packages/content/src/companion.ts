@@ -93,6 +93,10 @@ export function appearance(
     ...(levels.some((l) => l.levelId === 'grove-boss' && l.bestStars > 0) && {
       lens: true,
     }),
+    ...(levels.some((l) => l.levelId === 'factory-boss' && l.bestStars > 0) && {
+      toolArm: true,
+      toolOpen: false,
+    }),
     gyro: c.modules.includes('gyro'),
     eye: c.modules.includes('eye'),
     motor: c.modules.includes('motor'),
