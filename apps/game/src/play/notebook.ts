@@ -73,10 +73,27 @@ export function simulateNotebook(
       const uses = visits.filter((v) => v.name === name);
       if (level.order === 5 || level.order === 8) {
         // Two independently named routines must both contribute actions to the job.
-        const other=visits.filter(v=>v.name!==name && v.commands.length>0);
-        if(level.order===8)
-          return uses.some(load=>load.commands.includes('pick_up') && other.some(unload=>unload.first>load.last && unload.commands.includes('drop')));
-        return uses.some(v=>v.commands.length>0 && other.some(o=>o.commands.join()!==v.commands.join() && (o.last<v.first || v.last<o.first)));
+        const other = visits.filter(
+          (v) => v.name !== name && v.commands.length > 0,
+        );
+        if (level.order === 8)
+          return uses.some(
+            (load) =>
+              load.commands.includes('pick_up') &&
+              other.some(
+                (unload) =>
+                  unload.first > load.last && unload.commands.includes('drop'),
+              ),
+          );
+        return uses.some(
+          (v) =>
+            v.commands.length > 0 &&
+            other.some(
+              (o) =>
+                o.commands.join() !== v.commands.join() &&
+                (o.last < v.first || v.last < o.first),
+            ),
+        );
       }
       if (uses.length !== lesson.uses) return false;
       if (level.order === 1)
@@ -95,7 +112,14 @@ export function simulateNotebook(
             (v, i) =>
               v.lines.has(repeat.span.line) &&
               v.number === lesson.numbers?.[i] &&
-              v.commands.filter((c) => c === 'move').length === v.number,
+              run.frames
+                .slice(v.first, v.last + 1)
+                .filter(
+                  (f) =>
+                    f.kind === 'action' &&
+                    f.command === 'move' &&
+                    f.loops.some((loop) => loop.span.line === repeat.span.line),
+                ).length === v.number,
           ) &&
           (level.order !== 13 ||
             (!!decision &&
@@ -105,8 +129,17 @@ export function simulateNotebook(
         );
       }
       if (level.order === 7 || level.order === 9)
-        return decision === name && new Set(uses.map(v=>v.state.robot.x+','+v.state.robot.y)).size===uses.length;
-      if(level.order===6 && new Set(uses.map(v=>v.state.robot.x+','+v.state.robot.y)).size!==uses.length) return false;
+        return (
+          decision === name &&
+          new Set(uses.map((v) => v.state.robot.x + ',' + v.state.robot.y))
+            .size === uses.length
+        );
+      if (
+        level.order === 6 &&
+        new Set(uses.map((v) => v.state.robot.x + ',' + v.state.robot.y))
+          .size !== uses.length
+      )
+        return false;
       if (!uses.every((v) => v.commands.includes('pick_up'))) return false;
       if (lesson.insideRepeat && !uses.every((v) => v.loop)) return false;
       return (

@@ -77,18 +77,43 @@ try {
     factoryTrace.map((world) => world.trace),
     tracesByJob,
   );
-  const wrong=automationFactory.find(l=>l.id==='factory-12');
+  const wrong = automationFactory.find((l) => l.id === 'factory-12');
   assert.ok(wrong.starterSource);
-  await writeFile(factoryFile,factoryKit(automationFactory.map(l=>l===wrong?wrong.starterSource:l.referenceSolution)));
-  const check=spawnSync('python3',[factoryFile,'--trace','--level',wrong.id],{encoding:'utf8'});
-  assert.equal(check.status,1);
-  const [broken]=JSON.parse(check.stdout);
-  const bad=prepare(wrong.starterSource,{features:wrong.features,unlockedCommands:wrong.commands});
+  await writeFile(
+    factoryFile,
+    factoryKit(
+      automationFactory.map((l) =>
+        l === wrong ? wrong.starterSource : l.referenceSolution,
+      ),
+    ),
+  );
+  const check = spawnSync(
+    'python3',
+    [factoryFile, '--trace', '--level', wrong.id],
+    { encoding: 'utf8' },
+  );
+  assert.equal(check.status, 1);
+  const [broken] = JSON.parse(check.stdout);
+  const bad = prepare(wrong.starterSource, {
+    features: wrong.features,
+    unlockedCommands: wrong.commands,
+  });
   assert.ok(bad.ok);
-  const stopped=simulate(bad,wrong.world,{runToEnd:true});
-  assert.equal(broken.outcome,stopped.outcome.kind);
-  assert.deepEqual(broken.trace,stopped.frames.flatMap(f=>f.kind==='action'?[[f.command,f.state.robot.x,f.state.robot.y,f.state.robot.facing]]:[]));
-  console.log('CPython matched all '+factoryTrace.length+' Factory worlds and the wrong-number repair.');
+  const stopped = simulate(bad, wrong.world, { runToEnd: true });
+  assert.equal(broken.outcome, stopped.outcome.kind);
+  assert.deepEqual(
+    broken.trace,
+    stopped.frames.flatMap((f) =>
+      f.kind === 'action'
+        ? [[f.command, f.state.robot.x, f.state.robot.y, f.state.robot.facing]]
+        : [],
+    ),
+  );
+  console.log(
+    'CPython matched all ' +
+      factoryTrace.length +
+      ' Factory worlds and the wrong-number repair.',
+  );
   const groveFile = join(folder, 'bolt_grove.py');
   await writeFile(groveFile, groveKit());
   execFileSync('python3', ['-m', 'py_compile', groveFile]);

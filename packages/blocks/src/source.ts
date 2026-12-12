@@ -188,6 +188,7 @@ export function fromSource(
         continue;
       }
       if (s.kind === 'for') {
+        if (slot && s.name === slot) return messages.slot;
         if (depth >= 3) return 'Blocks can nest repeats up to three times.';
         const n = s.args[0];
         if (

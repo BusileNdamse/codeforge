@@ -89,7 +89,8 @@ export type TutorialTip =
 interface Props {
   callNumber?: number | undefined;
   callIds?: readonly string[] | undefined;
-  coachSlot?:boolean; coachingBlock?: string | undefined;
+  coachSlot?: boolean;
+  coachingBlock?: string | undefined;
   seenNotebookDone: boolean;
   hand: TutorialTip | undefined;
   teach: (tip: TutorialTip) => void;
@@ -226,7 +227,8 @@ function ClearConfirmation({
 export const BlockEditor = memo(function BlockEditor({
   callIds,
   callNumber,
-  coachingBlock,coachSlot,
+  coachingBlock,
+  coachSlot,
   hand: queuedHand,
   seenNotebookDone,
   teach,
@@ -910,7 +912,10 @@ export const BlockEditor = memo(function BlockEditor({
                           'position',
                           'caption',
                           ...(counter ? ['counter'] : []),
-                          ...(b.type === 'repeat' || (b.type==='call' && b.value!==undefined) ? ['times'] : []),
+                          ...(b.type === 'repeat' ||
+                          (b.type === 'call' && b.value !== undefined)
+                            ? ['times']
+                            : []),
                           ...(!mission ? ['drag-label'] : []),
                         ]
                           .map((part) => part + '-' + b.id)
@@ -1031,7 +1036,7 @@ export const BlockEditor = memo(function BlockEditor({
                       >
                         <BlockIcon name="minus" />
                       </button>
-                      <output id={'times-'+b.id}>{b.value}</output>
+                      <output id={'times-' + b.id}>{b.value}</output>
                       <button
                         aria-label={message(play.moreTimes)}
                         disabled={b.value === 9}
@@ -1046,7 +1051,8 @@ export const BlockEditor = memo(function BlockEditor({
                   {b.type === 'repeat' && (
                     <div
                       data-coached={
-                        (coachSlot && !!coachingBlock &&
+                        (coachSlot &&
+                          !!coachingBlock &&
                           coachingBlock === def?.name &&
                           !b.slot) ||
                         undefined
@@ -1062,7 +1068,8 @@ export const BlockEditor = memo(function BlockEditor({
                             ? play.fewer
                             : englishCopy.decreaseRepeatCount,
                         )}
-                        hidden={!!b.slot} disabled={!!b.slot || b.times <= 1}
+                        hidden={!!b.slot}
+                        disabled={!!b.slot || b.times <= 1}
                         onClick={() => {
                           teach('repeat');
                           apply(setTimes(doc, b.id, b.times - 1), b.id);
@@ -1070,7 +1077,10 @@ export const BlockEditor = memo(function BlockEditor({
                       >
                         <BlockIcon name="minus" />
                       </button>
-                      <span hidden={!!b.slot} id={b.slot?undefined:'times-' + b.id}>
+                      <span
+                        hidden={!!b.slot}
+                        id={b.slot ? undefined : 'times-' + b.id}
+                      >
                         {' '}
                         {b.slot ??
                           (mission
@@ -1079,7 +1089,9 @@ export const BlockEditor = memo(function BlockEditor({
                       </span>
                       {def?.slot && (
                         <button
-                          className="slot-chip" id={b.slot?'times-'+b.id:undefined} aria-pressed={!!b.slot}
+                          className="slot-chip"
+                          id={b.slot ? 'times-' + b.id : undefined}
+                          aria-pressed={!!b.slot}
                           onClick={() =>
                             apply(
                               setRepeatSlot(
@@ -1103,7 +1115,8 @@ export const BlockEditor = memo(function BlockEditor({
                             ? play.moreTimes
                             : englishCopy.increaseRepeatCount,
                         )}
-                        hidden={!!b.slot} disabled={!!b.slot || b.times >= 20}
+                        hidden={!!b.slot}
+                        disabled={!!b.slot || b.times >= 20}
                         onClick={() => {
                           teach('repeat');
                           apply(setTimes(doc, b.id, b.times + 1), b.id);
@@ -1365,12 +1378,16 @@ export const BlockEditor = memo(function BlockEditor({
           <BlockNaming
             moves={mission.notebook.chunk}
             suggestions={mission.notebook.names}
-            takenNames={(doc.definitions ?? []).flatMap(d=>d.slot?[d.name,d.slot]:[d.name])}
+            takenNames={(doc.definitions ?? []).flatMap((d) =>
+              d.slot ? [d.name, d.slot] : [d.name],
+            )}
             close={() => setNaming(false)}
             addName={(name) => {
               const problem =
                 nameIssue(name) ??
-                (doc.definitions?.some((d) => d.name === name || d.slot===name)
+                (doc.definitions?.some(
+                  (d) => d.name === name || d.slot === name,
+                )
                   ? 'taken'
                   : undefined);
               if (problem) return message(messages[problem]);

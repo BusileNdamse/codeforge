@@ -225,13 +225,29 @@ export function MissionCard({
           >
             <MadeBadge name={level.notebook.names[0]!} />
             <b>{level.notebook.names[0]} = </b>
-            {level.features.includes('if') && !level.notebook.numbers && <BlockIcon name="eye"/>}
-            {level.features.includes('while') && <><BlockIcon name="repeat"/><BlockIcon name="eye"/></>}
-            {level.notebook.numbers && <BlockIcon name="repeat"/>}
+            {level.features.includes('if') && !level.notebook.numbers && (
+              <BlockIcon name="eye" />
+            )}
+            {level.features.includes('while') && (
+              <>
+                <BlockIcon name="repeat" />
+                <BlockIcon name="eye" />
+              </>
+            )}
+            {level.notebook.numbers && <BlockIcon name="repeat" />}
             {level.notebook.chunk.map((a, i) => (
               <BlockIcon key={i} name={a} />
             ))}
-            {(level.order===5 || level.order===8) ? <><MadeBadge name={level.notebook.names[1]!}/><b>{level.notebook.names[1]} = </b><BlockIcon name={level.order===5?'turn_right':'move'}/><BlockIcon name={level.order===5?'turn_right':'drop'}/></>:<b> ×{level.notebook.uses}</b>}
+            {level.order === 5 || level.order === 8 ? (
+              <>
+                <MadeBadge name={level.notebook.names[1]!} />
+                <b>{level.notebook.names[1]} = </b>
+                <BlockIcon name={level.order === 5 ? 'turn_right' : 'move'} />
+                <BlockIcon name={level.order === 5 ? 'turn_right' : 'drop'} />
+              </>
+            ) : (
+              <b> ×{level.notebook.uses}</b>
+            )}
             {level.notebook.numbers && (
               <span>
                 <MadeBadge name={level.notebook.names[0]!} />

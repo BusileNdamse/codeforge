@@ -128,8 +128,12 @@ export function classify(
       .entries()) {
       const wanted = numbered[i];
       if (!wanted) break;
-      const ranges=[...v.lines].map(line=>lines[line-1]?.trim()).filter(s=>s?.startsWith('for '));
-      const fixed=ranges.length>0 && ranges.every(s=>/^for \w+ in range\(\d+\):/.test(s??''));
+      const ranges = [...v.lines]
+        .map((line) => lines[line - 1]?.trim())
+        .filter((s) => s?.startsWith('for '));
+      const fixed =
+        ranges.length > 0 &&
+        ranges.every((s) => /^for \w+ in range\(\d+\):/.test(s ?? ''));
       if (v.number === wanted.number && !fixed) continue;
       const tiles = (trace: readonly Frame[], from: number, to: number) =>
         trace

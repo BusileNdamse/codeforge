@@ -247,6 +247,23 @@ export function laterJobs(
         win: ['The conveyor is moving!'],
         failure: job.hint,
       },
+      room: {
+        ...template.room,
+        machine: (
+          [
+            'lift',
+            'signal',
+            'points',
+            'freight',
+            'gate',
+            'track',
+            'platform',
+            'beacon',
+            'clock',
+          ] as const
+        )[i],
+        socket: [job.worlds[0]!.map[0]!.length - 1, 0],
+      },
       world: job.worlds[0],
       variants: job.worlds.length > 1 ? job.worlds : undefined,
       conditionBlocks: job.condition ? [job.condition] : undefined,

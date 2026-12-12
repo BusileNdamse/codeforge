@@ -1348,7 +1348,8 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
-              coachingBlock={shownMistake?.blockName} coachSlot={shownMistake?.kind==='fixedCount'}
+              coachingBlock={shownMistake?.blockName}
+              coachSlot={shownMistake?.kind === 'fixedCount'}
               callNumber={frame?.calls?.slice(-1)[0]?.number}
               callIds={
                 frame && frame.kind !== 'end'
