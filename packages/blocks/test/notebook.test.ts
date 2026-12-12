@@ -123,7 +123,7 @@ it('edits a definition in place and expands nested calls only when estimating ru
   expect(toSource(loop.doc).source).toContain('for i_ in range(2):');
   for (const source of [
     'def hop():\n    pass\nhop()',
-    'def hop(x):\n    wave()',
+    'def hop(x,y):\n    wave()',
     'wave()\ndef hop():\n    wave()',
   ])
     expect(read(source)).toHaveProperty(

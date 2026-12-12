@@ -14,6 +14,7 @@ export interface RepeatBlock {
   readonly id: string;
   readonly type: 'repeat';
   readonly times: number;
+  readonly slot?: string;
   readonly body: readonly Block[];
 }
 export type Sensor = Extract<Command, { kind: 'query' }>['name'];
@@ -28,9 +29,11 @@ export interface ConditionBlock {
 export interface CallBlock {
   readonly id: string;
   readonly type: 'call';
+  readonly value?: number;
   readonly name: string;
 }
 export interface Definition {
+  readonly slot?: string;
   readonly id: string;
   readonly name: string;
   readonly body: readonly Block[];
@@ -38,8 +41,13 @@ export interface Definition {
 export type Block = CommandBlock | RepeatBlock | ConditionBlock | CallBlock;
 export const isGroup = (block: Block): block is ConditionBlock | RepeatBlock =>
   block.type === 'repeat' || isCondition(block);
-export function call(name: string, id: IdGenerator): CallBlock {
-  return { id: id(), type: 'call', name };
+export function call(name: string, id: IdGenerator, value?: number): CallBlock {
+  return {
+    id: id(),
+    type: 'call',
+    name,
+    ...(value !== undefined && { value }),
+  };
 }
 export function isCondition(b: Block): b is ConditionBlock {
   return b.type === 'if' || b.type === 'while';
@@ -116,6 +124,8 @@ export const messages = {
   name: 'Start with a letter. Use letters, numbers or underscores.',
   taken: 'That name already has a job. Pick another.',
   recursion: "A block can't use itself yet.",
+  number: 'Choose a number from 1 to 9.',
+  slot: 'Choose the number slot inside this block.',
   unknown: 'Choose a block from My blocks.',
   empty: 'Put some blocks inside this repeat.',
   limit: 'This program has too many blocks. Try a repeat!',
@@ -158,11 +168,19 @@ export function validate(doc: BlockDoc, options: Options = {}): Problem[] {
     seen = new Set<string>(),
     problems: Problem[] = [];
   const defined = new Set<string>();
+  const repeatSlots = new Map<string, string>();
   for (const d of doc.definitions ?? []) {
     const invalid = nameIssue(d.name);
     if (invalid || defined.has(d.name))
       problems.push({ id: d.id, reason: invalid ?? 'taken' });
     defined.add(d.name);
+    if (d.slot !== undefined) {
+      const issue = nameIssue(d.slot);
+      if (issue || doc.definitions?.some((other) => other.name === d.slot))
+        problems.push({ id: d.id, reason: issue ?? 'taken' });
+      for (const { block } of entries({ blocks: d.body }))
+        repeatSlots.set(block.id, d.slot);
+    }
     if (!d.body.length) problems.push({ id: d.id, reason: 'empty' });
     if (seen.has(d.id) || !d.id) problems.push({ id: d.id, reason: 'id' });
     seen.add(d.id);
@@ -188,7 +206,12 @@ export function validate(doc: BlockDoc, options: Options = {}): Problem[] {
     if (!id || seen.has(id)) problems.push({ id, reason: 'id' });
     seen.add(id);
     if (block.type === 'call') {
-      if (!defined.has(block.name)) problems.push({ id, reason: 'unknown' });
+      const definition = doc.definitions?.find((d) => d.name === block.name);
+      if (!definition) problems.push({ id, reason: 'unknown' });
+      else if (
+        definition.slot ? !validNumber(block.value) : block.value !== undefined
+      )
+        problems.push({ id, reason: 'number' });
       continue;
     }
     if (isCondition(block)) {
@@ -200,6 +223,8 @@ export function validate(doc: BlockDoc, options: Options = {}): Problem[] {
       continue;
     }
     if (block.type === 'repeat') {
+      if (block.slot !== undefined && repeatSlots.get(id) !== block.slot)
+        problems.push({ id, reason: 'slot' });
       if (depth >= 3) problems.push({ id, reason: 'depth' });
       if (!Number.isInteger(block.times) || block.times < 1 || block.times > 20)
         problems.push({ id, reason: 'times' });
@@ -345,6 +370,51 @@ export function move(
     options,
   );
 }
+function validNumber(n: number | undefined) {
+  return n !== undefined && Number.isInteger(n) && n >= 1 && n <= 9;
+}
+export function addNumberSlot(doc: BlockDoc, id: string, slot: string): Edit {
+  const def = doc.definitions?.find((d) => d.id === id);
+  if (!def || def.slot) return { doc, reason: 'path' };
+  function bind(blocks: readonly Block[]): Block[] {
+    return blocks.map((b) => {
+      if (b.type === 'call' && b.name === def?.name) return { ...b, value: 1 };
+      if (!isGroup(b)) return b;
+      return {
+        ...b,
+        body: bind(b.body),
+        ...(isCondition(b) && b.otherwise && { otherwise: bind(b.otherwise) }),
+      };
+    });
+  }
+  return checked(doc, {
+    blocks: bind(doc.blocks),
+    definitions: doc.definitions!.map((d) => ({
+      ...d,
+      ...(d.id === id && { slot }),
+      body: bind(d.body),
+    })),
+  });
+}
+export function setCallNumber(doc: BlockDoc, id: string, value: number): Edit {
+  const e = locate(doc, id);
+  if (e?.block.type !== 'call') return { doc, reason: 'path' };
+  return checked(doc, splice(doc, e, 1, { ...e.block, value }));
+}
+export function setRepeatSlot(
+  doc: BlockDoc,
+  id: string,
+  slot: string | undefined,
+): Edit {
+  const e = locate(doc, id);
+  if (e?.block.type !== 'repeat') return { doc, reason: 'path' };
+  const { slot: previous, ...repeatBlock } = e.block;
+  if (previous === slot) return { doc };
+  return checked(
+    doc,
+    splice(doc, e, 1, { ...repeatBlock, ...(slot && { slot }) }),
+  );
+}
 export function setTimes(doc: BlockDoc, id: string, times: number): Edit {
   const entry = locate(doc, id);
   if (entry?.block.type !== 'repeat') return { doc, reason: 'path' };
@@ -380,23 +450,28 @@ export function duplicate(
 
 export function unrolledSize(doc: BlockDoc): number {
   const sizes = new Map<string, number>();
-  function size(blocks: readonly Block[]): number {
+  function size(blocks: readonly Block[], value?: number): number {
     return blocks.reduce((n, b) => {
       if (b.type === 'call') {
-        if (!sizes.has(b.name)) {
-          sizes.set(b.name, Infinity);
+        const key = b.name + '(' + (b.value ?? '') + ')';
+        if (!sizes.has(key)) {
+          sizes.set(key, Infinity);
           sizes.set(
-            b.name,
-            size(doc.definitions?.find((d) => d.name === b.name)?.body ?? []),
+            key,
+            size(
+              doc.definitions?.find((d) => d.name === b.name)?.body ?? [],
+              b.value,
+            ),
           );
         }
-        return n + sizes.get(b.name)!;
+        return n + sizes.get(key)!;
       }
       if (b.type === 'command') return n + 1;
       return (
         n +
-        (b.type === 'repeat' ? b.times : 1) * size(b.body) +
-        (isCondition(b) && b.otherwise ? size(b.otherwise) : 0)
+        (b.type === 'repeat' ? (b.slot ? (value ?? 1) : b.times) : 1) *
+          size(b.body, value) +
+        (isCondition(b) && b.otherwise ? size(b.otherwise, value) : 0)
       );
     }, 0);
   }

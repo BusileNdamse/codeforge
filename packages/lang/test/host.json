@@ -18,5 +18,13 @@
   "path_clear": {
     "kind": "query",
     "params": 0
+  },
+  "turn_right": {
+    "kind": "action",
+    "params": 0
+  },
+  "wave": {
+    "kind": "action",
+    "params": 0
   }
 }
