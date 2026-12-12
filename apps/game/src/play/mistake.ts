@@ -20,7 +20,9 @@ export type MistakeKind =
   | 'while'
   | 'madeBody'
   | 'madeCount'
-  | 'madePlace';
+  | 'madePlace'
+  | 'wrongNumber'
+  | 'fixedCount';
 export interface Mistake {
   kind: MistakeKind;
   contents?: Pick<
@@ -119,6 +121,34 @@ export function classify(
   const intended = notebookVisits(reference.frames);
   if (intended.length) {
     const all = notebookVisits(frames);
+    const lines = source.split('\n');
+    const numbered = intended.filter((v) => v.number !== undefined);
+    for (const [i, v] of all
+      .filter((visit) => visit.number !== undefined)
+      .entries()) {
+      const wanted = numbered[i];
+      if (!wanted) break;
+      const ranges=[...v.lines].map(line=>lines[line-1]?.trim()).filter(s=>s?.startsWith('for '));
+      const fixed=ranges.length>0 && ranges.every(s=>/^for \w+ in range\(\d+\):/.test(s??''));
+      if (v.number === wanted.number && !fixed) continue;
+      const tiles = (trace: readonly Frame[], from: number, to: number) =>
+        trace
+          .filter(
+            (f) =>
+              f.kind === 'action' &&
+              f.command === 'move' &&
+              f.index >= from &&
+              f.index <= to,
+          )
+          .map((f, j) => ({ ...f.state.robot, number: j + 1 }));
+      return {
+        ...picture(fixed ? 'fixedCount' : 'wrongNumber', v.state, []),
+        blockName: v.name,
+        marks: tiles(frames, v.first, v.last),
+        expectedStops: tiles(reference.frames, wanted.first, wanted.last),
+        target: wanted.state.robot,
+      };
+    }
     const name =
       here?.calls?.slice(-1)[0]?.name ??
       all.find((v) => v.name === intended[0]?.name)?.name ??

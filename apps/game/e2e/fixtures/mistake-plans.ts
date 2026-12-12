@@ -1,5 +1,15 @@
 import type { MistakeKind } from '../../src/play/mistake';
 export const recordings: Record<MistakeKind, { id: string; source: string }> = {
+  wrongNumber: {
+    id: 'factory-10',
+    source:
+      'def walk(steps):\n    for i in range(steps):\n        move()\nwalk(2)\nwave()',
+  },
+  fixedCount: {
+    id: 'factory-10',
+    source:
+      'def walk(steps):\n    for i in range(2):\n        move()\nwalk(3)\nwave()',
+  },
   madeBody: {
     id: 'factory-04',
     source:

@@ -161,6 +161,37 @@ export function ShowMe({
         {id === 'branch' && <BlockIcon name="eye" />}
         {message(demo.line)}
       </p>
+      {(['twoBlocks', 'decisionBlock', 'numberBlock'] as string[]).includes(
+        id,
+      ) && (
+        <div className="demo-notebook">
+          <MadeBadge
+            name={
+              id === 'twoBlocks'
+                ? 'roll'
+                : id === 'numberBlock'
+                  ? 'glide'
+                  : 'look'
+            }
+          />
+          <code>
+            {id === 'twoBlocks'
+              ? 'roll() + bend()'
+              : id === 'numberBlock'
+                ? 'glide(2)'
+                : 'look()'}
+          </code>
+          <BlockIcon
+            name={
+              id === 'decisionBlock'
+                ? 'eye'
+                : id === 'numberBlock'
+                  ? 'repeat'
+                  : 'turn_right'
+            }
+          />
+        </div>
+      )}
       {id === 'notebook' && (
         <div className="demo-notebook">
           <code>

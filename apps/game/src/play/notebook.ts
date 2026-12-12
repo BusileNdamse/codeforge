@@ -104,7 +104,9 @@ export function simulateNotebook(
               usesFor(decision).some((v) => v.loop)))
         );
       }
-      if (level.order === 7 || level.order === 9) return decision === name;
+      if (level.order === 7 || level.order === 9)
+        return decision === name && new Set(uses.map(v=>v.state.robot.x+','+v.state.robot.y)).size===uses.length;
+      if(level.order===6 && new Set(uses.map(v=>v.state.robot.x+','+v.state.robot.y)).size!==uses.length) return false;
       if (!uses.every((v) => v.commands.includes('pick_up'))) return false;
       if (lesson.insideRepeat && !uses.every((v) => v.loop)) return false;
       return (
