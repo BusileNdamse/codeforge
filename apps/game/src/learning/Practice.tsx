@@ -23,11 +23,13 @@ export default function Practice({
   id,
   back,
   painter,
+  followUp,
 }: {
   mission: LevelDefinition;
   store: IndexedDbProgressStore;
   id: string;
   back: () => void;
+  followUp?: { label: string; start: () => void } | undefined;
   painter?: typeof import('../canyon/machines').canyonMachine | undefined;
 }) {
   const [briefing, showCard] = useState(true);
@@ -113,7 +115,8 @@ export default function Practice({
             store.data.profile.colour,
             store.data.levels,
           )}
-          next={back}
+          next={followUp?.start ?? back}
+          nextLabel={followUp?.label}
           map={back}
           retry={() => {
             finish(undefined);

@@ -21,6 +21,7 @@ import {
 } from '@codeforge/content/automation-factory';
 import { practicePuzzles } from '@codeforge/content/practice';
 import { createWorld } from '@codeforge/engine';
+import { Win } from '../../src/story/Win';
 import { MissionCard } from '../../src/play/MissionCard';
 import { LevelPlayer } from '../../src/play/LevelPlayer';
 import { InstantPlayer } from '../../src/story/InstantPlayer';
@@ -71,6 +72,23 @@ function Fixture() {
   );
   const [card, show] = useState(true);
   const back = () => show(true);
+  if (query.has('win'))
+    return (
+      <Win
+        level={level}
+        look={look}
+        award={{
+          stars: 3,
+          efficient: true,
+          independent: true,
+          paid: rewards(0, 3, level.boss ?? false),
+          world: config.initial,
+        }}
+        next={back}
+        retry={back}
+        map={back}
+      />
+    );
   if (query.has('cards'))
     return levels.map((l) => (
       <section key={l.id} data-card-level={l.id}>

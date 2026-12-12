@@ -36,7 +36,7 @@
   "move": "Move",
   "drop": "Drop",
   "hello": "Wave",
-  "sayHello": "Hello",
+  "greetBolt": "Greet Bolt",
   "slideLeft": "Move left",
   "slideRight": "Move right",
   "python": "Show Python",

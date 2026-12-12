@@ -58,19 +58,18 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
     ramp = index === 2,
     fix = index === 3;
   const name = job.names[0]!;
-  const chunk =
-    small && (dance || index === 1)
-      ? job.chunk.filter((_, i) => i !== 0)
-      : job.chunk;
-  const uses = small && index > 0 ? (index === 1 ? 1 : 2) : job.uses;
-  const plan =
-    small && index > 0
-      ? ramp
-        ? 'for i in range(2):\n    ' + name + '()'
-        : Array.from({ length: uses }, () => name + '()').join(
-            '\nturn_right()\n',
-          )
-      : job.plan;
+  const chunk: Action[] =
+    small && dance
+      ? ['wave']
+      : small && ramp
+        ? ['move']
+        : small && index === 1
+          ? ['move', 'pick_up']
+          : job.chunk;
+  const uses = small ? (fix ? 2 : 1) : job.uses;
+  const plan = small
+    ? Array.from({ length: uses }, () => name + '()').join('\nturn_right()\n')
+    : job.plan;
   const source =
     'def ' +
     name +
@@ -84,17 +83,19 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
       : index === 1
         ? ['.b']
         : ramp
-          ? ['.bb']
+          ? ['..']
           : ['.b', '#b']
     : job.map;
   const id = 'factory-0' + (index + 1);
   const targets = chunk.length + plan.split('\n').length;
   const intro = small
     ? dance
-      ? 'Turn left and wave.'
-      : uses === 1
-        ? 'Collect one switch battery.'
-        : 'Charge two lamps.'
+      ? 'Name a wave and use it.'
+      : ramp
+        ? 'Climb one step.'
+        : uses === 1
+          ? 'Collect one switch battery.'
+          : 'Charge two lamps.'
     : job.goal;
   return levelSchema.parse({
     id: id + (small ? '-small' : ''),
@@ -131,7 +132,7 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
     },
     concepts: [
       'function.define',
-      ...(fix ? ['debug.fix'] : ramp ? ['loop.repeat'] : ['seq']),
+      ...(fix ? ['debug.fix'] : ramp && !small ? ['loop.repeat'] : ['seq']),
     ],
     world: {
       schemaVersion: 1,
@@ -139,7 +140,9 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
       robot: { x: 0, y: 0, facing: 'E' },
       goals: dance
         ? [{ type: 'wave', x: small ? 0 : 1, y: 0 }]
-        : [{ type: 'collect_all_batteries' }],
+        : small && ramp
+          ? [{ type: 'reach', x: 1, y: 0 }]
+          : [{ type: 'collect_all_batteries' }],
       maxActions: 80,
       ...(ramp && {
         heights: [Array.from({ length: map[0]!.length }, (_, i) => i)],
@@ -149,7 +152,8 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
       names: job.names,
       uses,
       chunk,
-      ...(ramp && { insideRepeat: true }),
+      ...((dance || (small && ramp)) && { exactChunk: true }),
+      ...(ramp && !small && { insideRepeat: true }),
       ...(index === 1 && !small && { separated: true }),
     },
     commands: [
@@ -158,7 +162,7 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
         ...(dance ? ['turn_right'] : ['turn_right', 'wave']),
       ]),
     ],
-    features: ramp ? ['def', 'for'] : ['def'],
+    features: ramp && !small ? ['def', 'for'] : ['def'],
     blockLimit: targets + 4,
     starTarget: targets,
     referenceSolution: source,
@@ -189,11 +193,11 @@ function maintenance(
   map: string[],
   robot: LevelDefinition['world']['robot'],
   goals: LevelDefinition['world']['goals'],
+  job = factoryPractice[index]!,
 ) {
-  const job = factoryPractice[index]!;
   return levelSchema.parse({
     ...job,
-    id: 'review-' + job.id,
+    id: 'review-' + factoryPractice[index]!.id,
     kind: 'review',
     world: { ...job.world, map, robot, goals },
   });
@@ -206,9 +210,13 @@ export const factoryReviews = [
   maintenance(5, ['#bb', '#..'], { x: 1, y: 1, facing: 'N' }, [
     { type: 'collect_all_batteries' },
   ]),
-  maintenance(9, ['.', '.', '.'], { x: 0, y: 0, facing: 'S' }, [
-    { type: 'wave', x: 0, y: 2 },
-  ]),
+  maintenance(
+    9,
+    ['.', '.', '.', '.'],
+    { x: 0, y: 0, facing: 'S' },
+    [{ type: 'wave', x: 0, y: 3 }],
+    automationFactory[9],
+  ),
   maintenance(10, ['##.', '...'], { x: 2, y: 0, facing: 'S' }, [
     { type: 'wave', x: 0, y: 1 },
   ]),

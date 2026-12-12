@@ -79,10 +79,13 @@ export function simulateNotebook(
         if (level.order === 8)
           return uses.some(
             (load) =>
-              load.commands.includes('pick_up') &&
+              load.commands.includes(lesson.chunk[lesson.chunk.length - 1]!) &&
               other.some(
                 (unload) =>
-                  unload.first > load.last && unload.commands.includes('drop'),
+                  unload.first > load.last &&
+                  unload.commands.includes(
+                    lesson.secondChunk?.slice(-1)[0] ?? 'drop',
+                  ),
               ),
           );
         return uses.some(
@@ -96,7 +99,7 @@ export function simulateNotebook(
         );
       }
       if (uses.length !== lesson.uses) return false;
-      if (level.order === 1)
+      if (lesson.exactChunk)
         return uses[0]!.commands.join() === lesson.chunk.join();
       if (lesson.numbers) {
         const def = defs.find((d) => d.name === name);
@@ -121,11 +124,15 @@ export function simulateNotebook(
                     f.loops.some((loop) => loop.span.line === repeat.span.line),
                 ).length === v.number,
           ) &&
-          (level.order !== 13 ||
+          (!level.conditionBlocks?.includes('if') ||
             (!!decision &&
               decision !== name &&
-              uses.some((v) => v.loop) &&
-              usesFor(decision).some((v) => v.loop)))
+              (lesson.insideRepeat
+                ? uses.some((v) => v.loop) &&
+                  usesFor(decision).some((v) => v.loop)
+                : usesFor(decision).some(
+                    (v) => v.first > uses[uses.length - 1]!.last,
+                  ))))
         );
       }
       if (level.order === 7 || level.order === 9)

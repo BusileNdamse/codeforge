@@ -39,6 +39,7 @@
   "twoDemo": "Name two moves and use them together.",
   "decisionDemo": "Your block can look before it acts.",
   "numberDemo": "Give your move a number.",
+  "tryPartTwo": "Try part 2",
   "winTitles": [
     "NEW MOVE!",
     "BELTS ON!",

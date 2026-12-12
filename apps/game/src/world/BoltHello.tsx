@@ -126,7 +126,7 @@ export function BoltHello({
         height="288"
         aria-hidden="true"
       />
-      <span>{message(welcome ? play.welcome : play.sayHello)}</span>
+      <span>{message(welcome ? play.welcome : play.greetBolt)}</span>
     </button>
   );
 }

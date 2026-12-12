@@ -73,7 +73,7 @@ export default function Factory({
           : 'card',
     );
   const [episode, visit] = useState(newEpisode),
-    [practice, practise] = useState<string>(),
+    [practice, practise] = useState<{ id: string; level: LevelDefinition }>(),
     [award, win] = useState<Award>(),
     [error, fail] = useState('');
   const level = levels[index]!,
@@ -155,6 +155,14 @@ export default function Factory({
         back={() => setReview(undefined)}
       />
     );
+  async function startPractice(job: LevelDefinition) {
+    try {
+      await store.learn({ type: 'easier', levelId: job.id });
+      practise({ id: newEpisode(), level: job });
+    } catch (e) {
+      report(e);
+    }
+  }
   async function finishOpening() {
     await store.configure({ factoryOpened: true });
     if (store.data.profile.playtestOpeningPending)
@@ -379,19 +387,28 @@ export default function Factory({
               .then(() => show('map'))
               .catch(report)
           }
-          smaller={() =>
-            void store
-              .learn({ type: 'easier', levelId: factoryPractice[index]!.id })
-              .then(() => practise(newEpisode()))
-              .catch(report)
-          }
+          smaller={() => void startPractice(factoryPractice[index]!)}
         />
       </div>
       {practice && (
         <Practice
-          id={practice}
+          key={practice.id}
+          id={practice.id}
           store={store}
-          mission={factoryPractice[index]!}
+          mission={practice.level}
+          followUp={
+            practice.level.id === 'factory-boss-small'
+              ? {
+                  label: copy.tryPartTwo,
+                  start: () =>
+                    void startPractice(
+                      factoryPractice.find(
+                        (l) => l.id === 'factory-boss-inspect-small',
+                      )!,
+                    ),
+                }
+              : undefined
+          }
           back={() => practise(undefined)}
         />
       )}{' '}
