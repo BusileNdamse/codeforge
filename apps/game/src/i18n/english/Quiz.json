@@ -37,5 +37,12 @@
   "whileB": "While there is no battery here, {robot} moves. When does the loop stop?",
   "reachesGlow": "When it reaches the glow",
   "batteryFound": "When it finds a battery",
-  "afterOneStep": "After exactly one step"
+  "afterOneStep": "After exactly one step",
+  "routineA": "You fix hop. Which uses change?",
+  "routineB": "You add a wave inside roll. Where will Bolt wave?",
+  "slotA": "Walk repeats Move using steps. How far does walk(3) go?",
+  "slotB": "Glide repeats Move using times. Which use moves four tiles?",
+  "every": "Every use",
+  "first": "First use",
+  "last": "Last use"
 }

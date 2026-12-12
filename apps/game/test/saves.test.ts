@@ -285,7 +285,12 @@ it.each(['indexedDB', 'memory'])(
     });
     const before = await saves.results();
     const { profile, ...earned } = await saves.load(player.id);
-    for (const region of ['loop-canyon', 'sensor-grove', null] as const) {
+    for (const region of [
+      'loop-canyon',
+      'sensor-grove',
+      'automation-factory',
+      null,
+    ] as const) {
       await store.setPlaytestRegion(player.id, region);
       expect(store.data.profile.playtestRegion).toBe(region ?? undefined);
       expect(store.data.profile.openedForPlaytest).toBe(true);

@@ -6,6 +6,8 @@
 
 **What a child can do in Sensor Grove** Children use `if` and `else` to choose an action, and `while` to keep moving until a condition changes. After the boss, invite your child to point out one difference in the new grove and explain why a plan that worked earlier might fail there.
 
+**What a child can do in Automation Factory** Children make their own commands and use them in different places. Ask them to show what changes when they give a command a different number, or fix a move inside the notebook once.
+
 **Listen after they play** Record a short voice note if they agreed. Ask one question at a time.
 
 1. What was fun?

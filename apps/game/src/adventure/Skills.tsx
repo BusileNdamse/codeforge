@@ -102,7 +102,16 @@ export default function Skills({
           </button>
         )}
 
-        {(['lab', 'can', 'grove'] as const).map((region, i) => {
+        {(
+          [
+            'lab',
+            'can',
+            'grove',
+            ...(data.levels.some((l) => l.levelId.startsWith('factory-'))
+              ? ['factory']
+              : []),
+          ] as const
+        ).map((region, i) => {
           const count = data.levels
             .filter((l) => l.levelId.startsWith(region + '-'))
             .reduce((sum, l) => sum + l.bestStars, 0);
@@ -112,13 +121,20 @@ export default function Skills({
               role="img"
               aria-label={message(labels.stars, {
                 region: display(
-                  ['Awakening Lab', 'Loop Canyon', 'Sensor Grove'][i],
+                  [
+                    'Awakening Lab',
+                    'Loop Canyon',
+                    'Sensor Grove',
+                    'Automation Factory',
+                  ][i],
                 ),
                 count,
               })}
               className={'region-stamp stamp-' + region}
             >
-              <BlockIcon name={(['power', 'repeat', 'eye'] as const)[i]!} />
+              <BlockIcon
+                name={(['power', 'repeat', 'eye', 'notebook'] as const)[i]!}
+              />
               <BlockIcon name="star" />
               {count}
             </span>
@@ -184,9 +200,11 @@ export default function Skills({
                           ? 'repeat'
                           : tag.startsWith('debug')
                             ? 'wrench'
-                            : tag === 'condition.branch'
-                              ? 'eye'
-                              : 'bolt'
+                            : tag.startsWith('function.')
+                              ? 'notebook'
+                              : tag === 'condition.branch'
+                                ? 'eye'
+                                : 'bolt'
                       }
                     />
                     {message(cards[tag][0])}

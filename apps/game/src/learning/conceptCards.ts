@@ -1,5 +1,17 @@
 import type { Concept } from '@codeforge/learning';
 export const cards: Record<Concept, [string, string, string[], string]> = {
+  'function.define': [
+    'Routines',
+    'Name a group of moves. Fix it once to change every use.',
+    ['Make a block', 'Use the block'],
+    'function',
+  ],
+  'function.param': [
+    'Number slots',
+    'One routine can take a different number each time.',
+    ['Walk 2', 'Walk 4'],
+    'parameter',
+  ],
   'condition.branch': [
     'Decisions',
     'An if checks the world. Else chooses the other path.',
@@ -83,4 +95,5 @@ export const trickyOptions = [
     'nothing',
   ],
   ['choosing a sensor', 'when to stop', 'testing another world', 'nothing'],
+  ['naming a move', 'using a number', 'fixing a routine', 'nothing'],
 ];

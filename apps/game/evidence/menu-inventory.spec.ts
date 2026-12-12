@@ -64,7 +64,7 @@ test('profiles, opening and initial menu', async ({ page }) => {
   await button(page, 'Forge Lab').click();
   await button(page, 'Play 1').click();
   await button(page, 'Quiz for Bolt').click();
-  await page.getByText(/1 of 8/).waitFor();
+  await page.getByText(/1 of 10/).waitFor();
   await shot(page, 'quiz');
   await page.reload();
   await button(page, 'Play').click();

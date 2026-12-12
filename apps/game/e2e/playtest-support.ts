@@ -36,10 +36,12 @@ export async function quiz(
     ['It may miss the new battery'],
     [b ? 'move()' : 'turn_right()'],
     [b ? 'When it finds a battery' : 'When it reaches the glow'],
+    ['Every use'],
+    [b ? 'glide(4)' : '3'],
   ];
   for (const [i, buttons] of responses.entries()) {
     await expect(
-      page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 8'),
+      page.getByText('Quiz for Bolt · ' + (i + 1) + ' of 10'),
     ).toBeVisible();
     await noEmoji(page);
     await checkControlLabels(page);

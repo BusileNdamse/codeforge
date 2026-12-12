@@ -103,6 +103,7 @@ export function Circuits({
   );
 }
 export default function Brain({
+  routines = false,
   sensing = 0,
   repeating = 0,
   power,
@@ -118,6 +119,7 @@ export default function Brain({
   learned: boolean;
   back: () => void;
   destination?: string;
+  routines?: boolean;
   sensing?: number;
   teach: () => void;
   skills: () => void;
@@ -138,25 +140,27 @@ export default function Brain({
     if (selected !== null) reveal.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
   const state = (i: number) =>
-    i === 2 && sensing
-      ? sensing === 13
-        ? message(englishCopy.learned)
-        : message(grove.sensingProgress, { count: sensing })
-      : i
-        ? i === 1 && repeating
-          ? repeating === 13
-            ? message(englishCopy.learned)
-            : message(englishCopy.learningNowRepeating13, {
-                repeating: repeating,
-              })
-          : i === 6 && spark
-            ? message(englishCopy.firstSpark)
-            : message(englishCopy.ahead)
-        : learned
+    i === 3 && routines
+      ? message(englishCopy.learned)
+      : i === 2 && sensing
+        ? sensing === 13
           ? message(englishCopy.learned)
-          : message(englishCopy.learningNowPower13, {
-              power: power,
-            });
+          : message(grove.sensingProgress, { count: sensing })
+        : i
+          ? i === 1 && repeating
+            ? repeating === 13
+              ? message(englishCopy.learned)
+              : message(englishCopy.learningNowRepeating13, {
+                  repeating: repeating,
+                })
+            : i === 6 && spark
+              ? message(englishCopy.firstSpark)
+              : message(englishCopy.ahead)
+          : learned
+            ? message(englishCopy.learned)
+            : message(englishCopy.learningNowPower13, {
+                power: power,
+              });
   return (
     <main className="scene-page neural-scene">
       <header className="picture-actions">
@@ -197,6 +201,7 @@ export default function Brain({
                 className={
                   (i === 0 && power) ||
                   (i === 1 && repeating) ||
+                  (i === 3 && routines) ||
                   (i === 2 && sensing) ||
                   (i === 6 && spark)
                     ? 'lit'
