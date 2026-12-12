@@ -353,32 +353,34 @@ export function Win({
               ))}
             </div>
           )}
-          {award.world && (
-            <WinRoom
-              level={level}
-              stars={award.stars}
-              world={award.world}
-              look={look}
-              painter={painter}
-            />
-          )}
-          {award.world && (
-            <button
-              className="high-five"
-              disabled={highFive}
-              onClick={() => {
-                highFived(true);
-                chirp('excited');
-              }}
-            >
-              <span>
-                <BlockIcon name="wave" /> {message(play.five)}
-              </span>
-            </button>
-          )}
-          <p className="bolt-cheer" role="status">
-            {selected === undefined ? message(line) : reasons[selected]}
-          </p>
+          <div className="party-bolt">
+            {award.world && (
+              <WinRoom
+                level={level}
+                stars={award.stars}
+                world={award.world}
+                look={look}
+                painter={painter}
+              />
+            )}
+            {award.world && (
+              <button
+                className="high-five"
+                disabled={highFive}
+                onClick={() => {
+                  highFived(true);
+                  chirp('excited');
+                }}
+              >
+                <span>
+                  <BlockIcon name="wave" /> {message(play.five)}
+                </span>
+              </button>
+            )}
+            <p className="bolt-cheer" role="status">
+              {selected === undefined ? message(line) : reasons[selected]}
+            </p>
+          </div>
           {level.kind !== 'easier' && (
             <PrizeChips
               paid={award.paid}

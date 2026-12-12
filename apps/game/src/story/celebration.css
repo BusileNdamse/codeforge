@@ -188,6 +188,9 @@
   border-radius: 0;
   background: transparent;
 }
+.party-bolt {
+  display: contents;
+}
 .celebration .bolt-cheer {
   grid-area: line;
   max-width: 100%;
@@ -438,7 +441,17 @@
     gap: 3px 14px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'scene title' 'scene stars' 'scene chips' 'line actions';
+    grid-template-areas: 'bolt title' 'bolt stars' 'bolt chips' 'bolt actions';
+  }
+  .celebration .party-bolt {
+    grid-area: bolt;
+    align-self: stretch;
+    justify-self: stretch;
+    min-height: 0;
+    display: grid;
+    grid-template: 'scene' minmax(0, 1fr) 'line' auto / minmax(0, 1fr);
+    justify-items: center;
+    gap: 3px;
   }
   .celebration #win-title,
   .celebration [data-boss='true'] #win-title {
