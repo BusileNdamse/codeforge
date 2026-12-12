@@ -1,3 +1,4 @@
+import { MadeBadge } from '../blocks/Workbench';
 import { afterReading, read, skipReading } from '../audio/narration';
 import { duckMusic } from '../audio/audio';
 import { useEffect, useRef } from 'react';
@@ -75,12 +76,23 @@ export function ShowMe({
         renderer = new ToyBoard(w, h, 1, scene.initial, level.region, ctx);
         which = i;
       }
+      const fraction = (elapsed % expected) / expected;
+      if (id === 'notebook')
+        modal.dataset.assembling =
+          fraction < 0.14
+            ? 'name'
+            : fraction < 0.26
+              ? 'move'
+              : fraction < 0.36
+                ? 'wave'
+                : 'use';
       const step = Math.max(
         0,
         Math.min(
           scene.frames.length - 0.0001,
-          (((elapsed % expected) / expected) * 1.25 - 0.12) *
-            scene.frames.length,
+          (id === 'notebook'
+            ? (fraction - 0.36) / 0.6
+            : fraction * 1.25 - 0.12) * scene.frames.length,
         ),
       );
       const index = Math.floor(step),
@@ -108,7 +120,7 @@ export function ShowMe({
         1,
         0,
       );
-      const chunk = String(f.loops[0]?.index ?? 0),
+      const chunk = String(f.calls?.[0]?.visit ?? f.loops[0]?.index ?? 0),
         number = String(i + 1),
         eye = String(f.kind === 'query');
       if (modal.dataset.chunk !== chunk) modal.dataset.chunk = chunk;
@@ -149,7 +161,21 @@ export function ShowMe({
         {id === 'branch' && <BlockIcon name="eye" />}
         {message(demo.line)}
       </p>
-      {(id === 'repeat' || id === 'branch') && (
+      {id === 'notebook' && (
+        <div className="demo-notebook">
+          <code>
+            <MadeBadge name="hop" /> hop
+          </code>{' '}
+          ={' '}
+          <span data-demo-part="move">
+            <BlockIcon name="move" />
+          </span>
+          <span data-demo-part="wave">
+            <BlockIcon name="wave" />
+          </span>
+        </div>
+      )}
+      {(id === 'repeat' || id === 'branch' || id === 'notebook') && (
         <div className="demo-numbers">
           {(id === 'repeat' ? [1, 2, 3] : [1, 2]).map((n) => (
             <b key={n} data-n={n}>

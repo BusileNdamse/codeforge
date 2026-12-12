@@ -120,9 +120,15 @@ def run(world, plan, screen, pen):
         plan.__globals__[name] = lambda name=name: query(name)
     draw()
     lines_left = 256 + 32 * world["maxActions"]
+    def nested_codes(code):
+        yield code
+        for constant in code.co_consts:
+            if isinstance(constant, type(code)):
+                yield from nested_codes(constant)
+    plan_codes = set(nested_codes(plan.__code__))
     def count_lines(frame,event,arg):
         nonlocal lines_left
-        if frame.f_code is not plan.__code__:
+        if frame.f_code not in plan_codes:
             return None
         if event == "line":
             lines_left -= 1

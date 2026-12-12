@@ -9,6 +9,9 @@ import {
 } from '@codeforge/lang';
 import { COMMANDS, buildCommandTable } from '@codeforge/runner';
 import {
+  call,
+  validate,
+  type Definition,
   condition,
   elsePath,
   command,
@@ -30,6 +33,11 @@ export function sourceToBlock(map: SourceMap, span: Span) {
 export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
   const byId = new Map<string, number>(),
     byLine = new Map<number, string>();
+  const counters = ['i', 'j', 'k'].map((base) => {
+    let name = base;
+    while (doc.definitions?.some((d) => d.name === name)) name += '_';
+    return name;
+  });
   let line = 0;
   function location(id: string): Span {
     line++;
@@ -39,7 +47,7 @@ export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
   function emit(b: Block, depth: number): Stmt {
     const span = location(b.id);
     byId.set(b.id, span.line);
-    if (b.type === 'command')
+    if (b.type === 'command' || b.type === 'call')
       return {
         kind: 'callStmt',
         span,
@@ -73,12 +81,25 @@ export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
     return {
       kind: 'for',
       span,
-      name: ['i', 'j', 'k'][depth]!,
+      name: counters[depth]!,
       args: [{ kind: 'int', value: b.times, span }],
       body,
     };
   }
-  const body = doc.blocks.map((b) => emit(b, 0));
+  const defs: Stmt[] = (doc.definitions ?? []).map((d) => {
+    const span = location(d.id);
+    byId.set(d.id, span.line);
+    return {
+      kind: 'def',
+      name: d.name,
+      params: [],
+      span,
+      body: d.body.length
+        ? d.body.map((b) => emit(b, 0))
+        : [{ kind: 'pass', span: location(d.id) }],
+    };
+  });
+  const body = [...defs, ...doc.blocks.map((b) => emit(b, 0))];
   const source = format({
     kind: 'program',
     body,
@@ -94,10 +115,16 @@ export function fromSource(
   if (!result.program) return { unsupported: message(result.errors[0]!) };
   const [error] = check(result.program, { commands: table });
   if (error) return { unsupported: message(error) };
+  const defs = result.program.body.filter((s) => s.kind === 'def');
+  const names = new Set(defs.map((d) => d.name));
   function read(stmts: readonly Stmt[], depth: number): Block[] | string {
     const blocks: Block[] = [];
     for (const s of stmts) {
       if (s.kind === 'callStmt') {
+        if (names.has(s.call.name) && !s.call.args.length) {
+          blocks.push(call(s.call.name, nextId));
+          continue;
+        }
         const action = actions.find((a) => a.name === s.call.name);
         if (action) {
           blocks.push(command(action.name, nextId));
@@ -159,8 +186,31 @@ export function fromSource(
     }
     return blocks;
   }
-  const blocks = read(result.program.body, 0);
-  return typeof blocks === 'string'
-    ? { unsupported: blocks }
-    : { doc: { blocks } };
+  const definitions: Definition[] = [];
+  let inPlan = false;
+  for (const stmt of result.program.body) {
+    if (stmt.kind !== 'def') {
+      inPlan = true;
+      continue;
+    }
+    if (inPlan || stmt.params.length)
+      return { unsupported: 'This line needs blocks from a later region.' };
+    const id = nextId();
+    const body =
+      stmt.body.length === 1 && stmt.body[0]?.kind === 'pass'
+        ? []
+        : read(stmt.body, 0);
+    if (typeof body === 'string') return { unsupported: body };
+    definitions.push({ name: stmt.name, id, body });
+  }
+  const blocks = read(
+    result.program.body.filter((s) => s.kind !== 'def'),
+    0,
+  );
+  if (typeof blocks === 'string') return { unsupported: blocks };
+  const doc: BlockDoc = { blocks, ...(definitions.length && { definitions }) };
+  const issue =
+    definitions.length && validate(doc).find((p) => p.reason !== 'empty');
+  if (issue) return { unsupported: messages[issue.reason] };
+  return { doc };
 }

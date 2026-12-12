@@ -36,7 +36,7 @@ def coverage_for(priorities, tables, canyon_texts):
     return coverage
 
 def canyon_message(key):
-    return not re.match(r'^(grove-|ui\.Menu\.grove$|ui\.Grove\.|ui\.Play\.(both|worlds)$|concept\.(condition|loop\.while)|reflection\.2\.|brain\.2\.3|editor\.conditionDepth|story\.bugInstructions\.(sensor|negation|branches|whileStop))', key)
+    return not re.match(r'^(factory-|ui\.Factory\.|editor\.(name|taken|recursion|unknown)$|grove-|ui\.Menu\.grove$|ui\.Grove\.|ui\.Play\.(both|worlds)$|concept\.(condition|loop\.while)|reflection\.2\.|brain\.2\.3|editor\.conditionDepth|story\.bugInstructions\.(sensor|negation|branches|whileStop))', key)
 
 def save_coverage(path, coverage):
     rows = [f'  "{lang}": {{ ' + json.dumps(values)[1:-1] + ' }' for lang, values in coverage.items()]

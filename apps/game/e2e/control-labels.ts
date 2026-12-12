@@ -91,7 +91,7 @@ export async function splitWords(
         !el ||
         (scope === 'controls' &&
           !el.closest(
-            'button,.play-header,.transport,.goal-list,.speech-text,.mission-card,.card-messenger',
+            'button,.play-header,.transport,.goal-list,.speech-text,.mission-card,.card-messenger,.book-heading,.tray-destination,.factory-naming',
           )) ||
         el.closest('script,style,option') ||
         el.closest('.sr-only,[hidden],.block-name [id^=caption]') ||

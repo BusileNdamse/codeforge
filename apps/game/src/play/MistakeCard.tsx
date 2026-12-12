@@ -1,9 +1,11 @@
+import { MadeBadge } from '../blocks/Workbench';
 import { useEffect } from 'react';
 import { speak } from '../audio/audio';
 import { stopReading } from '../audio/narration';
 import { BlockIcon } from '../blocks/BlockIcon';
 import { message } from '../i18n/messages';
 import play from '../i18n/english/Play.json';
+import factory from '../i18n/english/Factory.json';
 import canyon from '../i18n/english/Railway.json';
 import grove from '../i18n/english/Grove.json';
 import type { Mistake } from './mistake';
@@ -27,6 +29,9 @@ export function mistakeLine(p: Mistake) {
     }
   }
   const lines = {
+    madeBody: factory.body,
+    madeCount: factory.count,
+    madePlace: factory.place,
     turn: p.turn === 'turn_right' ? play.rightHand : play.leftHand,
     short: play.shortPath,
     long: play.longPath,
@@ -39,7 +44,7 @@ export function mistakeLine(p: Mistake) {
     sensor: play.watch,
     while: play.watch,
   };
-  return message(lines[p.kind], { step: p.step });
+  return message(lines[p.kind], { step: p.step, count: p.uses });
 }
 export function MistakeCard({
   picture,
@@ -62,6 +67,7 @@ export function MistakeCard({
       aria-label={line}
     >
       <strong>
+        {picture.blockName && <MadeBadge name={picture.blockName} />}
         {picture.blocks?.map((b, i) => (
           <BlockIcon key={i} name={b === 'move_forward' ? 'move' : b} />
         ))}

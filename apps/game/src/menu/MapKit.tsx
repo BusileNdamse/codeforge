@@ -25,7 +25,7 @@ import type { Progress } from '../region/progress';
 import { Island } from './Island';
 import './maps.css';
 export type Destination = 'bay' | 'brain' | 'skills' | 'settings';
-export type MapPlace = 'lab' | 'canyon' | 'grove' | 'sky';
+export type MapPlace = 'lab' | 'canyon' | 'grove' | 'factory' | 'sky';
 export interface Navigation {
   nickname: string;
   look: Look;

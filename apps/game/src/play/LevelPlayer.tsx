@@ -11,7 +11,9 @@ import { targetTiles } from './goals';
 import './mission.css';
 import grove from '../i18n/english/Grove.json';
 import { checkGoals, createWorld, type Goal } from '@codeforge/engine';
-import { blockCount } from '@codeforge/blocks';
+import factory from '../i18n/english/Factory.json';
+import { simulateNotebook } from './notebook';
+import { isGroup, blockCount } from '@codeforge/blocks';
 import blockCopy from '../i18n/english/BlockEditor.json';
 import { Goals, MissingGoal, CompletedSaveRetry } from './GoalChecklist';
 import { missingGoal } from './goals';
@@ -130,7 +132,13 @@ interface PlayerProps {
     world: import('@codeforge/engine').WorldState,
   ) => void;
 }
-function stopReason(run: Timeline) {
+function stopReason(run: Timeline, level?: LevelDefinition) {
+  if (
+    level?.notebook &&
+    run.outcome.kind === 'incomplete' &&
+    run.outcome.unmetGoals.length === 0
+  )
+    return factory.rule;
   if (
     run.failedWorld &&
     run.outcome.kind === 'world_failure' &&
@@ -298,9 +306,11 @@ export function LevelPlayer({
   const world = frame?.state ?? initial;
   const simulatePlan = useCallback(
     (p: import('@codeforge/runner').Prepared) =>
-      mission?.variants
-        ? simulateVariants(p, mission.variants)
-        : simulate(p, level.definition),
+      mission?.notebook
+        ? simulateNotebook(p, mission)
+        : mission?.variants
+          ? simulateVariants(p, mission.variants)
+          : simulate(p, level.definition),
     [mission, level],
   );
   const solvedWorld = frame?.transition;
@@ -448,6 +458,13 @@ export function LevelPlayer({
       }
       let run = timeline;
       if (!run && (action.type === 'PLAY' || action.type === 'STEP_FORWARD')) {
+        if (mission?.notebook && editor.mode === 'text') {
+          const converted = fromSource(source, nextId);
+          if ('unsupported' in converted) {
+            setModeNote(converted.unsupported);
+            return;
+          }
+        }
         const result = prepare(source, unlocks);
         if (!result.ok) {
           setErrors(result.errors.slice(0, 1));
@@ -481,7 +498,7 @@ export function LevelPlayer({
                 simulate(
                   reference,
                   run.frames[run.frames.length - 1]!.state.definition,
-                  { runToEnd: !!mission.variants },
+                  { runToEnd: !!mission.variants || !!mission.notebook },
                 ),
                 source,
               )
@@ -491,7 +508,7 @@ export function LevelPlayer({
           levelId: mission.id,
           ...(run.failedWorld && { failedWorld: run.failedWorld }),
           ...(run.outcome.kind !== 'success' && {
-            reason: stopReason(run) ?? run.outcome.kind,
+            reason: stopReason(run, mission) ?? run.outcome.kind,
           }),
           outcome: run.outcome.kind,
           size:
@@ -547,6 +564,7 @@ export function LevelPlayer({
       onAttempt,
       hints,
       editor.h.doc,
+      editor.mode,
       eligible,
       predictionEnabled,
       building,
@@ -662,14 +680,22 @@ export function LevelPlayer({
       const ref = fromSource(mission.referenceSolution, nextId);
       if ('doc' in ref && ref.doc.blocks[0]) {
         const first = ref.doc.blocks[0];
-        const block =
-          first.type === 'command'
-            ? first
-            : { ...first, body: first.body.slice(0, 1) };
+        const block = !isGroup(first)
+          ? first
+          : { ...first, body: first.body.slice(0, 1) };
         const tail = editor.h.doc.blocks.slice(
           editor.h.doc.blocks.length ? 1 : 0,
         );
-        commit(record(editor.h, { blocks: [block, ...tail] }));
+        const definitions = [...(editor.h.doc.definitions ?? [])];
+        for (const d of ref.doc.definitions ?? [])
+          if (!definitions.some((existing) => existing.name === d.name))
+            definitions.push(d);
+        commit(
+          record(editor.h, {
+            ...(definitions.length && { definitions }),
+            blocks: [block, ...tail],
+          }),
+        );
       }
     }
   }
@@ -1174,7 +1200,7 @@ export function LevelPlayer({
               <MissingGoal
                 world={world}
                 worldNumber={frame?.worldNumber}
-                reason={timeline ? stopReason(timeline) : undefined}
+                reason={timeline ? stopReason(timeline, mission) : undefined}
               />
               <button
                 onClick={() => {
@@ -1322,10 +1348,22 @@ export function LevelPlayer({
           )}
           {blocks && (
             <BlockEditor
+              coachingBlock={shownMistake?.blockName}
+              callIds={
+                frame && frame.kind !== 'end'
+                  ? (frame.calls ?? []).flatMap(
+                      (c) => compiled.map.byLine.get(c.span.line) ?? [],
+                    )
+                  : undefined
+              }
+              seenNotebookDone={seen.includes('notebookDone')}
               hand={hand}
               teach={teach}
               completedIds={completedIds}
               python={mission && pythonOpen ? compiled : undefined}
+              writePython={
+                mission?.notebook ? () => switchMode('text') : undefined
+              }
               closePython={togglePython}
               mission={mission}
               previewTurn={previewTurn}
@@ -1390,6 +1428,12 @@ export function LevelPlayer({
             >
               {mission && blocks && (
                 <button onClick={togglePython}>{message(play.close)}</button>
+              )}
+              {mission?.notebook && !blocks && (
+                <button onClick={() => switchMode('blocks')}>
+                  <BlockIcon name="grid" />
+                  {message(englishCopy.blocks)}
+                </button>
               )}
               <CodePanel
                 source={source}

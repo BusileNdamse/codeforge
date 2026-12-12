@@ -725,7 +725,12 @@ export class Saves {
         ? (await import('@codeforge/content/loop-canyon')).loopCanyon
         : 'run' in operation && operation.run.levelId.startsWith('grove-')
           ? (await import('@codeforge/content/sensor-grove')).sensorGrove
-          : awakeningLab;
+          : 'run' in operation &&
+              operation.run.levelId.startsWith('factory-') &&
+              import.meta.env.VITE_FACTORY_PREVIEW
+            ? (await import('@codeforge/content/automation-factory'))
+                .automationFactory
+            : awakeningLab;
     const attempt =
       'run' in operation
         ? operation.run

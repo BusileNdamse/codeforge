@@ -81,6 +81,9 @@ const SnackLesson = lazy(() => import('../adventure/SnackLesson')),
 const Practice = lazy(() => import('../learning/Practice'));
 const Cards = lazy(() => import('../learning/Cards'));
 const Reflection = lazy(() => import('../learning/Reflection'));
+const Factory = import.meta.env.VITE_FACTORY_PREVIEW
+  ? lazy(() => import('../factory/Factory'))
+  : null;
 const Grove = lazy(() => import('../grove/Grove'));
 const Sky = lazy(() => import('../canyon/Sky'));
 const Trail = lazy(() =>
@@ -89,6 +92,7 @@ const Trail = lazy(() =>
 const Cinema = lazy(() => import('../canyon/Cinema'));
 type Screen =
   | 'grove'
+  | 'factory'
   | 'sky'
   | 'journey'
   | 'train'
@@ -151,13 +155,14 @@ export default function Region({
     [dismissedQuiz, dismissQuiz] = useState(''),
     [dismissedFace, dismissFace] = useState('');
   const [applyUpdate, setUpdate] = useState<() => void>();
-  type Place = 'map' | 'sky' | 'grove';
+  type Place = 'map' | 'sky' | 'grove' | 'factory';
   const [origin, setOrigin] = useState<Place>('map'),
-    [skyOrigin, setSkyOrigin] = useState<'map' | 'grove'>(
+    [skyOrigin, setSkyOrigin] = useState<'map' | 'grove' | 'factory'>(
       store.settings.inGrove ? 'grove' : 'map',
     ),
     [notesBack, setNotesBack] = useState<Place | 'brain'>('brain'),
-    [groveStart, setGroveStart] = useState<number>();
+    [groveStart, setGroveStart] = useState<number>(),
+    [factoryStart, setFactoryStart] = useState<number>();
   const [award, setAward] = useState<Award>({
     efficient: false,
     independent: false,
@@ -629,14 +634,16 @@ export default function Region({
     0,
     levels.findIndex((l) => !progress[l.id]),
   );
-  const openSky = (from: 'map' | 'grove') => {
+  const openSky = (from: 'map' | 'grove' | 'factory') => {
     setSkyOrigin(from);
     setGroveStart(undefined);
     show('sky');
   };
   const visit = (dest: Destination) => {
     const place =
-      screen === 'sky' ? 'sky' : screen === 'grove' ? 'grove' : 'map';
+      screen === 'sky' || screen === 'grove' || screen === 'factory'
+        ? screen
+        : 'map';
     setOrigin(place);
     setGroveStart(undefined);
     if (dest === 'skills') setNotesBack(place);
@@ -708,6 +715,18 @@ export default function Region({
       </>
     );
   const solvedCount = levels.filter((l) => progress[l.id]).length;
+  if (screen === 'factory' && Factory && progress['grove-boss'])
+    return (
+      <Factory
+        store={store}
+        nav={nav}
+        startIndex={factoryStart}
+        back={() => {
+          setFactoryStart(undefined);
+          openSky('factory');
+        }}
+      />
+    );
   if (screen === 'grove' && groveUnlocked)
     return (
       <Grove
@@ -718,13 +737,18 @@ export default function Region({
       />
     );
   if (screen === 'sky') {
+    const inFactory =
+      import.meta.env.VITE_FACTORY_PREVIEW &&
+      skyOrigin === 'factory' &&
+      !!progress['grove-boss'];
     const inGrove = skyOrigin === 'grove' && groveUnlocked;
-    const inCanyon = !inGrove && canyonUnlocked && settings.inCanyon;
-    const islandPrefix = inGrove ? 'grove' : 'can';
+    const inCanyon =
+      !inFactory && !inGrove && canyonUnlocked && settings.inCanyon;
+    const islandPrefix = inFactory ? 'factory' : inGrove ? 'grove' : 'can';
     const islandIndex = Math.max(
       0,
       Array.from(
-        { length: 13 },
+        { length: inFactory ? 4 : 13 },
         (_, i) =>
           islandPrefix +
           '-' +
@@ -740,9 +764,14 @@ export default function Region({
         nav={nav}
         backName={message(menuCopy.homeCrumb)}
         back={onBack}
-        number={(inGrove || inCanyon ? islandIndex : nextIndex) + 1}
+        number={
+          (inFactory || inGrove || inCanyon ? islandIndex : nextIndex) + 1
+        }
         play={() => {
-          if (inGrove) {
+          if (inFactory) {
+            setFactoryStart(islandIndex);
+            show('factory');
+          } else if (inGrove) {
             setGroveStart(islandIndex);
             show('grove');
           } else if (inCanyon && !canyonPack) {
@@ -757,7 +786,15 @@ export default function Region({
       >
         {notice}
         <Sky
-          current={inGrove ? 2 : inCanyon ? 1 : 0}
+          factoryOpen={
+            import.meta.env.VITE_FACTORY_PREVIEW && !!progress['grove-boss']
+          }
+          enterFactory={() => {
+            setFactoryStart(undefined);
+            setSkyOrigin('factory');
+            show('factory');
+          }}
+          current={inFactory ? 3 : inGrove ? 2 : inCanyon ? 1 : 0}
           due={[
             due.some((c) => !c.startsWith('loop.') && c !== 'condition.branch'),
             due.some((c) => c.startsWith('loop.') && c !== 'loop.while'),

@@ -25,7 +25,7 @@ function blocks(source: string) {
     token:
       depth +
       ':' +
-      (block.type === 'command'
+      (block.type === 'command' || block.type === 'call'
         ? block.name
         : block.type === 'repeat'
           ? 'repeat ' + block.times

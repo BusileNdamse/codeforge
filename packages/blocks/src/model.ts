@@ -1,4 +1,9 @@
 import { COMMANDS, type Command } from '@codeforge/runner';
+import { reservedNames } from '@codeforge/lang';
+const reserved = new Set<string>([
+  ...reservedNames,
+  ...COMMANDS.map((c) => c.name),
+]);
 export type ActionName = Extract<Command, { kind: 'action' }>['name'];
 export interface CommandBlock {
   readonly id: string;
@@ -20,7 +25,22 @@ export interface ConditionBlock {
   readonly body: readonly Block[];
   readonly otherwise?: readonly Block[];
 }
-export type Block = CommandBlock | RepeatBlock | ConditionBlock;
+export interface CallBlock {
+  readonly id: string;
+  readonly type: 'call';
+  readonly name: string;
+}
+export interface Definition {
+  readonly id: string;
+  readonly name: string;
+  readonly body: readonly Block[];
+}
+export type Block = CommandBlock | RepeatBlock | ConditionBlock | CallBlock;
+export const isGroup = (block: Block): block is ConditionBlock | RepeatBlock =>
+  block.type === 'repeat' || isCondition(block);
+export function call(name: string, id: IdGenerator): CallBlock {
+  return { id: id(), type: 'call', name };
+}
 export function isCondition(b: Block): b is ConditionBlock {
   return b.type === 'if' || b.type === 'while';
 }
@@ -49,6 +69,7 @@ export function blockCount(doc: BlockDoc) {
 }
 export interface BlockDoc {
   readonly blocks: readonly Block[];
+  readonly definitions?: readonly Definition[];
 }
 export type IdGenerator = () => string;
 export function command(name: ActionName, id: IdGenerator): CommandBlock {
@@ -78,12 +99,13 @@ export function entries(doc: BlockDoc): Entry[] {
   ) {
     blocks.forEach((block, index) => {
       result.push({ block, parent, index, depth });
-      if (block.type !== 'command') visit(block.body, block.id, depth + 1);
+      if (isGroup(block)) visit(block.body, block.id, depth + 1);
       if (isCondition(block) && block.otherwise)
         visit(block.otherwise, elsePath(block.id), depth + 1);
     });
   }
   visit(doc.blocks, null, 0);
+  for (const def of doc.definitions ?? []) visit(def.body, def.id, 0);
   return result;
 }
 export interface Options {
@@ -91,6 +113,10 @@ export interface Options {
   unlockedCommands?: readonly string[];
 }
 export const messages = {
+  name: 'Start with a letter. Use letters, numbers or underscores.',
+  taken: 'That name already has a job. Pick another.',
+  recursion: "A block can't use itself yet.",
+  unknown: 'Choose a block from My blocks.',
   empty: 'Put some blocks inside this repeat.',
   limit: 'This program has too many blocks. Try a repeat!',
   depth: 'Put repeats inside each other up to three times.',
@@ -104,10 +130,50 @@ export interface Problem {
   id: string;
   reason: keyof typeof messages;
 }
+export function nameIssue(name: string): 'name' | 'taken' | undefined {
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name)) return 'name';
+  if (reserved.has(name)) return 'taken';
+}
+export function definitionDependsOn(
+  doc: BlockDoc,
+  name: string,
+  target: string,
+  seen = new Set<string>(),
+): boolean {
+  if (name === target) return true;
+  if (seen.has(name)) return false;
+  seen.add(name);
+  const def = doc.definitions?.find((d) => d.name === name);
+  return (
+    !!def &&
+    entries({ blocks: def.body }).some(
+      ({ block }) =>
+        block.type === 'call' &&
+        definitionDependsOn(doc, block.name, target, seen),
+    )
+  );
+}
 export function validate(doc: BlockDoc, options: Options = {}): Problem[] {
   const list = entries(doc),
     seen = new Set<string>(),
     problems: Problem[] = [];
+  const defined = new Set<string>();
+  for (const d of doc.definitions ?? []) {
+    const invalid = nameIssue(d.name);
+    if (invalid || defined.has(d.name))
+      problems.push({ id: d.id, reason: invalid ?? 'taken' });
+    defined.add(d.name);
+    if (!d.body.length) problems.push({ id: d.id, reason: 'empty' });
+    if (seen.has(d.id) || !d.id) problems.push({ id: d.id, reason: 'id' });
+    seen.add(d.id);
+    if (
+      entries({ blocks: d.body }).some(
+        ({ block }) =>
+          block.type === 'call' && definitionDependsOn(doc, block.name, d.name),
+      )
+    )
+      problems.push({ id: d.id, reason: 'recursion' });
+  }
   const allowed = new Set(
     options.unlockedCommands ??
       COMMANDS.filter((c) => c.kind === 'action').map((c) => c.name),
@@ -121,6 +187,10 @@ export function validate(doc: BlockDoc, options: Options = {}): Problem[] {
     const { id } = block;
     if (!id || seen.has(id)) problems.push({ id, reason: 'id' });
     seen.add(id);
+    if (block.type === 'call') {
+      if (!defined.has(block.name)) problems.push({ id, reason: 'unknown' });
+      continue;
+    }
     if (isCondition(block)) {
       if (depth >= 3) problems.push({ id, reason: 'conditionDepth' });
       if (!block.body.length || block.otherwise?.length === 0)
@@ -165,7 +235,7 @@ function splice(
       ];
     }
     for (const [i, b] of blocks.entries())
-      if (b.type !== 'command') {
+      if (isGroup(b)) {
         if (isCondition(b) && b.otherwise) {
           const otherwise = update(b.otherwise, elsePath(b.id));
           if (otherwise)
@@ -186,7 +256,18 @@ function splice(
     return null;
   }
   const blocks = update(doc.blocks, null);
-  return blocks ? { blocks } : null;
+  if (blocks) return { ...doc, blocks };
+  for (const def of doc.definitions ?? []) {
+    const body = update(def.body, def.id);
+    if (body)
+      return {
+        ...doc,
+        definitions: doc.definitions!.map((d) =>
+          d === def ? { ...d, body } : d,
+        ),
+      };
+  }
+  return null;
 }
 function checked(
   doc: BlockDoc,
@@ -279,8 +360,8 @@ export function duplicate(
   const entry = locate(doc, id);
   if (!entry) return { doc, reason: 'path' };
   function copy(b: Block): Block {
-    return b.type === 'command'
-      ? command(b.name, nextId)
+    return !isGroup(b)
+      ? { ...b, id: nextId() }
       : {
           ...b,
           id: nextId(),
@@ -298,16 +379,26 @@ export function duplicate(
 }
 
 export function unrolledSize(doc: BlockDoc): number {
-  return doc.blocks.reduce(
-    (sum, b) =>
-      sum +
-      (b.type === 'command'
-        ? 1
-        : (b.type === 'repeat' ? b.times : 1) *
-            unrolledSize({ blocks: b.body }) +
-          (isCondition(b) && b.otherwise
-            ? unrolledSize({ blocks: b.otherwise })
-            : 0)),
-    0,
-  );
+  const sizes = new Map<string, number>();
+  function size(blocks: readonly Block[]): number {
+    return blocks.reduce((n, b) => {
+      if (b.type === 'call') {
+        if (!sizes.has(b.name)) {
+          sizes.set(b.name, Infinity);
+          sizes.set(
+            b.name,
+            size(doc.definitions?.find((d) => d.name === b.name)?.body ?? []),
+          );
+        }
+        return n + sizes.get(b.name)!;
+      }
+      if (b.type === 'command') return n + 1;
+      return (
+        n +
+        (b.type === 'repeat' ? b.times : 1) * size(b.body) +
+        (isCondition(b) && b.otherwise ? size(b.otherwise) : 0)
+      );
+    }, 0);
+  }
+  return size(doc.blocks);
 }

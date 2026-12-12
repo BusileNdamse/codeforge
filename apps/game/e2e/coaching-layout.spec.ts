@@ -58,6 +58,12 @@ for (const { width, height, size } of sizes) {
       const strip = page.locator('.mistake-card'),
         board = page.locator('.world-view'),
         marks = board.locator('.mistake-marks');
+      if (kind.startsWith('made')) {
+        await expect(
+          strip.locator('.made-badge [data-icon=notebook]'),
+        ).toHaveCount(1);
+        await expect(strip.locator('[data-icon=eye]')).toHaveCount(0);
+      }
       await expect(strip.getByRole('button')).toHaveText([
         'Try again',
         'Next hint',

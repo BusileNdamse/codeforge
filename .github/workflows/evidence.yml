@@ -89,3 +89,10 @@ jobs:
           name: coaching-phone-layouts
           path: evidence/step-16-1/after/
           if-no-files-found: error
+      - run: pnpm screenshots:step17a
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factory-notebook
+          path: evidence/step-17a/
+          if-no-files-found: error

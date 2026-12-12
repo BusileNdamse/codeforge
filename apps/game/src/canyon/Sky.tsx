@@ -24,8 +24,12 @@ export default function Sky({
   unlocked,
   enter,
   groveUnlocked,
+  factoryOpen,
+  enterFactory,
   enterGrove,
 }: {
+  factoryOpen: boolean;
+  enterFactory: () => void;
   groveUnlocked: boolean;
   enterGrove: () => void;
   due: boolean[];
@@ -84,7 +88,9 @@ export default function Sky({
               ? message(englishCopy.boardTheAirship)
               : i === 2 && groveUnlocked
                 ? message(grove.enter)
-                : i > 2 || (i === 1 && !unlocked) || (i === 2 && !groveUnlocked)
+                : (i > 2 && !(i === 3 && factoryOpen)) ||
+                    (i === 1 && !unlocked) ||
+                    (i === 2 && !groveUnlocked)
                   ? message(copy.locked)
                   : '',
           ]
@@ -92,9 +98,13 @@ export default function Sky({
             .join(' · ')}
           style={{ left: islands[i]![0] + '%', top: islands[i]![1] + '%' }}
           aria-disabled={
-            (i > 1 && !(i === 2 && groveUnlocked)) || (i === 1 && !unlocked)
+            (i > 1 &&
+              !(i === 2 && groveUnlocked) &&
+              !(i === 3 && factoryOpen)) ||
+            (i === 1 && !unlocked)
           }
           onClick={() => {
+            if (i === 3 && factoryOpen) enterFactory();
             if (i === 2 && groveUnlocked) enterGrove();
             if (i === 0 || (i === 1 && unlocked)) enter(i === 1);
           }}
@@ -143,6 +153,12 @@ export default function Sky({
             ) : i === 2 ? (
               <g fill="#305e45" stroke="#224d42">
                 <path d="M32 39l12-23 12 23zm18-4 15-29 16 29zm24 5 12-22 14 22z" />
+              </g>
+            ) : i === 3 && factoryOpen ? (
+              <g fill="#496579" stroke="#eac580" strokeWidth="2">
+                <path d="M30 38V24l13 5V17l18 9V12l16 12h20v16z" />
+                <path d="M84 24V3h9v21" />
+                <path d="M40 33h7m8 0h7m8 0h7" />
               </g>
             ) : (
               <text
@@ -202,8 +218,13 @@ export default function Sky({
               <rect x="35" y="27" width="12" height="8" rx="3" fill="#7ce0cb" />
             </svg>
           )}
-          {i === 0 || (i === 1 && unlocked) || (i === 2 && groveUnlocked) ? (
-            <strong>{message([copy.lab, copy.canyon, copy.grove][i]!)}</strong>
+          {i === 0 ||
+          (i === 1 && unlocked) ||
+          (i === 2 && groveUnlocked) ||
+          (i === 3 && factoryOpen) ? (
+            <strong>
+              {message([copy.lab, copy.canyon, copy.grove, region][i]!)}
+            </strong>
           ) : (
             <span className="sky-lock">
               <BlockIcon name="lock" />

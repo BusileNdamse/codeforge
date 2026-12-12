@@ -1,0 +1,394 @@
+.made-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #324557;
+  color: #182d37;
+  border-radius: 7px;
+  padding: 2px;
+  vertical-align: middle;
+}
+.made-badge svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.factory-naming {
+  box-sizing: border-box;
+  width: min(94vw, 29rem);
+  max-height: 94vh;
+  max-height: 94dvh;
+  overflow: auto;
+  border: 3px solid #29474a;
+  border-radius: 22px;
+  padding: clamp(10px, 2vh, 20px);
+  color: #193d41;
+  background: #fff2cc;
+  box-shadow: 0 6px 0 #243b43;
+}
+.factory-naming::backdrop {
+  background: #132e3bd9;
+}
+.factory-naming form {
+  display: grid;
+  justify-items: stretch;
+  gap: 8px;
+  text-align: center;
+}
+.name-hero {
+  height: clamp(58px, 15vh, 124px);
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center bottom, #ffe9a9 0 35%, transparent 36%),
+    repeating-linear-gradient(118deg, transparent 0 26px, #ffe5a344 27px 43px),
+    linear-gradient(135deg, #428a8a, #91ccae);
+}
+.name-hero .bolt-portrait {
+  height: 115% !important;
+  width: auto !important;
+  margin: -4px auto 0 !important;
+}
+.held-notebook {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: rotate(-14deg);
+  font-size: clamp(23px, 4vh, 37px);
+}
+.held-notebook::after {
+  content: '';
+  position: absolute;
+  width: 27%;
+  height: 22%;
+  bottom: 14%;
+  right: -8%;
+  border-radius: 45%;
+  background: #367e7d;
+  border: 2px solid #243e46;
+}
+.factory-naming h2 {
+  margin: 0;
+  line-height: 1.12;
+  font-size: clamp(22px, 1.6rem, 34px);
+}
+.name-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 7px;
+}
+.factory-naming button {
+  min-height: 48px;
+  color: #163e41;
+}
+.name-choices button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 92px;
+  background: #fffcf0;
+  border: 2px solid #819897;
+  border-radius: 12px;
+  padding: 4px;
+  font-size: clamp(14px, 1rem, 19px);
+}
+.name-choices button[aria-pressed='true'] {
+  background: #d2eecc;
+  border: 3px solid #286f60;
+  box-shadow: inset 0 -3px #6aab88;
+}
+.move-sketch {
+  display: flex;
+  gap: 2px;
+  color: #32535a;
+}
+.move-sketch svg {
+  width: 17px;
+  height: 17px;
+}
+.factory-naming .make-it,
+.finish-block {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #195e56;
+  color: white;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.factory-naming .make-it {
+  font-size: 1.2rem;
+  min-height: 54px;
+  color: white;
+}
+.factory-naming .own-name,
+.factory-naming .name-close {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+}
+.factory-naming input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  font: inherit;
+}
+.factory-naming p {
+  margin: 0;
+}
+.definitions button {
+  min-height: 48px;
+}
+.definitions,
+.playing-workbench {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.definitions,
+.playing-workbench {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.factory-naming button[aria-pressed='true'] {
+  outline: 3px solid #305d58;
+}
+.definitions,
+.playing-workbench {
+  padding: 3px 6px;
+  background: #243f49;
+  color: #fff0bc;
+  border-radius: 8px;
+}
+.definitions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.playing-workbench [aria-current='step'],
+.block-editor [data-coached='true'] {
+  outline: 3px solid #ffbd42;
+  box-shadow: 0 0 8px #f8c456;
+}
+.playing-workbench span[aria-label] {
+  padding: 4px;
+  border-radius: 4px;
+}
+.block-editor[data-notebook] .block-name:has(.made-badge) {
+  height: auto;
+  width: auto;
+  max-width: 100%;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.block-editor[data-notebook] .edit-bar .definitions {
+  order: -1;
+  flex-basis: 100%;
+  grid-column: 1/-1;
+}
+.workshop .block-editor[data-notebook] .edit-bar {
+  flex-wrap: wrap;
+}
+.workshop[data-play-screen] [data-workbench] .plan-lane,
+.book-heading,
+.playing-workbench {
+  background: repeating-linear-gradient(
+    to bottom,
+    #fff6d9 0 21px,
+    #b7cfd0 22px,
+    #fff6d9 23px
+  );
+  color: #17383d;
+  border: 1px solid #607c79;
+  border-left: 9px solid;
+}
+.workshop[data-play-screen] [data-workbench] .plan-lane {
+  border-radius: 0 0 12px 6px;
+  border-top: 0;
+}
+.book-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 6px 12px 0 0;
+  border-bottom: 0;
+  min-width: 0;
+}
+.book-heading strong {
+  overflow-wrap: anywhere;
+}
+.finish-block {
+  flex: none;
+  white-space: nowrap;
+  position: relative;
+  margin-left: auto;
+  min-height: 48px;
+  padding: 4px 12px;
+}
+.finish-block .point-hand {
+  position: absolute;
+  right: 80%;
+  top: 35%;
+  pointer-events: none;
+}
+.workshop[data-play-screen] [data-workbench] .palette {
+  flex-wrap: wrap;
+}
+.tray-destination {
+  flex: 0 0 100%;
+  font-size: 14px;
+  color: #1b4244;
+}
+.workshop.mission-player[data-play-screen] [data-workbench] .edit-bar {
+  min-height: 0;
+}
+.workshop[data-play-screen] .folded-plan {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 100%;
+  border: 1px solid #758d90;
+  color: #344e55;
+  background: #e5ece9;
+  font-size: 14px;
+  min-height: 48px;
+}
+.definitions button > svg[data-icon='pencil'] {
+  width: 15px;
+  height: 15px;
+}
+.playing-workbench {
+  padding: 4px 7px;
+}
+.python-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 600 13px monospace;
+}
+.workshop [data-notebook] .palette button {
+  white-space: normal;
+  min-width: max-content;
+}
+.definitions button,
+.palette [data-made-call] {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook]
+    .palette
+    > button {
+    min-width: 54px;
+    min-height: 48px;
+    font-size: 14px;
+  }
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook]
+    .plan-lane {
+    min-height: 52px;
+    max-height: 120px;
+  }
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook]
+    .edit-bar {
+    display: flex;
+    gap: 2px;
+  }
+  .definitions strong {
+    font-size: 14px;
+  }
+  .definitions button {
+    font-size: 14px;
+  }
+  .workshop[data-play-screen]
+    .block-editor[data-notebook]
+    .edit-bar
+    .whole-trigger {
+    margin-left: auto;
+  }
+}
+
+.workshop[data-play-screen] .block-row[data-kind='call'] .block-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: var(--tile-size);
+  width: max-content;
+  max-width: 100%;
+}
+.workshop[data-play-screen]
+  .block-row[data-kind='call']
+  .block-name
+  > [id^='caption-'] {
+  clip-path: none;
+  position: static;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  font: 700 12px/1.1 monospace;
+  white-space: normal;
+}
+.mission-python[data-notebook-python] header {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.mission-python[data-notebook-python] header button {
+  font-size: max(14px, 0.84rem);
+  white-space: nowrap;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .workshop.mission-player[data-play-screen]
+    .block-editor[data-notebook-python] {
+    display: none;
+  }
+  html:root
+    .workshop.mission-player[data-play-screen]
+    .mission-python[data-notebook-python] {
+    max-height: 52vh;
+    max-height: 52dvh;
+    width: 100%;
+  }
+}
+
+.demo-notebook {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.demo-notebook code,
+.demo-notebook span {
+  background: #ffe2a7;
+  border: 2px solid #436271;
+  border-radius: 8px;
+  color: #223c46;
+  padding: 8px;
+}
+.show-me[data-assembling='name'] [data-demo-part],
+.show-me[data-assembling='move'] [data-demo-part='wave'] {
+  visibility: hidden;
+}
+.show-me[data-assembling]:not([data-assembling='use']) .demo-numbers {
+  visibility: hidden;
+}
+.show-me[data-demo='notebook'][data-chunk='1'] [data-n='1'],
+.show-me[data-demo='notebook'][data-chunk='2'] [data-n='2'] {
+  outline: 3px solid #e8a32b;
+}

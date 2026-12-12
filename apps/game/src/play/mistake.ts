@@ -1,6 +1,7 @@
 import { createWorld } from '@codeforge/engine';
 import type { Action, Position, Robot, WorldState } from '@codeforge/engine';
 import type { Frame, Timeline } from '@codeforge/runner';
+import { notebookVisits } from './notebook';
 import { nextRoute } from './route';
 
 type ActionFrame = Extract<Frame, { kind: 'action' }>;
@@ -16,13 +17,18 @@ export type MistakeKind =
   | 'grab'
   | 'drop'
   | 'sensor'
-  | 'while';
+  | 'while'
+  | 'madeBody'
+  | 'madeCount'
+  | 'madePlace';
 export interface Mistake {
   kind: MistakeKind;
   contents?: Pick<
     WorldState,
     'items' | 'carrying' | 'batteriesCollected' | 'wavedAt'
   >;
+  blockName?: string;
+  uses?: number;
   robot: Robot;
   target: Position;
   path: Position[];
@@ -110,6 +116,51 @@ export function classify(
     want = expected[divergence];
   const initial = createWorld(end.definition);
   const before = actual[divergence - 1]?.state ?? initial;
+  const intended = notebookVisits(reference.frames);
+  if (intended.length) {
+    const all = notebookVisits(frames);
+    const name =
+      here?.calls?.slice(-1)[0]?.name ??
+      all.find((v) => v.name === intended[0]?.name)?.name ??
+      all[0]?.name;
+    const visits = all.filter((v) => v.name === name);
+    const marks = visits.map((v, i) => ({ ...v.state.robot, number: i + 1 }));
+    for (const [i, v] of visits.entries()) {
+      const target = intended[i];
+      if (!target) break;
+      if (
+        !same(v.state.robot, target.state.robot) ||
+        v.state.robot.facing !== target.state.robot.facing
+      )
+        return {
+          ...picture('madePlace', v.state, []),
+          blockName: v.name,
+          target: v.state.robot,
+        };
+      if (v.commands.join() !== target.commands.join()) {
+        const sites = source
+          .split('\n')
+          .filter((line) => line.trim() === v.name + '()').length;
+        return {
+          ...picture('madeBody', v.state, []),
+          blockName: v.name,
+          uses: Math.max(sites, visits.filter((s) => s.name === v.name).length),
+          target: v.state.robot,
+        };
+      }
+    }
+    return {
+      ...picture('madeCount', end, []),
+      blockName: name ?? intended[0]!.name,
+      marks,
+      expectedStops: intended.map((v, i) => ({
+        ...v.state.robot,
+        number: i + 1,
+      })),
+      target:
+        intended[Math.min(visits.length, intended.length - 1)]!.state.robot,
+    };
+  }
   const query = frames
     .filter(
       (f): f is Extract<Frame, { kind: 'query' }> =>

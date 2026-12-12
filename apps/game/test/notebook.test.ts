@@ -1,0 +1,88 @@
+import { it, expect } from 'vitest';
+import {
+  automationFactory,
+  factoryPractice,
+} from '@codeforge/content/automation-factory';
+import { prepare } from '@codeforge/runner';
+import { simulateNotebook } from '../src/play/notebook';
+for (const l of [...automationFactory, ...factoryPractice])
+  it(l.id + ' uses its notebook and earns the block star', () => {
+    const run = (s: string) => {
+      const p = prepare(s, {
+        features: l.features,
+        unlockedCommands: l.commands,
+      });
+      if (!p.ok) throw Error(JSON.stringify(p.errors));
+      return simulateNotebook(p, l);
+    };
+    const reference = run(l.referenceSolution);
+    expect(reference.outcome).toMatchObject({
+      kind: 'success',
+      size: l.starTarget,
+    });
+    if (l.starterSource)
+      expect(run(l.starterSource).outcome.kind).not.toBe('success');
+    const plan = l.referenceSolution
+        .split('\n')
+        .filter((s) => !s.startsWith('def ')),
+      name = l.notebook!.names[0]!;
+    const first = plan.findIndex((s) => !s.startsWith('    '));
+    const unrolled = plan
+      .slice(first)
+      .flatMap((s) =>
+        s.trim() === name + '()'
+          ? plan
+              .slice(0, first)
+              .map(
+                (action) =>
+                  s.slice(0, s.length - s.trimStart().length) + action.trim(),
+              )
+          : [s],
+      )
+      .join('\n');
+    expect(run(unrolled).outcome.kind).not.toBe('success');
+  });
+
+it('allows reuse inside a second named block and counts the wrapper once', () => {
+  const level = automationFactory[1]!,
+    source = level.referenceSolution.replace(
+      '\nhop()\nturn_right()\nhop()',
+      '\ndef load_both():\n    hop()\n    turn_right()\n    hop()\nload_both()',
+    );
+  const p = prepare(source, {
+    features: level.features,
+    unlockedCommands: level.commands,
+  });
+  if (!p.ok) throw Error(JSON.stringify(p.errors));
+  expect(simulateNotebook(p, level).outcome).toMatchObject({
+    kind: 'success',
+    size: level.starTarget + 1,
+  });
+});
+
+it('lets a child choose or type the name of the conveyor dance', () => {
+  const level = automationFactory[0]!;
+  for (const name of [...level.notebook!.names, 'my_move2']) {
+    const p = prepare(level.referenceSolution.replaceAll('dance', name), {
+      features: level.features,
+      unlockedCommands: level.commands,
+    });
+    if (!p.ok) throw Error(JSON.stringify(p.errors));
+    expect(simulateNotebook(p, level).outcome.kind).toBe('success');
+  }
+});
+
+it('offers illustrated naming choices and the right controls in every Factory job', () => {
+  for (const level of [...automationFactory, ...factoryPractice]) {
+    const { names, chunk } = level.notebook!;
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.length).toBeGreaterThanOrEqual(3);
+    expect(names.length).toBeLessThanOrEqual(6);
+    expect(chunk.length).toBeGreaterThan(0);
+    expect(level.ui.controls).toEqual(
+      level.order === 1
+        ? ['go', 'undo', 'step', 'speed', 'reset']
+        : ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
+    );
+  }
+});

@@ -147,6 +147,17 @@ export const levelSchema = z
         ]),
       )
       .min(1),
+    notebook: z
+      .object({
+        names: z.array(z.string()).min(1),
+        uses: z.int().positive(),
+        chunk: z
+          .array(z.enum(['move', 'turn_left', 'turn_right', 'pick_up', 'wave']))
+          .min(1),
+        insideRepeat: z.boolean().optional(),
+        separated: z.boolean().optional(),
+      })
+      .optional(),
     pattern: z
       .object({
         blocks: z

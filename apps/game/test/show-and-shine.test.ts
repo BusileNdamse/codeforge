@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
 import { awakeningLab } from '@codeforge/content';
+import {
+  automationFactory,
+  factoryPractice,
+} from '@codeforge/content/automation-factory';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { practicePuzzles } from '@codeforge/content/practice';
 import {
@@ -19,9 +23,12 @@ import { nextRoute } from '../src/play/route';
 for (const id of Object.keys(demos) as DemoId[]) {
   it(id + ' uses its own solvable practice world and program', () => {
     const demo = demos[id],
-      level = [...awakeningLab, ...loopCanyon, ...sensorGrove].find(
-        (l) => l.id === demo.first,
-      )!;
+      level = [
+        ...awakeningLab,
+        ...loopCanyon,
+        ...sensorGrove,
+        ...automationFactory,
+      ].find((l) => l.id === demo.first)!;
     expect(demoFor(level)).toBe(id);
     expect(demo.source).not.toBe(level.referenceSolution);
     for (const world of demo.worlds) {
@@ -74,6 +81,8 @@ it('keeps replayable examples distinct from every campaign and practice solution
     ...loopCanyon,
     ...sensorGrove,
     ...practicePuzzles,
+    ...automationFactory,
+    ...factoryPractice,
     ...sensorGrove.map(grovePractice),
     ...groveReviews,
   ]) {

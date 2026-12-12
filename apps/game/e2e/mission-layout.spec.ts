@@ -12,6 +12,10 @@ import {
 import AxeBuilder from '@axe-core/playwright';
 import { enterMission } from './enter-mission';
 import { expect, test } from '@playwright/test';
+import {
+  automationFactory,
+  factoryPractice,
+} from '@codeforge/content/automation-factory';
 import { awakeningLab } from '@codeforge/content';
 import { loopCanyon } from '@codeforge/content/loop-canyon';
 import { practicePuzzles } from '@codeforge/content/practice';
@@ -26,6 +30,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 for (const [label, levels] of [
   ['Awakening Lab', awakeningLab],
   ['Loop Canyon', loopCanyon],
+  ['Automation Factory', automationFactory],
+  ['Factory practice', factoryPractice],
   ['Sensor Grove', sensorGrove],
   ...(['awakening-lab', 'loop-canyon'] as const).flatMap((region) =>
     (['easier', 'review'] as const).map(
@@ -41,89 +47,96 @@ for (const [label, levels] of [
   ['Grove practice', sensorGrove.map(grovePractice)],
   ['Grove reviews', groveReviews],
 ] as const) {
-  test(
-    label + ' cards and plans stay within the reading budget',
-    async ({ page }, info) => {
-      await layoutFonts(page, info.project.name === 'wide-font');
-      for (const level of levels) {
-        await test.step(level.id, async () => {
-          await page.goto(
-            'http://127.0.0.1:5179/e2e/fixtures/mission.html?id=' + level.id,
-          );
-          const rows = page.locator('.mission-card li');
-          await expect(rows.first()).toBeVisible();
-          expect(await rows.count()).toBeLessThanOrEqual(3);
-          for (const row of await rows.all()) {
-            expect(
-              (await row.innerText()).trim().split(/\s+/).length,
-            ).toBeLessThanOrEqual(5);
-            await expect(row.locator('svg')).toBeVisible();
-          }
-          await checkControlLabels(page);
-          await enterMission(page);
-          await expect(page.locator('.world-view canvas')).toBeVisible();
-          await expect(page.locator('.bolt-speech:visible p')).toHaveCount(1);
-          await checkControlLabels(page);
-          async function checkPlanBudget(size: string) {
-            const words = await page.locator('main').evaluate((root) => {
-              const walker = document.createTreeWalker(
-                root,
-                NodeFilter.SHOW_TEXT,
-              );
-              const visible = [];
-              while (walker.nextNode()) {
-                const n = walker.currentNode,
-                  el = n.parentElement;
-                if (
-                  !el ||
-                  el.closest(
-                    '.location-trail,.plan-count,.sr-only,.goal-list,.palette,.block-name,.stepper,.else-label,.instant-command,.mission-pattern',
+  // Each mission visits twelve layouts with Linux fonts. Keep each group
+  // short enough to use Playwright's ordinary scenario timeout on CI.
+  for (let start = 0; start < levels.length; start += 4) {
+    const batch = levels.slice(start, start + 4);
+    test(
+      label +
+        ' cards and plans stay within the reading budget · ' +
+        batch[0]!.id,
+      async ({ page }, info) => {
+        await layoutFonts(page, info.project.name === 'wide-font');
+        for (const level of batch) {
+          await test.step(level.id, async () => {
+            await page.goto(
+              'http://127.0.0.1:5179/e2e/fixtures/mission.html?id=' + level.id,
+            );
+            const rows = page.locator('.mission-card li');
+            await expect(rows.first()).toBeVisible();
+            expect(await rows.count()).toBeLessThanOrEqual(3);
+            for (const row of await rows.all()) {
+              expect(
+                (await row.innerText()).trim().split(/\s+/).length,
+              ).toBeLessThanOrEqual(5);
+              await expect(row.locator('svg')).toBeVisible();
+            }
+            await checkControlLabels(page);
+            await enterMission(page);
+            await expect(page.locator('.world-view canvas')).toBeVisible();
+            await expect(page.locator('.bolt-speech:visible p')).toHaveCount(1);
+            await checkControlLabels(page);
+            async function checkPlanBudget(size: string) {
+              const words = await page.locator('main').evaluate((root) => {
+                const walker = document.createTreeWalker(
+                  root,
+                  NodeFilter.SHOW_TEXT,
+                );
+                const visible = [];
+                while (walker.nextNode()) {
+                  const n = walker.currentNode,
+                    el = n.parentElement;
+                  if (
+                    !el ||
+                    el.closest(
+                      '.location-trail,.plan-count,.sr-only,.goal-list,.palette,.block-name,.stepper,.else-label,.instant-command,.mission-pattern',
+                    )
                   )
-                )
-                  continue;
-                const control = el.closest('button');
-                if (
-                  control &&
-                  (control.innerText.match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)
-                    ?.length ?? 0) <= 2
-                )
-                  continue;
-                const range = document.createRange();
-                range.selectNodeContents(n);
-                if (
-                  !el.getClientRects().length ||
-                  getComputedStyle(el).visibility === 'hidden'
-                )
-                  continue;
-                const rect = range.getBoundingClientRect();
-                if (
-                  rect.width &&
-                  rect.height &&
-                  rect.bottom > 0 &&
-                  rect.top < innerHeight &&
-                  rect.right > 0 &&
-                  rect.left < innerWidth
-                )
-                  visible.push(
-                    ...(n.textContent?.match(
-                      /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu,
-                    ) ?? []),
-                  );
-              }
-              return visible;
-            });
-            expect(
-              words.length,
-              level.id + ' ' + size + ' ' + words.join(' '),
-            ).toBeLessThanOrEqual(15);
-          }
-          if (env.CODEFORGE_LINUX_FONTS === '1')
-            await atLayoutSizes(page, checkPlanBudget);
-          else await checkPlanBudget('390×844');
-        });
-      }
-    },
-  );
+                    continue;
+                  const control = el.closest('button');
+                  if (
+                    control &&
+                    (control.innerText.match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu)
+                      ?.length ?? 0) <= 2
+                  )
+                    continue;
+                  const range = document.createRange();
+                  range.selectNodeContents(n);
+                  if (
+                    !el.getClientRects().length ||
+                    getComputedStyle(el).visibility === 'hidden'
+                  )
+                    continue;
+                  const rect = range.getBoundingClientRect();
+                  if (
+                    rect.width &&
+                    rect.height &&
+                    rect.bottom > 0 &&
+                    rect.top < innerHeight &&
+                    rect.right > 0 &&
+                    rect.left < innerWidth
+                  )
+                    visible.push(
+                      ...(n.textContent?.match(
+                        /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu,
+                      ) ?? []),
+                    );
+                }
+                return visible;
+              });
+              expect(
+                words.length,
+                level.id + ' ' + size + ' ' + words.join(' '),
+              ).toBeLessThanOrEqual(15);
+            }
+            if (env.CODEFORGE_LINUX_FONTS === '1')
+              await atLayoutSizes(page, checkPlanBudget);
+            else await checkPlanBudget('390×844');
+          });
+        }
+      },
+    );
+  }
 }
 
 test('the celebration reading budget, stars, reward details and actual Python', async ({

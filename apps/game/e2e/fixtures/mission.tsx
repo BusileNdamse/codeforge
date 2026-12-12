@@ -15,6 +15,10 @@ import {
   grovePractice,
   groveReviews,
 } from '@codeforge/content/sensor-grove';
+import {
+  automationFactory,
+  factoryPractice,
+} from '@codeforge/content/automation-factory';
 import { practicePuzzles } from '@codeforge/content/practice';
 import { createWorld } from '@codeforge/engine';
 import { MissionCard } from '../../src/play/MissionCard';
@@ -35,6 +39,9 @@ const levels = [
   ...loopCanyon,
   ...sensorGrove,
   ...practicePuzzles,
+  ...(query.get('id')?.startsWith('factory-')
+    ? [...automationFactory, ...factoryPractice]
+    : []),
   ...sensorGrove.map(grovePractice),
   ...groveReviews,
 ];
