@@ -1,4 +1,7 @@
-import { automationFactory } from '@codeforge/content/automation-factory';
+import {
+  automationFactory,
+  factoryPractice,
+} from '@codeforge/content/automation-factory';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openMap } from './region-support';
@@ -430,10 +433,42 @@ test('Factory boss restarts two worlds, earns the arm, and returns to the repair
   await page.getByRole('switch', { name: /Python/ }).click();
   await button(page, 'Edit Python').click();
   await page.locator('textarea').fill(boss.referenceSolution);
+  // Keep the final narration active so Skip stays on screen for layout checks.
+  await page.evaluate(() => {
+    const voice = window.speechSynthesis;
+    const speak = voice.speak.bind(voice);
+    voice.speak = (line) => {
+      if (!document.querySelector('#win-title')) speak(line);
+    };
+  });
   await button(page, 'GO').click();
   await expect(page.locator('#win-title')).toBeVisible({ timeout: 60000 });
   await expect(page.getByText('Tool arm', { exact: true })).toBeVisible();
+  await expect(page.locator('.success-overlay .skip-reading')).toBeVisible();
   await shot('tool-arm');
+  if (process.env.CODEFORGE_FACTORY_WIN_CAPTURE) {
+    for (const [width, height, size] of [
+      [390, 844, 'normal'],
+      [360, 640, 'extra'],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.locator('html').evaluate((root, value) => {
+        root.dataset.textSize = value;
+      }, size);
+      await expect(
+        page.locator('.success-overlay .skip-reading'),
+      ).toBeVisible();
+      await page.screenshot({
+        path:
+          '../../evidence/step-17b1/' +
+          process.env.CODEFORGE_FACTORY_WIN_CAPTURE +
+          '-' +
+          width +
+          '.png',
+      });
+    }
+  }
+  await button(page, 'Skip').click();
   await button(page, 'Next').click();
   await expect(page.locator('.factory-story')).toContainText(
     'I can teach myself new moves!',
@@ -444,4 +479,55 @@ test('Factory boss restarts two worlds, earns the arm, and returns to the repair
     'data-repaired',
     'true',
   );
+});
+
+test('Factory boss practice offers a second job and returns to the child’s original plan', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openMap(page);
+  await seedGroveWin(
+    page,
+    automationFactory.slice(0, 12).map((level) => level.id),
+  );
+  await openMap(page);
+  await button(page, 'Sky map').click();
+  await page.getByRole('button', { name: /Automation Factory/ }).click();
+  await button(page, 'Skip opening').click();
+  await page.locator('[data-level=factory-boss]').click();
+  await enterMission(page);
+  for (let i = 0; i < 3; i++) {
+    await page.locator('.palette [data-kind=wave]').click();
+    await button(page, 'GO').click();
+    if (i < 2) await button(page, 'Try again').click();
+  }
+  await button(page, 'Try an easier one').click();
+  for (const part of factoryPractice.filter((level) => level.order === 13)) {
+    await expect(
+      page.getByRole('heading', { name: part.messages!.title! }),
+    ).toBeVisible();
+    await enterMission(page);
+    const editPython = button(page, 'Edit Python');
+    if (!(await editPython.isVisible())) {
+      await button(page, 'Settings').click();
+      await page.getByRole('switch', { name: /Python/ }).click();
+    }
+    await editPython.click();
+    await page.locator('textarea:visible').fill(part.referenceSolution);
+    await button(page, 'GO').click();
+    await expect(page.locator('#win-title')).toHaveText('Great practice!', {
+      timeout: 20000,
+    });
+    const go = button(
+      page,
+      part.id === 'factory-boss-small' ? 'Try part 2' : 'Next',
+    );
+    await expect(go).toBeFocused();
+    await expect(button(page, 'Return to full mission')).toBeVisible();
+    await go.click();
+  }
+  await expect(
+    page.locator('.mission-shell:visible [role=treeitem]'),
+  ).toHaveCount(3);
 });
