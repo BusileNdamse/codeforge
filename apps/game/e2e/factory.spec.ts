@@ -23,6 +23,9 @@ for (const [width, height] of layoutViewports)
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.goto(fixture + 'factory-01');
+        await expect(
+          page.locator('.mission-pattern .made-badge [data-icon=notebook]'),
+        ).toHaveCount(1);
         await enterMission(page);
         await page.evaluate((s) => {
           document.documentElement.dataset.textSize = s;
@@ -30,26 +33,90 @@ for (const [width, height] of layoutViewports)
         await page.evaluate(() => document.fonts.ready.then(() => true));
         const folder = width + '-' + size;
         await button(page, 'Make a block').click();
-        const naming = page.getByRole('dialog', { name: 'Make a block' });
+        const naming = page.getByRole('dialog', { name: 'Name your new move' });
+        const choices = naming.locator('.name-choices button');
+        await expect(choices).toHaveCount(3);
+        await expect(choices.locator('[data-icon=notebook]')).toHaveCount(3);
+        await expect(choices.locator('.move-sketch')).toHaveCount(3);
+        const sheetWords =
+          (await naming.innerText()).trim().split(/\s+/).length -
+          (await choices.count());
+        expect(sheetWords).toBeLessThanOrEqual(11);
+        expect(await splitWords(page)).toEqual([]);
+        await expect(naming.locator('canvas')).toHaveAttribute(
+          'data-paused',
+          'true',
+        );
+        const audit =
+          (width === 360 && size === 'extra') ||
+          ([390, 1280].includes(width) && size === 'normal');
+        if (audit)
+          expect(
+            (await new AxeBuilder({ page }).analyze()).violations.map(
+              (v) => v.id,
+            ),
+          ).toEqual([]);
         await naming.getByRole('button', { name: 'dance' }).click();
         await capture(page, folder, 'name');
-        await naming.getByRole('button', { name: 'Make a block' }).click();
+        await naming.getByRole('button', { name: 'Make it!' }).click();
         const editor = page.locator('[data-workbench=dance]');
         await expect(editor).toBeVisible();
         await expect(button(page, 'Use dance')).toBeDisabled();
         for (const command of ['move', 'turn_left'])
           await editor.locator('.palette [data-kind=' + command + ']').click();
+        await expect(editor.locator('.book-heading')).toContainText(
+          'Inside dance',
+        );
+        await expect(editor.locator('.tray-destination')).toHaveText(
+          'Adding to dance',
+        );
+        await expect(editor.locator('.folded-plan')).toHaveText(
+          'Plan · 0 blocks',
+        );
+        await expect(editor.locator('.finish-block .point-hand')).toHaveCount(
+          1,
+        );
+        await expect(editor.locator('.point-hand')).toHaveCount(1);
+        expect(await splitWords(page)).toEqual([]);
+        if (audit)
+          expect(
+            (await new AxeBuilder({ page }).analyze()).violations.map(
+              (v) => v.id,
+            ),
+          ).toEqual([]);
         await capture(page, folder, 'workbench');
         await button(page, 'Done').click();
         await button(page, 'Use dance').click();
         await button(page, 'Edit dance').click();
+        await expect(editor.locator('.folded-plan')).toHaveText(
+          'Plan · 1 block',
+        );
         await editor.locator('.palette [data-kind=wave]').click();
+        await expect(editor.locator('.finish-block .point-hand')).toHaveCount(
+          0,
+        );
         await button(page, 'Done').click();
         await expect(page.locator('.plan-lane [data-kind=call]')).toHaveCount(
           1,
         );
         await expect(button(page, 'GO')).toBeInViewport({ ratio: 1 });
         expect(await splitWords(page)).toEqual([]);
+        for (const selector of [
+          '.definitions button',
+          '.palette [data-made-call]',
+          '.plan-lane [data-kind=call]',
+        ]) {
+          await expect(
+            page.locator(selector).locator('[data-icon=notebook]'),
+          ).toHaveCount(1);
+          await expect(
+            page.locator(selector).locator('[data-icon=eye]'),
+          ).toHaveCount(0);
+        }
+        await expect(
+          button(page, 'Edit dance').locator('[data-icon=pencil]'),
+        ).toHaveCount(1);
+        await expect(button(page, 'Guess')).toHaveCount(0);
         await capture(page, folder, 'plan');
         await button(page, 'Settings').click();
         await page.getByRole('switch', { name: /Python/ }).click();
@@ -60,6 +127,9 @@ for (const [width, height] of layoutViewports)
           '    wave()',
           'dance()',
         ]);
+        await expect(
+          page.locator('.python-key [data-icon=notebook]'),
+        ).toHaveCount(1);
         await capture(page, folder, 'python');
         await page
           .locator('.mission-python')
@@ -75,8 +145,9 @@ for (const [width, height] of layoutViewports)
           'aria-current',
           'step',
         );
+        await expect(notebook.locator('[data-icon=notebook]')).toHaveCount(1);
         await capture(page, folder, 'playback');
-        if (width === 390 && size === 'normal')
+        if (audit)
           expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
             [],
           );
@@ -165,23 +236,41 @@ test('Factory sky gate, four machine stops and campaign save', async ({
   await page.locator('[data-level=factory-01]').click();
   await enterMission(page);
   await button(page, 'Make a block').click();
-  const naming = page.getByRole('dialog', { name: 'Make a block' });
+  const naming = page.getByRole('dialog', { name: 'Name your new move' });
+  await button(page, 'Type my own name').click();
+  await expect(naming.getByLabel('Block name')).toBeFocused();
   await naming.getByLabel('Block name').fill('move');
-  await naming.getByRole('button', { name: 'Make a block' }).click();
+  await naming.getByRole('button', { name: 'Make it!' }).click();
   await expect(naming.getByRole('alert')).toContainText('Pick another');
   await naming.getByRole('button', { name: 'dance' }).click();
-  await naming.getByRole('button', { name: 'Make a block' }).click();
+  await naming.getByRole('button', { name: 'Make it!' }).click();
   for (const action of ['move', 'turn_left', 'wave'])
     await page.locator('.palette [data-kind=' + action + ']').click();
   await button(page, 'Done').click();
   await button(page, 'Use dance').click();
-  await button(page, 'Guess').click();
+  await expect(button(page, 'Guess')).toHaveCount(0);
   await button(page, 'GO').click();
-  await button(page, '2,1').click();
   await expect(page.locator('.playing-workbench')).toBeVisible();
   await expect(page.locator('#win-title')).toBeVisible({ timeout: 20000 });
   await button(page, 'Next').click();
   await expect(page.getByRole('heading', { name: 'Again!' })).toBeVisible();
+  await enterMission(page);
+  await button(page, 'Make a block').click();
+  await button(page, 'hop').click();
+  await button(page, 'Make it!').click();
+  for (const action of ['move', 'move', 'pick_up'])
+    await page.locator('.palette [data-kind=' + action + ']').click();
+  await expect(page.locator('.finish-block .point-hand')).toHaveCount(0);
+  await button(page, 'Done').click();
+  await button(page, 'Use hop').click();
+  await page.locator('.palette [data-kind=turn_right]').click();
+  await button(page, 'Use hop').click();
+  await button(page, 'Guess').click();
+  await expect(button(page, 'Guess')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'GO').click();
+  await button(page, '2,2').click();
+  await expect(page.locator('.playing-workbench')).toBeVisible();
+  await expect(page.locator('#win-title')).toBeVisible({ timeout: 20000 });
 });
 test('Factory Python rejects a recursive block and reopens its editable body', async ({
   page,
