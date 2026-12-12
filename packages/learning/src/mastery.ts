@@ -1,5 +1,7 @@
 export const concepts = [
   'seq',
+  'function.define',
+  'function.param',
   'turn',
   'collect',
   'carry',

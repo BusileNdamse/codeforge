@@ -1,3 +1,4 @@
+import { laterJobs } from './factory-jobs';
 import { levelSchema, type LevelDefinition } from './level';
 type Action = NonNullable<LevelDefinition['notebook']>['chunk'][number];
 interface Job {
@@ -128,7 +129,10 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
         ? ['go', 'undo', 'step', 'speed', 'reset']
         : ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
     },
-    concepts: fix ? ['debug.fix'] : ramp ? ['loop.repeat'] : ['seq'],
+    concepts: [
+      'function.define',
+      ...(fix ? ['debug.fix'] : ramp ? ['loop.repeat'] : ['seq']),
+    ],
     world: {
       schemaVersion: 1,
       map,
@@ -174,5 +178,13 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
     ],
   });
 }
-export const automationFactory = jobs.map((job, i) => make(job, i, false));
-export const factoryPractice = jobs.map((job, i) => make(job, i, true));
+const initial = jobs.map((job, i) => make(job, i, false));
+export const automationFactory = [...initial, ...laterJobs(false, initial[0]!)];
+export const factoryPractice = [
+  ...jobs.map((job, i) => make(job, i, true)),
+  ...laterJobs(true, initial[0]!),
+];
+export const factoryReviews = [factoryPractice[5]!, factoryPractice[10]!].map(
+  (level) =>
+    levelSchema.parse({ ...level, id: 'review-' + level.id, kind: 'review' }),
+);

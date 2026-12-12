@@ -22,6 +22,17 @@ for (const l of [...automationFactory, ...factoryPractice])
     });
     if (l.starterSource)
       expect(run(l.starterSource).outcome.kind).not.toBe('success');
+    if (l.order >= 5) {
+      const flat = reference.frames
+        .flatMap((f) =>
+          f.kind === 'action' && (f.worldNumber ?? 1) === 1
+            ? [f.command + '()']
+            : [],
+        )
+        .join('\n');
+      expect(run(flat).outcome.kind).not.toBe('success');
+      return;
+    }
     const plan = l.referenceSolution
         .split('\n')
         .filter((s) => !s.startsWith('def ')),
@@ -85,4 +96,12 @@ it('offers illustrated naming choices and the right controls in every Factory jo
         : ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
     );
   }
+});
+
+it('requires the slot even when a fixed number reaches the signal',()=>{
+ const job=automationFactory[9]!;
+ const fixed=job.referenceSolution.replace('range(steps)','range(3)');
+ const p=prepare(fixed,{features:job.features,unlockedCommands:job.commands});
+ if(!p.ok) throw Error(JSON.stringify(p.errors));
+ expect(simulateNotebook(p,job).outcome.kind).toBe('incomplete');
 });
