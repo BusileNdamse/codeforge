@@ -59,3 +59,15 @@ it('allows reuse inside a second named block and counts the wrapper once', () =>
     size: level.starTarget + 1,
   });
 });
+
+it('lets a child choose or type the name of the conveyor dance', () => {
+  const level = automationFactory[0]!;
+  for (const name of [...level.notebook!.names, 'my_move2']) {
+    const p = prepare(level.referenceSolution.replaceAll('dance', name), {
+      features: level.features,
+      unlockedCommands: level.commands,
+    });
+    if (!p.ok) throw Error(JSON.stringify(p.errors));
+    expect(simulateNotebook(p, level).outcome.kind).toBe('success');
+  }
+});

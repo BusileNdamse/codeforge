@@ -15,7 +15,7 @@ const jobs: Job[] = [
     title: 'Name the move',
     goal: 'Teach Bolt the conveyor dance.',
     hint: 'Move, turn left, then wave.',
-    names: ['dance'],
+    names: ['dance', 'twirl', 'boogie'],
     chunk: ['move', 'turn_left', 'wave'],
     plan: 'dance()',
     map: ['...', '...'],
@@ -25,7 +25,7 @@ const jobs: Job[] = [
     title: 'Again!',
     goal: 'Collect both switch batteries.',
     hint: 'Use one block on both sides of the corner.',
-    names: ['hop', 'grab_two'],
+    names: ['hop', 'grab_two', 'scoop'],
     chunk: ['move', 'move', 'pick_up'],
     plan: 'hop()\nturn_right()\nhop()',
     map: ['..b', '##.', '##b'],
@@ -35,7 +35,7 @@ const jobs: Job[] = [
     title: 'Block in a loop',
     goal: 'Charge the three ramp lamps.',
     hint: 'Repeat your step_up block three times.',
-    names: ['step_up', 'hop'],
+    names: ['step_up', 'hop', 'climb'],
     chunk: ['move', 'pick_up'],
     plan: 'for i in range(3):\n    step_up()',
     map: ['.bbb'],
@@ -45,7 +45,7 @@ const jobs: Job[] = [
     title: 'Fix the feeder',
     goal: 'Repair the shared feeder block.',
     hint: 'Fix the grab inside feed once.',
-    names: ['feed', 'zigzag'],
+    names: ['feed', 'refill', 'charge'],
     chunk: ['move', 'pick_up'],
     plan: 'feed()\nturn_right()\nfeed()\nturn_right()\nfeed()',
     map: ['.b', 'bb'],
@@ -124,7 +124,9 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
     },
     ui: {
       mode: 'plan',
-      controls: ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
+      controls: dance
+        ? ['go', 'undo', 'step', 'speed', 'reset']
+        : ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
     },
     concepts: fix ? ['debug.fix'] : ramp ? ['loop.repeat'] : ['seq'],
     world: {
