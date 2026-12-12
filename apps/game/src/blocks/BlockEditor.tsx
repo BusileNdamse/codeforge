@@ -6,6 +6,9 @@ import {
   isGroup,
   call,
   nameIssue,
+  addNumberSlot,
+  setCallNumber,
+  setRepeatSlot,
   definitionDependsOn,
 } from '@codeforge/blocks';
 import { BlockNaming, MadeBadge, coverColor } from './Workbench';
@@ -63,10 +66,13 @@ import './blocks.css';
 const actions = COMMANDS.filter((c) => c.kind === 'action');
 const label = (b: Block) =>
   b.type === 'repeat'
-    ? message(englishCopy.repeatTimesTimes, { times: b.times })
+    ? message(englishCopy.repeatTimesTimes, { times: b.slot ?? b.times })
     : isCondition(b)
       ? conditionLabel(b)
-      : message(b.name.replace(/_/g, ' '));
+      : message(
+          b.name.replace(/_/g, ' ') +
+            (b.type === 'call' && b.value !== undefined ? ' ' + b.value : ''),
+        );
 type Destination = Path | 'trash';
 import type { LevelDefinition } from '@codeforge/content';
 import { sound } from '../audio/audio';
@@ -81,7 +87,9 @@ const tileWords = {
 export type TutorialTip =
   'tray' | 'edit' | 'repeat' | 'go' | 'step' | 'notebookDone';
 interface Props {
+  callNumber?: number | undefined;
   callIds?: readonly string[] | undefined;
+  coachSlot?: boolean;
   coachingBlock?: string | undefined;
   seenNotebookDone: boolean;
   hand: TutorialTip | undefined;
@@ -218,7 +226,9 @@ function ClearConfirmation({
 }
 export const BlockEditor = memo(function BlockEditor({
   callIds,
+  callNumber,
   coachingBlock,
+  coachSlot,
   hand: queuedHand,
   seenNotebookDone,
   teach,
@@ -268,6 +278,7 @@ export const BlockEditor = memo(function BlockEditor({
   );
   const { doc } = h;
   const [naming, setNaming] = useState(false);
+  const [namingSlot, setNamingSlot] = useState(false);
   const [editing, setEditing] = useState<string>();
   const def = doc.definitions?.find((d) => d.id === editing);
   const [addedInside, setAddedInside] = useState(false);
@@ -829,10 +840,13 @@ export const BlockEditor = memo(function BlockEditor({
           const counter = counters?.get(b.id);
           const codeCaption =
             b.type === 'repeat'
-              ? 'for i in range(' + b.times + '):'
+              ? 'for i in range(' + (b.slot ?? b.times) + '):'
               : isCondition(b)
                 ? conditionCode(b)
-                : b.name + '()';
+                : b.name +
+                  '(' +
+                  (b.type === 'call' ? (b.value ?? '') : '') +
+                  ')';
           const visibleLabel =
             b.type === 'repeat'
               ? message(englishCopy.repeat)
@@ -898,7 +912,10 @@ export const BlockEditor = memo(function BlockEditor({
                           'position',
                           'caption',
                           ...(counter ? ['counter'] : []),
-                          ...(b.type === 'repeat' ? ['times'] : []),
+                          ...(b.type === 'repeat' ||
+                          (b.type === 'call' && b.value !== undefined)
+                            ? ['times']
+                            : []),
                           ...(!mission ? ['drag-label'] : []),
                         ]
                           .map((part) => part + '-' + b.id)
@@ -1004,8 +1021,42 @@ export const BlockEditor = memo(function BlockEditor({
                     </button>
                   )}
 
+                  {b.type === 'call' && b.value !== undefined && (
+                    <div
+                      className="stepper"
+                      aria-label={message(factory.slotValue)}
+                      role="group"
+                    >
+                      <button
+                        aria-label={message(play.fewer)}
+                        disabled={b.value === 1}
+                        onClick={() =>
+                          apply(setCallNumber(doc, b.id, b.value! - 1), b.id)
+                        }
+                      >
+                        <BlockIcon name="minus" />
+                      </button>
+                      <output id={'times-' + b.id}>{b.value}</output>
+                      <button
+                        aria-label={message(play.moreTimes)}
+                        disabled={b.value === 9}
+                        onClick={() =>
+                          apply(setCallNumber(doc, b.id, b.value! + 1), b.id)
+                        }
+                      >
+                        <BlockIcon name="plus" />
+                      </button>
+                    </div>
+                  )}
                   {b.type === 'repeat' && (
                     <div
+                      data-coached={
+                        (coachSlot &&
+                          !!coachingBlock &&
+                          coachingBlock === def?.name &&
+                          !b.slot) ||
+                        undefined
+                      }
                       className="stepper"
                       id={'count-' + b.id}
                       role="group"
@@ -1017,7 +1068,8 @@ export const BlockEditor = memo(function BlockEditor({
                             ? play.fewer
                             : englishCopy.decreaseRepeatCount,
                         )}
-                        disabled={b.times <= 1}
+                        hidden={!!b.slot}
+                        disabled={!!b.slot || b.times <= 1}
                         onClick={() => {
                           teach('repeat');
                           apply(setTimes(doc, b.id, b.times - 1), b.id);
@@ -1025,12 +1077,35 @@ export const BlockEditor = memo(function BlockEditor({
                       >
                         <BlockIcon name="minus" />
                       </button>
-                      <span id={'times-' + b.id}>
+                      <span
+                        hidden={!!b.slot}
+                        id={b.slot ? undefined : 'times-' + b.id}
+                      >
                         {' '}
-                        {mission
-                          ? message(play.times, { count: b.times })
-                          : b.times}{' '}
+                        {b.slot ??
+                          (mission
+                            ? message(play.times, { count: b.times })
+                            : b.times)}{' '}
                       </span>
+                      {def?.slot && (
+                        <button
+                          className="slot-chip"
+                          id={b.slot ? 'times-' + b.id : undefined}
+                          aria-pressed={!!b.slot}
+                          onClick={() =>
+                            apply(
+                              setRepeatSlot(
+                                doc,
+                                b.id,
+                                b.slot ? undefined : def.slot,
+                              ),
+                              b.id,
+                            )
+                          }
+                        >
+                          {def.slot}
+                        </button>
+                      )}
                       {hand === 'repeat' && firstRepeat === b.id && (
                         <PointHand />
                       )}
@@ -1040,7 +1115,8 @@ export const BlockEditor = memo(function BlockEditor({
                             ? play.moreTimes
                             : englishCopy.increaseRepeatCount,
                         )}
-                        disabled={b.times >= 20}
+                        hidden={!!b.slot}
+                        disabled={!!b.slot || b.times >= 20}
                         onClick={() => {
                           teach('repeat');
                           apply(setTimes(doc, b.id, b.times + 1), b.id);
@@ -1283,16 +1359,35 @@ export const BlockEditor = memo(function BlockEditor({
             </button>
           </section>
         )}
+        {namingSlot && def && (
+          <BlockNaming
+            title={factory.nameSlot}
+            moves={[]}
+            suggestions={['steps', 'times', 'how_many']}
+            takenNames={(doc.definitions ?? []).map((d) => d.name)}
+            close={() => setNamingSlot(false)}
+            addName={(name) => {
+              const edit = addNumberSlot(doc, def.id, name);
+              if (edit.reason) return message(messages[edit.reason]);
+              update(record(h, edit.doc));
+              setNamingSlot(false);
+            }}
+          />
+        )}
         {naming && mission?.notebook && (
           <BlockNaming
             moves={mission.notebook.chunk}
             suggestions={mission.notebook.names}
-            takenNames={(doc.definitions ?? []).map((d) => d.name)}
+            takenNames={(doc.definitions ?? []).flatMap((d) =>
+              d.slot ? [d.name, d.slot] : [d.name],
+            )}
             close={() => setNaming(false)}
             addName={(name) => {
               const problem =
                 nameIssue(name) ??
-                (doc.definitions?.some((d) => d.name === name)
+                (doc.definitions?.some(
+                  (d) => d.name === name || d.slot === name,
+                )
                   ? 'taken'
                   : undefined);
               if (problem) return message(messages[problem]);
@@ -1328,7 +1423,7 @@ export const BlockEditor = memo(function BlockEditor({
                 b.type === 'command' || b.type === 'call'
                   ? b.name + '()'
                   : b.type === 'repeat'
-                    ? 'for i in range(' + b.times + '):'
+                    ? 'for i in range(' + (b.slot ?? b.times) + '):'
                     : conditionCode(b);
               return (
                 <button
@@ -1342,7 +1437,7 @@ export const BlockEditor = memo(function BlockEditor({
                   onClick={() =>
                     add(
                       b.type === 'call'
-                        ? call(b.name, nextId)
+                        ? call(b.name, nextId, b.value)
                         : b.type === 'command'
                           ? command(b.name, nextId)
                           : b.type === 'repeat'
@@ -1390,7 +1485,9 @@ export const BlockEditor = memo(function BlockEditor({
                   key={d.id}
                   disabled={!!def && definitionDependsOn(doc, d.name, def.name)}
                   aria-label={message(factory.use, { name: d.name })}
-                  onClick={() => add(call(d.name, nextId))}
+                  onClick={() =>
+                    add(call(d.name, nextId, d.slot ? 1 : undefined))
+                  }
                 >
                   <MadeBadge name={d.name} />
                   {d.name}
@@ -1635,6 +1732,12 @@ export const BlockEditor = memo(function BlockEditor({
           >
             <MadeBadge name={played.name} />
             <strong>{message(factory.inside, { name: played.name })}</strong>
+            {played.slot && (
+              <strong>
+                {played.slot} ={' '}
+                {activeBlock?.type === 'call' ? activeBlock.value : callNumber}
+              </strong>
+            )}
             {entries({ blocks: played.body }).map(({ block }) => (
               <span
                 key={block.id}
@@ -1654,6 +1757,14 @@ export const BlockEditor = memo(function BlockEditor({
           >
             <MadeBadge name={def.name} />
             <strong>{message(factory.inside, { name: def.name })}</strong>
+            {mission?.notebook?.numbers &&
+              (def.slot ? (
+                <b>{def.slot}</b>
+              ) : (
+                <button onClick={() => setNamingSlot(true)}>
+                  {message(factory.addSlot)}
+                </button>
+              ))}
             <button
               className="finish-block"
               onClick={() => {

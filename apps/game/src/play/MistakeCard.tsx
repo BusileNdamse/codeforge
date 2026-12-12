@@ -29,6 +29,8 @@ export function mistakeLine(p: Mistake) {
     }
   }
   const lines = {
+    wrongNumber: factory.wrongNumber,
+    fixedCount: factory.fixedCount,
     madeBody: factory.body,
     madeCount: factory.count,
     madePlace: factory.place,

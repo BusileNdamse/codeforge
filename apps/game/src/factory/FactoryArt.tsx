@@ -86,7 +86,21 @@ export function Machine({ station, lit }: { station: number; lit: boolean }) {
     >
       <path d="M4 27 13 21h38l9 4-8 13H9z" fill="#657e82" />
       <rect x="5" y="24" width="49" height="11" rx="5" fill="#aec5bb" />
-      {station === 0 ? (
+      {station === 4 ? (
+        <g>
+          <rect x="10" y="5" width="36" height="21" rx="3" fill="#335860" />
+          <path d="M14 11h15v8H14z" fill={lit ? '#b0f8a3' : '#749b9c'} />
+          {[10, 15, 20].map((y) => (
+            <circle
+              key={y}
+              cx="39"
+              cy={y}
+              r="2"
+              fill={lit ? '#ffdf71' : '#adc6c4'}
+            />
+          ))}
+        </g>
+      ) : station === 0 ? (
         <path d="M14 23V11l10-4 11 5v12z" fill="#d98d4d" />
       ) : station === 1 ? (
         <g>

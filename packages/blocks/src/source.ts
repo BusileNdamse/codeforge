@@ -35,7 +35,8 @@ export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
     byLine = new Map<number, string>();
   const counters = ['i', 'j', 'k'].map((base) => {
     let name = base;
-    while (doc.definitions?.some((d) => d.name === name)) name += '_';
+    while (doc.definitions?.some((d) => d.name === name || d.slot === name))
+      name += '_';
     return name;
   });
   let line = 0;
@@ -51,7 +52,15 @@ export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
       return {
         kind: 'callStmt',
         span,
-        call: { kind: 'call', name: b.name, args: [], span },
+        call: {
+          kind: 'call',
+          name: b.name,
+          args:
+            b.type === 'call' && b.value !== undefined
+              ? [{ kind: 'int', value: b.value, span }]
+              : [],
+          span,
+        },
       };
     const body: Stmt[] = b.body.length
       ? b.body.map((child) => emit(child, depth + 1))
@@ -82,7 +91,11 @@ export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
       kind: 'for',
       span,
       name: counters[depth]!,
-      args: [{ kind: 'int', value: b.times, span }],
+      args: [
+        b.slot
+          ? { kind: 'name', name: b.slot, span }
+          : { kind: 'int', value: b.times, span },
+      ],
       body,
     };
   }
@@ -92,7 +105,7 @@ export function toSource(doc: BlockDoc): { source: string; map: SourceMap } {
     return {
       kind: 'def',
       name: d.name,
-      params: [],
+      params: d.slot ? [d.slot] : [],
       span,
       body: d.body.length
         ? d.body.map((b) => emit(b, 0))
@@ -117,12 +130,22 @@ export function fromSource(
   if (error) return { unsupported: message(error) };
   const defs = result.program.body.filter((s) => s.kind === 'def');
   const names = new Set(defs.map((d) => d.name));
-  function read(stmts: readonly Stmt[], depth: number): Block[] | string {
+  function read(
+    stmts: readonly Stmt[],
+    depth: number,
+    slot?: string,
+  ): Block[] | string {
     const blocks: Block[] = [];
     for (const s of stmts) {
       if (s.kind === 'callStmt') {
-        if (names.has(s.call.name) && !s.call.args.length) {
-          blocks.push(call(s.call.name, nextId));
+        if (names.has(s.call.name)) {
+          const [arg] = s.call.args;
+          if (
+            s.call.args.length > 1 ||
+            (arg && (arg.kind !== 'int' || arg.value < 1 || arg.value > 9))
+          )
+            return messages.number;
+          blocks.push(call(s.call.name, nextId, arg?.value));
           continue;
         }
         const action = actions.find((a) => a.name === s.call.name);
@@ -150,7 +173,7 @@ export function fromSource(
         const branch = (body: Stmt[]) =>
           body.length === 1 && body[0]?.kind === 'pass'
             ? []
-            : read(body, depth + 1);
+            : read(body, depth + 1, slot);
         const body = branch(first.body);
         const otherwise =
           s.kind === 'if' && s.arms[1] ? branch(s.arms[1].body) : undefined;
@@ -165,21 +188,26 @@ export function fromSource(
         continue;
       }
       if (s.kind === 'for') {
+        if (slot && s.name === slot) return messages.slot;
         if (depth >= 3) return 'Blocks can nest repeats up to three times.';
         const n = s.args[0];
         if (
           s.args.length !== 1 ||
-          n?.kind !== 'int' ||
-          n.value < 1 ||
-          n.value > 20
+          !(
+            (n?.kind === 'name' && n.name === slot) ||
+            (n?.kind === 'int' && n.value >= 1 && n.value <= 20)
+          )
         )
           return 'Use one repeat count from 1 to 20.';
         const body =
           s.body.length === 1 && s.body[0]?.kind === 'pass'
             ? []
-            : read(s.body, depth + 1);
+            : read(s.body, depth + 1, slot);
         if (typeof body === 'string') return body;
-        blocks.push(repeat(n.value, nextId, body));
+        blocks.push({
+          ...repeat(n.kind === 'int' ? n.value : 1, nextId, body),
+          ...(n.kind === 'name' && { slot: n.name }),
+        });
         continue;
       }
       return 'This line needs blocks from a later region.';
@@ -193,15 +221,20 @@ export function fromSource(
       inPlan = true;
       continue;
     }
-    if (inPlan || stmt.params.length)
+    if (inPlan || stmt.params.length > 1)
       return { unsupported: 'This line needs blocks from a later region.' };
     const id = nextId();
     const body =
       stmt.body.length === 1 && stmt.body[0]?.kind === 'pass'
         ? []
-        : read(stmt.body, 0);
+        : read(stmt.body, 0, stmt.params[0]);
     if (typeof body === 'string') return { unsupported: body };
-    definitions.push({ name: stmt.name, id, body });
+    definitions.push({
+      name: stmt.name,
+      id,
+      body,
+      ...(stmt.params[0] && { slot: stmt.params[0] }),
+    });
   }
   const blocks = read(
     result.program.body.filter((s) => s.kind !== 'def'),

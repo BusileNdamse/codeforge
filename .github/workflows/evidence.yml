@@ -96,3 +96,10 @@ jobs:
           name: factory-notebook
           path: evidence/step-17a/
           if-no-files-found: error
+      - run: pnpm screenshots:step17b
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factory-release
+          path: evidence/step-17b/
+          if-no-files-found: error

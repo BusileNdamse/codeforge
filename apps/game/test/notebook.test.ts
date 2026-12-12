@@ -2,10 +2,11 @@ import { it, expect } from 'vitest';
 import {
   automationFactory,
   factoryPractice,
+  factoryReviews,
 } from '@codeforge/content/automation-factory';
 import { prepare } from '@codeforge/runner';
 import { simulateNotebook } from '../src/play/notebook';
-for (const l of [...automationFactory, ...factoryPractice])
+for (const l of [...automationFactory, ...factoryPractice, ...factoryReviews])
   it(l.id + ' uses its notebook and earns the block star', () => {
     const run = (s: string) => {
       const p = prepare(s, {
@@ -22,6 +23,17 @@ for (const l of [...automationFactory, ...factoryPractice])
     });
     if (l.starterSource)
       expect(run(l.starterSource).outcome.kind).not.toBe('success');
+    if (l.order >= 5) {
+      const flat = reference.frames
+        .flatMap((f) =>
+          f.kind === 'action' && (f.worldNumber ?? 1) === 1
+            ? [f.command + '()']
+            : [],
+        )
+        .join('\n');
+      expect(run(flat).outcome.kind).not.toBe('success');
+      return;
+    }
     const plan = l.referenceSolution
         .split('\n')
         .filter((s) => !s.startsWith('def ')),
@@ -73,7 +85,11 @@ it('lets a child choose or type the name of the conveyor dance', () => {
 });
 
 it('offers illustrated naming choices and the right controls in every Factory job', () => {
-  for (const level of [...automationFactory, ...factoryPractice]) {
+  for (const level of [
+    ...automationFactory,
+    ...factoryPractice,
+    ...factoryReviews,
+  ]) {
     const { names, chunk } = level.notebook!;
     expect(new Set(names).size).toBe(names.length);
     expect(names.length).toBeGreaterThanOrEqual(3);
@@ -85,4 +101,29 @@ it('offers illustrated naming choices and the right controls in every Factory jo
         : ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
     );
   }
+});
+
+it('requires the slot even when a fixed number reaches the signal', () => {
+  const job = automationFactory[9]!;
+  const fixed = job.referenceSolution.replace('range(steps)', 'range(3)');
+  const p = prepare(fixed, {
+    features: job.features,
+    unlockedCommands: job.commands,
+  });
+  if (!p.ok) throw Error(JSON.stringify(p.errors));
+  expect(simulateNotebook(p, job).outcome.kind).toBe('incomplete');
+});
+
+it('requires the slot-controlled repeat to do the walking', () => {
+  const level = automationFactory[9]!;
+  const decoy = level.referenceSolution.replace(
+    '        move()',
+    '        wave()\n    move()\n    move()\n    move()',
+  );
+  const p = prepare(decoy, {
+    features: level.features,
+    unlockedCommands: level.commands,
+  });
+  if (!p.ok) throw Error(JSON.stringify(p.errors));
+  expect(simulateNotebook(p, level).outcome.kind).toBe('incomplete');
 });

@@ -1,3 +1,4 @@
+import { automationFactory } from '@codeforge/content/automation-factory';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openMap } from './region-support';
@@ -198,8 +199,8 @@ test('Factory execution samples active notebook paint at 4x CPU', async ({
   expect(fps).toBeGreaterThanOrEqual(30);
 });
 
-async function seedGroveWin(page: Page) {
-  await page.evaluate(async () => {
+async function seedGroveWin(page: Page, machines: string[] = []) {
+  await page.evaluate(async (machines) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const q = indexedDB.open('codeforge');
       q.onsuccess = () => resolve(q.result);
@@ -208,25 +209,26 @@ async function seedGroveWin(page: Page) {
     const tx = db.transaction(['profiles', 'progress'], 'readwrite'),
       profiles = tx.objectStore('profiles').getAllKeys();
     profiles.onsuccess = () => {
-      tx.objectStore('progress').put({
-        profileId: profiles.result[0],
-        levelId: 'grove-boss',
-        bestStars: 3,
-        firstSize: 5,
-        bestSize: 5,
-        hintsUsedOnBest: 0,
-        firstSolvedAt: 1,
-        solvedAt: 1,
-      });
+      for (const levelId of ['grove-boss', ...machines])
+        tx.objectStore('progress').put({
+          profileId: profiles.result[0],
+          levelId,
+          bestStars: 3,
+          firstSize: 5,
+          bestSize: 5,
+          hintsUsedOnBest: 0,
+          firstSolvedAt: 1,
+          solvedAt: 1,
+        });
     };
     await new Promise<void>((ok, fail) => {
       tx.oncomplete = () => ok();
       tx.onabort = () => fail(tx.error ?? Error('Seed transaction failed'));
     });
     db.close();
-  });
+  }, machines);
 }
-test('Factory sky gate, four machine stops and campaign save', async ({
+test('Factory sky gate, thirteen machine stops and campaign save', async ({
   page,
 }) => {
   await fakeVoice(page);
@@ -241,7 +243,8 @@ test('Factory sky gate, four machine stops and campaign save', async ({
   await openMap(page, preview);
   await sky();
   await island.click();
-  await expect(page.locator('.factory-stop')).toHaveCount(4);
+  await button(page, 'Skip opening').click();
+  await expect(page.locator('.factory-stop')).toHaveCount(13);
   const file = page.waitForEvent('download');
   await button(page, 'Factory file').click();
   const kit = await file;
@@ -318,15 +321,127 @@ test('Factory Python rejects a recursive block and reopens its editable body', a
   ).toBeVisible();
 });
 
-test('production keeps Factory locked after the Grove boss', async ({
-  page,
-}) => {
+test('production opens Factory after the Grove boss', async ({ page }) => {
   await openMap(page);
   await seedGroveWin(page);
   await openMap(page);
   await button(page, 'Sky map').click();
   await expect(
     page.getByRole('button', { name: /Automation Factory/ }),
-  ).toBeDisabled();
-  await expect(page.locator('.factory-floor')).toHaveCount(0);
+  ).toBeEnabled();
+  await page.getByRole('button', { name: /Automation Factory/ }).click();
+  await button(page, 'Skip opening').click();
+  await expect(page.locator('.factory-stop')).toHaveCount(13);
+});
+
+test('Factory notebook number slot is authored, adjusted, and bound in playback', async ({
+  page,
+}, info) => {
+  await layoutFonts(page, info.project.name === 'wide-font');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(fixture + 'factory-10');
+  await enterMission(page);
+  const shot = async (name: string) => {
+    if (process.env.CODEFORGE_FACTORY_CAPTURE)
+      await page.screenshot({
+        path: '../../evidence/step-17b/' + name + '.png',
+      });
+  };
+  await button(page, 'Make a block').click();
+  await button(page, 'Make it!').click();
+  await button(page, 'Add a number slot').click();
+  await expect(page.getByRole('dialog')).toContainText('how_many');
+  await shot('add-slot');
+  await button(page, 'Make it!').click();
+  await button(page, 'Add repeat').click();
+  await page.locator('.palette [data-kind=move]').click();
+  await button(page, 'steps').click();
+  await expect(button(page, 'steps')).toHaveAttribute('aria-pressed', 'true');
+  await shot('repeat-slot');
+  await button(page, 'Done').click();
+  await button(page, 'Use walk').click();
+  const arg = page.getByRole('group', { name: 'Number on this use' });
+  await arg
+    .getByRole('button', { name: 'One time more' })
+    .click({ clickCount: 1 });
+  await arg.getByRole('button', { name: 'One time more' }).click();
+  await expect(arg.locator('output')).toHaveText('3');
+  await page.locator('.palette [data-kind=wave]').click();
+  await shot('walk-three');
+  await button(page, 'Settings').click();
+  await page.getByRole('switch', { name: /Python/ }).click();
+  await expect(page.locator('.mission-python code')).toHaveText([
+    'def walk(steps):',
+    '    for i in range(steps):',
+    '        move()',
+    'walk(3)',
+    'wave()',
+  ]);
+  await shot('python');
+  await page
+    .locator('.mission-python')
+    .getByRole('button', { name: 'Close' })
+    .click();
+  await button(page, 'Step').click();
+  await expect(page.locator('.playing-workbench')).toContainText('steps = 3');
+  await shot('playback');
+  expect(await splitWords(page)).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).analyze()).violations.flatMap((v) =>
+      v.nodes.map((n) => [v.id, n.target, n.failureSummary]),
+    ),
+  ).toEqual([]);
+});
+
+test('Factory boss restarts two worlds, earns the arm, and returns to the repaired control room', async ({
+  page,
+}, info) => {
+  test.setTimeout(120000);
+  await layoutFonts(page, info.project.name === 'wide-font');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fakeVoice(page);
+  await openMap(page);
+  const boss = automationFactory[12]!;
+  await seedGroveWin(
+    page,
+    automationFactory.slice(0, 12).map((l) => l.id),
+  );
+  await openMap(page);
+  await button(page, 'Sky map').click();
+  await page.getByRole('button', { name: /Automation Factory/ }).click();
+  const shot = async (name: string) => {
+    if (process.env.CODEFORGE_FACTORY_CAPTURE)
+      await page.screenshot({
+        path: '../../evidence/step-17b/' + name + '.png',
+      });
+  };
+  await expect(page.locator('.factory-story')).toContainText('assembly lines');
+  await shot('opening');
+  await button(page, 'Skip opening').click();
+  await expect(page.locator('.factory-stop[data-repaired=true]')).toHaveCount(
+    12,
+  );
+  await shot('machines');
+  await page.locator('[data-level=factory-boss]').click();
+  await enterMission(page);
+  await button(page, 'Settings').click();
+  await page.getByRole('switch', { name: /Python/ }).click();
+  await button(page, 'Edit Python').click();
+  await page.locator('textarea').fill(boss.referenceSolution);
+  await button(page, 'GO').click();
+  await expect(page.locator('#win-title')).toBeVisible({ timeout: 60000 });
+  await expect(page.getByText('Tool arm', { exact: true })).toBeVisible();
+  await shot('tool-arm');
+  await button(page, 'Next').click();
+  await expect(page.locator('.factory-story')).toContainText(
+    'I can teach myself new moves!',
+  );
+  await shot('ending');
+  await button(page, 'Next').click();
+  await expect(page.locator('[data-level=factory-boss]')).toHaveAttribute(
+    'data-repaired',
+    'true',
+  );
 });

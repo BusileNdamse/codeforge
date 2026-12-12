@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { worldSchema } from '@codeforge/engine';
 import { levelIdSchema } from './id';
 export const conceptTagSchema = z.enum([
+  'function.define',
+  'function.param',
   'seq',
   'turn',
   'collect',
@@ -149,6 +151,7 @@ export const levelSchema = z
       .min(1),
     notebook: z
       .object({
+        numbers: z.array(z.int().min(1).max(9)).optional(),
         names: z.array(z.string()).min(1),
         uses: z.int().positive(),
         chunk: z

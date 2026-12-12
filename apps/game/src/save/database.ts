@@ -15,7 +15,8 @@ export interface SkillEvidence {
   predictions?: string[];
   bugs?: string[];
 }
-export type PlaytestRegion = 'loop-canyon' | 'sensor-grove';
+export type PlaytestRegion =
+  'loop-canyon' | 'sensor-grove' | 'automation-factory';
 export interface Profile {
   coaching?: Record<string, import('../play/mistake').CoachingHistory>;
   openedForPlaytest?: boolean;

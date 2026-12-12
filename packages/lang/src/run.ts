@@ -20,6 +20,7 @@ export type RunStep =
   | { kind: 'done' }
   | { kind: 'error'; error: LangError };
 export interface CallSite {
+  readonly number?: number;
   readonly inRepeat: boolean;
   readonly name: string;
   readonly span: Span;
@@ -175,6 +176,7 @@ function* execute(
           {
             name: e.name,
             span,
+            ...(typeof args[0] === 'number' && { number: args[0] }),
             visit: ++visits,
             inRepeat: context.loops.length > 0,
           },

@@ -26,7 +26,7 @@ function priorityOf(key) {
     /^ui\.Menu\.(canyon|grove)$/.test(key) ||
     /^(concept\.condition|reflection\.2\.|brain\.2\.3)/.test(key) ||
     /^ui\.Play\.(both|worlds|stair|pattern)$/.test(key) ||
-    /^(ui\.Factory\.|factory-|editor\.(name|taken|recursion|unknown)$)/.test(
+    /^(ui\.Factory\.|factory-|concept\.function|reflection\.3\.|brain\.3\.3|ui\.Quiz\.(routine|slot|every|first$|last$)|editor\.(name|taken|recursion|unknown|slot|number)$)/.test(
       key,
     ) ||
     key === 'editor.conditionDepth' ||

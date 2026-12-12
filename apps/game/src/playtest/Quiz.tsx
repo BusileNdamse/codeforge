@@ -118,6 +118,8 @@ export default function Quiz({
     englishCopy.itMayMissTheNewBattery,
     b ? 'move()' : 'turn_right()',
     b ? englishCopy.batteryFound : englishCopy.reachesGlow,
+    englishCopy.every,
+    b ? 'glide(4)' : '3',
   ];
   const prompts = [
     englishCopy.whereWillRobotStop,
@@ -133,6 +135,8 @@ export default function Quiz({
     }),
     b ? englishCopy.branchB : englishCopy.branchA,
     b ? englishCopy.whileB : englishCopy.whileA,
+    b ? englishCopy.routineB : englishCopy.routineA,
+    b ? englishCopy.slotB : englishCopy.slotA,
   ];
   async function answer(value: string) {
     if (busy) return;
@@ -354,40 +358,48 @@ export default function Quiz({
             )}
             {n >= 3 && (
               <div className="quiz-options">
-                {(n === 3 || n === 6 || n === 7) && (
+                {(n === 3 || n >= 6) && (
                   <span className="question-pic">
                     <BlockIcon
                       name={
-                        n === 3
-                          ? b
-                            ? 'turn_right'
-                            : 'turn_left'
-                          : n === 6
-                            ? 'eye'
-                            : 'repeat'
+                        n >= 8
+                          ? 'notebook'
+                          : n === 3
+                            ? b
+                              ? 'turn_right'
+                              : 'turn_left'
+                            : n === 6
+                              ? 'eye'
+                              : 'repeat'
                       }
                     />
                   </span>
                 )}
-                {(n === 7
-                  ? [
-                      englishCopy.afterOneStep,
-                      englishCopy.batteryFound,
-                      englishCopy.reachesGlow,
-                    ]
-                  : n === 6
-                    ? ['turn_right()', 'wave()', 'move()']
-                    : n === 3
-                      ? ['move()', 'turn_left()', 'turn_right()']
-                      : n === 4
-                        ? b
-                          ? ['2', '4', '6', '8']
-                          : ['2', '3', '5', '6']
-                        : [
-                            englishCopy.itKnowsEveryBattery,
-                            englishCopy.itMayMissTheNewBattery,
-                            englishCopy.itChangesTheBatteryColour,
-                          ]
+                {(n === 9
+                  ? b
+                    ? ['glide(1)', 'glide(2)', 'glide(4)']
+                    : ['1', '3', '5']
+                  : n === 8
+                    ? [englishCopy.first, englishCopy.every, englishCopy.last]
+                    : n === 7
+                      ? [
+                          englishCopy.afterOneStep,
+                          englishCopy.batteryFound,
+                          englishCopy.reachesGlow,
+                        ]
+                      : n === 6
+                        ? ['turn_right()', 'wave()', 'move()']
+                        : n === 3
+                          ? ['move()', 'turn_left()', 'turn_right()']
+                          : n === 4
+                            ? b
+                              ? ['2', '4', '6', '8']
+                              : ['2', '3', '5', '6']
+                            : [
+                                englishCopy.itKnowsEveryBattery,
+                                englishCopy.itMayMissTheNewBattery,
+                                englishCopy.itChangesTheBatteryColour,
+                              ]
                 ).map((v) => (
                   <button
                     disabled={busy}

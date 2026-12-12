@@ -209,6 +209,7 @@ export function simulateVariants(
   prepared: Prepared,
   worlds: readonly WorldDefinition[],
   options: SimulateOptions = {},
+  evaluate: (run: Timeline) => Timeline = (run) => run,
 ): Timeline {
   if (!worlds.length || worlds.length > 4)
     throw new RangeError('Expected one to four worlds');
@@ -218,7 +219,9 @@ export function simulateVariants(
   let failedWorld: number | undefined;
   let actionsUsed = 0;
   for (const [i, world] of worlds.entries()) {
-    const run = simulate(prepared, world, { runToEnd: true, ...options });
+    const run = evaluate(
+      simulate(prepared, world, { runToEnd: true, ...options }),
+    );
     const offset = frames.length;
     const worldNumber = i + 1;
     variantResults.push(run.outcome);

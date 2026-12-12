@@ -392,3 +392,17 @@
 .show-me[data-demo='notebook'][data-chunk='2'] [data-n='2'] {
   outline: 3px solid #e8a32b;
 }
+
+.workshop.mission-player[data-play-screen] .stepper .slot-chip {
+  width: auto;
+  min-width: max-content;
+  padding-inline: 6px;
+  white-space: nowrap;
+  background: #ffe3a4;
+  color: #342c28;
+  border: 2px solid #88632f;
+  border-radius: 8px;
+}
+.workshop.mission-player[data-play-screen] .stepper [hidden] {
+  display: none;
+}

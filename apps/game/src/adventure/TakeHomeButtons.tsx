@@ -1,3 +1,4 @@
+import factory from '../i18n/english/Factory.json';
 import railway from '../i18n/english/Railway.json';
 import grove from '../i18n/english/Grove.json';
 import actionCopy from '../i18n/english/Screens.json';
@@ -79,6 +80,25 @@ export function TakeHomeButtons({
           }
         >
           <Picture icon="down" label={message(grove.codeFile)} />
+        </button>
+      )}
+      {(data.profile.playtestRegion === 'automation-factory' ||
+        data.levels.some(
+          (l) => l.levelId === 'grove-boss' && l.bestStars > 0,
+        )) && (
+        <button
+          onClick={() =>
+            void import('../factory/takeHome')
+              .then(({ factoryKit }) =>
+                download(
+                  new Blob([factoryKit()], { type: 'text/x-python' }),
+                  'bolt_factory.py',
+                ),
+              )
+              .catch((err) => fail(actionError(err)))
+          }
+        >
+          <Picture icon="down" label={message(factory.kit)} />
         </button>
       )}
       {error && <p role="alert">{display(error)}</p>}

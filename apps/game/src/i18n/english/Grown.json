@@ -74,5 +74,6 @@
   "confirmOpen": "Confirm and open region",
   "shortcutCancel": "Cancel",
   "undoShortcut": "Undo shortcut and return to real progress",
-  "playtestMarker": "Opened for playtest"
+  "playtestMarker": "Opened for playtest",
+  "automationFactory": "Automation Factory"
 }

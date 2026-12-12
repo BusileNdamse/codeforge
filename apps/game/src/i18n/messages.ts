@@ -14,12 +14,14 @@ export function available(
   locale: Language,
   canyonUnlocked = false,
   groveUnlocked = false,
+  factoryUnlocked = false,
 ) {
   return locale === 'en-XA'
     ? preview
     : coverage[locale].P1 === 100 &&
         (!canyonUnlocked || coverage[locale].Canyon === 100) &&
-        (!groveUnlocked || coverage[locale].P2 === 100);
+        (!groveUnlocked || coverage[locale].Grove === 100) &&
+        (!factoryUnlocked || coverage[locale].P2 === 100);
 }
 let locale: Language = 'en',
   robot = defaults.robotName;
@@ -32,6 +34,7 @@ export async function applyPresentation(
   prefs: Settings,
   canyonUnlocked = false,
   groveUnlocked = false,
+  factoryUnlocked = false,
 ) {
   const generation = ++currentRequest;
   const request = preview
@@ -40,7 +43,7 @@ export async function applyPresentation(
   const next =
     request === 'xh' || request === 'af' || request === 'en-XA'
       ? request
-      : available(prefs.locale, canyonUnlocked, groveUnlocked)
+      : available(prefs.locale, canyonUnlocked, groveUnlocked, factoryUnlocked)
         ? prefs.locale
         : 'en';
   const table =

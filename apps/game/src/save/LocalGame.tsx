@@ -188,13 +188,19 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
   const canyonUnlocked = passedForAccess(progress, grant, 'lab-boss'),
     groveUnlocked =
       canyonUnlocked && passedForAccess(progress, grant, 'can-boss');
+  const factoryUnlocked = passedForAccess(progress, grant, 'grove-boss');
   const [applied, ready] = useState<{
     settings: Settings;
     canyonUnlocked: boolean;
   }>();
   useLayoutEffect(() => {
     let active = true;
-    void applyPresentation(settings, canyonUnlocked, groveUnlocked).then(() => {
+    void applyPresentation(
+      settings,
+      canyonUnlocked,
+      groveUnlocked,
+      factoryUnlocked,
+    ).then(() => {
       if (active) {
         configureAudio({ ...settings, locale: presentation().locale });
         ready({ settings, canyonUnlocked });
@@ -203,7 +209,7 @@ function ProfileRegion(props: React.ComponentProps<typeof Region>) {
     return () => {
       active = false;
     };
-  }, [settings, canyonUnlocked, groveUnlocked]);
+  }, [settings, canyonUnlocked, groveUnlocked, factoryUnlocked]);
   useEffect(
     () => () => {
       stopReading();

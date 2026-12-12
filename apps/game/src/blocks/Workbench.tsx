@@ -30,12 +30,14 @@ export function MadeBadge({ name }: { name: string }) {
 }
 
 export function BlockNaming({
+  title = copy.nameMove,
   suggestions,
   takenNames,
   moves,
   addName,
   close,
 }: {
+  title?: string;
   suggestions: readonly string[];
   takenNames: readonly string[];
   moves: readonly ActionName[];
@@ -74,7 +76,7 @@ export function BlockNaming({
             <MadeBadge name={name} />
           </span>
         </div>
-        <h2 id="new-block-title">{message(copy.nameMove)}</h2>
+        <h2 id="new-block-title">{message(title)}</h2>
         <div className="name-choices">
           {suggestions.map((n) => (
             <button

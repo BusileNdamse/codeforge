@@ -222,9 +222,11 @@ export default function Grown({
   }
   function regionName(region: PlaytestRegion) {
     return message(
-      region === 'sensor-grove'
-        ? englishCopy.sensorGrove
-        : englishCopy.loopCanyon,
+      region === 'automation-factory'
+        ? englishCopy.automationFactory
+        : region === 'sensor-grove'
+          ? englishCopy.sensorGrove
+          : englishCopy.loopCanyon,
     );
   }
   async function shareSummary() {
@@ -342,17 +344,21 @@ export default function Grown({
                   </div>
                 ) : (
                   <>
-                    {(['loop-canyon', 'sensor-grove'] as const).map(
-                      (region) => (
-                        <button
-                          key={region}
-                          disabled={busy || p.playtestRegion === region}
-                          onClick={() => request(region)}
-                        >
-                          {regionName(region)}
-                        </button>
-                      ),
-                    )}
+                    {(
+                      [
+                        'loop-canyon',
+                        'sensor-grove',
+                        'automation-factory',
+                      ] as const
+                    ).map((region) => (
+                      <button
+                        key={region}
+                        disabled={busy || p.playtestRegion === region}
+                        onClick={() => request(region)}
+                      >
+                        {regionName(region)}
+                      </button>
+                    ))}
                     {p.playtestRegion && (
                       <button
                         disabled={busy}
@@ -400,11 +406,14 @@ export default function Grown({
                 englishCopy.awakeningLab,
                 englishCopy.loopCanyon,
                 englishCopy.sensorGrove,
+                englishCopy.automationFactory,
               ].map((name, i) => {
                 const levels = data.progress.filter(
                   (v) =>
                     v.profileId === id &&
-                    v.levelId.startsWith(['lab-', 'can-', 'grove-'][i]!),
+                    v.levelId.startsWith(
+                      ['lab-', 'can-', 'grove-', 'factory-'][i]!,
+                    ),
                 );
                 return [
                   name,

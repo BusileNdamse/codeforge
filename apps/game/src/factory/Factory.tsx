@@ -2,9 +2,19 @@ import { useMemo, useCallback, useState, useSyncExternalStore } from 'react';
 import {
   automationFactory as levels,
   factoryPractice,
+  factoryReviews,
 } from '@codeforge/content/automation-factory';
+import { dueConcepts, pickPuzzle } from '@codeforge/learning';
+import { Caption } from '../story/Opening';
+import { BoltPortrait } from '../world/BoltPortrait';
+import Cards from '../learning/Cards';
+import Reflection from '../learning/Reflection';
 import { createWorld } from '@codeforge/engine';
-import { levelText, type Rewards } from '@codeforge/content';
+import {
+  levelText,
+  type LevelDefinition,
+  type Rewards,
+} from '@codeforge/content';
 import {
   MapKit,
   StopBadge,
@@ -29,6 +39,14 @@ import { actionError } from '../lib/actionError';
 import { download } from '../lib/download';
 import { Machine, FactoryWalls } from './FactoryArt';
 import './factory.css';
+const stops = levels.map((level, i) => ({
+  level,
+  x: i % 2 ? 245 : 85,
+  y: 569 - i * 44,
+}));
+const belt = stops
+  .map(({ x, y }, i) => (i ? 'L' : 'M') + x + ' ' + y)
+  .join(' ');
 export default function Factory({
   store,
   nav,
@@ -43,8 +61,16 @@ export default function Factory({
   const progress = useSyncExternalStore(store.subscribe, store.get);
   const settings = useSyncExternalStore(store.subscribe, store.getSettings);
   const [index, select] = useState(startIndex ?? 0),
-    [view, show] = useState<'map' | 'card' | 'glitch' | 'play'>(
-      startIndex === undefined ? 'map' : 'card',
+    [view, show] = useState<
+      'opening' | 'ending' | 'map' | 'card' | 'glitch' | 'play'
+    >(
+      !settings.factoryOpened ||
+        (store.data.profile.playtestRegion === 'automation-factory' &&
+          store.data.profile.playtestOpeningPending)
+        ? 'opening'
+        : startIndex === undefined
+          ? 'map'
+          : 'card',
     );
   const [episode, visit] = useState(newEpisode),
     [practice, practise] = useState<string>(),
@@ -95,9 +121,103 @@ export default function Factory({
     win(undefined);
     show('card');
   }
+  const [review, setReview] = useState<{
+    id: string;
+    level: LevelDefinition;
+  }>();
+  const due = dueConcepts(store.data.reviews, () => new Date()).find(
+    (c) => c === 'function.param' || c === 'function.define',
+  );
+  async function startReview() {
+    if (!due) return;
+    const puzzle = pickPuzzle(
+      store.data.reviews,
+      due,
+      factoryReviews.filter((l) => l.concepts.includes(due)).map((l) => l.id),
+    );
+    const selected = factoryReviews.find((l) => l.id === puzzle);
+    if (!selected) return;
+    const id = newEpisode();
+    await store.learn({
+      type: 'review',
+      id,
+      concept: due,
+      puzzle: selected.id,
+    });
+    setReview({ id, level: selected });
+  }
+  if (review)
+    return (
+      <Practice
+        id={review.id}
+        mission={review.level}
+        store={store}
+        back={() => setReview(undefined)}
+      />
+    );
+  async function finishOpening() {
+    await store.configure({ factoryOpened: true });
+    if (store.data.profile.playtestOpeningPending)
+      await store.evidence({ seenPlaytestOpening: 'automation-factory' });
+    show(startIndex === undefined ? 'map' : 'card');
+  }
+  if (view === 'opening' || view === 'ending')
+    return (
+      <main className="factory-story">
+        <svg
+          className="factory-backdrop"
+          viewBox="0 0 340 600"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <FactoryWalls />
+        </svg>
+        <article>
+          <div className="assembly-line" data-running={view === 'ending'}>
+            {[0, 1, 2, 3].map((i) => (
+              <Machine key={i} station={i} lit={view === 'ending'} />
+            ))}
+          </div>
+          <div className="factory-villain" data-flee={view === 'ending'}>
+            <Gremlin />
+          </div>
+          <BoltPortrait
+            look={nav.look}
+            mood={view === 'ending' ? 'proud' : 'curious'}
+          />
+          <Caption
+            line={message(view === 'opening' ? copy.opening : copy.ending)}
+          />
+          {view === 'ending' && <p>{message(copy.teaser)}</p>}
+          <button
+            onClick={() =>
+              view === 'opening'
+                ? void finishOpening().catch(report)
+                : show('map')
+            }
+          >
+            {message(grove.next)}
+          </button>
+          {view === 'opening' && (
+            <button onClick={() => void finishOpening().catch(report)}>
+              {message(grove.skip)}
+            </button>
+          )}
+          {error && <p role="alert">{message(error)}</p>}
+        </article>
+      </main>
+    );
   if (view === 'map')
     return (
       <MapKit
+        extras={
+          due && (
+            <button onClick={() => void startReview().catch(report)}>
+              <BlockIcon name="wrench" />
+              {message(grove.maintenance)}
+            </button>
+          )
+        }
         place="factory"
         title={message(copy.title)}
         backName={message(grove.sky)}
@@ -113,28 +233,16 @@ export default function Factory({
             aria-hidden="true"
           >
             <FactoryWalls />
+            <path d={belt} stroke="#283e4c" strokeWidth="34" fill="none" />
             <path
-              d="M95 540 C20 435 335 486 248 370 S32 342 80 230 S261 232 235 94"
-              stroke="#283e4c"
-              strokeWidth="34"
-              fill="none"
-            />
-            <path
-              d="M95 540 C20 435 335 486 248 370 S32 342 80 230 S261 232 235 94"
+              d={belt}
               stroke="#95ada6"
               strokeWidth="23"
               strokeDasharray="5 6"
               fill="none"
             />
           </svg>
-          <div
-            className="factory-control"
-            role="img"
-            aria-label={message(copy.control)}
-          >
-            <Gremlin />
-          </div>
-          {levels.map((l, i) => {
+          {stops.map(({ level: l, x, y }, i) => {
             const done = !!progress[l.id],
               locked = i > 0 && !progress[levels[i - 1]!.id];
             return (
@@ -145,8 +253,8 @@ export default function Factory({
                 data-repaired={done}
                 className="factory-stop"
                 style={{
-                  left: [28, 73, 24, 69][i] + '%',
-                  top: [90, 62, 39, 16][i] + '%',
+                  left: x / 3.4 + '%',
+                  top: y / 6 + '%',
                 }}
                 aria-current={i === next ? 'step' : undefined}
                 aria-disabled={locked}
@@ -156,11 +264,11 @@ export default function Factory({
                 )}
                 onClick={() => enter(i)}
               >
-                <Machine station={i} lit={done} />
+                <Machine station={l.boss ? 4 : i % 4} lit={done} />
                 <StopBadge
                   number={i + 1}
                   active={i === next}
-                  boss={false}
+                  boss={l.boss}
                   locked={locked}
                   look={nav.look}
                 />
@@ -211,8 +319,19 @@ export default function Factory({
         level={level}
         look={nav.look}
         award={award}
+        invite={
+          <>
+            <Cards
+              tags={award.paid.learned ?? []}
+              title={message(grove.learned)}
+            />
+            {level.boss && (
+              <Reflection store={store} levelId={level.id} canyon={false} />
+            )}
+          </>
+        }
         next={() =>
-          index + 1 < levels.length ? enter(index + 1) : show('map')
+          index + 1 < levels.length ? enter(index + 1) : show('ending')
         }
         map={() => show('map')}
         retry={() => enter(index)}

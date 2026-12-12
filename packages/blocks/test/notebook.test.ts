@@ -1,6 +1,9 @@
 import { it, expect } from 'vitest';
 import fc from 'fast-check';
 import {
+  addNumberSlot,
+  setCallNumber,
+  setRepeatSlot,
   insertAt,
   remove,
   call,
@@ -123,10 +126,41 @@ it('edits a definition in place and expands nested calls only when estimating ru
   expect(toSource(loop.doc).source).toContain('for i_ in range(2):');
   for (const source of [
     'def hop():\n    pass\nhop()',
-    'def hop(x):\n    wave()',
+    'def hop(x,y):\n    wave()',
     'wave()\ndef hop():\n    wave()',
   ])
     expect(read(source)).toHaveProperty(
       source.includes('pass') ? 'doc' : 'unsupported',
     );
+});
+
+it('adds a slot to existing calls, checks its scope and preserves the block count', () => {
+  const result = read(
+    'def walk():\n    for i in range(2):\n        move()\ndef turn_back():\n    walk()\nwalk()\nturn_back()',
+  );
+  if (!('doc' in result)) throw Error(result.unsupported);
+  const original = result.doc,
+    def = original.definitions![0]!,
+    repeat = def.body[0]!;
+  expect(addNumberSlot(original, def.id, 'move').reason).toBe('taken');
+  expect(addNumberSlot(original, def.id, 'turn_back').reason).toBe('taken');
+  const edit = addNumberSlot(original, def.id, 'steps');
+  expect(edit.reason).toBeUndefined();
+  expect(blockCount(edit.doc)).toBe(blockCount(original));
+  const bound = setRepeatSlot(edit.doc, repeat.id, 'steps').doc;
+  expect(toSource(bound).source.match(/walk\(1\)/g)).toHaveLength(2);
+  const id = bound.blocks[0]!.id;
+  for (const n of [0, 10, 2.5])
+    expect(setCallNumber(bound, id, n).reason).toBe('number');
+  const changed = setCallNumber(bound, id, 9).doc;
+  expect(unrolledSize(changed)).toBe(10);
+  expect(setRepeatSlot(changed, repeat.id, 'missing').reason).toBe('slot');
+  expect(
+    setRepeatSlot(changed, repeat.id, undefined).doc.definitions![0]!.body[0],
+  ).toEqual(repeat);
+  expect(
+    read(
+      'def walk(steps):\n    for steps in range(steps):\n        move()\nwalk(3)',
+    ),
+  ).toHaveProperty('unsupported');
 });

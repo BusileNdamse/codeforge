@@ -1,3 +1,4 @@
+import factory from '../i18n/english/Factory.json';
 import { cards as conceptCards } from '../learning/conceptCards';
 import labels from '../i18n/english/Screens.json';
 import { GarageWall, Picture } from '../menu/Picture';
@@ -238,6 +239,7 @@ export function Bay({
           [
             [look.core, play.core, 'power'],
             [look.springs, railway.springs, 'repeat'],
+            [look.toolArm, factory.arm, 'wrench'],
             [look.lens, orchard.lensGlow, 'eye'],
           ] as const
         )

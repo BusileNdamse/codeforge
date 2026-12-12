@@ -64,10 +64,10 @@ for (const font of ['default', 'wide']) {
       await page.locator('.sky-route button').first().click();
       await page.locator('[data-level=lab-01] button').click();
       await named(page, 'Quiz for {robot}').click();
-      for (let n = 0; n < 8; n++) {
-        await expect(page.locator('.quiz-dots i').nth(n)).toHaveClass(
-          'current',
-        );
+      const dots = page.locator('.quiz-dots i');
+      await expect(dots).toHaveCount(10);
+      for (const [n, dot] of (await dots.all()).entries()) {
+        await expect(dot).toHaveClass('current');
         await checkScreen(page, '.playtest h1');
         if (font === 'wide')
           await expect(page.locator('.playtest h1')).toHaveCSS(

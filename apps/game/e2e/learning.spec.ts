@@ -91,7 +91,11 @@ test('turn mastery schedules and rotates maintenance, pays once and resets after
   await mapAction(page, 'Grown-up area');
   await gate(page);
   const table = page.getByRole('table', { name: 'Concept mastery' });
-  await expect(table.getByRole('row')).toHaveCount(13);
+  await expect(table.getByRole('row')).toHaveCount(15);
+  for (const name of ['Routines', 'Number slots'])
+    await expect(
+      table.getByRole('rowheader', { name, exact: true }),
+    ).toBeVisible();
   await expect(
     table.getByRole('rowheader', { name: 'Decisions' }),
   ).toBeVisible();

@@ -8,7 +8,9 @@ export function factoryKit(
 ) {
   return pythonKit(
     automationFactory,
-    Object.fromEntries(automationFactory.map((l) => [l.id, [l.world]])),
+    Object.fromEntries(
+      automationFactory.map((l) => [l.id, l.variants ?? [l.world]]),
+    ),
     sources,
     copy.title,
     copy.kitIntro,

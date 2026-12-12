@@ -1,3 +1,4 @@
+import { factoryReviews } from '../src/automation-factory';
 import { expect, it } from 'vitest';
 import { groveReviews } from '../src/sensor-grove';
 import { practicePuzzles } from '../src/practice';
@@ -10,6 +11,7 @@ it('covers each concept twice and every listed parent with unique worlds', () =>
   const reviews = [
     ...practicePuzzles.filter((l) => l.kind === 'review'),
     ...groveReviews,
+    ...factoryReviews,
   ];
   for (const c of conceptTagSchema.options)
     expect(

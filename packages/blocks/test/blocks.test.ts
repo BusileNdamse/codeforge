@@ -235,3 +235,33 @@ it('counts each runnable command and repeat once', () =>
     ),
     { numRuns: 200 },
   ));
+
+it('round trips number slots and maps each use and repeat for every allowed argument', () => {
+  fc.assert(
+    fc.property(
+      fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 1, maxLength: 14 }),
+      fc.constantFrom('steps', 'times', 'how_many', 'i'),
+      (values, slot) => {
+        const source =
+          'def walk(' +
+          slot +
+          '):\n    for j in range(' +
+          slot +
+          '):\n        move()\n' +
+          values.map((n) => 'walk(' + n + ')').join('\n');
+        const parsed = fromSource(source, ids());
+        if ('unsupported' in parsed) throw Error(parsed.unsupported);
+        const generated = toSource(parsed.doc);
+        const again = fromSource(generated.source, ids());
+        expect(again).toEqual(parsed);
+        for (const { block } of entries(parsed.doc))
+          expect(
+            generated.map.byLine.get(generated.map.byId.get(block.id)!),
+          ).toBe(block.id);
+        expect(
+          parsed.doc.blocks.map((b) => b.type === 'call' && b.value),
+        ).toEqual(values);
+      },
+    ),
+  );
+});

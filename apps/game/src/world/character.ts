@@ -134,6 +134,14 @@ export function drawCharacter(
     );
     if (sideView) c.restore();
   }
+  if (look?.toolArm) {
+    const tip = look.toolOpen ? -0.48 : -0.29,
+      y = look.toolOpen ? -0.24 : 0.14;
+    stroke([-0.17, 0.19, -0.32, 0.06, tip, y], dark, 0.073);
+    stroke([-0.17, 0.19, -0.32, 0.06, tip, y], gold, 0.041);
+    circle(-0.32, 0.06, 0.042, mint);
+    stroke([tip - 0.04, y - 0.06, tip, y, tip + 0.05, y - 0.03], mint, 0.023);
+  }
   if (look?.gyro) {
     c.save();
     c.translate(sideView ? -0.16 : 0, 0.23);

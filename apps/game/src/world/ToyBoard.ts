@@ -542,12 +542,14 @@ export class ToyBoard implements BoardRenderer {
     wave: boolean,
     raised: boolean,
     gaze: Position = centered,
+    toolOpen = false,
   ) {
     if (this.look !== look) {
       this.robots.clear();
       this.look = look;
     }
     const key =
+      (toolOpen ? 288 : 0) +
       (Math.sign(gaze.x) + 1 + (Math.sign(gaze.y) + 1) * 3) * 32 +
       dirs.indexOf(face) * 8 +
       (blink ? 1 : 0) +
@@ -573,7 +575,7 @@ export class ToyBoard implements BoardRenderer {
       wave,
       raised ? 0.6 : 0,
       false,
-      look,
+      toolOpen && look ? { ...look, toolOpen } : look,
       mood,
       blink,
       face,
@@ -955,6 +957,7 @@ export class ToyBoard implements BoardRenderer {
         wave,
         phase > 0.4 || dance > 0 || (idle && Math.sin(s.time / 200) > 0),
         idle ? s.gaze : centered,
+        !!s.look?.toolArm && !!s.frame?.calls?.length,
       ),
       0,
       0,

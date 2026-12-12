@@ -71,14 +71,18 @@ with open(sys.argv[1],newline="") as source, open(sys.argv[2],"w",newline="") as
       ]);
       const scores = JSON.parse(
         await readFile(join(tmp, 'coverage.json'), 'utf8'),
-      ) as Record<'af' | 'xh', Record<'P1' | 'P2' | 'P3' | 'Canyon', number>>;
+      ) as Record<
+        'af' | 'xh',
+        Record<'P1' | 'P2' | 'P3' | 'Canyon' | 'Grove', number>
+      >;
       expect(scores.af).toEqual({
         P1: 100,
         P2: priority === 'P1' ? 0 : 100,
         Canyon: priority === 'P1' ? 0 : 100,
+        Grove: priority === 'P1' ? 0 : 100,
         P3: priority === 'P3' ? 100 : 0,
       });
-      expect(scores.xh).toEqual({ P1: 0, P2: 0, P3: 0, Canyon: 0 });
+      expect(scores.xh).toEqual({ P1: 0, P2: 0, P3: 0, Canyon: 0, Grove: 0 });
     }
   } finally {
     await rm(tmp, { recursive: true, force: true });

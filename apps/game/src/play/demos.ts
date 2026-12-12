@@ -17,6 +17,30 @@ function board(map: string[], goals: Goal[]): WorldDefinition {
 }
 const reach = (x: number, y: number): Goal => ({ type: 'reach', x, y });
 export const demos = {
+  twoBlocks: {
+    first: 'factory-05',
+    line: factory.twoDemo,
+    worlds: [board(['..', '..'], [reach(1, 1)])],
+    source:
+      'def roll():\n    move()\ndef bend():\n    turn_right()\nroll()\nbend()\nroll()',
+  },
+  decisionBlock: {
+    first: 'factory-07',
+    line: factory.decisionDemo,
+    worlds: [
+      board(['..'], [reach(1, 0)]),
+      board(['.b.', '##.'], [{ type: 'collect_all_batteries' }]),
+    ],
+    source:
+      'def look():\n    if on_battery():\n        pick_up()\nmove()\nlook()\nwave()',
+  },
+  numberBlock: {
+    first: 'factory-10',
+    line: factory.numberDemo,
+    worlds: [board(['..', '..', '..'], [reach(0, 2)])],
+    source:
+      'def glide(times):\n    for i in range(times):\n        move()\nturn_right()\nglide(2)',
+  },
   notebook: {
     first: 'factory-01',
     line: factory.learn,
@@ -101,7 +125,14 @@ export function introducedDemo(level: LevelDefinition): DemoId | undefined {
 export function demoFor(level: LevelDefinition): DemoId {
   const exact = introducedDemo(level);
   if (exact) return exact;
-  if (level.notebook) return 'notebook';
+  if (level.notebook)
+    return level.notebook.numbers
+      ? 'numberBlock'
+      : level.order === 9
+        ? 'decisionBlock'
+        : level.order >= 5
+          ? 'twoBlocks'
+          : 'notebook';
   if (level.features.includes('while')) return 'until';
   if (level.features.includes('if')) return 'branch';
   if (level.pattern) return 'repeat';
@@ -126,7 +157,7 @@ export function demoScenes(id: DemoId) {
       'on_battery',
       'path_clear',
     ],
-    features: ['for', 'if', 'while', 'boolean', 'def'],
+    features: ['for', 'if', 'while', 'boolean', 'def', 'variables'],
   });
   if (!program.ok) throw Error('Invalid practice program: ' + id);
   return demo.worlds.map((world) => {

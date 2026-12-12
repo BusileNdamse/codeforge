@@ -1,3 +1,4 @@
+import { laterJobs } from './factory-jobs';
 import { levelSchema, type LevelDefinition } from './level';
 type Action = NonNullable<LevelDefinition['notebook']>['chunk'][number];
 interface Job {
@@ -128,7 +129,10 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
         ? ['go', 'undo', 'step', 'speed', 'reset']
         : ['go', 'undo', 'step', 'predict', 'speed', 'reset'],
     },
-    concepts: fix ? ['debug.fix'] : ramp ? ['loop.repeat'] : ['seq'],
+    concepts: [
+      'function.define',
+      ...(fix ? ['debug.fix'] : ramp ? ['loop.repeat'] : ['seq']),
+    ],
     world: {
       schemaVersion: 1,
       map,
@@ -174,5 +178,38 @@ function make(job: Job, index: number, small: boolean): LevelDefinition {
     ],
   });
 }
-export const automationFactory = jobs.map((job, i) => make(job, i, false));
-export const factoryPractice = jobs.map((job, i) => make(job, i, true));
+const initial = jobs.map((job, i) => make(job, i, false));
+export const automationFactory = [...initial, ...laterJobs(false, initial[0]!)];
+export const factoryPractice = [
+  ...jobs.map((job, i) => make(job, i, true)),
+  ...laterJobs(true, initial[0]!),
+];
+function maintenance(
+  index: number,
+  map: string[],
+  robot: LevelDefinition['world']['robot'],
+  goals: LevelDefinition['world']['goals'],
+) {
+  const job = factoryPractice[index]!;
+  return levelSchema.parse({
+    ...job,
+    id: 'review-' + job.id,
+    kind: 'review',
+    world: { ...job.world, map, robot, goals },
+  });
+}
+export const factoryReviews = [
+  maintenance(4, ['.', 'b'], { x: 0, y: 0, facing: 'S' }, [
+    { type: 'collect_all_batteries' },
+    { type: 'wave', x: 0, y: 0 },
+  ]),
+  maintenance(5, ['#bb', '#..'], { x: 1, y: 1, facing: 'N' }, [
+    { type: 'collect_all_batteries' },
+  ]),
+  maintenance(9, ['.', '.', '.'], { x: 0, y: 0, facing: 'S' }, [
+    { type: 'wave', x: 0, y: 2 },
+  ]),
+  maintenance(10, ['##.', '...'], { x: 2, y: 0, facing: 'S' }, [
+    { type: 'wave', x: 0, y: 1 },
+  ]),
+];

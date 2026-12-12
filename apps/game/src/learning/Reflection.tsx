@@ -49,7 +49,13 @@ export default function Reflection({
       <div>
         {face
           ? trickyOptions[
-              levelId.startsWith('grove-') ? 2 : canyon ? 1 : 0
+              levelId.startsWith('factory-')
+                ? 3
+                : levelId.startsWith('grove-')
+                  ? 2
+                  : canyon
+                    ? 1
+                    : 0
             ]!.map((v) => (
               <button
                 disabled={busy}

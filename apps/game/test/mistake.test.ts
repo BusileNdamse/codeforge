@@ -42,13 +42,17 @@ it('counts edited observations and resets on a different failure', () => {
 it('derives permanent upgrades only from actual boss clears', () => {
   const c = newCompanion();
   expect(appearance(c).core).toBeUndefined();
-  const wins = ['lab-boss', 'can-boss', 'grove-boss'].map((levelId) => ({
-    levelId,
-    bestStars: 1,
-  }));
+  const wins = ['lab-boss', 'can-boss', 'grove-boss', 'factory-boss'].map(
+    (levelId) => ({
+      levelId,
+      bestStars: 1,
+    }),
+  );
   expect(appearance(c, undefined, wins)).toMatchObject({
     core: true,
     springs: true,
     lens: true,
+    toolArm: true,
+    toolOpen: false,
   });
 });

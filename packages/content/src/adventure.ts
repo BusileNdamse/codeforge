@@ -21,7 +21,7 @@ export const brainParts = [
     'Routines',
     'Automation Factory',
     'Building my own new commands.',
-    'A factory robot reuses a routine to pack boxes.',
+    'Apps, games and robots are built from small named parts that are used again and again. Fix one part and everything that uses it gets better.',
   ],
   [
     'Remembering',

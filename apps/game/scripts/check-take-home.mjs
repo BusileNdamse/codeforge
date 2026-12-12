@@ -37,7 +37,7 @@ try {
   const factoryText = execFileSync('python3', [factoryFile, '--text'], {
     encoding: 'utf8',
   });
-  assert.equal(factoryText.split('World solved!').length - 1, 4);
+
   const { automationFactory } = await loadPackage(
     'content',
     'automation-factory.ts',
@@ -45,21 +45,74 @@ try {
   const factoryTrace = JSON.parse(
     execFileSync('python3', [factoryFile, '--trace'], { encoding: 'utf8' }),
   );
-  const tracesByJob = automationFactory.map((l) => {
+  assert.equal(automationFactory.length, 13);
+  assert.equal(
+    factoryText.split('World solved!').length - 1,
+    automationFactory.reduce((n, l) => n + (l.variants?.length ?? 1), 0),
+  );
+  const tracesByJob = automationFactory.flatMap((l) => {
     const p = prepare(l.referenceSolution, {
       features: l.features,
       unlockedCommands: l.commands,
     });
     assert.ok(p.ok);
-    return simulate(p, l.world, { runToEnd: true }).frames.flatMap((f) =>
-      f.kind === 'action'
-        ? [[f.command, f.state.robot.x, f.state.robot.y, f.state.robot.facing]]
-        : [],
+    return (l.variants ?? [l.world]).map((world) =>
+      simulate(p, world, { runToEnd: true }).frames.flatMap((f) =>
+        f.kind === 'action'
+          ? [
+              [
+                f.command,
+                f.state.robot.x,
+                f.state.robot.y,
+                f.state.robot.facing,
+              ],
+            ]
+          : f.kind === 'query'
+            ? [[f.command, f.answer]]
+            : [],
+      ),
     );
   });
   assert.deepEqual(
     factoryTrace.map((world) => world.trace),
     tracesByJob,
+  );
+  const wrong = automationFactory.find((l) => l.id === 'factory-12');
+  assert.ok(wrong.starterSource);
+  await writeFile(
+    factoryFile,
+    factoryKit(
+      automationFactory.map((l) =>
+        l === wrong ? wrong.starterSource : l.referenceSolution,
+      ),
+    ),
+  );
+  const check = spawnSync(
+    'python3',
+    [factoryFile, '--trace', '--level', wrong.id],
+    { encoding: 'utf8' },
+  );
+  assert.equal(check.status, 1);
+  const [broken] = JSON.parse(check.stdout);
+  const bad = prepare(wrong.starterSource, {
+    features: wrong.features,
+    unlockedCommands: wrong.commands,
+  });
+  assert.ok(bad.ok);
+  const stopped = simulate(bad, wrong.world, { runToEnd: true });
+  assert.equal(broken.outcome, stopped.outcome.kind);
+  assert.deepEqual(
+    broken.trace,
+    stopped.frames.flatMap((f) =>
+      f.kind === 'action'
+        ? [[f.command, f.state.robot.x, f.state.robot.y, f.state.robot.facing]]
+        : [],
+    ),
+  );
+  console.log(
+    'CPython matched all ' +
+      factoryTrace.length +
+      ' Factory worlds and the wrong-number repair.',
   );
   const groveFile = join(folder, 'bolt_grove.py');
   await writeFile(groveFile, groveKit());

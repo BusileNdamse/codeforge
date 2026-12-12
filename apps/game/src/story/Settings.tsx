@@ -58,6 +58,7 @@ export function SettingSwitch({
 export function Settings({
   canyonUnlocked,
   groveUnlocked,
+  factoryUnlocked,
   value,
   change,
   replay,
@@ -69,6 +70,7 @@ export function Settings({
   value: Preferences;
   canyonUnlocked: boolean;
   groveUnlocked?: boolean;
+  factoryUnlocked?: boolean;
   change: (s: Partial<Preferences>) => void;
   replay: () => void;
   back: () => void;
@@ -80,6 +82,7 @@ export function Settings({
     value.locale,
     canyonUnlocked,
     groveUnlocked,
+    factoryUnlocked,
   )
     ? value.locale
     : 'en';
@@ -151,7 +154,12 @@ export function Settings({
             >
               {languages
                 .filter((locale) =>
-                  available(locale, canyonUnlocked, groveUnlocked),
+                  available(
+                    locale,
+                    canyonUnlocked,
+                    groveUnlocked,
+                    factoryUnlocked,
+                  ),
                 )
                 .map((locale) => (
                   <button
