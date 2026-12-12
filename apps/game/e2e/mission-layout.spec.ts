@@ -1,6 +1,6 @@
 import { atLayoutSizes } from './layout-sizes';
 import { env } from 'node:process';
-import { checkControlLabels } from './control-labels';
+import { checkControlLabels, splitWords } from './control-labels';
 import { checkWinBudget } from './win-budget';
 import {
   button,
@@ -72,11 +72,26 @@ for (const [label, levels] of [
               await expect(row.locator('svg')).toBeVisible();
             }
             await checkControlLabels(page);
+            if (
+              level.region === 'automation-factory' &&
+              env.CODEFORGE_LINUX_FONTS === '1'
+            )
+              await atLayoutSizes(page, async (size) => {
+                expect(
+                  await splitWords(page),
+                  level.id + ' card ' + size,
+                ).toEqual([]);
+              });
             await enterMission(page);
             await expect(page.locator('.world-view canvas')).toBeVisible();
             await expect(page.locator('.bolt-speech:visible p')).toHaveCount(1);
             await checkControlLabels(page);
             async function checkPlanBudget(size: string) {
+              if (level.region === 'automation-factory')
+                expect(
+                  await splitWords(page),
+                  level.id + ' plan ' + size,
+                ).toEqual([]);
               const words = await page.locator('main').evaluate((root) => {
                 const walker = document.createTreeWalker(
                   root,
