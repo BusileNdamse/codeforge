@@ -13,7 +13,7 @@ export default defineConfig({
       name: 'wide-font',
       testMatch:
         /(?:factory|coaching-layout|phone-planning|polish|menus|region|reach|grove|mission-layout|completion-viewport)\.spec/,
-      grep: /Factory notebook|coaching |child menu split words|phone planning and whole words|mission card row lines|plan visibility|Home, island|edit a plan|long narration|map, briefing, player, hints and results pass axe|pseudo-English map, level editor and discovery card fit without clipped text|world preview, ordered playback|reading budget|menu viewport matrix|missions at 360x640 extra/,
+      grep: /Factory notebook|coaching |child menu split words|phone planning and whole words|win titles clear both top controls|mission card row lines|plan visibility|Home, island|edit a plan|long narration|map, briefing, player, hints and results pass axe|pseudo-English map, level editor and discovery card fit without clipped text|world preview, ordered playback|reading budget|menu viewport matrix|missions at 360x640 extra/,
     },
     {
       name: 'stateful',

@@ -197,6 +197,7 @@ export function Win({
   invite,
   level,
   next,
+  nextLabel,
   retry,
   map,
 }: {
@@ -206,6 +207,7 @@ export function Win({
   invite?: ReactNode;
   level: LevelDefinition;
   next: () => void;
+  nextLabel?: string | undefined;
   retry: () => void;
   map: () => void;
 }) {
@@ -239,7 +241,7 @@ export function Win({
   };
   const cheer = upgrade
     ? (upgradeLines[level.id] ?? win.boltLine)
-    : level.kind === 'easier'
+    : level.kind === 'easier' && !nextLabel
       ? practice.niceNowTryTheFullMission
       : win.boltLine;
   const line = highFive ? play.fiveDone : cheer;
@@ -315,7 +317,7 @@ export function Win({
               }}
               onClick={() => proceed(next)}
             >
-              {message(win.next)} <BlockIcon name="forward" />
+              {message(nextLabel ?? win.next)} <BlockIcon name="forward" />
             </button>
             <div>
               <button onClick={() => proceed(retry)}>
@@ -385,23 +387,25 @@ export function Win({
             />
           )}
         </div>
-        <SkipReading />
-        <button
-          ref={mapButton}
-          onKeyDown={(e) => {
-            if (e.key === 'Tab' && !e.shiftKey) {
-              e.preventDefault();
-              first.current?.focus();
-            }
-          }}
-          className="party-map"
-          data-icon-action="back"
-          aria-label={mapLabel}
-          onClick={() => proceed(map)}
-        >
-          <BlockIcon name="back" />
-          <span>{mapLabel}</span>
-        </button>
+        <div className="party-toolbar">
+          <SkipReading />
+          <button
+            ref={mapButton}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab' && !e.shiftKey) {
+                e.preventDefault();
+                first.current?.focus();
+              }
+            }}
+            className="party-map"
+            data-icon-action="back"
+            aria-label={mapLabel}
+            onClick={() => proceed(map)}
+          >
+            <BlockIcon name="back" />
+            <span>{mapLabel}</span>
+          </button>
+        </div>
       </div>
       {details && (
         <Details

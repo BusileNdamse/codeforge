@@ -1,7 +1,7 @@
 import { atLayoutSizes } from './layout-sizes';
 import { env } from 'node:process';
 import { checkControlLabels, splitWords } from './control-labels';
-import { checkWinBudget } from './win-budget';
+import { checkWinBudget, checkWinControls } from './win-budget';
 import {
   button,
   openMap,
@@ -24,7 +24,7 @@ import {
   grovePractice,
   groveReviews,
 } from '@codeforge/content/sensor-grove';
-import { layoutFonts } from './reach-support';
+import { fakeVoice, layoutFonts } from './reach-support';
 test.describe.configure({ mode: 'parallel' });
 test.use({ viewport: { width: 390, height: 844 } });
 for (const [label, levels] of [
@@ -197,3 +197,29 @@ test('the celebration reading budget, stars, reward details and actual Python', 
   await page.keyboard.press('Escape');
   await expect(button(page, 'See details')).toBeFocused();
 });
+
+for (const region of [
+  awakeningLab,
+  loopCanyon,
+  sensorGrove,
+  automationFactory,
+]) {
+  test(
+    region[0]!.region + ' win titles clear both top controls',
+    async ({ page }, info) => {
+      test.setTimeout(120000);
+      await fakeVoice(page, true);
+      await layoutFonts(page, info.project.name === 'wide-font');
+      for (const level of region) {
+        await page.goto(
+          'http://127.0.0.1:5179/e2e/fixtures/mission.html?win&id=' + level.id,
+        );
+        const win = page.locator('.success-overlay');
+        await expect(win.locator('.skip-reading')).toBeVisible();
+        await atLayoutSizes(page, (size) =>
+          test.step(level.id + ' ' + size, () => checkWinControls(win)),
+        );
+      }
+    },
+  );
+}

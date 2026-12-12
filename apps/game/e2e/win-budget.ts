@@ -2,7 +2,22 @@ import { env } from 'node:process';
 import { join } from 'node:path';
 import { expect, type Page, type Locator } from '@playwright/test';
 
+export async function checkWinControls(win: Locator) {
+  const title = await win.locator('#win-title').boundingBox();
+  expect(title).toBeTruthy();
+  const controls = win.locator('.party-toolbar button');
+  await expect(controls.first()).toBeVisible();
+  for (const control of await controls.all()) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+    const box = (await control.boundingBox())!;
+    expect(box.y + box.height, await control.innerText()).toBeLessThanOrEqual(
+      title!.y,
+    );
+  }
+}
+
 export async function checkWinBudget(win: Locator) {
+  await checkWinControls(win);
   const words = await win.evaluate((root) => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const words: string[] = [];
