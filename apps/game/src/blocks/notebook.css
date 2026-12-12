@@ -13,39 +13,145 @@
   height: 1.1em;
 }
 .factory-naming {
-  color: #243849;
+  box-sizing: border-box;
+  width: min(94vw, 29rem);
+  max-height: 94vh;
+  max-height: 94dvh;
+  overflow: auto;
+  border: 3px solid #29474a;
+  border-radius: 22px;
+  padding: clamp(10px, 2vh, 20px);
+  color: #193d41;
   background: #fff2cc;
-  border: 3px solid #324b57;
-  border-radius: 18px;
-  max-width: min(90vw, 28rem);
-  max-height: 85vh;
-  box-shadow: 0 9px 0 #293f48;
+  box-shadow: 0 6px 0 #243b43;
 }
 .factory-naming::backdrop {
-  background: #172937a6;
+  background: #132e3bd9;
 }
 .factory-naming form {
   display: grid;
-  gap: 10px;
+  justify-items: stretch;
+  gap: 8px;
+  text-align: center;
+}
+.name-hero {
+  height: clamp(58px, 15vh, 124px);
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center bottom, #ffe9a9 0 35%, transparent 36%),
+    repeating-linear-gradient(118deg, transparent 0 26px, #ffe5a344 27px 43px),
+    linear-gradient(135deg, #428a8a, #91ccae);
+}
+.name-hero .bolt-portrait {
+  height: 115% !important;
+  width: auto !important;
+  margin: -4px auto 0 !important;
+}
+.held-notebook {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: rotate(-14deg);
+  font-size: clamp(23px, 4vh, 37px);
+}
+.held-notebook::after {
+  content: '';
+  position: absolute;
+  width: 27%;
+  height: 22%;
+  bottom: 14%;
+  right: -8%;
+  border-radius: 45%;
+  background: #367e7d;
+  border: 2px solid #243e46;
 }
 .factory-naming h2 {
-  margin: 0.1em 0;
+  margin: 0;
+  line-height: 1.12;
+  font-size: clamp(22px, 1.6rem, 34px);
 }
-.factory-naming label {
+.name-choices {
   display: grid;
-  gap: 4px;
-  font-weight: bold;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 7px;
+}
+.factory-naming button {
+  min-height: 48px;
+  color: #163e41;
+}
+.name-choices button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 92px;
+  background: #fffcf0;
+  border: 2px solid #819897;
+  border-radius: 12px;
+  padding: 4px;
+  font-size: clamp(14px, 1rem, 19px);
+}
+.name-choices button[aria-pressed='true'] {
+  background: #d2eecc;
+  border: 3px solid #286f60;
+  box-shadow: inset 0 -3px #6aab88;
+}
+.move-sketch {
+  display: flex;
+  gap: 2px;
+  color: #32535a;
+}
+.move-sketch svg {
+  width: 17px;
+  height: 17px;
+}
+.factory-naming .make-it,
+.finish-block {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #195e56;
+  color: white;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.factory-naming .make-it {
+  font-size: 1.2rem;
+  min-height: 54px;
+  color: white;
+}
+.factory-naming .own-name,
+.factory-naming .name-close {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
 }
 .factory-naming input {
-  max-width: 100%;
-  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
   min-height: 48px;
+  font: inherit;
 }
-.factory-naming button,
+.factory-naming p {
+  margin: 0;
+}
 .definitions button {
   min-height: 48px;
 }
-.name-choices,
+.definitions,
+.playing-workbench {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .definitions,
 .playing-workbench {
   display: flex;
@@ -92,9 +198,79 @@
 .workshop .block-editor[data-notebook] .edit-bar {
   flex-wrap: wrap;
 }
-.block-editor[data-workbench] .plan-lane {
-  border: 2px solid #deb863;
-  background: #293f48;
+.workshop[data-play-screen] [data-workbench] .plan-lane,
+.book-heading,
+.playing-workbench {
+  background: repeating-linear-gradient(
+    to bottom,
+    #fff6d9 0 21px,
+    #b7cfd0 22px,
+    #fff6d9 23px
+  );
+  color: #17383d;
+  border: 1px solid #607c79;
+  border-left: 9px solid;
+}
+.workshop[data-play-screen] [data-workbench] .plan-lane {
+  border-radius: 0 0 12px 6px;
+  border-top: 0;
+}
+.book-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 6px 12px 0 0;
+  border-bottom: 0;
+  min-width: 0;
+}
+.book-heading strong {
+  overflow-wrap: anywhere;
+}
+.finish-block {
+  position: relative;
+  margin-left: auto;
+  min-height: 48px;
+  padding: 4px 12px;
+}
+.finish-block .point-hand {
+  position: absolute;
+  right: 80%;
+  top: 35%;
+  pointer-events: none;
+}
+.tray-destination {
+  flex: 0 0 100%;
+  font-size: 14px;
+  color: #1b4244;
+}
+.workshop.mission-player[data-play-screen] [data-workbench] .edit-bar {
+  min-height: 0;
+}
+.workshop[data-play-screen] .folded-plan {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 100%;
+  border: 1px solid #758d90;
+  color: #344e55;
+  background: #e5ece9;
+  font-size: 14px;
+  min-height: 48px;
+}
+.definitions button > svg[data-icon='pencil'] {
+  width: 15px;
+  height: 15px;
+}
+.playing-workbench {
+  padding: 4px 7px;
+}
+.python-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 600 13px monospace;
 }
 .workshop [data-notebook] .palette button {
   white-space: normal;

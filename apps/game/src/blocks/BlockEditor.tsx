@@ -8,7 +8,7 @@ import {
   nameIssue,
   definitionDependsOn,
 } from '@codeforge/blocks';
-import { BlockNaming, MadeBadge } from './Workbench';
+import { BlockNaming, MadeBadge, coverColor } from './Workbench';
 import { conditionLabel, conditionCode, sensorIcons } from './conditions';
 import {
   condition,
@@ -78,10 +78,12 @@ const tileWords = {
   drop: play.drop,
   wave: play.hello,
 };
-export type TutorialTip = 'tray' | 'edit' | 'repeat' | 'go' | 'step';
+export type TutorialTip =
+  'tray' | 'edit' | 'repeat' | 'go' | 'step' | 'notebookDone';
 interface Props {
   callIds?: readonly string[] | undefined;
   coachingBlock?: string | undefined;
+  seenNotebookDone: boolean;
   hand: TutorialTip | undefined;
   teach: (tip: TutorialTip) => void;
   writePython?: (() => void) | undefined;
@@ -217,7 +219,8 @@ function ClearConfirmation({
 export const BlockEditor = memo(function BlockEditor({
   callIds,
   coachingBlock,
-  hand,
+  hand: queuedHand,
+  seenNotebookDone,
   teach,
   completedIds,
   writePython,
@@ -267,6 +270,10 @@ export const BlockEditor = memo(function BlockEditor({
   const [naming, setNaming] = useState(false);
   const [editing, setEditing] = useState<string>();
   const def = doc.definitions?.find((d) => d.id === editing);
+  const [addedInside, setAddedInside] = useState(false);
+  const doneHand = !!def && addedInside && !seenNotebookDone;
+  const hand = doneHand ? undefined : queuedHand;
+  const mainCount = blockCount({ blocks: doc.blocks });
   const root = def?.id ?? null,
     roots = def?.body ?? doc.blocks;
 
@@ -363,6 +370,7 @@ export const BlockEditor = memo(function BlockEditor({
   }
   const [notice, setNotice] = useState('');
   function changeBench(id?: string) {
+    setAddedInside(false);
     setEditing(id);
     select(null);
     setMore(false);
@@ -531,7 +539,10 @@ export const BlockEditor = memo(function BlockEditor({
           }
         : cursor;
     const edit = insertAt(doc, destination, b, options);
-    if (!edit.reason) teach('tray');
+    if (!edit.reason) {
+      teach('tray');
+      if (def) setAddedInside(true);
+    }
     apply(edit, b.id);
   }
   function discard(e: Entry, focusAfter = false) {
@@ -1274,6 +1285,7 @@ export const BlockEditor = memo(function BlockEditor({
         )}
         {naming && mission?.notebook && (
           <BlockNaming
+            moves={mission.notebook.chunk}
             suggestions={mission.notebook.names}
             close={() => setNaming(false)}
             addName={(name) => {
@@ -1303,7 +1315,7 @@ export const BlockEditor = memo(function BlockEditor({
           <div className="ghosts">
             {ghost.map((b, i) => {
               const name =
-                b.type === 'command'
+                b.type === 'command' || b.type === 'call'
                   ? b.name
                   : b.type === 'repeat'
                     ? 'repeat'
@@ -1346,7 +1358,7 @@ export const BlockEditor = memo(function BlockEditor({
                     )
                   }
                 >
-                  <BlockIcon name={name} /> {caption}
+                  <PlanIcon block={b} /> {caption}
                   {presentation().locale !== 'en' && (
                     <code className="command-caption"> {code}</code>
                   )}
@@ -1362,6 +1374,11 @@ export const BlockEditor = memo(function BlockEditor({
         >
           {mission?.notebook && (
             <>
+              {!!def && (
+                <strong className="tray-destination">
+                  {message(factory.adding, { name: def.name })}
+                </strong>
+              )}
               <button onClick={() => setNaming(true)}>
                 <BlockIcon name="plus" />
                 {message(factory.make)}
@@ -1467,7 +1484,7 @@ export const BlockEditor = memo(function BlockEditor({
           ) : (
             <h3>{message(englishCopy.program)}</h3>
           )}
-          {mission && (
+          {mission && !def && (
             <span className="plan-count">
               {message(count === 1 ? play.singleBlock : play.count, {
                 count,
@@ -1477,7 +1494,21 @@ export const BlockEditor = memo(function BlockEditor({
               )}
             </span>
           )}
-          {mission && list.length > 0 && (
+          {def && (
+            <button
+              ref={wholeButton}
+              className="folded-plan"
+              onClick={() => showWhole(true)}
+            >
+              <BlockIcon name="grid" />
+              {message(factory.planSummary, {
+                size: message(mainCount === 1 ? play.singleBlock : play.count, {
+                  count: mainCount,
+                }),
+              })}
+            </button>
+          )}
+          {mission && !def && list.length > 0 && (
             <button
               ref={wholeButton}
               className="whole-trigger"
@@ -1489,7 +1520,7 @@ export const BlockEditor = memo(function BlockEditor({
           )}
           {whole && (
             <WholePlan
-              blocks={roots}
+              blocks={doc.blocks}
               close={() => {
                 showWhole(false);
                 requestAnimationFrame(() =>
@@ -1498,19 +1529,14 @@ export const BlockEditor = memo(function BlockEditor({
               }}
             />
           )}
-          {mission?.notebook && (
+          {mission?.notebook && !def && (
             <div
               className="definitions"
               role="group"
               aria-label={message(factory.my)}
             >
-              <strong>{message(def ? factory.bench : factory.my)}</strong>
-              {def && (
-                <span>
-                  <MadeBadge name={def.name} /> {def.name}
-                </span>
-              )}
-              {(def ? [] : (doc.definitions ?? [])).map((d) => (
+              <strong>{message(factory.my)}</strong>
+              {(doc.definitions ?? []).map((d) => (
                 <button
                   key={d.id}
                   data-coached={
@@ -1523,14 +1549,9 @@ export const BlockEditor = memo(function BlockEditor({
                 >
                   <MadeBadge name={d.name} />
                   {d.name}
+                  <BlockIcon name="pencil" />
                 </button>
               ))}
-              {def && (
-                <button onClick={() => changeBench()}>
-                  <BlockIcon name="check" />
-                  {message(factory.done)}
-                </button>
-              )}
             </div>
           )}
           {planAction}
@@ -1605,18 +1626,14 @@ export const BlockEditor = memo(function BlockEditor({
             }}
           />
         )}
-        {def && !def.body.length && (
-          <span className="workbench-prompt" role="status">
-            {message(factory.empty)}
-          </span>
-        )}
         {played && (
           <aside
             className="playing-workbench"
+            style={{ borderLeftColor: coverColor(played.name) }}
             aria-label={message(factory.notebook)}
           >
             <MadeBadge name={played.name} />
-            <strong>{played.name}</strong>
+            <strong>{message(factory.inside, { name: played.name })}</strong>
             {entries({ blocks: played.body }).map(({ block }) => (
               <span
                 key={block.id}
@@ -1629,11 +1646,32 @@ export const BlockEditor = memo(function BlockEditor({
             ))}
           </aside>
         )}
+        {def && (
+          <header
+            className="book-heading"
+            style={{ borderLeftColor: coverColor(def.name) }}
+          >
+            <MadeBadge name={def.name} />
+            <strong>{message(factory.inside, { name: def.name })}</strong>
+            <button
+              className="finish-block"
+              onClick={() => {
+                if (doneHand) teach('notebookDone');
+                changeBench();
+              }}
+            >
+              <BlockIcon name="check" />
+              {message(factory.done)}
+              {doneHand && <PointHand />}
+            </button>
+          </header>
+        )}
         <div
           ref={lane}
           className={mission ? 'plan-lane' : undefined}
           style={
             {
+              ...(def && { borderLeftColor: coverColor(def.name) }),
               '--tile-size':
                 (list.length > 18
                   ? 32
@@ -1650,7 +1688,11 @@ export const BlockEditor = memo(function BlockEditor({
             data-python={!!python && !mission}
             className={'block-tree' + (drag ? ' dragging' : '')}
             role="tree"
-            aria-label={message(englishCopy.programBlocks)}
+            aria-label={
+              def
+                ? message(factory.inside, { name: def.name })
+                : message(englishCopy.programBlocks)
+            }
             ref={tree}
             tabIndex={list.length ? -1 : 0}
           >
@@ -1825,6 +1867,13 @@ export const BlockEditor = memo(function BlockEditor({
         >
           <header>
             <strong>{message(englishCopy.python)}</strong>
+            {mission.notebook &&
+              doc.definitions?.map((d) => (
+                <span className="python-key" key={d.id}>
+                  <MadeBadge name={d.name} />
+                  {d.name}
+                </span>
+              ))}
             {writePython && (
               <button onClick={writePython}>
                 <BlockIcon name="code" />

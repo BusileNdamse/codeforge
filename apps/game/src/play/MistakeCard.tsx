@@ -1,3 +1,4 @@
+import { MadeBadge } from '../blocks/Workbench';
 import { useEffect } from 'react';
 import { speak } from '../audio/audio';
 import { stopReading } from '../audio/narration';
@@ -66,6 +67,7 @@ export function MistakeCard({
       aria-label={line}
     >
       <strong>
+        {picture.blockName && <MadeBadge name={picture.blockName} />}
         {picture.blocks?.map((b, i) => (
           <BlockIcon key={i} name={b === 'move_forward' ? 'move' : b} />
         ))}

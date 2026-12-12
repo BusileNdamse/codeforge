@@ -14,6 +14,9 @@ const paths = {
   trophy:
     'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v3q0 4 5 4m9-7h4v3q0 4-5 4m-4 3v4m-5 2h10',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+  notebook:
+    'M6 3h13q2 0 2 2v15q0 1-2 1H6zM9 3v18M3 6h4M3 11h4M3 16h4m9-10 1 2 2 .4-1.5 1.6.3 2.3-1.8-1-2 1 .4-2.3-1.6-1.6 2.2-.4z',
+  pencil: 'm4 16 12-12 4 4L8 20l-5 1zM14 6l4 4',
   notes: 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 7v12',
   bolt: 'M4 7h16v12H4z M9 12h1m4 0h1M12 7V3m-2 0h4M1 11v4m22-4v4',
   brain:

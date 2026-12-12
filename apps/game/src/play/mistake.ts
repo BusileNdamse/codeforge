@@ -151,6 +151,7 @@ export function classify(
     }
     return {
       ...picture('madeCount', end, []),
+      blockName: name ?? intended[0]!.name,
       marks,
       expectedStops: intended.map((v, i) => ({
         ...v.state.robot,

@@ -20,5 +20,11 @@
   "empty": "Give this block a move.",
   "show": "My block",
   "kitIntro": "Run the four factory machines.",
-  "editCode": "Edit Python"
+  "editCode": "Edit Python",
+  "nameMove": "Name your new move",
+  "ownName": "Type my own name",
+  "makeIt": "Make it!",
+  "inside": "Inside {name}",
+  "adding": "Adding to {name}",
+  "planSummary": "Plan · {size}"
 }

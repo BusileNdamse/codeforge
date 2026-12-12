@@ -1356,6 +1356,7 @@ export function LevelPlayer({
                     )
                   : undefined
               }
+              seenNotebookDone={seen.includes('notebookDone')}
               hand={hand}
               teach={teach}
               completedIds={completedIds}

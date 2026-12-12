@@ -1,3 +1,4 @@
+import { MadeBadge } from '../blocks/Workbench';
 import { afterReading, read, skipReading } from '../audio/narration';
 import { duckMusic } from '../audio/audio';
 import { useEffect, useRef } from 'react';
@@ -162,7 +163,10 @@ export function ShowMe({
       </p>
       {id === 'notebook' && (
         <div className="demo-notebook">
-          <code>hop</code> ={' '}
+          <code>
+            <MadeBadge name="hop" /> hop
+          </code>{' '}
+          ={' '}
           <span data-demo-part="move">
             <BlockIcon name="move" />
           </span>

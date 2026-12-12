@@ -1,44 +1,50 @@
 import './notebook.css';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
+import type { ActionName } from '@codeforge/blocks';
 import { BlockIcon } from './BlockIcon';
+import { BoltPortrait } from '../world/BoltPortrait';
 import { message } from '../i18n/messages';
 import copy from '../i18n/english/Factory.json';
 import play from '../i18n/english/Play.json';
-const badges = [
-  ['star', '#ffe37b'],
-  ['bolt', '#8acdea'],
-  ['gear', '#ffbd98'],
-  ['eye', '#9ae1c2'],
-] as const;
-export function MadeBadge({ name }: { name: string }) {
+
+export function coverColor(name: string) {
+  const covers = ['#ffe37b', '#8acdea', '#ffbd98', '#9ae1c2'] as const;
   const hash = Array.from(name).reduce(
     (n, c) => (n * 31 + c.charCodeAt(0)) >>> 0,
     0,
   );
-  const [icon, color] = badges[hash % badges.length]!;
+  return covers[hash % covers.length]!;
+}
+
+export function MadeBadge({ name }: { name: string }) {
   return (
     <span
       className="made-badge"
       aria-hidden="true"
-      style={{ backgroundColor: color }}
+      style={{ backgroundColor: coverColor(name) }}
     >
-      <BlockIcon name={icon} />
+      <BlockIcon name="notebook" />
     </span>
   );
 }
+
 export function BlockNaming({
   suggestions,
+  moves,
   addName,
   close,
 }: {
   suggestions: readonly string[];
+  moves: readonly ActionName[];
   addName: (s: string) => string | undefined | void;
   close: () => void;
 }) {
-  const [name, setName] = useState(''),
-    [error, setError] = useState('');
+  const [name, setName] = useState(suggestions[0] ?? '');
+  const [custom, setCustom] = useState(false);
+  const [error, setError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const el = dialog.current!;
     if (el.showModal) el.showModal();
@@ -58,41 +64,77 @@ export function BlockNaming({
           setError(addName(name) ?? '');
         }}
       >
-        <h2 id="new-block-title">{message(copy.make)}</h2>
-        <label>
-          {message(copy.name)}
-          <input
-            value={name}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError('');
-            }}
-          />
-        </label>
+        <div className="name-hero" aria-hidden="true">
+          <BoltPortrait still mood="proud" />
+          <span className="held-notebook">
+            <MadeBadge name={name} />
+          </span>
+        </div>
+        <h2 id="new-block-title">{message(copy.nameMove)}</h2>
         <div className="name-choices">
           {suggestions.map((n) => (
             <button
               type="button"
               key={n}
-              aria-pressed={name === n}
+              aria-pressed={!custom && n === name}
               onClick={() => {
+                setCustom(false);
                 setName(n);
                 setError('');
               }}
             >
               <MadeBadge name={n} />
-              {n}
+              <b>{n}</b>
+              <span className="move-sketch" aria-hidden="true">
+                {moves.map((action, i) => (
+                  <BlockIcon key={i} name={action} />
+                ))}
+              </span>
             </button>
           ))}
         </div>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit">
+        {custom ? (
+          <input
+            ref={input}
+            aria-label={message(copy.name)}
+            value={name}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={!!error}
+            aria-describedby={error ? 'name-error' : undefined}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError('');
+            }}
+          />
+        ) : (
+          <button
+            className="own-name"
+            type="button"
+            onClick={() => {
+              flushSync(() => {
+                setCustom(true);
+                setName('');
+                setError('');
+              });
+              input.current?.focus();
+            }}
+          >
+            <BlockIcon name="pencil" />
+            {message(copy.ownName)}
+          </button>
+        )}
+        {error && (
+          <p id="name-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="make-it" type="submit">
           <BlockIcon name="check" />
-          {message(copy.make)}
+          {message(copy.makeIt)}
         </button>
-        <button type="button" onClick={close}>
+        <button type="button" className="name-close" onClick={close}>
           {message(play.close)}
         </button>
       </form>
